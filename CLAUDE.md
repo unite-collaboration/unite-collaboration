@@ -35,6 +35,12 @@ marked open there is not decided.
   An `audience` is set when something is created and never changes.
 - Every device has a copy of what its person can see. When access ends or somebody signs out, `removeCopy` deletes it.
   Whatever new is stored on the device has to go with it. Scripts from elsewhere are refused (`app.ts`).
+- People join only by invitation. Everything about accounts is in `apps/api/src/accounts`: whoever changes one
+  locks its row first, a link from an email works once and only for its purpose, and no answer to a stranger
+  says whether an address has an account. Every change there needs a test (`accounts`, `invitations`, `sign-in`).
+  Links are built from `PUBLIC_URL`, never from a request.
+- What goes into an inbox is sent by `notifications/alerts.service.ts`. Emails contain titles, never what somebody
+  wrote. A new kind of device is a `Channel` in `apps/api/src/push`.
 - What the server fills in (`complete`) or keeps consistent (`tidy`) is in `apps/api/src/sync/completion.ts`. What
   a change means is in `combine` in the contracts, used by the server and the devices.
 - Lists people put in order have a `position`: compare with `comparePositions`, never `localeCompare`, and get
@@ -60,7 +66,8 @@ marked open there is not decided.
   `SyncService.refresh`.
 - Anything slow or risky runs in a process of its own (`background/helper.ts`), and everything pending is
   read from the database (`background/loop.ts`), so that a restart loses nothing.
-- Everything has to work without an AI service. Claude acts only when someone writes `@claude`.
+- Everything has to work without an AI service. Claude acts only when a person writes `@claude`
+  or assigns it a task (`agents/note-request.ts`), never because of another agent.
 - User interface: shadcn with Base UI, preset `bbVJxYW`. Add components with
   `pnpm dlx shadcn@latest add <name>` in `apps/web`, and use theme colours, not fixed ones.
 - MIT license: do not copy code from GPL or AGPL projects, and do not use BlockNote's `xl-*` packages.

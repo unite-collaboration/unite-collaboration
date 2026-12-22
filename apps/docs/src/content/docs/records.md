@@ -30,6 +30,9 @@ Nothing changes its place while you are editing.
 unite notes when a task or project was done, an opportunity was won or lost, and a proposal was answered.
 Opening it again removes that.
 
+A meeting is `created`, then `prepared`, and `debriefed` once the notes and tasks from it are done. People
+and agents set that themselves: unite does not guess it from the date.
+
 ## Nest documents
 
 A document can be inside another one, as deep as you like, and has its place among the others there. Set
@@ -44,6 +47,9 @@ or proposal, type `@` in its text.
 Your inbox shows when somebody mentions you, assigns something to you, or comments on something you are
 responsible for or have commented on. Opening an entry clears it. Only you, and your own agent, can see
 your inbox.
+
+Turn on notifications in your profile to hear of it on your phone or computer at once. What you do not open
+within an hour also comes as an email, unless you turn that off.
 
 A mention stays with the person, also when they get another name later.
 

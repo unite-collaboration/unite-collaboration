@@ -110,7 +110,7 @@ Verlauf, Dateien, Anwesenheit, Benachrichtigungen und Agents fragen alle dort na
 
 - **Unterhaltungen:** `conversation`, `participant`, `message`. Gelesen ist, was älter ist als `readAt`. In die
   Inbox kommen nur Erwähnungen. Eine Nachricht ändert nur, wer sie geschrieben hat. Claude wird weiterhin nur
-  in Kommentaren gerufen.
+  in Kommentaren gerufen und über zugewiesene Aufgaben gestartet.
 - **Kommentare:** Eine Ebene Antworten, „erledigt“ gilt für den ganzen Faden. Erwähnungen speichern die Person
   und bleiben richtig, wenn jemand umbenannt wird oder zwei gleich heißen.
 - **Verknüpfungen:** Dokument → Firma, Meeting → Opportunity. Projekt, Dokument und Zahlungen → Kontakt, Task →
@@ -123,12 +123,42 @@ Verlauf, Dateien, Anwesenheit, Benachrichtigungen und Agents fragen alle dort na
 - **IDs** sind UUIDs. Geräte vergeben sie offline selbst, die Datenbank speichert 16 Byte.
 - **Proposals:** Fortlaufende Nummer vom Server, Lücken werden nie gefüllt. Rabatt in Prozent auf alle
   Positionen, vor der Steuer.
+- **Meetings** haben einen Status: angelegt, vorbereitet, nachbereitet (`created`, `prepared`, `debriefed`). Er
+  wird von Hand oder vom Agent gesetzt. Einen eigenen Ablauf mit Regeln gibt es für keinen Status.
 - **Einstellungen:** Genau ein Eintrag mit Währung, Steuersatz für neue Positionen und nächster Nummer.
 - **Reihenfolge:** Tasks, Dokumente und Positionen haben einen Platz, der sich zwischen zwei andere schieben lässt, ohne
   sie zu ändern. Im Board zählt nur noch diese Reihenfolge; was fällig ist, zeigt der Filter.
 
 Bei Bedarf später: Unteraufgaben und wiederkehrende Tasks. In der Oberfläche fehlen Unterhaltungen, Fäden,
 Einstellungen und das Verschieben noch.
+
+## Anmeldung
+
+- **Beitritt nur per Einladung.** Jede Person kann einladen, die erste kommt über die Kommandozeile dazu.
+- **Eine Sitzung pro Gerät.** Geräte lassen sich einzeln abmelden und leeren dabei ihre Kopie. Ein neues
+  Passwort meldet alle anderen ab, lässt ihnen aber die Kopie, damit nichts Ungesendetes verloren geht. Sie
+  bleiben in der Liste und lassen sich dort noch leeren.
+- **Ein neues Passwort oder eine neue Adresse** gilt erst nach einem Klick in einer E-Mail. Jeder Link gilt
+  einmal, nur für seinen Zweck und nur kurz. Geht eine Änderung durch, verfallen alle anderen Links.
+- **Niemand erfährt von außen,** ob eine Adresse ein Konto hat.
+- **Menschen haben kein Token mehr.** Alte Token wurden beim Update zu Sitzungen.
+
+## Benachrichtigungen
+
+Was in die Inbox kommt, geht sofort an die Geräte der Person und nach einer Stunde als E-Mail, wenn es
+niemand geöffnet hat, gesammelt in einer. Was zu senden ist, wird zusammen mit dem Inbox-Eintrag gespeichert.
+E-Mails nennen den Titel, nicht den Inhalt. Nachrichten in Unterhaltungen ohne Erwähnung melden sich nicht.
+
+Für die Apps auf iOS und macOS ist der Platz vorbereitet: Ein Gerät hat eine Art (`push_kind`), und jede Art
+einen Kanal (`apps/api/src/push/channel.ts`). Es fehlen dann ein zweiter Kanal zu Apples Servern und eine
+Anmeldung für Apps. Bis dahin funktioniert Push dort im Browser, auf dem iPhone vom Homescreen aus.
+
+## Agents und Aufgaben
+
+Eine Aufgabe, die ein Mensch einem Agent zuweist, startet ihn wie `@claude`. Weist ein Agent zu, startet
+niemand, sonst könnten sich zwei gegenseitig beschäftigen. Auch der Agent von jemand anderem lässt sich so
+beauftragen. Er arbeitet dann mit dessen Rechten und erfährt, dass die Bitte nicht von seiner Person kommt.
+Sobald mehr als eine Handvoll Leute dabei ist, gehört das zu den Rechten.
 
 ## Live-Anwesenheit
 
@@ -185,8 +215,8 @@ Meeting-Notizen, Proposals und lange Beschreibungen darauf aufbauen.
 - **Endgültig Gelöschtes** steht noch in älteren Backups, und im Bucket, falls der Anbieter alte Versionen
   aufbewahrt.
 - **Handschrift** erkennt die Texterkennung nicht zuverlässig. Claude kann solche Bilder auf Zuruf lesen.
-- **Keine Rechte:** Alle sehen und ändern alles, außer Unterhaltungen und die Inbox anderer. Zugänge lassen sich sperren und erneuern, vorerst nur
-  auf der Kommandozeile.
+- **Keine Rechte:** Alle sehen und ändern alles, außer Unterhaltungen und die Inbox anderer. Jede Person kann
+  einladen, sperren lässt sich ein Zugang nur auf der Kommandozeile.
 - **Jedes Gerät lädt den ganzen Workspace.** Mit 10.000 Einträgen dauerte das im Test rund sechs
   Sekunden, danach startet die App aus dem lokalen Speicher. Mit 73.000 Einträgen, 7.000 langen Texten und
   4.000 gelesenen Dateien (rund fünf Jahre mit 20 Leuten) waren es im lokalen Test etwa 20 Sekunden und

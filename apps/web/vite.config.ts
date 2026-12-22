@@ -12,6 +12,7 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       workbox: {
+        importScripts: ["push.js"],
         navigateFallbackDenylist: [/^\/api\//],
         // The editor has to be there offline as well.
         maximumFileSizeToCacheInBytes: 5_000_000,

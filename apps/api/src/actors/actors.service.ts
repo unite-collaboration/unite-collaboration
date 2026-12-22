@@ -1,16 +1,14 @@
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import type { Actor } from "@unite/contracts";
 import { asc, eq, sql } from "drizzle-orm";
-import type { Database } from "../database/database.js";
+import { hashSecret, newSecret } from "../accounts/secrets.js";
+import type { Database, Transaction } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
 import { actor } from "../database/schema.js";
 import { ensureSettings } from "../sync/completion.js";
 
-// Tokens are random and long, so a fast hash is enough to protect them at rest.
-const hash = (token: string) => createHash("sha256").update(token).digest("hex");
-
-const newToken = () => `unite_${randomBytes(32).toString("base64url")}`;
+const PREFIX = "unite_";
 
 const publicColumns = {
   id: actor.id,
@@ -28,12 +26,21 @@ const publicColumns = {
 export class ActorsService {
   constructor(@InjectDatabase() private readonly db: Database) {}
 
-  async create(kind: Actor["kind"], name: string, ownerId: string | null = null) {
-    const token = newToken();
-    const created = { id: randomUUID(), kind, name, ownerId };
-    await this.db.insert(actor).values({ ...created, tokenHash: hash(token) });
+  /** The token appears only here. */
+  async createAgent(name: string, ownerId: string | null = null) {
+    const token = newSecret(PREFIX);
+    const created = { id: randomUUID(), kind: "agent" as const, name, ownerId };
+    await this.db.insert(actor).values({ ...created, tokenHash: hashSecret(token) });
     await ensureSettings(this.db, created.id);
     return { actor: { ...created, disabled: false } satisfies Actor, token };
+  }
+
+  /** Somebody who can sign in only once they have an account or a session. */
+  async createPerson(tx: Database | Transaction, name: string): Promise<Actor> {
+    const created = { id: randomUUID(), kind: "human" as const, name, ownerId: null };
+    await tx.insert(actor).values(created);
+    await ensureSettings(tx, created.id);
+    return { ...created, disabled: false };
   }
 
   async find(id: string): Promise<Actor | undefined> {
@@ -41,33 +48,24 @@ export class ActorsService {
     return found;
   }
 
-  /** The old token stops working. */
+  /** Gives an agent a new token, and lets it in again. The old token stops working. */
   async renewToken(id: string) {
-    const token = newToken();
-    const change = { tokenHash: hash(token), disabledAt: null };
+    const token = newSecret(PREFIX);
+    const change = { tokenHash: hashSecret(token), disabledAt: null };
     await this.db.update(actor).set(change).where(eq(actor.id, id));
     return token;
   }
 
-  async disable(id: string) {
+  async disableAgent(id: string) {
     await this.db.update(actor).set({ disabledAt: new Date() }).where(eq(actor.id, id));
   }
 
+  /** The agent with this access token, also if it is disabled. */
   async findByToken(token: string): Promise<Actor | undefined> {
-    const found = await this.ownerOf(token);
-    return found?.disabled ? undefined : found;
-  }
-
-  /** The token was valid, but somebody took this access away. */
-  async hasEnded(token: string): Promise<boolean> {
-    return (await this.ownerOf(token))?.disabled ?? false;
-  }
-
-  private async ownerOf(token: string): Promise<Actor | undefined> {
     const [found] = await this.db
       .select(publicColumns)
       .from(actor)
-      .where(eq(actor.tokenHash, hash(token)));
+      .where(eq(actor.tokenHash, hashSecret(token)));
     return found;
   }
 

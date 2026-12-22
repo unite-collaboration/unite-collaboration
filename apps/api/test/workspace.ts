@@ -8,8 +8,11 @@ import { IDBFactory } from "fake-indexeddb";
 import pg from "pg";
 import { expect, vi } from "vitest";
 import { WebSocket as NodeWebSocket } from "ws";
+import { AccessService } from "../src/accounts/access.service.js";
 import { ActorsService } from "../src/actors/actors.service.js";
 import { createApp } from "../src/app.js";
+import type { Database } from "../src/database/database.js";
+import { DATABASE } from "../src/database/database.module.js";
 
 const SERVER = process.env.DATABASE_URL ?? "postgresql://unite:unite@127.0.0.1:5432/unite";
 
@@ -22,7 +25,10 @@ process.env.S3_SECRET_ACCESS_KEY ??= "unite-development-secret";
 // Hundreds of megabytes. `search.test.ts` puts something in its place.
 process.env.SEARCH_MODEL ??= "off";
 
-export type Member = Awaited<ReturnType<ActorsService["create"]>>;
+export interface Member {
+  actor: Actor;
+  token: string;
+}
 
 /** A running server on a database of its own. */
 export async function startWorkspace() {
@@ -46,8 +52,14 @@ export async function startWorkspace() {
     sql,
     /** Connected to another database, so it stays when that of the workspace is away. */
     admin,
-    addMember: (kind: Actor["kind"], memberName: string) =>
-      app.get(ActorsService).create(kind, memberName),
+    /** Signed in already. How that happens is in `accounts.test.ts`. */
+    async addMember(kind: Actor["kind"], memberName: string): Promise<Member> {
+      const actors = app.get(ActorsService);
+      if (kind === "agent") return actors.createAgent(memberName);
+      const db = app.get<Database>(DATABASE);
+      const actor = await actors.createPerson(db, memberName);
+      return { actor, token: await app.get(AccessService).open(db, actor.id) };
+    },
     async stop() {
       await app.close();
       await sql.end();

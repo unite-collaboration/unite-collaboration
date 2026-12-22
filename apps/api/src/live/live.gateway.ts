@@ -13,8 +13,8 @@ import {
 import { type Actor, focusSchema, type LiveMessage } from "@unite/contracts";
 import { Subscription } from "rxjs";
 import { WebSocket } from "ws";
-import { ActorsService } from "../actors/actors.service.js";
-import { readToken } from "../actors/credentials.js";
+import { type Access, AccessService } from "../accounts/access.service.js";
+import { isFromElsewhere, readToken } from "../actors/credentials.js";
 import { SyncService } from "../sync/sync.service.js";
 import { PresenceService } from "./presence.service.js";
 
@@ -24,17 +24,23 @@ const MAX_BACKLOG_BYTES = 4_000_000;
 const UNAUTHORIZED = 4401;
 const TRY_AGAIN = 1013;
 
+interface Connection extends Access {
+  /** Of this connection, for presence. Not the `sessionId`, which is that of the device. */
+  id: string;
+  alive: boolean;
+}
+
 /** Tells clients that there is something to pull, and who is working on what. */
 @WebSocketGateway({ path: "/api/live" })
 export class LiveGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect, OnApplicationShutdown
 {
-  private readonly sessions = new Map<WebSocket, { id: string; actor: Actor; alive: boolean }>();
+  private readonly sessions = new Map<WebSocket, Connection>();
   private readonly subscriptions = new Subscription();
   private heartbeat: NodeJS.Timeout | undefined;
 
   constructor(
-    private readonly actors: ActorsService,
+    private readonly access: AccessService,
     private readonly sync: SyncService,
     private readonly presence: PresenceService,
   ) {}
@@ -44,6 +50,10 @@ export class LiveGateway
       this.sync.changes.subscribe(() => this.broadcast(() => ({ event: "changed", data: null }))),
     );
     this.subscriptions.add(this.presence.changes.subscribe((message) => this.broadcast(message)));
+    // At once, if somebody was signed out here. The rest, such as `disable` on the server, below.
+    this.subscriptions.add(
+      this.access.endings.subscribe(() => void this.checkAccess().catch(() => {})),
+    );
     this.heartbeat = setInterval(() => {
       this.checkConnections();
       // If the database is away, the next round will do.
@@ -52,18 +62,20 @@ export class LiveGateway
   }
 
   async handleConnection(socket: WebSocket, request: IncomingMessage) {
+    if (isFromElsewhere(request.headers)) return socket.close(UNAUTHORIZED);
     const token = readToken(request.headers);
-    let actor: Actor | undefined;
+    let access: Access | undefined;
     try {
-      actor = token ? await this.actors.findByToken(token) : undefined;
+      access = token ? await this.access.find(token) : undefined;
     } catch {
       // Not a reason to sign out: the client tries again.
       return socket.close(TRY_AGAIN);
     }
-    if (!actor) return socket.close(UNAUTHORIZED);
+    if (!access) return socket.close(UNAUTHORIZED);
     if (socket.readyState !== WebSocket.OPEN) return;
 
-    const session = { id: randomUUID(), actor, alive: true };
+    const { actor, sessionId } = access;
+    const session = { id: randomUUID(), actor, sessionId, alive: true };
     this.sessions.set(socket, session);
     socket.on("pong", () => {
       session.alive = true;
@@ -115,12 +127,13 @@ export class LiveGateway
 
   /** Somebody may have lost their access while they were connected. */
   async checkAccess() {
-    const disabled = new Set(
-      (await this.actors.list()).filter((actor) => actor.disabled).map(({ id }) => id),
-    );
-    for (const [socket, { actor }] of this.sessions) {
-      if (disabled.has(actor.id)) socket.close(UNAUTHORIZED);
-    }
+    const open = [...this.sessions].map(([socket, { actor, sessionId }]) => ({
+      socket,
+      actorId: actor.id,
+      sessionId,
+    }));
+    const ended = new Set(await this.access.endedAmong(open));
+    for (const each of open) if (ended.has(each)) each.socket.close(UNAUTHORIZED);
   }
 }
 

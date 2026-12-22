@@ -54,6 +54,8 @@ export const opportunityStages = [
   "lost",
 ] as const;
 export const proposalStatuses = ["draft", "sent", "accepted", "declined"] as const;
+/** How far people are with it, not whether it has taken place. */
+export const meetingStatuses = ["created", "prepared", "debriefed"] as const;
 export const paymentDirections = ["in", "out"] as const;
 /** What money is for, or where it comes from. */
 export const paymentCategories = [
@@ -156,6 +158,9 @@ const documentFields = z.strictObject({
 
 const meetingFields = z.strictObject({
   title: line,
+  status: z
+    .enum(meetingStatuses)
+    .describe("created, then prepared, and debriefed once notes and tasks are done afterwards"),
   startsAt: moment.nullable(),
   endsAt: moment.nullable(),
   location: shortText,
@@ -437,6 +442,7 @@ export const entityDefinitions = {
     create: meetingFields.partial().required({ title: true }),
     update: meetingFields.partial(),
     defaults: {
+      status: "created",
       startsAt: null,
       endsAt: null,
       location: "",
@@ -601,7 +607,7 @@ export interface Entity<T extends EntityType = EntityType> {
   data: EntityDataByType[T];
   /** What the server found out about a file. */
   content?: FileContent;
-  /** Set on a comment that calls an agent. */
+  /** Set on a comment that calls an agent, and on a task that was assigned to one. */
   request?: AgentRequest;
 }
 

@@ -11,17 +11,19 @@ import type {
   AgentRequest,
   ConnectAgent,
 } from "@unite/contracts";
-import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { Subscription } from "rxjs";
 import { ActorsService } from "../actors/actors.service.js";
 import { Loop } from "../background/loop.js";
 import type { Database } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
-import { actor, agentConnection, agentRequest, comment, entity } from "../database/schema.js";
+import { actor, agentConnection, agentRequest, comment, entity, task } from "../database/schema.js";
 import { SyncService } from "../sync/sync.service.js";
 import { isVisibleTo } from "../sync/visibility.js";
 import { callWebhook, type Outcome } from "./webhook.js";
 
+const caller = alias(actor, "caller");
 const NAME = "Claude";
 const PAUSE_MS = 5_000;
 /** Starting a session takes a minute or two. */
@@ -33,7 +35,7 @@ const MAX_ATTEMPTS = 6;
 type RequestState = AgentRequest["state"];
 const minutesFromNow = (minutes: number) => sql`now() + ${minutes} * interval '1 minute'`;
 
-/** The agent every person can bring along, and the comments that call it. */
+/** The agent every person can bring along, and what calls it: comments, and tasks assigned to it. */
 @Injectable()
 export class AgentsService implements OnApplicationBootstrap, OnApplicationShutdown {
   private readonly loop = new Loop("Calling agents", () => this.next(), PAUSE_MS);
@@ -71,7 +73,7 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
     let agentId = known?.agentId ?? (await this.agentOf(ownerId));
     let token: string | undefined;
     if (!agentId) {
-      const created = await this.actors.create("agent", NAME, ownerId);
+      const created = await this.actors.createAgent(NAME, ownerId);
       agentId = created.actor.id;
       token = created.token;
     } else if (!known) token = await this.actors.renewToken(agentId);
@@ -93,7 +95,7 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
   async disconnect(ownerId: string) {
     const known = await this.findConnection(ownerId);
     if (!known) return;
-    await this.actors.disable(known.agentId);
+    await this.actors.disableAgent(known.agentId);
     await this.db.delete(agentConnection).where(eq(agentConnection.agentId, known.agentId));
     const open = await this.db
       .update(agentRequest)
@@ -104,7 +106,7 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
           inArray(agentRequest.state, ["waiting", "called", "working"]),
         ),
       )
-      .returning({ id: agentRequest.commentId });
+      .returning({ id: agentRequest.entityId });
     await this.sync.refresh(open.map(({ id }) => id));
     this.sync.announce();
   }
@@ -118,27 +120,32 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
     return this.call(known, text);
   }
 
-  /** Calls the agent again for a comment it did not answer. */
-  async retry(ownerId: string, commentId: string) {
+  /**
+   * Calls an agent again that did not answer. Only for one's own comments, but for every task: whoever
+   * sees it could also assign it anew.
+   */
+  async retry(ownerId: string, requestId: string) {
     const agentId = await this.agentOf(ownerId);
-    if (!agentId) return;
     const [again] = await this.db
       .update(agentRequest)
       .set({ state: "waiting", attempts: 0, problem: null, dueAt: new Date() })
       .where(
         and(
-          eq(agentRequest.commentId, commentId),
-          eq(agentRequest.agentId, agentId),
+          eq(agentRequest.entityId, requestId),
           eq(agentRequest.state, "failed"),
+          or(
+            agentId ? eq(agentRequest.agentId, agentId) : undefined,
+            sql`exists (select from ${task} where ${task.id} = ${requestId})`,
+          ),
         ),
       )
       .returning();
-    if (again) await this.sync.refresh([commentId]);
+    if (again) await this.sync.refresh([requestId]);
   }
 
   // The agent's side
 
-  /** Hands out what is waiting. Each comment goes to one session only. */
+  /** Hands out what is waiting. Each request goes to one session only. */
   async takeRequests(agent: Actor) {
     const taken = await this.db
       .update(agentRequest)
@@ -146,45 +153,56 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
       .where(
         and(eq(agentRequest.agentId, agent.id), inArray(agentRequest.state, ["waiting", "called"])),
       )
-      .returning({ id: agentRequest.commentId });
+      .returning({ id: agentRequest.entityId });
     const ids = taken.map(({ id }) => id);
     if (!ids.length) return [];
     await this.sync.refresh(ids);
-    return this.db
+    const about = await this.db
       .select({
-        commentId: comment.id,
+        requestId: entity.id,
+        type: entity.type,
+        by: sql<string>`coalesce(${caller.name}, ${actor.name})`,
+        /** Whether it comes from the person the agent works for. */
+        byYourPerson: sql<boolean>`coalesce(${caller.id}, ${actor.id}) = ${agent.ownerId ?? agent.id}`,
+        at: entity.updatedAt,
+        task: task.title,
         comment: comment.body,
-        by: actor.name,
-        at: entity.createdAt,
-        targetId: comment.targetId,
+        targetId: sql<string>`coalesce(${comment.targetId}, ${entity.id})`,
         parentId: comment.parentId,
         blockId: comment.blockId,
         quote: comment.quote,
       })
-      .from(comment)
-      .innerJoin(entity, eq(entity.id, comment.id))
+      .from(entity)
+      .innerJoin(agentRequest, eq(agentRequest.entityId, entity.id))
       .innerJoin(actor, eq(actor.id, entity.createdBy))
-      .where(and(inArray(comment.id, ids), isVisibleTo(agent)))
+      .leftJoin(caller, eq(caller.id, agentRequest.requestedBy))
+      .leftJoin(comment, eq(comment.id, entity.id))
+      .leftJoin(task, eq(task.id, entity.id))
+      .where(and(inArray(entity.id, ids), isNull(entity.deletedAt), isVisibleTo(agent)))
       .orderBy(asc(entity.createdAt));
+    // What does not apply is left out: a task has no paragraph, a comment no title.
+    return about.map((request) =>
+      Object.fromEntries(Object.entries(request).filter(([, value]) => value !== null)),
+    );
   }
 
   /** Also accepts an answer that comes after everyone gave up on it. */
-  async findRequest(agentId: string, commentId: string) {
+  async findRequest(agentId: string, requestId: string) {
     const [found] = await this.db
       .select({
         state: agentRequest.state,
-        targetId: comment.targetId,
-        /** First comment of the thread. */
-        threadId: sql<string>`coalesce(${comment.parentId}, ${comment.id})`,
+        targetId: sql<string>`coalesce(${comment.targetId}, ${agentRequest.entityId})`,
+        /** First comment of the thread. A task is answered with a comment of its own. */
+        threadId: sql<string | null>`coalesce(${comment.parentId}, ${comment.id})`,
       })
       .from(agentRequest)
-      .innerJoin(comment, eq(comment.id, agentRequest.commentId))
-      .where(and(eq(agentRequest.commentId, commentId), eq(agentRequest.agentId, agentId)));
+      .leftJoin(comment, eq(comment.id, agentRequest.entityId))
+      .where(and(eq(agentRequest.entityId, requestId), eq(agentRequest.agentId, agentId)));
     return found;
   }
 
-  async finish(commentId: string) {
-    await this.setState([commentId], { state: "done", problem: null });
+  async finish(requestId: string) {
+    await this.setState([requestId], { state: "done", problem: null });
   }
 
   /** Any tool call shows that the agent is still busy. */
@@ -211,14 +229,14 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
       .limit(1);
     if (!due) return false;
     if (due.state === "working") {
-      await this.setState([due.commentId], {
+      await this.setState([due.entityId], {
         state: "failed",
         problem: "The agent stopped without an answer",
       });
       return true;
     }
     if (due.state === "called") {
-      await this.setState([due.commentId], {
+      await this.setState([due.entityId], {
         state: "failed",
         problem: "The agent was started but did not fetch the request. Is unite connected to it?",
       });
@@ -240,7 +258,7 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
           lte(agentRequest.dueAt, sql`now()`),
         ),
       );
-    const ids = waiting.map(({ commentId }) => commentId);
+    const ids = waiting.map(({ entityId }) => entityId);
     const [known] = await this.db
       .select()
       .from(agentConnection)
@@ -251,7 +269,7 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
     }
     const outcome = await this.call(
       known,
-      "Someone mentioned you in unite. Call the tool get_requests of unite and work on what it returns. If it returns nothing, stop.",
+      "There is something for you to do in unite. Call the tool get_requests of unite and work on what it returns. If it returns nothing, stop.",
     );
     const attempts = Math.max(...waiting.map((request) => request.attempts)) + 1;
     if (outcome.result === "started") {
@@ -281,7 +299,7 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
   }
 
   private async setState(
-    commentIds: string[],
+    requestIds: string[],
     change: {
       state?: RequestState;
       problem: string | null;
@@ -296,8 +314,8 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
     const changed = await this.db
       .update(agentRequest)
       .set(change)
-      .where(and(inArray(agentRequest.commentId, commentIds), open))
-      .returning({ id: agentRequest.commentId });
+      .where(and(inArray(agentRequest.entityId, requestIds), open))
+      .returning({ id: agentRequest.entityId });
     await this.sync.refresh(changed.map(({ id }) => id));
   }
 

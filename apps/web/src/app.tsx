@@ -1,6 +1,8 @@
 import type { Actor } from "@unite/contracts";
 import { SyncClient } from "@unite/sync";
 import { useEffect, useState } from "react";
+import { isLinkPage, LinkPage } from "./link-pages";
+import { useAddress } from "./route";
 import { leave, rememberedActor } from "./session";
 import { Shell } from "./shell";
 import { SignIn } from "./sign-in";
@@ -8,6 +10,10 @@ import { SyncProvider } from "./use-sync";
 
 export function App() {
   const [actor, setActor] = useState(rememberedActor);
+  const { section, id } = useAddress();
+  if (isLinkPage(section) && section && id) {
+    return <LinkPage key={id} section={section} token={id} onSignIn={setActor} />;
+  }
   if (!actor) return <SignIn onSignIn={setActor} />;
   return <Workspace key={actor.id} actor={actor} onSignIn={setActor} />;
 }
@@ -30,7 +36,7 @@ function Workspace({ actor, onSignIn }: { actor: Actor; onSignIn: (actor: Actor)
   }, [actor.id]);
 
   useEffect(() => {
-    const check = () => client?.status === "erased" && leave(actor.id);
+    const check = () => client?.status === "erased" && void leave(actor.id);
     check();
     return client?.watch("status", check);
   }, [client, actor.id]);

@@ -6,6 +6,7 @@ import {
   entityTypes,
   MAX_FILE_BYTES,
   type Mention,
+  meetingStatuses,
   notificationReasons,
   opportunityStages,
   paymentCategories,
@@ -45,6 +46,9 @@ const moment = (column: string) => timestamp(column, { withTimezone: true });
 
 const bytes = customType<{ data: Buffer }>({ dataType: () => "bytea" });
 
+const cascade = { onDelete: "cascade" } as const;
+const setNull = { onDelete: "set null" } as const;
+
 export const actorKind = pgEnum("actor_kind", ["human", "agent"]);
 export const entityType = pgEnum("entity_type", entityTypes);
 export const taskStatus = pgEnum("task_status", taskStatuses);
@@ -57,7 +61,8 @@ export const actor = pgTable(
     id: uuid().primaryKey(),
     kind: actorKind().notNull(),
     name: text().notNull(),
-    tokenHash: text("token_hash").notNull().unique(),
+    /** Only agents have an access token. People sign in, see `session`. */
+    tokenHash: text("token_hash").unique(),
     /** The person an agent works for. */
     ownerId: uuid("owner_id").references((): AnyPgColumn => actor.id),
     disabledAt: moment("disabled_at"),
@@ -65,11 +70,136 @@ export const actor = pgTable(
   },
   (table) => [
     check("actor_named", sql`btrim(${table.name}) <> ''`),
+    check("actor_token", sql`(${table.kind} = 'agent') = (${table.tokenHash} is not null)`),
     check(
       "actor_owned",
       sql`${table.ownerId} is null or (${table.kind} = 'agent' and ${table.ownerId} <> ${table.id})`,
     ),
   ],
+);
+
+const EMAIL = "'^[^[:space:]@]+@[^[:space:]@]+$'";
+const isEmail = (name: string, column: AnyPgColumn) =>
+  check(
+    name,
+    sql`${column} ~ ${sql.raw(EMAIL)} and ${column} = lower(${column}) and char_length(${column}) <= 254`,
+  );
+
+/** How a person signs in. Somebody who was invited has none until they accept. */
+export const account = pgTable(
+  "account",
+  {
+    actorId: uuid("actor_id")
+      .primaryKey()
+      .references(() => actor.id),
+    email: text().notNull().unique(),
+    passwordHash: text("password_hash").notNull(),
+    emailAlerts: boolean("email_alerts").notNull().default(true),
+  },
+  (table) => [isEmail("account_email", table.email)],
+);
+
+/** One device where a person is signed in. */
+export const session = pgTable(
+  "session",
+  {
+    id: uuid().primaryKey(),
+    actorId: uuid("actor_id")
+      .notNull()
+      .references(() => actor.id),
+    tokenHash: text("token_hash").notNull().unique(),
+    userAgent: text("user_agent").notNull(),
+    createdAt: moment("created_at").notNull().defaultNow(),
+    lastUsedAt: moment("last_used_at").notNull().defaultNow(),
+    /**
+     * The password was changed elsewhere. The device keeps its copy until somebody signs in again, or
+     * decides that it was lost.
+     */
+    signedOutAt: moment("signed_out_at"),
+    /**
+     * Somebody ended it from elsewhere. It is kept, so that the device learns of it and removes its copy
+     * of the workspace.
+     */
+    revokedAt: moment("revoked_at"),
+  },
+  (table) => [index("session_actor").on(table.actorId)],
+);
+
+/** Somebody who may join. The actor is only made when they do, unless it was there before accounts. */
+export const invitation = pgTable(
+  "invitation",
+  {
+    id: uuid().primaryKey(),
+    email: text().notNull().unique(),
+    name: text().notNull(),
+    actorId: uuid("actor_id")
+      .unique()
+      .references(() => actor.id),
+    invitedBy: uuid("invited_by").references(() => actor.id),
+    tokenHash: text("token_hash").notNull().unique(),
+    createdAt: moment("created_at").notNull().defaultNow(),
+    expiresAt: moment("expires_at").notNull(),
+  },
+  (table) => [
+    isEmail("invitation_email", table.email),
+    check("invitation_named", sql`btrim(${table.name}) <> ''`),
+  ],
+);
+
+export const confirmationPurpose = pgEnum("confirmation_purpose", [
+  "reset_password",
+  "change_password",
+  "change_email",
+]);
+
+/** A change that waits for a click in an email. The newest of each kind counts. */
+export const confirmation = pgTable(
+  "confirmation",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    actorId: uuid("actor_id")
+      .notNull()
+      .references(() => account.actorId, cascade),
+    purpose: confirmationPurpose().notNull(),
+    /** The new address. */
+    email: text(),
+    /** The new password. */
+    passwordHash: text("password_hash"),
+    /** Where it was asked for. This device stays signed in. */
+    sessionId: uuid("session_id").references(() => session.id, setNull),
+    expiresAt: moment("expires_at").notNull(),
+  },
+  (table) => [
+    unique("confirmation_newest").on(table.actorId, table.purpose),
+    check(
+      "confirmation_whole",
+      sql`(${table.purpose} = 'change_email') = (${table.email} is not null)
+        and (${table.purpose} = 'change_password') = (${table.passwordHash} is not null)`,
+    ),
+  ],
+);
+
+export const pushKind = pgEnum("push_kind", ["web"]);
+
+/** Where the device of a session can be reached. Gone as soon as the session is. */
+export const pushDevice = pgTable("push_device", {
+  id: uuid().primaryKey(),
+  sessionId: uuid("session_id")
+    .notNull()
+    .unique()
+    .references(() => session.id, cascade),
+  kind: pushKind().notNull(),
+  /** The address of the browser, or in the future the token of an app. */
+  address: text().notNull().unique(),
+  /** What the message is encrypted with, if the kind needs it. */
+  keys: jsonb().$type<{ p256dh: string; auth: string }>(),
+});
+
+/** How this server shows push services that it is the same as always. Made once, and never changed. */
+export const pushIdentity = pgTable(
+  "push_identity",
+  { publicKey: text("public_key").notNull(), privateKey: text("private_key").notNull() },
+  () => [uniqueIndex("push_identity_single").on(sql`(true)`)],
 );
 
 /** What every entity has in common. Each type adds its own columns in a table of its own. */
@@ -192,8 +322,6 @@ export const withdrawn = pgTable(
  * Triggers, which Drizzle does not know, make sure that every row and every link is of the right type:
  * see `check_types` in the migrations. A new type, or a link to several types, needs one as well.
  */
-const cascade = { onDelete: "cascade" } as const;
-const setNull = { onDelete: "set null" } as const;
 
 const entityId = () =>
   uuid()
@@ -375,11 +503,13 @@ export const document = pgTable(
   ],
 );
 
+export const meetingStatus = pgEnum("meeting_status", meetingStatuses);
 export const meeting = pgTable(
   "meeting",
   {
     id: entityId(),
     title: text().notNull(),
+    status: meetingStatus().notNull().default("created"),
     startsAt: isoMoment("starts_at"),
     endsAt: isoMoment("ends_at"),
     location: text().notNull(),
@@ -727,6 +857,34 @@ export const notification = pgTable(
   ],
 );
 
+/** What still has to be sent about an entry in an inbox. Saved together with it, so none gets lost. */
+export const alert = pgTable(
+  "alert",
+  {
+    notificationId: uuid("notification_id")
+      .primaryKey()
+      .references(() => entity.id, cascade),
+    /** The newest about it, which is what gets pushed. The entry itself may lead to something earlier. */
+    reason: notificationReason().notNull(),
+    byId: uuid("by_id")
+      .notNull()
+      .references(() => actor.id),
+    commentId: uuid("comment_id").references(() => entity.id, setNull),
+    /** Null when there is nothing more to push. */
+    pushAt: moment("push_at"),
+    attempts: integer().notNull().default(0),
+    /** Devices that have it already, if it has to be tried again for others. */
+    reached: uuid().array().notNull().default(sql`'{}'::uuid[]`),
+    /** Null when an email was sent, or is not needed. */
+    emailAt: moment("email_at"),
+  },
+  (table) => [
+    check("alert_attempts", sql`${table.attempts} >= 0`),
+    index("alert_push").on(table.pushAt),
+    index("alert_email").on(table.emailAt),
+  ],
+);
+
 /**
  * The text of an entity: the Yjs updates that make it up. They are merged into one row now and then.
  * A merged row takes the newest `seq`, so that every client gets it and nobody misses anything.
@@ -829,16 +987,18 @@ export const requestState = pgEnum("request_state", [
   "failed",
 ]);
 
-/** A comment that asks an agent for something. Saved together with the comment, so none gets lost. */
+/** A comment that calls an agent, or a task assigned to one. Saved together with it, so none gets lost. */
 export const agentRequest = pgTable(
   "agent_request",
   {
-    commentId: uuid("comment_id")
+    entityId: uuid("entity_id")
       .primaryKey()
       .references(() => entity.id, cascade),
     agentId: uuid("agent_id")
       .notNull()
       .references(() => actor.id),
+    /** Whoever called it. Null for requests from before this was kept. */
+    requestedBy: uuid("requested_by").references(() => actor.id),
     state: requestState().notNull().default("waiting"),
     attempts: integer().notNull().default(0),
     /** When to call, call again, or give up waiting for the agent. */

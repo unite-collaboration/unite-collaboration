@@ -102,7 +102,7 @@ export async function toEntities(tx: Transaction, rows: EntityRow[]): Promise<En
   }
   const idsOf = (type: EntityType) => rows.filter((row) => row.type === type).map(({ id }) => id);
   const contents = await readContents(tx, idsOf("file"));
-  const requests = await readRequests(tx, idsOf("comment"));
+  const requests = await readRequests(tx, [...idsOf("comment"), ...idsOf("task")]);
   return rows.map((row) => {
     const content = contents.get(row.id);
     const request = requests.get(row.id);
@@ -144,10 +144,10 @@ async function readContents(tx: Transaction, ids: string[]): Promise<Map<string,
 
 async function readRequests(tx: Transaction, ids: string[]): Promise<Map<string, AgentRequest>> {
   if (!ids.length) return new Map();
-  const rows = await tx.select().from(agentRequest).where(inArray(agentRequest.commentId, ids));
+  const rows = await tx.select().from(agentRequest).where(inArray(agentRequest.entityId, ids));
   return new Map(
-    rows.map(({ commentId, agentId, state, problem, sessionUrl }) => [
-      commentId,
+    rows.map(({ entityId, agentId, state, problem, sessionUrl }) => [
+      entityId,
       { agentId, state, problem, sessionUrl },
     ]),
   );

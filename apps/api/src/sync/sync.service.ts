@@ -27,7 +27,7 @@ import { Subject } from "rxjs";
 import { encodeStateAsUpdate } from "yjs";
 import { ZodError, z } from "zod";
 import { ActorsService } from "../actors/actors.service.js";
-import { noteRequest } from "../agents/note-request.js";
+import { noteAssignment, noteMention } from "../agents/note-request.js";
 import type { Database, Transaction } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
 import {
@@ -398,7 +398,8 @@ export class SyncService {
     data: EntityData,
     before?: EntityData,
   ) {
-    if (type === "comment") await noteRequest(tx, actorId, entityId, data);
+    if (type === "comment") await noteMention(tx, actorId, entityId, data);
+    if (type === "task") await noteAssignment(tx, actorId, entityId, data, before);
     await notify(tx, actorId, type, entityId, data, before);
   }
 

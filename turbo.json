@@ -5,7 +5,12 @@
     "S3_*",
     "SEARCH_MODEL",
     "MODEL_CACHE",
-    "AGENT_WEBHOOK_ORIGINS"
+    "AGENT_WEBHOOK_ORIGINS",
+    "PUBLIC_URL",
+    "SMTP_URL",
+    "MAIL_FROM",
+    "TRUSTED_PROXIES",
+    "PUSH_ORIGINS"
   ],
   "tasks": {
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },

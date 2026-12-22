@@ -1,10 +1,11 @@
 ---
 
 title: Bring your own Claude
-description: Call your own Claude with @claude in any comment.
+description: Call your own Claude with @claude in any comment, or assign it a task.
 ---
 
-Write `@claude` in a comment, and your own Claude reads it, does the work in unite and answers. It runs
+Write `@claude` in a comment or assign a task to your Claude, and it reads it, does the work in unite and
+answers. It runs
 on your Claude subscription, not on the server. unite works the same without it.
 
 Everyone connects their own. It may do exactly what you may do, and others see it as "Anna's Claude":
@@ -39,6 +40,18 @@ a quarter of an hour. If your usage limit is reached, it waits as long as Claude
 helps, it says why and offers to try again.
 
 Only comments by people count: Claude cannot call itself or anyone else's Claude.
+
+## What happens with a task
+
+A task that somebody assigns to a Claude starts it in the same way, and the task shows how far it has got.
+The answer is a comment on the task. If you give the task to somebody else, or finish it before Claude has
+begun, the request is taken back. To ask once more, assign it again.
+
+You can also assign a task to somebody else's Claude. It then uses their subscription, and is told that the
+request does not come from its own person, so that it keeps their conversations to itself. That is an
+instruction, not a lock.
+
+Tasks that an agent assigns, that are done already, or that were brought in from another tool start nobody.
 
 ## Security
 

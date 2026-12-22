@@ -5,9 +5,10 @@ import { join } from "node:path";
 import type { EntityVersion } from "@unite/contracts";
 import type pg from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { AccessService } from "../src/accounts/access.service.js";
+import { AccountsService } from "../src/accounts/accounts.service.js";
 import { ActorsService } from "../src/actors/actors.service.js";
 import { connect } from "../src/database/database.js";
-import { LiveGateway } from "../src/live/live.gateway.js";
 import { Device, type Member, startWorkspace } from "./workspace.js";
 
 let workspace: Awaited<ReturnType<typeof startWorkspace>>;
@@ -386,18 +387,19 @@ describe("server", () => {
   it("takes away access at once, also from an open connection and the person's agent", async () => {
     const actors = workspace.app.get(ActorsService);
     const eva = await workspace.addMember("human", "Eva");
-    const agent = await actors.create("agent", "Claude", eva.actor.id);
+    const agent = await actors.createAgent("Claude", eva.actor.id);
     const device = await Device.start(workspace.url, eva);
     await eventually(() => expect(device.client.status).toBe("online"));
-    await actors.disable(eva.actor.id);
-    for (const token of [eva.token, agent.token])
-      expect(await actors.findByToken(token)).toBeUndefined();
-    await workspace.app.get(LiveGateway).checkAccess();
+    await workspace.app.get(AccountsService).disable(eva.actor.id);
+    const access = workspace.app.get(AccessService);
+    for (const { token } of [eva, agent]) {
+      expect(await access.find(token)).toBeUndefined();
+      expect(await access.hasEnded(token)).toBe(true);
+    }
     await eventually(() => expect(device.client.status).toBe("erased"));
   });
 
   it("removes the copy from devices of somebody whose access ended", async () => {
-    const actors = workspace.app.get(ActorsService);
     const eva = await workspace.addMember("human", "Eva");
     const device = await Device.start(workspace.url, eva);
     await device.client.create("task", { title: "Confidential" });
@@ -407,7 +409,7 @@ describe("server", () => {
     await device.start();
 
     device.goOffline();
-    await actors.disable(eva.actor.id);
+    await workspace.app.get(AccountsService).disable(eva.actor.id);
     await device.client.create("task", { title: "Written offline" });
     device.goOnline();
     // Both tabs.
@@ -416,15 +418,17 @@ describe("server", () => {
     expect(await device.databases()).toEqual([]);
   });
 
-  it("keeps the copy when only the token was replaced", async () => {
-    const actors = workspace.app.get(ActorsService);
+  it("keeps the copy when the session is only too old", async () => {
     const eva = await workspace.addMember("human", "Eva");
     const device = await Device.start(workspace.url, eva);
     devices.push(device);
     await eventually(() => expect(device.client.status).toBe("online"));
     device.goOffline();
     const id = await device.client.create("task", { title: "Written offline" });
-    await actors.renewToken(eva.actor.id);
+    await workspace.sql.query(
+      "update session set last_used_at = now() - interval '91 days' where actor_id = $1",
+      [eva.actor.id],
+    );
     device.goOnline();
     await eventually(() => expect(device.client.status).toBe("signed-out"));
     expect(task(device, id)).toBeDefined();
@@ -451,20 +455,6 @@ describe("server", () => {
       });
       expect(response.status).toBe(401);
     }
-  });
-
-  it("signs browsers in with a cookie scripts cannot read", async () => {
-    const response = await fetch(`${workspace.url}/api/session`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ token: anna.token }),
-    });
-    const cookie = response.headers.get("set-cookie") ?? "";
-    expect(cookie).toMatch(/HttpOnly; SameSite=Strict/);
-    const session = await fetch(`${workspace.url}/api/session`, {
-      headers: { cookie: cookie.split(";")[0] ?? "" },
-    });
-    expect(await session.json()).toEqual(anna.actor);
   });
 });
 

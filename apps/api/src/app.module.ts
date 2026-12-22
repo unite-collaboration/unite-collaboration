@@ -1,8 +1,14 @@
 import { Module, StandardSchemaValidationPipe } from "@nestjs/common";
 import { APP_GUARD, APP_PIPE } from "@nestjs/core";
+import { AccessService } from "./accounts/access.service.js";
+import { AccountController } from "./accounts/account.controller.js";
+import { AccountsService } from "./accounts/accounts.service.js";
+import { InvitationsController } from "./accounts/invitations.controller.js";
+import { InvitationsService } from "./accounts/invitations.service.js";
+import { Limiter } from "./accounts/limiter.js";
+import { SessionController } from "./accounts/session.controller.js";
 import { ActorsService } from "./actors/actors.service.js";
 import { AuthGuard } from "./actors/auth.guard.js";
-import { SessionController } from "./actors/session.controller.js";
 import { AgentsController } from "./agents/agents.controller.js";
 import { AgentsService } from "./agents/agents.service.js";
 import { DatabaseModule } from "./database/database.module.js";
@@ -13,8 +19,12 @@ import { StorageService } from "./files/storage.service.js";
 import { HealthController } from "./health.controller.js";
 import { LiveGateway } from "./live/live.gateway.js";
 import { PresenceService } from "./live/presence.service.js";
+import { MailService } from "./mail/mail.service.js";
 import { McpController } from "./mcp/mcp.controller.js";
 import { McpToolsService } from "./mcp/mcp-tools.service.js";
+import { AlertsService } from "./notifications/alerts.service.js";
+import { PushController } from "./push/push.controller.js";
+import { PushService } from "./push/push.service.js";
 import { ModelService } from "./search/model.service.js";
 import { SearchController } from "./search/search.controller.js";
 import { SearchService } from "./search/search.service.js";
@@ -28,6 +38,9 @@ import { SyncService } from "./sync/sync.service.js";
   controllers: [
     HealthController,
     SessionController,
+    AccountController,
+    InvitationsController,
+    PushController,
     SyncController,
     FilesController,
     SearchController,
@@ -36,6 +49,13 @@ import { SyncService } from "./sync/sync.service.js";
   ],
   providers: [
     ActorsService,
+    AccessService,
+    AccountsService,
+    InvitationsService,
+    Limiter,
+    MailService,
+    PushService,
+    AlertsService,
     SyncService,
     EntitiesService,
     DocumentsService,

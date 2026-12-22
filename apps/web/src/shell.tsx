@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { FileList } from "./file-list";
 import { FilePage } from "./file-page";
 import { Forecast } from "./forecast";
-import { Inbox } from "./inbox";
+import { Inbox, OpenNews } from "./inbox";
 import { sections } from "./links";
 import { LoadingNote, LoadingPage } from "./loading";
 import { Badge } from "./presence";
@@ -18,6 +18,7 @@ import { TasksPage } from "./tasks-page";
 import { Trash } from "./trash";
 import { useInbox } from "./use-inbox";
 import { useLoading } from "./use-loading";
+import { useKeepPush } from "./use-push";
 import { useSync } from "./use-sync";
 
 const pages = [...Object.keys(sections), "trash"].map((name) => ({
@@ -28,6 +29,7 @@ const pages = [...Object.keys(sections), "trash"].map((name) => ({
 export function Shell({ onSignIn }: { onSignIn: (actor: Actor) => void }) {
   const client = useSync();
   const { loading, isFirst } = useLoading();
+  useKeepPush();
   if (client.status === "signed-out") {
     return (
       <SignIn
@@ -52,7 +54,7 @@ function Page() {
   const { section, id } = useAddress();
   switch (section) {
     case "inbox":
-      return <Inbox />;
+      return id ? <OpenNews key={id} id={id} /> : <Inbox />;
     case "trash":
       return <Trash />;
     case "profile":

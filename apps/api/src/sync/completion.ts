@@ -137,7 +137,7 @@ async function nextProposalNumber(tx: Transaction): Promise<number> {
 }
 
 /** A new workspace starts with these. */
-export async function ensureSettings(db: Database, actorId: string) {
+export async function ensureSettings(db: Database | Transaction, actorId: string) {
   await db.transaction(async (tx) => {
     await lockFeed(tx);
     const data = { currency: "EUR", taxRate: 20, nextProposalNumber: 1 };

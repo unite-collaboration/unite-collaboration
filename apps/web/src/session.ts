@@ -1,4 +1,6 @@
 import type { Actor } from "@unite/contracts";
+import { request } from "./api";
+import { forgetPush } from "./push";
 
 const KEY = "unite:actor";
 const ERASED_KEY = "unite:erased";
@@ -9,19 +11,14 @@ export function rememberedActor(): Actor | null {
   return stored ? (JSON.parse(stored) as Actor) : null;
 }
 
-export async function signIn(token: string): Promise<Actor> {
-  const response = await fetch("/api/session", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ token }),
-  });
-  if (response.status === 401) throw new Error("This token is not valid.");
-  if (!response.ok) throw new Error("The server could not be reached.");
-  const actor = (await response.json()) as Actor;
+export function remember(actor: Actor): Actor {
   localStorage.setItem(KEY, JSON.stringify(actor));
   sessionStorage.removeItem(ERASED_KEY);
   return actor;
 }
+
+export const signIn = async (email: string, password: string) =>
+  remember(await request<Actor>("POST", "session", { email, password }));
 
 /** Offline, the browser would stay signed in, so this fails instead. */
 export async function signOut() {
@@ -30,7 +27,8 @@ export async function signOut() {
 }
 
 /** After the copy on this device was removed. Loads the page again, so that nothing stays in memory. */
-export function leave(actorId: string) {
+export async function leave(actorId: string) {
+  await forgetPush().catch(() => {});
   // Another tab may have been faster, and somebody else may have signed in there.
   if (rememberedActor()?.id === actorId) localStorage.removeItem(KEY);
   sessionStorage.setItem(ERASED_KEY, "true");

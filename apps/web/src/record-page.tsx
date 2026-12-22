@@ -2,9 +2,11 @@ import { allRelations, comparePositions, type EntityType, hasBody } from "@unite
 import type { LocalEntity } from "@unite/sync";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useOwnAgent } from "./agent";
 import { Attachments } from "./attachments";
 import { showBlock } from "./blocks";
 import { BodyEditor } from "./body-editor";
+import { CallStatus } from "./call-status";
 import { Comments, type Draft } from "./comments";
 import { Fields, LabeledField } from "./field";
 import { History } from "./history";
@@ -40,6 +42,7 @@ function Page({ entity }: { entity: LocalEntity }) {
             <Fields entity={entity} without={[title]} />
           </div>
         )}
+        {entity.type === "task" && entity.request && <TaskCall task={entity} />}
         {type === "proposal" && <LineItems proposalId={id} />}
         {type === "project" && <ProjectTasks projectId={id} />}
         {type === "meeting" && <Attendees meetingId={id} />}
@@ -57,6 +60,13 @@ function Page({ entity }: { entity: LocalEntity }) {
       </aside>
     </div>
   );
+}
+
+/** How far an agent has got with a task that was assigned to it. */
+function TaskCall({ task: { id, request } }: { task: LocalEntity }) {
+  const ownAgent = useOwnAgent();
+  if (!request) return null;
+  return <CallStatus id={id} request={request} own={ownAgent?.id === request.agentId} canRetry />;
 }
 
 interface AboutProps {

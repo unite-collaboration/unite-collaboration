@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AccountSettings } from "./account-settings";
 import { agentApi } from "./agent";
 import { rememberedActor } from "./session";
 import { SignOut } from "./sign-out";
@@ -26,6 +27,7 @@ export function Profile() {
   return (
     <main className="mx-auto grid w-full max-w-2xl content-start gap-6 p-4">
       <h1 className="font-medium text-xl">{rememberedActor()?.name}</h1>
+      <AccountSettings />
       <ClaudeSettings />
       <SignOut />
     </main>
@@ -83,8 +85,8 @@ function ClaudeSettings() {
           <h2>Your Claude</h2>
         </CardTitle>
         <CardDescription>
-          Write @claude in a comment and your own Claude takes over. It may do what you may do, and
-          everyone sees that it was your Claude.
+          Write @claude in a comment, or assign a task to your own Claude, and it takes over. It may
+          do what you may do, and everyone sees that it was your Claude.
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-6">

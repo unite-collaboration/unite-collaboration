@@ -49,13 +49,13 @@ export class AgentsController {
     return this.agents.test(person(actor));
   }
 
-  @Post("requests/:commentId/retry")
+  @Post("requests/:requestId/retry")
   @HttpCode(204)
   async retry(
     @CurrentActor() actor: Actor,
-    @Param("commentId", { schema: z.uuid() }) commentId: string,
+    @Param("requestId", { schema: z.uuid() }) requestId: string,
   ) {
-    await this.agents.retry(person(actor), commentId);
+    await this.agents.retry(person(actor), requestId);
   }
 
   @Delete()

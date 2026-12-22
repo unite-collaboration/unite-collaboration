@@ -71,6 +71,13 @@
       "when": 1797960971772,
       "tag": "0009_entity_dates",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797967914683,
+      "tag": "0010_accounts_and_alerts",
+      "breakpoints": true
     }
   ]
 }

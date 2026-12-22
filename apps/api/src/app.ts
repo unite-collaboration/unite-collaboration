@@ -6,14 +6,27 @@ import { WsAdapter } from "@nestjs/platform-ws";
 import { AppModule } from "./app.module.js";
 import { compressJson } from "./compression.js";
 import { databaseUrl, migrateDatabase } from "./database/database.js";
+import { publicUrl } from "./public-url.js";
 
 const MAX_BODY_BYTES = 25 * 1024 * 1024;
 /** For what is still going on when the server stops. Docker waits ten seconds before it kills. */
 const FAREWELL_MS = 5_000;
 
+/**
+ * How many proxies are in front. Only what they say about where a request comes from counts: anybody can
+ * claim to be somewhere else, and would never reach a limit.
+ */
+function trustedProxies() {
+  const count = Number(process.env.TRUSTED_PROXIES || 1);
+  if (!Number.isInteger(count) || count < 0) throw new Error("TRUSTED_PROXIES has to be a number");
+  return (_address: string, hop: number) => hop < count;
+}
+
 export async function createApp() {
+  // Rather now than when somebody clicks on a link that leads nowhere.
+  publicUrl();
   await migrateDatabase(databaseUrl());
-  const adapter = new FastifyAdapter({ trustProxy: true, bodyLimit: MAX_BODY_BYTES });
+  const adapter = new FastifyAdapter({ trustProxy: trustedProxies(), bodyLimit: MAX_BODY_BYTES });
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter);
   // Files are streamed. Anything else is parsed and has to fit into the limit above.
   adapter

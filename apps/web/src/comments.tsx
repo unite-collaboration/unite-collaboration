@@ -1,10 +1,11 @@
-import { type AgentRequest, callsAgent, findMentions, type Mention } from "@unite/contracts";
+import { callsAgent, findMentions, type Mention } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { BotIcon, UserIcon, XIcon } from "lucide-react";
 import { type FormEvent, Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { agentApi, useOwnAgent } from "./agent";
+import { useOwnAgent } from "./agent";
+import { CallStatus } from "./call-status";
 import { Badge } from "./presence";
 import { rememberedActor } from "./session";
 import { type Place, useComments } from "./use-comments";
@@ -172,57 +173,24 @@ function Comment({ comment, onShowPlace }: CommentProps) {
       <p className="whitespace-pre-wrap break-words">
         <WithMentions text={comment.data.body} known={comment.data.mentions} />
       </p>
-      <CallStatus comment={comment} />
+      <CommentCall comment={comment} />
     </div>
   );
 }
 
-const states: Record<AgentRequest["state"], string> = {
-  waiting: "Claude is being called",
-  called: "Claude is starting",
-  working: "Claude is working on it",
-  done: "",
-  failed: "Claude did not answer",
-};
-
 /** How far Claude has got with a comment that calls it. */
-function CallStatus({ comment }: { comment: LocalEntity<"comment"> }) {
+function CommentCall({ comment }: { comment: LocalEntity<"comment"> }) {
   const ownAgent = useOwnAgent();
   const { id, request, createdBy, pending, data } = comment;
   const own = createdBy === rememberedActor()?.id;
-  if (!request) {
-    if (!own || pending || ownAgent || !callsAgent(data.body)) return null;
-    return (
-      <p className="text-muted-foreground text-xs">
-        <a href="#/profile" className="underline underline-offset-4">
-          Connect your Claude
-        </a>{" "}
-        to get an answer to comments like this.
-      </p>
-    );
-  }
-  if (request.state === "done") return null;
+  if (request) return <CallStatus id={id} request={request} own={own} canRetry={own} />;
+  if (!own || pending || ownAgent || !callsAgent(data.body)) return null;
   return (
-    <p role="status" className="text-muted-foreground text-xs">
-      {[states[request.state], request.problem].filter(Boolean).join(". ")}
-      {own && request.sessionUrl && request.state !== "failed" && (
-        <>
-          {" "}
-          <a
-            href={request.sessionUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="underline underline-offset-4"
-          >
-            Watch
-          </a>
-        </>
-      )}
-      {own && request.state === "failed" && (
-        <Button variant="link" size="xs" onClick={() => void agentApi.retry(id).catch(() => {})}>
-          Try again
-        </Button>
-      )}
+    <p className="text-muted-foreground text-xs">
+      <a href="#/profile" className="underline underline-offset-4">
+        Connect your Claude
+      </a>{" "}
+      to get an answer to comments like this.
     </p>
   );
 }

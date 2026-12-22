@@ -7,6 +7,7 @@ import { readData } from "../sync/entity-tables.js";
 import { nextSeq } from "../sync/feed.js";
 import { insertEntity } from "../sync/insert.js";
 import { viewersOf } from "../sync/visibility.js";
+import { noteAlert } from "./note-alert.js";
 
 type News = Omit<EntityDataByType["notification"], "recipientId" | "byId" | "done">;
 
@@ -102,7 +103,9 @@ async function deliver(tx: Transaction, news: EntityDataByType["notification"]) 
     )
     .limit(1);
   if (!open) {
-    await insertEntity(tx, news.byId, "notification", randomUUID(), news, news.recipientId);
+    const id = randomUUID();
+    await insertEntity(tx, news.byId, "notification", id, news, news.recipientId);
+    await noteAlert(tx, id, news);
     return;
   }
   const { byId, commentId } = news;
@@ -113,4 +116,5 @@ async function deliver(tx: Transaction, news: EntityDataByType["notification"]) 
     .update(entity)
     .set({ seq: nextSeq, updatedAt: sql`greatest(now(), ${entity.createdAt})`, updatedBy: byId })
     .where(eq(entity.id, open.id));
+  await noteAlert(tx, open.id, news);
 }

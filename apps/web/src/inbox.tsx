@@ -1,4 +1,5 @@
 import { CheckIcon } from "lucide-react";
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "./presence";
 import { useInbox } from "./use-inbox";
@@ -39,4 +40,16 @@ export function Inbox() {
       </ul>
     </main>
   );
+}
+
+/** Where a notification or an email leads: to what it is about. Until that has arrived, the inbox is here. */
+export function OpenNews({ id }: { id: string }) {
+  const { items, done } = useInbox();
+  const href = items.find((item) => item.id === id)?.href;
+  useEffect(() => {
+    if (!href) return;
+    done([id]);
+    location.replace(href);
+  }, [href]);
+  return <Inbox />;
 }

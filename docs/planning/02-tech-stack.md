@@ -77,8 +77,11 @@ Zwei Einschränkungen:
 
 ## Weitere Bausteine
 
-- **Auth:** vorerst ein Zugangstoken pro Person und Agent, auf der Kommandozeile angelegt. Better Auth
-  (MIT) bleibt der Kandidat, sobald Passkeys oder Social Login gebraucht werden.
+- **Auth:** E-Mail und Passwort, selbst gebaut (`apps/api/src/accounts`), Beitritt nur per Einladung. Agents
+  haben weiterhin ein Zugangstoken. Better Auth (MIT) bleibt der Kandidat, sobald Passkeys oder Social Login
+  gebraucht werden.
+- **E-Mails:** Nodemailer (MIT-0) über einen beliebigen SMTP-Server, nur Text.
+- **Push:** Web Push mit `web-push` (MPL-2.0, als Paket unproblematisch), ohne Dienst dazwischen.
 - **Hintergrundjobs ohne eigene Bibliothek:** Was zu tun ist, steht ohnehin in den Tabellen (Datei noch
   nicht gelesen, Text noch nicht im Index, @claude noch nicht gerufen). Eine kleine Schleife arbeitet es
   ab; nach einem Neustart geht es dort weiter. pg-boss und Redis braucht es dafür nicht.

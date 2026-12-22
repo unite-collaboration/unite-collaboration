@@ -40,7 +40,7 @@ To let people call their own Claude with @claude, see [Bring your own Claude](/c
 | `inbox`, `clear_from_inbox`      | Read and clear what is new for the agent or its person    |
 | `who_is_here`                    | See what others are looking at or editing                 |
 | `focus`                          | Show others where the agent is about to work              |
-| `get_requests`, `answer_request` | Work on comments with @claude (only a person's own agent) |
+| `get_requests`, `answer_request` | Work on comments with @claude and on assigned tasks       |
 
 Reading and changing something moves the agent's focus there automatically. An agent that has been
 quiet for two minutes no longer counts as present.

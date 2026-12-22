@@ -1,10 +1,11 @@
+import { randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { AgentConnectionCreated, AgentRequest } from "@unite/contracts";
 import { displayName } from "@unite/contracts";
-import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { SyncService } from "../src/sync/sync.service.js";
 import { Device, type Member, startWorkspace } from "./workspace.js";
 
@@ -92,7 +93,7 @@ const reaches = (id: string, state: AgentRequest["state"]) =>
   vi.waitFor(() => expect(requestOf(id)?.state).toBe(state), slow);
 /** Lets the time pass that a request waits for. */
 async function hurry(id: string) {
-  await workspace.sql.query("update agent_request set due_at = now() where comment_id = $1", [id]);
+  await workspace.sql.query("update agent_request set due_at = now() where entity_id = $1", [id]);
   workspace.app.get(SyncService).announce();
 }
 
@@ -113,14 +114,14 @@ it("lets Claude work on a comment, in the name of whoever wrote it", async () =>
   expect(requestOf(id)?.sessionUrl).toBe("https://claude.ai/code/session_1");
 
   const requests = await use<object[]>("get_requests");
-  expect(requests).toMatchObject([{ commentId: id, targetId, by: "Anna" }]);
+  expect(requests).toMatchObject([{ requestId: id, targetId, by: "Anna" }]);
   await reaches(id, "working");
   expect(await use("get_requests")).toEqual([]);
 
   await use("update_task", { id: targetId, status: "next" });
-  await use("answer_request", { commentId: id, answer: "Sorted. @claude" });
+  await use("answer_request", { requestId: id, answer: "Sorted. @claude" });
   await reaches(id, "done");
-  await expect(use("answer_request", { commentId: id, answer: "Again" })).rejects.toThrow(
+  await expect(use("answer_request", { requestId: id, answer: "Again" })).rejects.toThrow(
     "already",
   );
   const comments = screen.client.list("comment").filter(({ data }) => data.targetId === targetId);
@@ -147,9 +148,9 @@ it("knows which paragraph a comment is about, and answers in the same place", as
     ...place,
   });
   await reaches(id, "called");
-  expect(await use("get_requests")).toMatchObject([{ commentId: id, ...place }]);
+  expect(await use("get_requests")).toMatchObject([{ requestId: id, ...place }]);
   // In the thread, and that is about this place.
-  expect(await use("answer_request", { commentId: id, answer: "Done" })).toMatchObject({
+  expect(await use("answer_request", { requestId: id, answer: "Done" })).toMatchObject({
     data: { targetId: documentId, parentId: id, body: "Done" },
   });
   // Commenting is not writing: the text has no new entry in its history.
@@ -188,7 +189,7 @@ it("hears nothing more about what its person has left", async () => {
   await screen.client.delete("participant", own?.id ?? "");
   await vi.waitFor(() => expect(screen.client.get(id)).toBeUndefined(), slow);
   expect(await use("get_requests")).toEqual([]);
-  await expect(use("answer_request", { commentId: id, answer: "Hm" })).rejects.toThrow();
+  await expect(use("answer_request", { requestId: id, answer: "Hm" })).rejects.toThrow();
 });
 
 it("only reacts to people who have connected an agent, and to real mentions", async () => {
@@ -223,7 +224,7 @@ it("waits as long as the provider asks for", async () => {
   await vi.waitFor(() => expect(requestOf(id)?.problem).toContain("limit"), slow);
   expect(requestOf(id)?.state).toBe("waiting");
   const { rows } = await workspace.sql.query(
-    "select extract(epoch from due_at - now())::int as wait, attempts from agent_request where comment_id = $1",
+    "select extract(epoch from due_at - now())::int as wait, attempts from agent_request where entity_id = $1",
     [id],
   );
   expect(rows[0].wait).toBeGreaterThan(1100);
@@ -242,7 +243,7 @@ it("tries again during an outage, and says so when it gives up", async () => {
     if (attempt < 6) {
       await vi.waitFor(async () => {
         const { rows } = await workspace.sql.query(
-          "select attempts from agent_request where comment_id = $1",
+          "select attempts from agent_request where entity_id = $1",
           [id],
         );
         expect(rows[0].attempts).toBe(attempt);
@@ -282,7 +283,7 @@ it("does not wait for ever for an agent that disappears", async () => {
   await hurry(midway.id);
   await reaches(midway.id, "failed");
   // Better late than never.
-  await use("answer_request", { commentId: midway.id, answer: "Sorry, that took long" });
+  await use("answer_request", { requestId: midway.id, answer: "Sorry, that took long" });
   await reaches(midway.id, "done");
 });
 
@@ -294,7 +295,7 @@ it("keeps a request that Claude fetches while it is still being called", async (
   await reaches(id, "working");
   await new Promise((done) => setTimeout(done, 1_200));
   expect(requestOf(id)?.state).toBe("working");
-  await use("answer_request", { commentId: id, answer: "Quick" });
+  await use("answer_request", { requestId: id, answer: "Quick" });
 });
 
 it("lets nobody answer for another agent", async () => {
@@ -302,11 +303,153 @@ it("lets nobody answer for another agent", async () => {
   await reaches(id, "called");
   const response = await manage(ben, "PUT", "", { webhookUrl, webhookToken: "secret-2" });
   const other = await openMcp(((await response.json()) as AgentConnectionCreated).token as string);
-  const call = { name: "answer_request", arguments: { commentId: id, answer: "Mine" } };
+  const call = { name: "answer_request", arguments: { requestId: id, answer: "Mine" } };
   expect((await other.callTool(call)).isError).toBe(true);
   expect((await manage(ben, "POST", `/requests/${id}/retry`)).status).toBe(204);
   expect(requestOf(id)?.state).toBe("called");
   await other.close();
+});
+
+describe("a task", () => {
+  const settle = () => vi.waitFor(() => expect(screen.client.pendingCount).toBe(0), slow);
+  const own = () =>
+    screen.client.actors.find(({ ownerId, disabled }) => ownerId === anna.actor.id && !disabled)
+      ?.id as string;
+  const rowOf = async (id: string) =>
+    (await workspace.sql.query("select * from agent_request where entity_id = $1", [id])).rows[0];
+  async function assign(data: object = {}) {
+    const id = await screen.client.create("task", {
+      title: "Write the offer",
+      assigneeId: own(),
+      ...data,
+    });
+    await settle();
+    return id;
+  }
+
+  it("starts the agent it is assigned to, which answers on the task", async () => {
+    const id = await assign();
+    await reaches(id, "called");
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.text).not.toContain("offer");
+    const requests = await use<{ requestId: string }[]>("get_requests");
+    expect(requests.filter(({ requestId }) => requestId === id)).toEqual([
+      {
+        requestId: id,
+        type: "task",
+        task: "Write the offer",
+        targetId: id,
+        by: "Anna",
+        byYourPerson: true,
+        at: expect.any(String),
+      },
+    ]);
+    await reaches(id, "working");
+    // Finishing the task first must not end the request: the answer still follows.
+    await use("update_task", { id, status: "done" });
+    await use("answer_request", { requestId: id, answer: "It is in the project" });
+    await reaches(id, "done");
+    const [answered] = screen.client.list("comment").filter(({ data }) => data.targetId === id);
+    expect(answered?.data).toMatchObject({ body: "It is in the project", parentId: null });
+    expect(calls).toHaveLength(1);
+  });
+
+  it("starts it when it is assigned later, and only by that change", async () => {
+    const id = await assign({ assigneeId: null });
+    await screen.client.update("task", id, { title: "Another title" });
+    await settle();
+    expect(await rowOf(id)).toBeUndefined();
+    await screen.client.update("task", id, { assigneeId: own() });
+    await reaches(id, "called");
+    await use("get_requests");
+    await use("answer_request", { requestId: id, answer: "Done" });
+    await reaches(id, "done");
+    await screen.client.update("task", id, { title: "Third title", status: "next" });
+    await settle();
+    expect((await rowOf(id)).state).toBe("done");
+    // Assigning it once more is asking once more.
+    await screen.client.update("task", id, { assigneeId: null });
+    await settle();
+    expect(await rowOf(id)).toBeUndefined();
+    await screen.client.update("task", id, { assigneeId: own() });
+    await reaches(id, "called");
+    expect(calls).toHaveLength(2);
+    await use("get_requests");
+  });
+
+  it("is taken back when somebody else gets it, or when it is finished before", async () => {
+    answer = { status: 429, headers: { "retry-after": "1200" } };
+    const moved = await assign();
+    const finished = await assign();
+    const begun = await assign();
+    await workspace.sql.query("update agent_request set state = 'working' where entity_id = $1", [
+      begun,
+    ]);
+    await screen.client.update("task", moved, { assigneeId: ben.actor.id });
+    await screen.client.update("task", finished, { status: "done" });
+    await screen.client.update("task", begun, { assigneeId: null });
+    await settle();
+    for (const id of [moved, finished, begun]) {
+      expect(await rowOf(id)).toBeUndefined();
+      await vi.waitFor(() => expect(requestOf(id)).toBeUndefined(), slow);
+      await expect(use("answer_request", { requestId: id, answer: "Hm" })).rejects.toThrow("back");
+    }
+  });
+
+  it("does not start anybody if it is done, old, or handed on by an agent", async () => {
+    const done = await assign({ status: "done" });
+    const old = randomUUID();
+    await workspace.app.get(SyncService).push(anna.actor.id, [
+      {
+        id: randomUUID(),
+        op: "create",
+        type: "task",
+        entityId: old,
+        data: { title: "Imported", assigneeId: own() },
+        dates: { createdAt: "2021-03-31T09:30:00.000Z" },
+      } as { id: string },
+    ]);
+    const { id: byAgent } = await use<{ id: string }>("create_task", {
+      title: "For myself",
+      assigneeId: own(),
+    });
+    const toPerson = await assign({ assigneeId: ben.actor.id });
+    for (const id of [done, old, byAgent, toPerson]) expect(await rowOf(id)).toBeUndefined();
+  });
+
+  it("of somebody else says so, and does not go to a plain agent", async () => {
+    const phone = await Device.start(workspace.url, ben);
+    const id = await phone.client.create("task", { title: "From Ben", assigneeId: own() });
+    await reaches(id, "called");
+    expect(await use("get_requests")).toMatchObject([
+      { requestId: id, by: "Ben", byYourPerson: false },
+    ]);
+    await use("answer_request", { requestId: id, answer: "Done" });
+    // An agent without a webhook cannot be started. It finds its tasks by itself.
+    const robot = await workspace.addMember("agent", "Robot");
+    const other = await assign({ assigneeId: robot.actor.id });
+    expect(await rowOf(other)).toBeUndefined();
+    phone.crash();
+  });
+
+  it("can be tried again by everybody who sees it", async () => {
+    answer = { status: 401 };
+    const id = await assign();
+    await reaches(id, "failed");
+    answer = { status: 200 };
+    expect((await manage(ben, "POST", `/requests/${id}/retry`)).status).toBe(204);
+    await reaches(id, "called");
+  });
+
+  it("that is deleted is not handed out", async () => {
+    const id = await assign();
+    await reaches(id, "called");
+    await screen.client.delete("task", id);
+    await settle();
+    expect(await use("get_requests")).not.toContainEqual(
+      expect.objectContaining({ requestId: id }),
+    );
+  });
 });
 
 it("never gives out the token of the webhook, and calls no other addresses", async () => {

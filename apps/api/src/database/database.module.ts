@@ -1,7 +1,7 @@
 import { Global, Inject, Module, type OnApplicationShutdown } from "@nestjs/common";
 import { connect, type Database, databaseUrl } from "./database.js";
 
-const DATABASE = Symbol("DATABASE");
+export const DATABASE = Symbol("DATABASE");
 export const InjectDatabase = () => Inject(DATABASE);
 
 @Global()
