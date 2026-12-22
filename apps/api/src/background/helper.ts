@@ -52,8 +52,6 @@ export class Helper {
   ) {}
 
   call<T>(message: unknown, options: { timeout: number; urgent?: boolean }): Promise<T> {
-    // Nobody would ever answer, and whoever waits for the answer would keep the server from ending.
-    if (this.stopped) return Promise.reject(new HelperCrashedError("Stopped"));
     return new Promise<T>((resolve, reject) => {
       // Nobody would ever answer, and the server would wait for it instead of ending.
       if (this.stopped) return reject(new HelperStoppedError());

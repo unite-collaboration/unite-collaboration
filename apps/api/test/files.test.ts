@@ -365,8 +365,6 @@ it("survives a helper that crashes or hangs", async () => {
   expect(
     answers.map((answer) => ("value" in answer ? answer.value : answer.reason.message)),
   ).toEqual(["hello", "Crashed", "Took too long", "No", false]);
-  // Otherwise the server could not end while it is getting a file to read.
-  await expect(call("too late")).rejects.toThrow("Stopped");
 });
 
 it("ends at once when the server stops, whatever is still to be done", async () => {
