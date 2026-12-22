@@ -64,6 +64,12 @@ Geräten, auch offline:
 | **member** | Task im Projekt, Datei an einem Task       | geht mit, kommt mit | wird mitgelöscht, wenn gemeinsam gelöscht |
 | **link**   | Projekt einer Firma, Zahlung zum Proposal  | bleibt              | Feld wird leer                            |
 
+**Nichts hängt zwingend an einer Firma.** Firmen, Kontakte, Projekte, Tasks, Dokumente, Meetings, Chancen,
+Proposals und Zahlungen stehen für sich. Ihre Verknüpfungen sind echte Spalten mit Fremdschlüssel, damit man
+sie in SQL verbinden kann, und dürfen immer leer sein. Was zu einer Firma gehören kann, kann stattdessen zu
+einem Kontakt gehören. Bei Meetings stehen Kontakte unter den Teilnehmenden. Pflicht ist eine Verknüpfung nur
+bei `part`.
+
 Im Zweifel gilt `link`: Lieber bleibt etwas übrig, als dass zu viel verschwindet. Nach 30 Tagen leert sich
 der Papierkorb selbst, mitsamt Verlauf und Dateiinhalt.
 
@@ -99,7 +105,8 @@ Verlauf, Dateien, Anwesenheit, Benachrichtigungen und Agents fragen alle dort na
   in Kommentaren gerufen.
 - **Kommentare:** Eine Ebene Antworten, „erledigt“ gilt für den ganzen Faden. Erwähnungen speichern die Person
   und bleiben richtig, wenn jemand umbenannt wird oder zwei gleich heißen.
-- **Verknüpfungen:** Dokument → Firma, Meeting → Opportunity.
+- **Verknüpfungen:** Dokument → Firma, Meeting → Opportunity. Projekt, Dokument und Zahlungen → Kontakt, Task →
+  Zahlung. Eine neue Firma ist erst einmal `other` und kein Lead.
 - **Zahlungen:** Die Regel (`recurring_payment`) speichert keine einzelnen Termine. Nur ein Termin, der anders
   ausfällt, bekommt eine eigene Zahlung und ersetzt ihn im Forecast. Betrag 0 lässt ihn aus.
 - **Proposals:** Fortlaufende Nummer vom Server, Lücken werden nie gefüllt. Rabatt in Prozent auf alle

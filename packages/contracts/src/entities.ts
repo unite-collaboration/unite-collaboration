@@ -108,6 +108,7 @@ const projectFields = z.strictObject({
   name: line,
   status: z.enum(projectStatuses),
   companyId: id.nullable(),
+  contactId: id.nullable(),
   ownerId: id.nullable().describe("Actor responsible for it"),
   startsOn: day.nullable(),
   dueOn: day.nullable(),
@@ -121,7 +122,9 @@ const taskFields = z.strictObject({
   projectId: id.nullable(),
   aboutId: id
     .nullable()
-    .describe("Company, contact, opportunity, proposal, meeting or document the task is about"),
+    .describe(
+      "Company, contact, opportunity, proposal, meeting, document or payment the task is about",
+    ),
   assigneeId: id.nullable().describe("Actor responsible for the task"),
   dueOn: day.nullable(),
   notes: longText,
@@ -132,6 +135,7 @@ const taskFields = z.strictObject({
 const documentFields = z.strictObject({
   title: line,
   companyId: id.nullable(),
+  contactId: id.nullable(),
   projectId: id.nullable(),
 });
 
@@ -202,6 +206,7 @@ const recurringPaymentFields = z.strictObject({
     .describe("Up to this day, everything was paid as planned, or has a payment of its own"),
   probability: percent,
   companyId: id.nullable(),
+  contactId: id.nullable(),
   projectId: id.nullable(),
   proposalId: id.nullable(),
   notes: longText,
@@ -221,6 +226,7 @@ const paymentFields = z.strictObject({
     .describe("The date of the recurring payment that this one replaces. Amount 0 skips it."),
   probability: percent,
   companyId: id.nullable(),
+  contactId: id.nullable(),
   projectId: id.nullable(),
   proposalId: id.nullable(),
   notes: longText,
@@ -336,7 +342,7 @@ export const entityDefinitions = {
     create: companyFields.partial().required({ name: true }),
     update: companyFields.partial(),
     defaults: {
-      kind: "lead",
+      kind: "other",
       website: "",
       email: "",
       phone: "",
@@ -372,6 +378,7 @@ export const entityDefinitions = {
       closedAt: null,
       status: "active",
       companyId: null,
+      contactId: null,
       ownerId: null,
       startsOn: null,
       dueOn: null,
@@ -395,7 +402,7 @@ export const entityDefinitions = {
   document: {
     create: documentFields.partial().required({ title: true }),
     update: documentFields.partial(),
-    defaults: { companyId: null, projectId: null },
+    defaults: { companyId: null, contactId: null, projectId: null },
   },
   meeting: {
     create: meetingFields.partial().required({ title: true }),
@@ -461,6 +468,7 @@ export const entityDefinitions = {
       settledUntil: null,
       probability: 100,
       companyId: null,
+      contactId: null,
       projectId: null,
       proposalId: null,
       notes: "",
@@ -480,6 +488,7 @@ export const entityDefinitions = {
       recurringOn: null,
       probability: 100,
       companyId: null,
+      contactId: null,
       projectId: null,
       proposalId: null,
       notes: "",

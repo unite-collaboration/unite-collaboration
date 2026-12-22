@@ -27,7 +27,8 @@ marked open there is not decided.
   feed. Never open a body without `EMPTY_BODY`: editors would each create their own root.
 - How entities depend on each other when something is deleted is decided only in
   `packages/contracts/src/relations.ts`. A new field with an id needs an entry there and a matching foreign
-  key. Nothing may ever be impossible to delete because something else points to it.
+  key. Nothing may ever be impossible to delete because something else points to it. Only a `part` may require
+  its link: everything else stands on its own, and whatever can belong to a company can belong to a contact.
 - Who can see something is decided only in `apps/api/src/sync/visibility.ts`. Everything that reads or writes
   entities takes a reader and uses `isVisibleTo`, and gets a check in `apps/api/test/conversations.test.ts`.
   An `audience` is set when something is created and never changes.

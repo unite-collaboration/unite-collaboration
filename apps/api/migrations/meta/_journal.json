@@ -43,6 +43,13 @@
       "when": 1797946554657,
       "tag": "0005_conversations_threads_order",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797953148989,
+      "tag": "0006_contacts_and_payments",
+      "breakpoints": true
     }
   ]
 }

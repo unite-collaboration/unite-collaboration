@@ -16,6 +16,9 @@ import {
  * - `link`: it stands on its own. Nothing happens to it: links to something in the trash are simply not
  *   shown, and work again after it is restored. Only when the other one is erased, the field is emptied.
  *
+ * Links and members can always be empty: a contact needs no company, and a task no project. Only a part
+ * has to belong to something. Whatever can belong to a company can belong to a contact instead.
+ *
  * That way nothing ever has to be kept because something else depends on it. If in doubt, it is a
  * `link`: too much left over is better than too much gone.
  */
@@ -52,12 +55,25 @@ export const relations: Relations = {
   company: {},
   contact: { companyId: link("company") },
   opportunity: { companyId: link("company"), contactId: link("contact") },
-  project: { companyId: link("company") },
+  project: { companyId: link("company"), contactId: link("contact") },
   task: {
     projectId: member("project"),
-    aboutId: link("company", "contact", "opportunity", "proposal", "meeting", "document"),
+    aboutId: link(
+      "company",
+      "contact",
+      "opportunity",
+      "proposal",
+      "meeting",
+      "document",
+      "recurring_payment",
+      "payment",
+    ),
   },
-  document: { companyId: link("company"), projectId: link("project") },
+  document: {
+    companyId: link("company"),
+    contactId: link("contact"),
+    projectId: link("project"),
+  },
   meeting: {
     companyId: link("company"),
     opportunityId: link("opportunity"),
@@ -73,6 +89,7 @@ export const relations: Relations = {
   line_item: { proposalId: part("proposal") },
   recurring_payment: {
     companyId: link("company"),
+    contactId: link("contact"),
     projectId: link("project"),
     proposalId: link("proposal"),
   },
@@ -80,6 +97,7 @@ export const relations: Relations = {
     // What was really paid stays true without the plan.
     recurringId: link("recurring_payment"),
     companyId: link("company"),
+    contactId: link("contact"),
     projectId: link("project"),
     proposalId: link("proposal"),
   },

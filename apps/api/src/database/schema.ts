@@ -195,6 +195,8 @@ export const contact = pgTable(
   (table) => [index("contact_company").on(table.companyId)],
 );
 
+const contactId = () => uuid("contact_id").references(() => contact.id, setNull);
+
 export const opportunityStage = pgEnum("opportunity_stage", opportunityStages);
 export const opportunity = pgTable(
   "opportunity",
@@ -203,7 +205,7 @@ export const opportunity = pgTable(
     name: text().notNull(),
     stage: opportunityStage().notNull(),
     companyId: companyId(),
-    contactId: uuid("contact_id").references(() => contact.id, setNull),
+    contactId: contactId(),
     ownerId: uuid("owner_id").references(() => actor.id),
     amount: cents("amount"),
     probability: integer(),
@@ -227,6 +229,7 @@ export const project = pgTable(
     name: text().notNull(),
     status: projectStatus().notNull().default("active"),
     companyId: companyId(),
+    contactId: contactId(),
     ownerId: uuid("owner_id").references(() => actor.id),
     startsOn: day("starts_on"),
     dueOn: day("due_on"),
@@ -236,6 +239,7 @@ export const project = pgTable(
   (table) => [
     closes("project", table.status, table.closedAt, closedStates.project),
     index("project_company").on(table.companyId),
+    index("project_contact").on(table.contactId),
   ],
 );
 const projectId = () => uuid("project_id").references(() => project.id, setNull);
@@ -265,9 +269,16 @@ export const task = pgTable(
 /** The title. The text itself is in `bodyUpdate`, like that of meetings and proposals. */
 export const document = pgTable(
   "document",
-  { id: entityId(), title: text().notNull(), companyId: companyId(), projectId: projectId() },
+  {
+    id: entityId(),
+    title: text().notNull(),
+    companyId: companyId(),
+    contactId: contactId(),
+    projectId: projectId(),
+  },
   (table) => [
     index("document_company").on(table.companyId),
+    index("document_contact").on(table.contactId),
     index("document_project").on(table.projectId),
   ],
 );
@@ -318,7 +329,7 @@ export const proposal = pgTable(
     status: proposalStatus().notNull(),
     opportunityId: uuid("opportunity_id").references(() => opportunity.id, setNull),
     companyId: companyId(),
-    contactId: uuid("contact_id").references(() => contact.id, setNull),
+    contactId: contactId(),
     projectId: projectId(),
     sentOn: day("sent_on"),
     validUntil: day("valid_until"),
@@ -372,6 +383,7 @@ export const recurringPayment = pgTable(
     settledUntil: day("settled_until"),
     probability: integer().notNull(),
     companyId: companyId(),
+    contactId: contactId(),
     projectId: projectId(),
     proposalId: proposalId(),
     notes: text().notNull(),
@@ -380,6 +392,7 @@ export const recurringPayment = pgTable(
     isPercent("recurring_payment", table.probability),
     check("recurring_payment_positive", sql`${table.amount} >= 0`),
     index("recurring_payment_company").on(table.companyId),
+    index("recurring_payment_contact").on(table.contactId),
     index("recurring_payment_project").on(table.projectId),
     index("recurring_payment_proposal").on(table.proposalId),
   ],
@@ -398,6 +411,7 @@ export const payment = pgTable(
     recurringOn: day("recurring_on"),
     probability: integer().notNull(),
     companyId: companyId(),
+    contactId: contactId(),
     projectId: projectId(),
     proposalId: proposalId(),
     notes: text().notNull(),
@@ -408,6 +422,7 @@ export const payment = pgTable(
     index("payment_recurring").on(table.recurringId, table.recurringOn),
     check("payment_positive", sql`${table.amount} >= 0`),
     index("payment_company").on(table.companyId),
+    index("payment_contact").on(table.contactId),
     index("payment_project").on(table.projectId),
     index("payment_proposal").on(table.proposalId),
   ],

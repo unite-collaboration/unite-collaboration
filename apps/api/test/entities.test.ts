@@ -4,10 +4,12 @@ import {
   type CreateData,
   type Entity,
   type EntityType,
+  entityDefinitions,
   entityTypes,
   type PullResponse,
 } from "@unite/contracts";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type { z } from "zod";
 import { SyncService } from "../src/sync/sync.service.js";
 import { Device, eventually, haveSettled, type Member, startWorkspace } from "./workspace.js";
 
@@ -89,9 +91,14 @@ describe("every type", () => {
       probability: 60,
       closesOn: "2026-03-31",
     });
-    const projectId = await make("project", { name: "Website", companyId, dueOn: "2026-06-30" });
+    const projectId = await make("project", {
+      name: "Website",
+      companyId,
+      contactId,
+      dueOn: "2026-06-30",
+    });
     await make("task", { title: "Call", projectId, aboutId: contactId, dueOn: "2026-02-01" });
-    await make("document", { title: "Notes", companyId, projectId });
+    await make("document", { title: "Notes", companyId, contactId, projectId });
     const meetingId = await make("meeting", {
       title: "Kick-off",
       startsAt: "2026-02-03T10:00:00+01:00",
@@ -126,6 +133,7 @@ describe("every type", () => {
       startsOn: "2026-01-31",
       endsOn: "2026-12-31",
       companyId,
+      contactId,
       projectId,
       proposalId,
     });
@@ -145,6 +153,7 @@ describe("every type", () => {
       proposalId,
       projectId,
       companyId,
+      contactId,
     });
     await make("balance", { on: "2026-01-01", amount: -4_200 });
     const parentId = await make("comment", {
@@ -167,6 +176,68 @@ describe("every type", () => {
     expect(ids.map((id) => a.client.get(id)?.data)).toEqual(local);
     expect(ids.map((id) => b.client.get(id)?.data)).toEqual(local);
     expect(b.client.get(meetingId)?.data).toMatchObject({ startsAt: "2026-02-03T09:00:00.000Z" });
+    await checkIntegrity();
+  });
+
+  it("needs nothing else, unless it is a part of something", async () => {
+    for (const { type, field, kind } of allRelations) {
+      const { create, defaults } = entityDefinitions[type];
+      const { shape } = create as unknown as { shape: Record<string, z.ZodType> };
+      // A part may still have a choice of what it belongs to.
+      if (kind === "part") continue;
+      expect(shape[field]?.safeParse(null).success, `${type}.${field}`).toBe(true);
+      expect(defaults, `${type}.${field}`).toHaveProperty(field, null);
+    }
+    // The database agrees.
+    for (const { type, field, kind } of allRelations) {
+      if (kind === "part") continue;
+      const { rows } = await workspace.sql.query(
+        `select is_nullable from information_schema.columns where table_name = $1 and column_name = $2`,
+        [type, field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)],
+      );
+      expect(rows, `${type}.${field}`).toEqual([{ is_nullable: "YES" }]);
+    }
+  });
+
+  it("works for a person without a company, and stays when they are erased", async () => {
+    const { client } = a;
+    const contactId = await client.create("contact", { name: "Mia" });
+    const money = { direction: "in", amount: 100, contactId } as const;
+    const paymentId = await client.create("payment", {
+      ...money,
+      title: "Lesson",
+      dueOn: "2026-05-01",
+    });
+    const ids = [
+      paymentId,
+      await client.create("project", { name: "Lessons", contactId }),
+      await client.create("document", { title: "Notes", contactId }),
+      await client.create("opportunity", { name: "More lessons", contactId }),
+      await client.create("proposal", { title: "Offer", contactId }),
+      await client.create("recurring_payment", {
+        ...money,
+        title: "Lessons",
+        rhythm: "monthly",
+        startsOn: "2026-05-01",
+      }),
+    ];
+    const taskId = await client.create("task", { title: "Remind her", aboutId: paymentId });
+    await settle();
+    expect(b.client.get(contactId)?.data).toMatchObject({ companyId: null });
+    expect(b.client.get(taskId)?.data).toMatchObject({ aboutId: paymentId });
+
+    await client.delete("contact", contactId);
+    await settle();
+    // In the trash, the link is only not shown. It works again when she is back.
+    for (const id of ids) expect(b.client.get(id)?.data).toMatchObject({ contactId });
+    await client.erase("contact", contactId);
+    await settle();
+    for (const id of ids) expect(b.client.get(id)?.data).toMatchObject({ contactId: null });
+
+    await client.delete("payment", paymentId);
+    await client.erase("payment", paymentId);
+    await settle();
+    expect(b.client.get(taskId)?.data).toMatchObject({ title: "Remind her", aboutId: null });
     await checkIntegrity();
   });
 
@@ -669,7 +740,12 @@ describe("chaos", () => {
           const contactId = pick(client.list("contact"))?.id;
           const meetingId = pick(client.list("meeting"))?.id;
           const targetId = pick([...client.list("task"), ...client.list("project")])?.id;
-          if (type === "project") await client.create(type, { name: `P${step}`, companyId });
+          if (type === "project")
+            await client.create(type, {
+              name: `P${step}`,
+              companyId,
+              contactId: contactId ?? null,
+            });
           else if (type === "company") await client.create(type, { name: `C${step}` });
           else if (type === "contact") await client.create(type, { name: `K${step}`, companyId });
           else if (type === "meeting") await client.create(type, { title: `M${step}`, projectId });
