@@ -180,19 +180,21 @@ export class SyncClient {
   }
 
   /** Mirrors `relations.ts`, so that a deleted project takes its tasks along before the server says so. */
-  private isInTrash(entity: Entity): boolean {
+  private isInTrash(entity: Entity, seen = new Set<string>()): boolean {
     if (entity.deleted) {
       const root = entity.deletedWith;
       return !root || this.unconfirmed.get(root) !== "restore";
     }
-    if (!this.unconfirmed.size) return false;
+    // Documents can be inside each other for a moment, until the server has decided.
+    if (!this.unconfirmed.size || seen.has(entity.id)) return false;
+    seen.add(entity.id);
     return linksOf(entity).some(({ id, kind }) => {
       if (kind === "link") return false;
       const whole = this.view.get(id);
       if (!whole) return this.unconfirmed.get(id) === "delete";
       // Members only follow when the other one is deleted. If it was gone before, they stay.
       const follows = kind === "part" || this.unconfirmed.get(id) === "delete" || !whole.deleted;
-      return follows && this.isInTrash(whole);
+      return follows && this.isInTrash(whole, seen);
     });
   }
 
@@ -278,12 +280,21 @@ export class SyncClient {
     if (type === "task") {
       return { position: lastPosition(this.list("task").map((task) => task.data.position)) };
     }
+    if (type === "document") {
+      return { position: this.lastInside("parentId" in data ? (data.parentId as string) : null) };
+    }
     if (type !== "line_item" || !("proposalId" in data)) return {};
     const others = this.list("line_item").filter(
       (item) => item.data.proposalId === data.proposalId,
     );
     const position = lastPosition(others.map((item) => item.data.position));
     return { position, taxRate: this.settings.taxRate };
+  }
+
+  /** The place after all other documents inside of one, or at the top level. */
+  private lastInside(parentId: string | null) {
+    const others = this.list("document").filter(({ data }) => data.parentId === parentId);
+    return lastPosition(others.map(({ data }) => data.position));
   }
 
   /** Who is meant by the names in a text is settled when it is written, and not when it is sent. */
@@ -372,9 +383,19 @@ export class SyncClient {
   update<T extends EntityType>(type: T, entityId: string, data: UpdateData<T>): Promise<void> {
     const before = this.view.get(entityId)?.data;
     const after = before && ({ ...before, ...data } as EntityData);
+    // Whatever moves into another document goes to the end there.
+    const isMoved =
+      before &&
+      after &&
+      type === "document" &&
+      "parentId" in before &&
+      "parentId" in after &&
+      before.parentId !== after.parentId &&
+      !("position" in data);
     const change = after
       ? {
           ...data,
+          ...(isMoved && { position: this.lastInside(after.parentId) }),
           ...closingOf(type, after),
           ...("body" in data && this.mentionsOf(after, before)),
         }
@@ -531,10 +552,16 @@ export class SyncClient {
     }
   }
 
-  /** What was deleted for good must not stay on any device either. */
-  private async forgetErasedFiles() {
+  /** Of all files, also of those in the trash. */
+  private hashesInUse() {
     const hashes = new Set<string>();
     for (const { data } of this.view.values()) if ("hash" in data) hashes.add(data.hash);
+    return hashes;
+  }
+
+  /** What was deleted for good must not stay on any device either. */
+  private async forgetErasedFiles() {
+    const hashes = this.hashesInUse();
     // If this fails, the space is still freed one day, see `trimFiles`.
     await this.store.forgetFiles((hash) => hashes.has(hash)).catch(() => {});
   }
@@ -688,6 +715,8 @@ export class SyncClient {
         if (!response.ok) throw new Error(await reasonOf(response));
         await this.store.markUploaded(key);
         if (this.closed) return;
+        // It was erased while it was still waiting for its upload.
+        if (!this.hashesInUse().has(hash)) await this.forgetErasedFiles();
         this.setUploadProblem(undefined);
       }
       this.setUploadProblem(undefined);

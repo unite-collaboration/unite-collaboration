@@ -1,13 +1,23 @@
 import {
   type EntityData,
+  type EntityDataByType,
   type EntityType,
   lastPosition,
   SETTINGS_ID,
   withMentions,
 } from "@unite/contracts";
-import { eq, sql } from "drizzle-orm";
+import { eq, isNull, sql } from "drizzle-orm";
 import type { Database, Transaction } from "../database/database.js";
-import { actor, comment, entity, lineItem, proposal, settings, task } from "../database/schema.js";
+import {
+  actor,
+  comment,
+  document,
+  entity,
+  lineItem,
+  proposal,
+  settings,
+  task,
+} from "../database/schema.js";
 import { lockFeed, nextSeq } from "./feed.js";
 import { insertEntity } from "./insert.js";
 import { Rejection } from "./rejection.js";
@@ -26,6 +36,9 @@ export async function complete<T extends EntityData>(
       .from(task);
     Object.assign(result, { position: lastPosition(last?.position ? [last.position] : []) });
   }
+  if (isNested(data) && !("position" in given)) {
+    Object.assign(result, { position: await lastIn(tx, data.parentId) });
+  }
   if (type === "line_item" && "proposalId" in data) {
     if (!("position" in given)) {
       const [last] = await tx
@@ -40,6 +53,29 @@ export async function complete<T extends EntityData>(
   return result;
 }
 
+type Nested = EntityDataByType["document"];
+const isNested = (data: EntityData): data is Nested => "parentId" in data && "position" in data;
+
+/** The place after everything else inside a document, or at the top level. */
+async function lastIn(tx: Transaction, parentId: string | null) {
+  const [last] = await tx
+    .select({ position: sql<string | null>`max(${document.position})` })
+    .from(document)
+    .where(parentId ? eq(document.parentId, parentId) : isNull(document.parentId));
+  return lastPosition(last?.position ? [last.position] : []);
+}
+
+/** Whether a document would end up inside itself. */
+export async function isLoop(tx: Transaction, id: string, data: EntityData): Promise<boolean> {
+  if (!isNested(data) || !data.parentId) return false;
+  const { rows } = await tx.execute(sql`
+    with recursive above as (
+      select ${data.parentId}::uuid as id
+      union select parent_id from ${document} join above using (id) where parent_id is not null
+    ) select from above where id = ${id}`);
+  return rows.length > 0;
+}
+
 /** What has to be true between fields, or between an entity and the one it belongs to. */
 export async function tidy<T extends EntityData>(
   tx: Transaction,
@@ -47,7 +83,12 @@ export async function tidy<T extends EntityData>(
   before?: EntityData,
 ): Promise<T> {
   let result = data;
-  if ("parentId" in data && data.parentId) {
+  if (isNested(data) && before && isNested(before) && data.parentId !== before.parentId) {
+    // Its place among others says nothing about its place in here.
+    if (data.position === before.position)
+      result = { ...result, position: await lastIn(tx, data.parentId) };
+  }
+  if ("targetId" in data && "parentId" in data && data.parentId) {
     const [parent] = await tx.select().from(comment).where(eq(comment.id, data.parentId));
     if (parent) {
       // An answer to an answer belongs to the same thread, and a thread is about one thing.

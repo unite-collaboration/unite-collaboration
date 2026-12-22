@@ -43,6 +43,20 @@ export function totalOf(items: readonly LineItem[], discountRate = 0) {
   return { discount: sum - net, net, tax, gross: net + tax };
 }
 
+/**
+ * How much of a proposal has been paid, is planned to be paid, and has no payment yet. An amount can be paid
+ * in as many parts as needed: each of them is a payment. Below zero, more is planned than was offered.
+ */
+export function billingOf(gross: number, payments: readonly Payment[]) {
+  let [paid, planned] = [0, 0];
+  for (const { direction, amount, paidOn } of payments) {
+    const signed = direction === "in" ? amount : -amount;
+    if (paidOn) paid += signed;
+    else planned += signed;
+  }
+  return { paid, planned, unplanned: gross - paid - planned };
+}
+
 export interface ForecastWeek {
   /** First day of the week. */
   from: string;

@@ -1,4 +1,4 @@
-import type { CreateData, EntityType } from "@unite/contracts";
+import { type CreateData, type EntityType, outlineOf } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import type { FormEvent } from "react";
 import { Button } from "@/components/ui/button";
@@ -16,12 +16,16 @@ function requiredFor(type: EntityType) {
   return { direction: "out", amount: 0, rhythm: "monthly", startsOn: today() };
 }
 
-/** All records of a type, newest first. */
+/** All records of a type, newest first. Documents have an order of their own. */
 export function RecordList({ type }: { type: EntityType }) {
   const client = useClient();
-  const entities = (useList(type) as readonly LocalEntity[]).toSorted((a, b) =>
-    b.createdAt.localeCompare(a.createdAt),
-  );
+  const all = useList(type) as readonly LocalEntity[];
+  const outline =
+    type === "document" ? outlineOf(all as readonly LocalEntity<"document">[]) : undefined;
+  const entities =
+    outline?.map(({ item }) => item) ??
+    all.toSorted((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const depths = outline && new Map(outline.map(({ item, depth }) => [item.id, depth]));
   const [title] = fieldsOf(type);
   const name = typeNames[type].toLowerCase();
 
@@ -44,7 +48,7 @@ export function RecordList({ type }: { type: EntityType }) {
         />
         <Button type="submit">Create</Button>
       </form>
-      <RecordTable type={type} entities={entities} />
+      <RecordTable type={type} entities={entities} depths={depths} />
     </main>
   );
 }

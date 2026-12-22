@@ -1,7 +1,9 @@
 import { comparePositions, totalOf } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { XIcon } from "lucide-react";
+import type { FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { ActorOptions, FieldInput, LinkOptions } from "./field";
 import { fieldOf, formatMoney } from "./fields";
@@ -68,8 +70,10 @@ export function LineItems({ proposalId }: { proposalId: string }) {
 export function Attendees({ meetingId }: { meetingId: string }) {
   const client = useSync();
   const attendees = client.list("attendee").filter(({ data }) => data.meetingId === meetingId);
-  const nameOf = (actorId: string | null, contactId: string | null) =>
-    client.actors.find(({ id }) => id === actorId)?.name ?? titleOf(client.get(contactId ?? ""));
+  const nameOf = ({ actorId, contactId, name }: (typeof attendees)[number]["data"]) =>
+    name ??
+    client.actors.find(({ id }) => id === actorId)?.name ??
+    titleOf(client.get(contactId ?? ""));
 
   function add(id: string) {
     const isActor = client.actors.some((actor) => actor.id === id);
@@ -79,16 +83,25 @@ export function Attendees({ meetingId }: { meetingId: string }) {
     void client.create("attendee", { meetingId, ...who });
   }
 
+  function addName(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const name = String(new FormData(form).get("name")).trim();
+    if (!name) return;
+    void client.create("attendee", { meetingId, name });
+    form.reset();
+  }
+
   return (
     <section aria-label="Attendees" className="flex flex-wrap items-center gap-2 text-sm">
       <h2 className="w-full font-medium">Attendees</h2>
       {attendees.map(({ id, data }) => (
         <span key={id} className="flex items-center gap-1 rounded-full bg-muted px-3 py-1">
-          {nameOf(data.actorId, data.contactId)}
+          {nameOf(data)}
           <Button
             variant="ghost"
             size="icon-xs"
-            aria-label={`Remove ${nameOf(data.actorId, data.contactId)}`}
+            aria-label={`Remove ${nameOf(data)}`}
             onClick={() => void client.delete("attendee", id)}
           >
             <XIcon />
@@ -105,6 +118,15 @@ export function Attendees({ meetingId }: { meetingId: string }) {
         <ActorOptions />
         <LinkOptions types={["contact"]} />
       </NativeSelect>
+      <form onSubmit={addName}>
+        <Input
+          name="name"
+          aria-label="Add somebody who is not a contact"
+          placeholder="Or just a name"
+          maxLength={500}
+          className="h-8 w-40"
+        />
+      </form>
     </section>
   );
 }

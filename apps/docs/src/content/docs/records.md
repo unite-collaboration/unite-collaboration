@@ -30,6 +30,12 @@ Nothing changes its place while you are editing.
 unite notes when a task or project was done, an opportunity was won or lost, and a proposal was answered.
 Opening it again removes that.
 
+## Nest documents
+
+A document can be inside another one, as deep as you like, and has its place among the others there. Set
+_Inside_ to move it, along with everything inside it. It can belong to a company, a contact or a project, or
+to nothing: general knowledge needs no owner. What a document belongs to says nothing about those inside it.
+
 ## Mention people
 
 Type `@` in a comment to choose a person, or Claude. To comment on one paragraph of a document, meeting
@@ -47,6 +53,9 @@ A mention stays with the person, also when they get another name later.
 - **Proposals** get their number from the server, one after the other. One made offline has no number until
   the device is connected. Numbers of deleted proposals are not used again. A discount is taken off all line
   items before tax.
+- **Payments** need no proposal. Money such as a grant is a payment with the category `funding`. If an amount
+  is paid in parts, each part is a payment of its own. Agents see how much of a proposal is paid, planned and
+  still without a payment.
 - **Recurring payments** are one record for all their dates. If one date turns out differently, add a payment
   for that date only. The forecast then counts it instead, and an amount of 0 skips the date.
 
@@ -74,6 +83,7 @@ or deleted for good.
 | If you delete  | This goes with it                          | This stays                               |
 | -------------- | ------------------------------------------ | ---------------------------------------- |
 | a project      | its tasks                                  | documents, meetings, proposals, payments |
+| a document     | the documents inside it                    | tasks about it                           |
 | a company      |                                            | contacts, projects and all the rest      |
 | a contact      | their attendance at meetings               | opportunities, proposals                 |
 | a proposal     | its line items                             | payments, tasks about it                 |
@@ -83,7 +93,7 @@ or deleted for good.
 | any of these   | comments, notifications and attached files | everything that only points to it        |
 
 - **Restoring** brings back what went along. What had been deleted before stays in the trash.
-- A task or a file can be restored without its project. A comment or a line item cannot: what it belongs
+- A task, a file or a document can be restored without what it was in. A comment or a line item cannot: what it belongs
   to comes back too.
 - **Deleting for good** also removes the text, the history and the comments, on every device. Fields that
   pointed there become empty.

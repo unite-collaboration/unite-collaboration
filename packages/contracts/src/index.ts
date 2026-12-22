@@ -7,6 +7,7 @@ export * from "./live.js";
 export * from "./mentions.js";
 export * from "./money.js";
 export * from "./order.js";
+export * from "./outline.js";
 export * from "./relations.js";
 export * from "./search.js";
 export * from "./sync.js";

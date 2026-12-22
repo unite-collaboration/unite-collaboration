@@ -82,18 +82,25 @@ export class DocumentsService {
     const wait = Math.min(STEP_MS, LONGEST_WAIT_MS / edits.length);
     for (const [index, { update, cursor }] of edits.entries()) {
       if (index) await pause(wait);
-      const edit: Mutation = {
-        id: randomUUID(),
-        op: "edit",
-        type,
-        entityId: documentId,
-        update: Buffer.from(update).toString("base64"),
-      };
-      const [result] = await this.sync.push(actor.id, [edit]);
-      if (result?.status === "rejected") throw new Error(result.reason);
+      await this.write(actor, type, documentId, update);
       const focus: Focus = { entityId: documentId, field: BODY_FIELD, activity: "editing" };
       this.presence.touchAgent(actor, cursor ? { ...focus, cursor } : focus);
     }
+  }
+
+  /** Writes the text of something that was just created. Nobody is there yet to follow, so all at once. */
+  async fill(actor: Actor, type: TypeWithBody, documentId: string, markdown: string) {
+    const blocks = await fromMarkdown(markdown);
+    if (!blocks.length) return;
+    const update = replaceBlocks(await this.load(documentId), blocks);
+    await this.write(actor, type, documentId, update);
+  }
+
+  private async write(actor: Actor, type: TypeWithBody, entityId: string, content: Uint8Array) {
+    const update = Buffer.from(content).toString("base64");
+    const edit: Mutation = { id: randomUUID(), op: "edit", type, entityId, update };
+    const [result] = await this.sync.push(actor.id, [edit]);
+    if (result?.status === "rejected") throw new Error(result.reason);
   }
 
   private load(documentId: string) {

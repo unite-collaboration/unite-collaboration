@@ -50,6 +50,20 @@
       "when": 1797953148989,
       "tag": "0006_contacts_and_payments",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797955657228,
+      "tag": "0007_attendees_and_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797955894002,
+      "tag": "0008_nested_documents",
+      "breakpoints": true
     }
   ]
 }

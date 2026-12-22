@@ -29,9 +29,11 @@ To let people call their own Claude with @claude, see [Bring your own Claude](/c
 | `search`                         | Search everything, including documents and files          |
 | `find`, `get`                    | List and read records of any type                         |
 | `read_file`                      | Read the text of a file, and see a picture of it          |
+| `outline`                        | See all documents in their order, and what is inside what |
 | `edit_text`                      | Write in a document, meeting or proposal, block by block  |
 | `create_…`, `update_…`           | Change records and comments, also on a single paragraph   |
-| `move`                           | Change the order of tasks and line items                  |
+| `create_many`                    | Bring in up to 50 records at once, with their text        |
+| `move`                           | Change the order of tasks, documents and line items       |
 | `delete`, `restore`, `erase`     | Use the trash                                             |
 | `history`, `compare`, `restore`  | See who changed what, and bring a version back            |
 | `forecast`                       | See the bank balance of the coming weeks                  |
@@ -45,6 +47,25 @@ quiet for two minutes no longer counts as present.
 
 An agent that belongs to a person sees the private conversations of that person. Any other agent sees only
 those it was added to.
+
+## Bring in what you have
+
+To move in from another tool, connect an agent to both and tell it what goes where. `create_many` takes up to
+50 records per call, which can point to each other, so a whole tree of documents with its company and
+project fits into one call. It answers for each record separately: whatever is refused comes with a reason,
+and everything else is there.
+
+`create_file` takes small files directly. Send large ones, up to 200 MB, to the server first, and then give
+`create_file` the hash:
+
+```bash
+hash=$(sha256sum offer.pdf | cut -d " " -f 1)
+curl --fail -T offer.pdf "https://unite.example.org/api/blobs/$hash" \
+  -H "Authorization: Bearer <token>" -H "Content-Type: application/octet-stream"
+```
+
+Things that need nothing else are fine as they are: a contact without a company, a document without a
+project, money that came in without a proposal.
 
 ## Writing in documents
 

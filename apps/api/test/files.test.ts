@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
+import { type CreateData, type EntityType, relations } from "@unite/contracts";
 import { strToU8, zipSync } from "fflate";
 import sharp from "sharp";
 import { afterAll, afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 import { Helper } from "../src/background/helper.js";
 import { FilesService } from "../src/files/files.service.js";
 import { StorageService } from "../src/files/storage.service.js";
-import { Device, type Member, startWorkspace } from "./workspace.js";
+import { Device, haveSettled, type Member, startWorkspace } from "./workspace.js";
 
 let workspace: Awaited<ReturnType<typeof startWorkspace>>;
 let anna: Member;
@@ -330,6 +331,26 @@ it("sends parts of a file, so that videos can be skipped through", async () => {
   );
 });
 
+it("keeps serving files after many downloads were given up", async () => {
+  const content = new Uint8Array(3_000_000).fill(120);
+  const { id } = await addAndRead("long-video.txt", content);
+  // More than there are connections to the bucket.
+  for (let round = 0; round < 6; round++) {
+    await Promise.all(
+      Array.from({ length: 20 }, async (_, index) => {
+        const stop = new AbortController();
+        const method = index % 4 === 0 ? "HEAD" : "GET";
+        const response = await request(`files/${id}/content`, { method, signal: stop.signal });
+        expect(response.status).toBe(200);
+        if (index % 2) await response.body?.getReader().read();
+        stop.abort();
+      }),
+    );
+  }
+  const whole = await request(`files/${id}/content`);
+  expect((await whole.arrayBuffer()).byteLength).toBe(content.length);
+}, 40_000);
+
 it("survives a helper that crashes or hangs", async () => {
   const helper = new Helper(new URL("./crashing-helper.js", import.meta.url));
   const call = (message: string, timeout = 5_000) => helper.call(message, { timeout });
@@ -344,11 +365,17 @@ it("survives a helper that crashes or hangs", async () => {
   expect(
     answers.map((answer) => ("value" in answer ? answer.value : answer.reason.message)),
   ).toEqual(["hello", "Crashed", "Took too long", "No", false]);
+  // Otherwise the server could not end while it is getting a file to read.
+  await expect(call("too late")).rejects.toThrow("Stopped");
 });
 
 const inTrash = (device: Device, id: string) => device.client.trash.some((file) => file.id === id);
-const isStored = async (hash: string) =>
-  Boolean(await workspace.app.get(StorageService).get(`files/${hash}`));
+const isStored = async (hash: string) => {
+  const found = await workspace.app.get(StorageService).get(`files/${hash}`);
+  // What is not read keeps its connection to the bucket, and there are only so many.
+  found?.stream.destroy();
+  return Boolean(found);
+};
 const clean = () => workspace.app.get(FilesService).cleaning.wake();
 const isGone = (hash: string) =>
   vi.waitFor(async () => {
@@ -495,3 +522,477 @@ describe("trash", () => {
     await isGone(hash);
   });
 });
+
+/** What is in the bucket and in the database for some content. */
+const stateOf = async (hash: string) => {
+  const { rows } = await workspace.sql.query("select state from blob where hash = $1", [hash]);
+  return { stored: await isStored(hash), state: rows[0]?.state };
+};
+const settled = () => haveSettled(workspace, [laptop, phone]);
+const open = async (id: string) => {
+  const response = await request(`files/${id}/content`);
+  // The server does not end while somebody is still downloading.
+  await response.body?.cancel();
+  return response.status;
+};
+
+describe("a file that belongs to something", () => {
+  /** A file on a task in a project, with a comment on the file. */
+  async function chain(content: string) {
+    const { client } = laptop;
+    const projectId = await client.create("project", { name: "Project" });
+    const taskId = await client.create("task", { title: "Task", projectId });
+    const id = await client.addFile(new File([content], "file.txt"), taskId);
+    const commentId = await client.create("comment", { targetId: id, body: "About the file" });
+    await vi.waitFor(() => expect(contentOn(phone, id)?.state).toBe("done"), slow);
+    await settled();
+    return { projectId, taskId, id, commentId, hash: hashOf(content) };
+  }
+
+  it("goes and comes back with it, however far away the reason is", async () => {
+    const all = await chain("Along for the ride");
+    await laptop.client.delete("project", all.projectId);
+    await settled();
+    for (const device of [laptop, phone]) {
+      expect(device.client.get(all.id)).toBeUndefined();
+      expect(device.client.get(all.commentId)).toBeUndefined();
+      expect(inTrash(device, all.id)).toBe(false);
+      expect(inTrash(device, all.projectId)).toBe(true);
+    }
+    clean();
+    // It can still be looked at before somebody decides.
+    expect(await open(all.id)).toBe(200);
+    await phone.client.restore("project", all.projectId, 1);
+    await settled();
+    for (const device of [laptop, phone]) {
+      expect(device.client.get(all.id)?.data).toMatchObject({ targetId: all.taskId });
+      expect(device.client.get(all.commentId)).toBeDefined();
+      expect(await (await device.client.readFile(all.id))?.text()).toBe("Along for the ride");
+    }
+  });
+
+  it("is erased with it, content and all", async () => {
+    const all = await chain("Gone with the project");
+    await laptop.client.delete("project", all.projectId);
+    await laptop.client.erase("project", all.projectId);
+    await settled();
+    await isGone(all.hash);
+    expect((await stateOf(all.hash)).state).toBeUndefined();
+    expect(await open(all.id)).toBe(404);
+    for (const device of [laptop, phone]) {
+      expect(await device.contents()).not.toContain(all.hash);
+      expect(await device.client.readFile(all.id)).toBeUndefined();
+    }
+  });
+
+  it("stays if it was brought back alone, or taken away before", async () => {
+    const back = await chain("Brought back alone");
+    await laptop.client.delete("project", back.projectId);
+    await settled();
+    await laptop.client.restore("file", back.id, 1);
+    await laptop.client.erase("project", back.projectId);
+    const moved = await chain("Taken away before");
+    await laptop.client.update("file", moved.id, { targetId: null });
+    await laptop.client.delete("project", moved.projectId);
+    await laptop.client.erase("project", moved.projectId);
+    await settled();
+    clean();
+    for (const { id, commentId, hash } of [back, moved]) {
+      expect(phone.client.get(id)?.data).toMatchObject({ targetId: null });
+      expect(phone.client.get(commentId)).toBeDefined();
+      expect(await stateOf(hash)).toEqual({ stored: true, state: "done" });
+      expect(await open(id)).toBe(200);
+    }
+  });
+
+  it("that was deleted on its own stays in the trash when the rest comes back or goes", async () => {
+    const all = await chain("On its own");
+    await laptop.client.delete("file", all.id);
+    await laptop.client.delete("project", all.projectId);
+    await settled();
+    await laptop.client.restore("project", all.projectId, 1);
+    await settled();
+    expect(inTrash(phone, all.id)).toBe(true);
+    expect(phone.client.get(all.taskId)).toBeDefined();
+    await laptop.client.delete("project", all.projectId);
+    await laptop.client.erase("project", all.projectId);
+    await settled();
+    expect(inTrash(phone, all.id)).toBe(true);
+    expect((await stateOf(all.hash)).stored).toBe(true);
+    await laptop.client.restore("file", all.id, 1);
+    await settled();
+    expect(phone.client.get(all.id)?.data).toMatchObject({ targetId: null });
+    expect(await open(all.id)).toBe(200);
+  });
+
+  it("expires with it after 30 days", async () => {
+    const all = await chain("Expires together");
+    await laptop.client.delete("project", all.projectId);
+    await settled();
+    await workspace.sql.query(
+      "update entity set deleted_at = now() - interval '31 days' where $1 in (id, deleted_with)",
+      [all.projectId],
+    );
+    await isGone(all.hash);
+    await settled();
+    for (const id of [all.projectId, all.taskId, all.id, all.commentId]) {
+      expect(phone.client.isDeleted(id) || phone.client.get(id) !== undefined).toBe(false);
+    }
+  });
+
+  it("finds its place when it is added offline to something deleted or erased meanwhile", async () => {
+    const { client } = laptop;
+    const kept = await client.create("task", { title: "In the trash" });
+    const lost = await client.create("task", { title: "Gone" });
+    await settled();
+    phone.goOffline();
+    const [inTrashed, inErased] = [
+      await phone.client.addFile(new File(["To a deleted task"], "1.txt"), kept),
+      await phone.client.addFile(new File(["To an erased task"], "2.txt"), lost),
+    ];
+    for (const id of [kept, lost]) await client.delete("task", id);
+    await client.erase("task", lost);
+    await vi.waitFor(() => expect(client.pendingCount).toBe(0), slow);
+    phone.goOnline();
+    await settled();
+    // Files can stand alone, so nobody has to look for them in the trash.
+    for (const id of [inTrashed, inErased]) {
+      await vi.waitFor(() => expect(contentOn(laptop, id)?.state).toBe("done"), slow);
+    }
+    expect(client.get(inErased)?.data).toMatchObject({ targetId: null });
+    await client.restore("task", kept, 1);
+    await settled();
+    expect(client.get(inTrashed)?.data).toMatchObject({ targetId: kept });
+  });
+
+  it("works the same on everything files can belong to", async () => {
+    const { client } = laptop;
+    const targets: [EntityType, object][] = [
+      ["company", { name: "x" }],
+      ["contact", { name: "x" }],
+      ["opportunity", { name: "x" }],
+      ["project", { name: "x" }],
+      ["task", { title: "x" }],
+      ["document", { title: "x" }],
+      ["meeting", { title: "x" }],
+      ["proposal", { title: "x" }],
+      ["payment", { title: "x", direction: "in", amount: 1, dueOn: "2026-01-01" }],
+      [
+        "recurring_payment",
+        { title: "x", direction: "in", amount: 1, rhythm: "yearly", startsOn: "2026-01-01" },
+      ],
+    ];
+    const conversationId = await client.create("conversation", {});
+    targets.push(["message", { conversationId, body: "x" }]);
+    expect(targets.map(([type]) => type).toSorted()).toEqual(
+      [...(relations.file.targetId?.to ?? [])].toSorted(),
+    );
+    const all: { type: EntityType; targetId: string; id: string; hash: string }[] = [];
+    for (const [type, data] of targets) {
+      const targetId = await client.create(type, data as CreateData<EntityType>);
+      const content = `On a ${type}`;
+      const id = await client.addFile(new File([content], "x.txt"), targetId);
+      all.push({ type, targetId, id, hash: hashOf(content) });
+    }
+    await vi.waitFor(() => {
+      for (const { id } of all) expect(contentOn(laptop, id)?.state).toBe("done");
+    }, slow);
+    for (const { type, targetId } of all) await client.delete(type, targetId);
+    await vi.waitFor(() => expect(client.pendingCount).toBe(0), slow);
+    await settled();
+    for (const { type, id } of all) expect(client.get(id), type).toBeUndefined();
+    for (const { type, targetId } of all) await client.restore(type, targetId, 1);
+    await settled();
+    for (const { type, id } of all) {
+      expect(client.get(id), type).toBeDefined();
+      expect(await open(id), type).toBe(200);
+    }
+    for (const { type, targetId } of all) {
+      await client.delete(type, targetId);
+      await client.erase(type, targetId);
+    }
+    await settled();
+    for (const { hash } of all) await isGone(hash);
+    for (const { type, id } of all) expect(await open(id), type).toBe(404);
+  }, 60_000);
+});
+
+describe("content", () => {
+  it("lives as long as one file has it, in the trash or not", async () => {
+    const hash = hashOf("Three times");
+    const files = [];
+    for (const name of ["1.txt", "2.txt", "3.txt"])
+      files.push(await addAndRead(name, "Three times"));
+    const [one, two, three] = files.map(({ id }) => id) as [string, string, string];
+    const { client } = laptop;
+    await client.delete("file", one);
+    await client.erase("file", one);
+    await client.delete("file", two);
+    await settled();
+    clean();
+    await client.delete("file", three);
+    await client.erase("file", three);
+    await settled();
+    clean();
+    await new Promise((done) => setTimeout(done, 300));
+    // Only the one in the trash is left, and it can still come back.
+    expect(await stateOf(hash)).toEqual({ stored: true, state: "done" });
+    await client.restore("file", two, 1);
+    await settled();
+    expect(await (await phone.client.readFile(two))?.text()).toBe("Three times");
+    await client.delete("file", two);
+    await client.erase("file", two);
+    await isGone(hash);
+    // The same content is welcome again, and read again.
+    expect(await addAndRead("4.txt", "Three times")).toMatchObject({ text: "Three times" });
+  });
+
+  it("is given up when the file is erased before anybody has read it", async () => {
+    const storage = workspace.app.get(StorageService);
+    const get = storage.get.bind(storage);
+    let finish = () => {};
+    const held = new Promise<void>((done) => {
+      finish = done;
+    });
+    onTestFinished(() => finish());
+    vi.spyOn(storage, "get").mockImplementationOnce(async (...args) => {
+      const found = await get(...args);
+      await held;
+      return found;
+    });
+    const picture = await drawText("Never seen");
+    const id = await laptop.client.addFile(new File([picture], "x.png", { type: "image/png" }));
+    await vi.waitFor(() => expect(contentOn(phone, id)?.state).toBe("waiting"), slow);
+    await laptop.client.delete("file", id);
+    await laptop.client.erase("file", id);
+    await settled();
+    finish();
+    await isGone(hashOf(picture));
+    await new Promise((done) => setTimeout(done, 1_500));
+    expect(await storage.get(`previews/${hashOf(picture)}.webp`)).toBeUndefined();
+    expect(await stateOf(hashOf(picture))).toEqual({ stored: false, state: undefined });
+  }, 30_000);
+
+  it("stays nowhere if the file was added and erased offline", async () => {
+    laptop.goOffline();
+    const id = await laptop.client.addFile(new File(["Second thoughts"], "x.txt"));
+    await laptop.client.delete("file", id);
+    await laptop.client.erase("file", id);
+    laptop.goOnline();
+    await settled();
+    expect(phone.client.get(id)).toBeUndefined();
+    expect(phone.client.isDeleted(id)).toBe(false);
+    const hash = hashOf("Second thoughts");
+    const { rows } = await workspace.sql.query("select from file where hash = $1", [hash]);
+    expect(rows).toHaveLength(0);
+    // Should the content get there all the same, it has no owner and goes within a day.
+    await vi.waitFor(async () => {
+      await workspace.sql.query("update blob set uploaded_at = '2026-01-01' where hash = $1", [
+        hash,
+      ]);
+      clean();
+      expect(await laptop.contents()).not.toContain(hash);
+      expect(await stateOf(hash)).toEqual({ stored: false, state: undefined });
+    }, slow);
+  });
+
+  it("arrives even if the file went to the trash before the upload", async () => {
+    laptop.goOffline();
+    const id = await laptop.client.addFile(new File(["Deleted too early"], "x.txt"));
+    await laptop.client.delete("file", id);
+    laptop.goOnline();
+    await settled();
+    await vi.waitFor(async () => {
+      expect((await stateOf(hashOf("Deleted too early"))).state).toBe("done");
+    }, slow);
+    await phone.client.restore("file", id, 1);
+    await settled();
+    expect(await (await phone.client.readFile(id))?.text()).toBe("Deleted too early");
+  });
+
+  it("stays with a file that is renamed, described and moved, and every version still opens", async () => {
+    const { id } = await addAndRead("draft.txt", "Same content");
+    const taskId = await laptop.client.create("task", { title: "Task" });
+    await laptop.client.update("file", id, { name: "final.txt", description: "Signed" });
+    await laptop.client.update("file", id, { targetId: taskId });
+    await laptop.client.delete("file", id);
+    await settled();
+    await phone.client.restore("file", id, 1);
+    await settled();
+    expect(laptop.client.get(id)?.data).toMatchObject({
+      name: "draft.txt",
+      hash: hashOf("Same content"),
+    });
+    expect(await open(id)).toBe(200);
+    // Nobody can put other content behind the same file.
+    const push = await request("sync/push", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        mutations: [
+          {
+            id: crypto.randomUUID(),
+            op: "update",
+            type: "file",
+            entityId: id,
+            data: { hash: hashOf("Other") },
+          },
+        ],
+      }),
+    });
+    expect((await push.json()).results).toMatchObject([{ status: "rejected" }]);
+  });
+
+  it("survives two people who delete, restore and erase the same file at once", async () => {
+    const { client } = laptop;
+    const { id } = await addAndRead("contested.txt", "Contested");
+    laptop.goOffline();
+    phone.goOffline();
+    await client.delete("file", id);
+    await phone.client.delete("file", id);
+    await phone.client.erase("file", id);
+    await client.restore("file", id, 1);
+    phone.goOnline();
+    await vi.waitFor(() => expect(phone.client.pendingCount).toBe(0), slow);
+    laptop.goOnline();
+    await vi.waitFor(() => expect(client.pendingCount).toBe(0), slow);
+    // For good means for good. Whoever wanted it back is told.
+    expect(client.rejected.at(-1)?.reason).toContain("for good");
+    for (const { mutation } of [...client.rejected]) await client.dismissRejected(mutation.id);
+    await settled();
+    await isGone(hashOf("Contested"));
+
+    const second = await addAndRead("saved.txt", "Saved in time");
+    phone.goOffline();
+    await phone.client.delete("file", second.id);
+    await phone.client.erase("file", second.id);
+    await client.delete("file", second.id);
+    await client.restore("file", second.id, 1);
+    await vi.waitFor(() => expect(client.pendingCount).toBe(0), slow);
+    phone.goOnline();
+    await settled();
+    // Deleting it again came later, so it counts.
+    expect(client.get(second.id)).toBeUndefined();
+    await isGone(hashOf("Saved in time"));
+  });
+});
+
+it("keeps files, content and trash in step through anything, in any order", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const seed = Number(process.env.CHAOS_SEEDS?.split(",")[0] ?? 3);
+  let state = seed;
+  const random = (limit: number) => {
+    state = (state * 1_103_515_245 + 12_345) % 2_147_483_648;
+    return Math.floor((state / 2_147_483_648) * limit);
+  };
+  const pick = <T>(list: readonly T[]) => list[random(Math.max(1, list.length))];
+  const storage = workspace.app.get(StorageService);
+  for (const method of ["put", "delete"] as const) {
+    const real = storage[method].bind(storage) as (...args: unknown[]) => Promise<void>;
+    vi.spyOn(storage, method).mockImplementation(async (...args: unknown[]) => {
+      if (random(6) === 0) throw new Error("S3 hiccup");
+      await real(...args);
+    });
+  }
+  const contents = new Map(
+    Array.from({ length: 10 }, (_, index) => `Shuffled ${seed} ${index}`).map((text) => [
+      hashOf(text),
+      text,
+    ]),
+  );
+  const devices = [laptop, phone];
+  for (let step = 0; step < 250; step++) {
+    const device = devices[random(2)] as Device;
+    const { client } = device;
+    const dice = random(100);
+    const mine = client.list("file").filter(({ data }) => contents.has(data.hash));
+    const places = [...client.list("task"), ...client.list("document")].filter(
+      ({ data }) => data.title === "Shuffled",
+    );
+    const listed = client.trash.filter(
+      ({ data }) =>
+        ("hash" in data && contents.has(data.hash)) ||
+        ("title" in data && data.title === "Shuffled"),
+    );
+    if (dice < 25) {
+      const text = [...contents.values()][random(10)] as string;
+      await client.addFile(new File([text], `${step}.txt`), pick([...places, null])?.id ?? null);
+    } else if (dice < 33) {
+      const parentId = pick(places.filter(({ type }) => type === "document"))?.id ?? null;
+      if (random(2)) await client.create("task", { title: "Shuffled" });
+      else await client.create("document", { title: "Shuffled", parentId });
+    } else if (dice < 45) {
+      const file = pick(mine);
+      if (file) await client.delete("file", file.id);
+    } else if (dice < 52) {
+      const place = pick(places);
+      if (place) await client.delete(place.type, place.id);
+    } else if (dice < 62) {
+      const file = pick(mine);
+      const targetId = pick([...places, null])?.id ?? null;
+      if (file) await client.update("file", file.id, { targetId });
+    } else if (dice < 72) {
+      const deleted = pick(listed);
+      if (deleted) await client.restore(deleted.type, deleted.id, 1);
+    } else if (dice < 80) {
+      const deleted = pick(listed);
+      if (deleted) await client.erase(deleted.type, deleted.id);
+    } else if (dice < 85) device.goOffline();
+    else if (dice < 93) device.goOnline();
+    else if (dice < 97) device.loseAnswerTo(random(2) ? "PUT" : "POST");
+    else {
+      device.crash();
+      await device.start();
+    }
+    if (random(4) === 0) clean();
+    await new Promise((done) => setTimeout(done, random(20)));
+  }
+  vi.restoreAllMocks();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  for (const device of devices) device.goOnline();
+  await vi.waitFor(
+    async () => {
+      for (const { client } of devices) {
+        client.requestSync();
+        for (const { mutation, reason } of [...client.rejected]) {
+          expect(reason).toMatch(/deleted|for good|Only what is in the trash|does not exist/);
+          await client.dismissRejected(mutation.id);
+        }
+        expect(client.pendingCount).toBe(0);
+      }
+      clean();
+      // Content that no file has is gone. Every file has its content, in the trash as well.
+      const { rows } = await workspace.sql.query(
+        `select hash, bool_or(entity.deleted_at is null) as shown from file join entity using (id)
+          where hash = any($1) group by hash`,
+        [[...contents.keys()]],
+      );
+      const wanted = new Set(rows.map(({ hash }) => hash));
+      await workspace.sql.query(
+        "update blob set uploaded_at = now() - interval '2 days' where hash = any($1)",
+        [[...contents.keys()].filter((hash) => !wanted.has(hash))],
+      );
+      for (const hash of contents.keys()) {
+        const should = wanted.has(hash)
+          ? { stored: true, state: "done" }
+          : { stored: false, state: undefined };
+        expect(await stateOf(hash)).toEqual(should);
+      }
+    },
+    { timeout: 60_000, interval: 300 },
+  );
+  await settled();
+  const seen = devices.map(({ client }) => ({
+    files: client
+      .list("file")
+      .map(({ id, data }) => `${id} ${data.targetId}`)
+      .toSorted(),
+    trash: client.trash.map(({ id }) => id).toSorted(),
+  }));
+  expect(seen[0]).toEqual(seen[1]);
+  for (const { id, data } of laptop.client.list("file")) {
+    if (contents.has(data.hash)) {
+      expect(await (await request(`files/${id}/content`)).text()).toBe(contents.get(data.hash));
+    }
+  }
+}, 120_000);

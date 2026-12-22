@@ -25,11 +25,14 @@ export interface EntityFilter {
   dueUntil?: string | undefined;
   /** Only what was deleted and can still be restored. */
   trash?: boolean | undefined;
+  /** How many to leave out, to read on. */
+  offset?: number | undefined;
 }
 
-const LIMIT = 100;
+export const LIMIT = 100;
+const EVERYTHING = 100_000;
 const TEXT_FIELDS = ["title", "name", "notes", "description", "email", "body"];
-const STATUS_FIELDS = ["status", "stage", "kind", "direction"];
+const STATUS_FIELDS = ["status", "stage", "kind", "direction", "category"];
 const DUE_FIELDS = ["dueOn"];
 const RESPONSIBLE_FIELDS = ["assigneeId", "ownerId", "actorId"];
 
@@ -52,8 +55,7 @@ export class EntitiesService {
 
   /** Most recently changed first. */
   find(reader: Actor, filter: EntityFilter): Promise<Entity[]> {
-    const { type, text, status, linkedTo, responsibleId, dueUntil, trash } = filter;
-    const links = allRelations.filter((relation) => relation.type === type);
+    const { type, text, status, linkedTo, responsibleId, dueUntil, trash, offset } = filter;
     return this.select(
       reader,
       type,
@@ -66,16 +68,17 @@ export class EntitiesService {
         dueUntil === undefined
           ? undefined
           : any(type, DUE_FIELDS, (column) => lte(column, dueUntil)),
-        linkedTo === undefined
-          ? undefined
-          : any(
-              type,
-              links.map(({ field }) => field),
-              (column) => eq(column, linkedTo),
-            ),
+        linkedTo === undefined ? undefined : pointsTo(type, linkedTo),
       ),
       trash,
+      LIMIT,
+      offset,
     );
+  }
+
+  /** Everything of a type that points to an entity. */
+  linkedTo(reader: Actor, type: EntityType, id: string) {
+    return this.select(reader, type, pointsTo(type, id), false, EVERYTHING);
   }
 
   comments(reader: Actor, targetId: string) {
@@ -89,7 +92,7 @@ export class EntitiesService {
   }
 
   all(reader: Actor, type: EntityType) {
-    return this.select(reader, type, undefined, false, 100_000);
+    return this.select(reader, type, undefined, false, EVERYTHING);
   }
 
   private select(
@@ -98,6 +101,7 @@ export class EntitiesService {
     condition: SQL | undefined,
     trash = false,
     limit = LIMIT,
+    offset = 0,
   ) {
     return this.db.transaction(async (tx) => {
       const rows = await tx
@@ -112,7 +116,8 @@ export class EntitiesService {
           ),
         )
         .orderBy(desc(entity.seq))
-        .limit(limit);
+        .limit(limit)
+        .offset(offset);
       return toEntities(
         tx,
         rows.map((row) => row.entity),
@@ -131,6 +136,13 @@ function any(type: EntityType, fields: string[], condition: (column: Column) => 
     .map((field) => condition(columnOf(type, field)));
   return conditions.length ? or(...conditions) : sql`false`;
 }
+
+const pointsTo = (type: EntityType, id: string) =>
+  any(
+    type,
+    allRelations.filter((relation) => relation.type === type).map(({ field }) => field),
+    (column) => eq(column, id),
+  );
 
 // As text: the database would call an unknown status an error.
 const is = (column: Column, value: string) => sql`${column}::text = ${value}`;

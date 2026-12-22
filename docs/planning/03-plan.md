@@ -61,14 +61,21 @@ Geräten, auch offline:
 | Regel      | Beispiel                                   | Papierkorb          | Endgültig gelöscht                        |
 | ---------- | ------------------------------------------ | ------------------- | ----------------------------------------- |
 | **part**   | Position im Proposal, Kommentar, Nachricht | geht mit, kommt mit | wird mitgelöscht                          |
-| **member** | Task im Projekt, Datei an einem Task       | geht mit, kommt mit | wird mitgelöscht, wenn gemeinsam gelöscht |
+| **member** | Task im Projekt, Dokument im Dokument      | geht mit, kommt mit | wird mitgelöscht, wenn gemeinsam gelöscht |
 | **link**   | Projekt einer Firma, Zahlung zum Proposal  | bleibt              | Feld wird leer                            |
 
 **Nichts hängt zwingend an einer Firma.** Firmen, Kontakte, Projekte, Tasks, Dokumente, Meetings, Chancen,
 Proposals und Zahlungen stehen für sich. Ihre Verknüpfungen sind echte Spalten mit Fremdschlüssel, damit man
 sie in SQL verbinden kann, und dürfen immer leer sein. Was zu einer Firma gehören kann, kann stattdessen zu
-einem Kontakt gehören. Bei Meetings stehen Kontakte unter den Teilnehmenden. Pflicht ist eine Verknüpfung nur
+einem Kontakt gehören. Wer an einem Meeting teilnimmt, ist ein Mitglied, ein Kontakt oder nur ein Name. Pflicht ist eine Verknüpfung nur
 bei `part`.
+
+**Dokumente** liegen beliebig tief ineinander und haben dort eine Reihenfolge. Jedes kann für sich zu Firma,
+Kontakt oder Projekt gehören, auch wenn es in einem anderen liegt; vererbt wird nichts. Dass keines in sich
+selbst landet, prüfen Server und Datenbank, auch wenn zwei Leute gleichzeitig offline verschieben.
+
+**Bewusst nicht erzwungen:** Zwei gleichnamige Firmen oder doppelte E-Mail-Adressen sind erlaubt. Offline
+Angelegtes müsste sonst abgelehnt werden.
 
 Im Zweifel gilt `link`: Lieber bleibt etwas übrig, als dass zu viel verschwindet. Nach 30 Tagen leert sich
 der Papierkorb selbst, mitsamt Verlauf und Dateiinhalt.
@@ -76,8 +83,9 @@ der Papierkorb selbst, mitsamt Verlauf und Dateiinhalt.
 ## Was den Kern absichert
 
 - **Die Datenbank prüft selbst mit:** Jede Zeile gehört zu einem Eintrag ihres Typs, Verknüpfungen führen
-  nur zu erlaubten Typen, Prozente und Beträge liegen im erlaubten Bereich, und der Abschluss passt zum
-  Status.
+  nur zu erlaubten Typen, Namen sind nicht leer, Texte, Tage, Prozente und Beträge liegen im erlaubten Bereich,
+  und der Abschluss passt zum Status. Sie lehnt aber nie ab, was die App erlaubt. Bewusst erlaubt bleibt, was nur
+  verdächtig ist, etwa ein Ende vor dem Anfang: Sonst ginge beim Abgleich Arbeit verloren.
 - **Nichts blockiert die Warteschlange:** Was sich nie speichern lässt, wird abgelehnt und angezeigt, alles
   dahinter läuft weiter. Nur bei echten Störungen, etwa wenn die Datenbank weg ist, wird wiederholt.
 - **Neue Versionen:** Geräte merken selbst, dass es neue Felder gibt, und laden alles frisch. Alte Einträge
@@ -109,10 +117,14 @@ Verlauf, Dateien, Anwesenheit, Benachrichtigungen und Agents fragen alle dort na
   Zahlung. Eine neue Firma ist erst einmal `other` und kein Lead.
 - **Zahlungen:** Die Regel (`recurring_payment`) speichert keine einzelnen Termine. Nur ein Termin, der anders
   ausfällt, bekommt eine eigene Zahlung und ersetzt ihn im Forecast. Betrag 0 lässt ihn aus.
+- **Kategorien für Zahlungen:** Personal, Miete, Software, Fremdleistung, Steuern, Reisen, Förderung, Sonstiges.
+  Fest wie alle Felder, darf leer sein. Teilzahlungen sind einzelne Zahlungen zum selben Proposal; bezahlt,
+  geplant und offen wird daraus gerechnet.
+- **IDs** sind UUIDs. Geräte vergeben sie offline selbst, die Datenbank speichert 16 Byte.
 - **Proposals:** Fortlaufende Nummer vom Server, Lücken werden nie gefüllt. Rabatt in Prozent auf alle
   Positionen, vor der Steuer.
 - **Einstellungen:** Genau ein Eintrag mit Währung, Steuersatz für neue Positionen und nächster Nummer.
-- **Reihenfolge:** Tasks und Positionen haben einen Platz, der sich zwischen zwei andere schieben lässt, ohne
+- **Reihenfolge:** Tasks, Dokumente und Positionen haben einen Platz, der sich zwischen zwei andere schieben lässt, ohne
   sie zu ändern. Im Board zählt nur noch diese Reihenfolge; was fällig ist, zeigt der Filter.
 
 Bei Bedarf später: Unteraufgaben und wiederkehrende Tasks. In der Oberfläche fehlen Unterhaltungen, Fäden,
@@ -178,7 +190,8 @@ Meeting-Notizen, Proposals und lange Beschreibungen darauf aufbauen.
 - **Jedes Gerät lädt den ganzen Workspace.** Mit 10.000 Einträgen dauerte das im Test rund sechs
   Sekunden, danach startet die App aus dem lokalen Speicher. Für ein Team reicht das lange.
 - **Schreiben geht der Reihe nach:** Im Test brauchte der Server rund 12 ms je Änderung, 200 auf einmal gut
-  zwei Sekunden. Für ein Team reicht das, für große Importe bräuchte es einen eigenen Weg.
+  zwei Sekunden. Für ein Team und für den Umzug aus einem anderen Werkzeug reicht das: Agents
+  legen mit `create_many` 50 Einträge samt Text auf einmal an. Als Erstellungsdatum gilt der Tag des Umzugs.
 - **Der Verlauf ist nur online lesbar.**
 - **Eine Server-Instanz:** Präsenz liegt im Arbeitsspeicher.
 

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { BODY_FRAGMENT, comparePositions, type Entity, type EntityVersion } from "@unite/contracts";
@@ -253,4 +254,153 @@ it("puts things in order, and starts with what the settings say", async () => {
   await expect(call("delete", { type: "settings", id: settings?.id })).rejects.toThrow(
     "cannot be deleted",
   );
+});
+
+it("keeps documents inside each other, and shows and changes their order", async () => {
+  type Made = Entity<"document">;
+  const add = (title: string, parentId?: string) =>
+    call<Made>("create_document", { title, ...(parentId && { parentId }) });
+  const handbook = await add("Handbook");
+  const [travel, tools] = [await add("Travel", handbook.id), await add("Tools", handbook.id)];
+  const trains = await add("Trains", travel.id);
+  const outline = async (id?: string) => {
+    const result = await mcp.callTool({ name: "outline", arguments: id ? { id } : {} });
+    const [content] = result.content as { text: string }[];
+    return content?.text.replace(/ \([^)]*\)/g, "").split("\n");
+  };
+  expect(await outline(handbook.id)).toEqual([
+    "- Handbook",
+    "  - Travel",
+    "    - Trains",
+    "  - Tools",
+  ]);
+  expect(await outline(travel.id)).toEqual(["- Travel", "  - Trains"]);
+  // Next to one that is somewhere else, it moves there.
+  await call("move", { type: "document", id: trains.id, afterId: tools.id });
+  await call("move", { type: "document", id: tools.id, afterId: null });
+  expect(await outline(handbook.id)).toEqual([
+    "- Handbook",
+    "  - Tools",
+    "  - Travel",
+    "  - Trains",
+  ]);
+  expect(await outline()).toEqual(expect.arrayContaining(["- Handbook", "  - Trains"]));
+  await expect(call("update_document", { id: handbook.id, parentId: tools.id })).rejects.toThrow(
+    "inside itself",
+  );
+  await expect(
+    call("move", { type: "document", id: handbook.id, afterId: tools.id }),
+  ).rejects.toThrow("inside itself");
+});
+
+it("takes in a lot at once", async () => {
+  type Result = { ref?: string; id?: string; error?: string }[];
+  const pages = Array.from({ length: 45 }, (_, index) => ({
+    type: "document",
+    data: { title: `Page ${index}`, parentId: "$root", companyId: "$acme" },
+    markdown: `# Page ${index}\n\nSome **text**.\n\n- One\n- Two\n\n| A | B |\n| - | - |\n| 1 | 2 |`,
+  }));
+  const results = await call<Result>("create_many", {
+    records: [
+      { ref: "acme", type: "company", data: { name: "Acme, imported" } },
+      { ref: "root", type: "document", data: { title: "Imported" } },
+      ...pages,
+      { ref: "bad", type: "task", data: { title: "" } },
+      { type: "comment", data: { targetId: "$bad", body: "Lost" } },
+      { type: "task", data: { title: "$acme is not a link here", aboutId: "$acme" } },
+    ],
+  });
+  expect(results).toHaveLength(50);
+  const failed = results.filter(({ error }) => error);
+  expect(failed).toMatchObject([
+    { ref: "bad", error: expect.stringContaining("Must not be empty") },
+    { error: "A linked record does not exist" },
+  ]);
+  const [company, root, page] = results;
+  expect(await call("find", { type: "task", linkedTo: company?.id })).toMatchObject([
+    { data: { title: "$acme is not a link here" } },
+  ]);
+  expect(await call("get", { id: page?.id })).toMatchObject({
+    data: { parentId: root?.id, companyId: company?.id },
+    blocks: [
+      { markdown: "# Page 0" },
+      { markdown: "Some **text**." },
+      { markdown: "* One" },
+      { markdown: "* Two" },
+      { markdown: expect.stringContaining("| 1") },
+    ],
+  });
+  const more = pages.map(({ type }, index) => ({
+    type,
+    data: { title: `More ${index}`, companyId: company?.id },
+  }));
+  await call("create_many", { records: more });
+  await call("create_many", { records: more.slice(0, 15) });
+  const query = { type: "document", linkedTo: company?.id };
+  const [first, rest] = [
+    await call<Entity[]>("find", query),
+    await call<Entity[]>("find", { ...query, offset: 100 }),
+  ];
+  expect([first.length, rest.length]).toEqual([100, 5]);
+  expect(new Set([...first, ...rest].map(({ id }) => id)).size).toBe(105);
+
+  const twice = { ref: "x", type: "company", data: { name: "Twice" } };
+  await expect(call("create_many", { records: [twice, twice] })).rejects.toThrow("same ref");
+}, 60_000);
+
+it("writes a long text at once", async () => {
+  const markdown = Array.from({ length: 1_500 }, (_, index) => `Paragraph ${index}, **bold**.`);
+  const started = performance.now();
+  const { id } = await call<Entity>("create_document", {
+    title: "Long",
+    markdown: markdown.join("\n\n"),
+  });
+  expect(performance.now() - started).toBeLessThan(15_000);
+  const { blocks } = await call<{ blocks: object[] }>("get", { id });
+  expect(blocks).toHaveLength(1_500);
+}, 30_000);
+
+it("knows what is paid of a proposal, and what money was for", async () => {
+  const { id: proposalId } = await call<Entity>("create_proposal", { title: "In parts" });
+  await call("create_line_item", { proposalId, title: "Work", unitPrice: 10_000, taxRate: 20 });
+  const pay = (amount: number, paidOn: string | null) =>
+    call("create_payment", {
+      title: "Part",
+      direction: "in",
+      amount,
+      dueOn: "2026-01-01",
+      paidOn,
+      proposalId,
+    });
+  await pay(4_000, "2026-01-02");
+  await pay(5_000, null);
+  expect(await call("get", { id: proposalId })).toMatchObject({
+    money: { gross: 12_000, paid: 4_000, planned: 5_000, unplanned: 3_000 },
+  });
+  const { id } = await call<Entity>("create_payment", {
+    title: "Grant",
+    direction: "in",
+    category: "funding",
+    amount: 1,
+    dueOn: "2026-01-01",
+  });
+  expect(await call("find", { type: "payment", status: "funding" })).toMatchObject([{ id }]);
+});
+
+it("takes a file that was uploaded before", async () => {
+  const content = "x".repeat(300_000);
+  const hash = createHash("sha256").update(content).digest("hex");
+  const file = { name: "large.txt", mimeType: "text/plain", hash };
+  await expect(call("create_file", file)).rejects.toThrow("no uploaded content");
+  const response = await fetch(`${workspace.url}/api/blobs/${hash}`, {
+    method: "PUT",
+    headers: {
+      authorization: `Bearer ${agent.token}`,
+      "content-type": "application/octet-stream",
+    },
+    body: content,
+  });
+  expect(response.status).toBe(204);
+  expect(await call("create_file", file)).toMatchObject({ data: { hash, size: 300_000 } });
+  await expect(call("create_file", { ...file, text: "x" })).rejects.toThrow("exactly one");
 });

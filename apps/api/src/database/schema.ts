@@ -4,9 +4,11 @@ import {
   type EntityData,
   type EntityVersion,
   entityTypes,
+  MAX_FILE_BYTES,
   type Mention,
   notificationReasons,
   opportunityStages,
+  paymentCategories,
   paymentDirections,
   paymentRhythms,
   projectStatuses,
@@ -35,6 +37,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -48,16 +51,26 @@ export const taskStatus = pgEnum("task_status", taskStatuses);
 export const operation = pgEnum("operation", ["create", "update", "delete", "restore"]);
 
 /** A person or an agent. Both write, comment, get assigned and show presence in the same way. */
-export const actor = pgTable("actor", {
-  id: uuid().primaryKey(),
-  kind: actorKind().notNull(),
-  name: text().notNull(),
-  tokenHash: text("token_hash").notNull().unique(),
-  /** The person an agent works for. */
-  ownerId: uuid("owner_id").references((): AnyPgColumn => actor.id),
-  disabledAt: moment("disabled_at"),
-  createdAt: moment("created_at").notNull().defaultNow(),
-});
+export const actor = pgTable(
+  "actor",
+  {
+    id: uuid().primaryKey(),
+    kind: actorKind().notNull(),
+    name: text().notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    /** The person an agent works for. */
+    ownerId: uuid("owner_id").references((): AnyPgColumn => actor.id),
+    disabledAt: moment("disabled_at"),
+    createdAt: moment("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    check("actor_named", sql`btrim(${table.name}) <> ''`),
+    check(
+      "actor_owned",
+      sql`${table.ownerId} is null or (${table.kind} = 'agent' and ${table.ownerId} <> ${table.id})`,
+    ),
+  ],
+);
 
 /** What every entity has in common. Each type adds its own columns in a table of its own. */
 export const entity = pgTable(
@@ -95,12 +108,50 @@ export const entity = pgTable(
         else ${table.audience} is null end`,
     ),
     index("entity_audience").on(table.audience).where(sql`${table.audience} is not null`),
+    check("entity_versioned", sql`${table.version} > 0`),
+    check("entity_not_with_itself", sql`${table.deletedWith} <> ${table.id}`),
     check("entity_trash", sql`${table.deletedWith} is null or ${table.deletedAt} is not null`),
     index("entity_seq").on(table.seq),
     index("entity_deleted").on(table.deletedAt).where(sql`${table.deletedAt} is not null`),
     index("entity_deleted_with").on(table.deletedWith),
   ],
 );
+
+/*
+ * Limits. The contracts check the same and more, with better messages. This is for everything that does
+ * not come through them, so it must never refuse what they allow: see "takes everything" in the tests.
+ */
+const HASH = "'^[0-9a-f]{64}$'";
+const isNamed = (name: string, column: AnyPgColumn) =>
+  check(`${name}_named`, sql`btrim(${column}) <> '' and char_length(${column}) <= 500`);
+/** The longest each text may be. */
+const fits = (name: string, limits: [AnyPgColumn, number][]) =>
+  check(
+    `${name}_fits`,
+    sql.join(
+      limits.map(([column, max]) => sql`char_length(${column}) <= ${sql.raw(String(max))}`),
+      sql` and `,
+    ),
+  );
+const [SHORT, LONG] = [500, 100_000];
+/** Neither infinity nor a year somebody was still typing. */
+const areDays = (name: string, columns: AnyPgColumn[]) =>
+  check(
+    `${name}_days`,
+    sql.join(
+      columns.map((column) => sql`${column} between '1000-01-01' and '9999-12-31'`),
+      sql` and `,
+    ),
+  );
+const isAmount = (name: string, column: AnyPgColumn, min: "0" | "-1e13" = "-1e13") =>
+  check(`${name}_amount`, sql`${column} between ${sql.raw(min)} and 1e13`);
+const isPlaced = (name: string, column: AnyPgColumn) =>
+  check(
+    `${name}_placed`,
+    sql`${column} ~ '^[A-Za-z][0-9A-Za-z]+$' and char_length(${column}) <= 1000`,
+  );
+const isList = (name: string, column: AnyPgColumn) =>
+  check(`${name}_list`, sql`jsonb_typeof(${column}) = 'array'`);
 
 /** Ids of what is gone for good. That is all that is left, for devices that still have a copy. */
 export const erased = pgTable(
@@ -168,17 +219,31 @@ const isPercent = (name: string, column: AnyPgColumn) =>
   check(`${name}_percent`, sql`${column} between 0 and 100`);
 
 export const companyKind = pgEnum("company_kind", companyKinds);
-export const company = pgTable("company", {
-  id: entityId(),
-  name: text().notNull(),
-  kind: companyKind().notNull(),
-  website: text().notNull(),
-  email: text().notNull(),
-  phone: text().notNull(),
-  address: text().notNull(),
-  vatId: text("vat_id").notNull(),
-  notes: text().notNull(),
-});
+export const company = pgTable(
+  "company",
+  {
+    id: entityId(),
+    name: text().notNull(),
+    kind: companyKind().notNull(),
+    website: text().notNull(),
+    email: text().notNull(),
+    phone: text().notNull(),
+    address: text().notNull(),
+    vatId: text("vat_id").notNull(),
+    notes: text().notNull(),
+  },
+  (table) => [
+    isNamed("company", table.name),
+    fits("company", [
+      [table.website, SHORT],
+      [table.email, SHORT],
+      [table.phone, SHORT],
+      [table.address, SHORT],
+      [table.vatId, SHORT],
+      [table.notes, LONG],
+    ]),
+  ],
+);
 const companyId = () => uuid("company_id").references(() => company.id, setNull);
 
 export const contact = pgTable(
@@ -192,7 +257,16 @@ export const contact = pgTable(
     phone: text().notNull(),
     notes: text().notNull(),
   },
-  (table) => [index("contact_company").on(table.companyId)],
+  (table) => [
+    isNamed("contact", table.name),
+    fits("contact", [
+      [table.role, SHORT],
+      [table.email, SHORT],
+      [table.phone, SHORT],
+      [table.notes, LONG],
+    ]),
+    index("contact_company").on(table.companyId),
+  ],
 );
 
 const contactId = () => uuid("contact_id").references(() => contact.id, setNull);
@@ -214,6 +288,10 @@ export const opportunity = pgTable(
     closedAt: closedAt(),
   },
   (table) => [
+    isNamed("opportunity", table.name),
+    fits("opportunity", [[table.notes, LONG]]),
+    areDays("opportunity", [table.closesOn]),
+    isAmount("opportunity", table.amount),
     closes("opportunity", table.stage, table.closedAt, closedStates.opportunity),
     isPercent("opportunity", table.probability),
     index("opportunity_company").on(table.companyId),
@@ -237,6 +315,9 @@ export const project = pgTable(
     closedAt: closedAt(),
   },
   (table) => [
+    isNamed("project", table.name),
+    fits("project", [[table.notes, LONG]]),
+    areDays("project", [table.startsOn, table.dueOn]),
     closes("project", table.status, table.closedAt, closedStates.project),
     index("project_company").on(table.companyId),
     index("project_contact").on(table.contactId),
@@ -259,6 +340,10 @@ export const task = pgTable(
     position: position().notNull(),
   },
   (table) => [
+    isNamed("task", table.title),
+    fits("task", [[table.notes, LONG]]),
+    areDays("task", [table.dueOn]),
+    isPlaced("task", table.position),
     index("task_position").on(table.position),
     closes("task", table.status, table.closedAt, closedStates.task),
     index("task_project").on(table.projectId),
@@ -272,11 +357,17 @@ export const document = pgTable(
   {
     id: entityId(),
     title: text().notNull(),
+    /** The trigger `document_tree` makes sure that nothing is inside itself. */
+    parentId: uuid("parent_id").references((): AnyPgColumn => document.id, setNull),
+    position: position().notNull(),
     companyId: companyId(),
     contactId: contactId(),
     projectId: projectId(),
   },
   (table) => [
+    isNamed("document", table.title),
+    isPlaced("document", table.position),
+    index("document_parent").on(table.parentId, table.position),
     index("document_company").on(table.companyId),
     index("document_contact").on(table.contactId),
     index("document_project").on(table.projectId),
@@ -296,6 +387,8 @@ export const meeting = pgTable(
     projectId: projectId(),
   },
   (table) => [
+    isNamed("meeting", table.title),
+    fits("meeting", [[table.location, SHORT]]),
     index("meeting_opportunity").on(table.opportunityId),
     index("meeting_company").on(table.companyId),
     index("meeting_project").on(table.projectId),
@@ -311,11 +404,16 @@ export const attendee = pgTable(
       .references(() => meeting.id),
     actorId: uuid("actor_id").references(() => actor.id),
     contactId: uuid("contact_id").references(() => contact.id),
+    name: text(),
   },
   (table) => [
+    isNamed("attendee", table.name),
     index("attendee_meeting").on(table.meetingId),
     index("attendee_contact").on(table.contactId),
-    check("attendee_is_somebody", sql`num_nonnulls(${table.actorId}, ${table.contactId}) = 1`),
+    check(
+      "attendee_is_somebody",
+      sql`num_nonnulls(${table.actorId}, ${table.contactId}, ${table.name}) = 1`,
+    ),
   ],
 );
 
@@ -337,6 +435,9 @@ export const proposal = pgTable(
     closedAt: closedAt(),
   },
   (table) => [
+    isNamed("proposal", table.title),
+    areDays("proposal", [table.sentOn, table.validUntil]),
+    check("proposal_number_positive", sql`${table.number} > 0`),
     isPercent("proposal", table.discount),
     closes("proposal", table.status, table.closedAt, closedStates.proposal),
     index("proposal_opportunity").on(table.opportunityId),
@@ -362,6 +463,14 @@ export const lineItem = pgTable(
     taxRate: doublePrecision("tax_rate").notNull(),
   },
   (table) => [
+    isNamed("line_item", table.title),
+    fits("line_item", [
+      [table.description, LONG],
+      [table.unit, SHORT],
+    ]),
+    isPlaced("line_item", table.position),
+    isAmount("line_item", table.unitPrice),
+    check("line_item_quantity", sql`${table.quantity} between -1e9 and 1e9`),
     isPercent("line_item", table.taxRate),
     index("line_item_proposal").on(table.proposalId),
   ],
@@ -370,12 +479,14 @@ export const lineItem = pgTable(
 export const paymentDirection = pgEnum("payment_direction", paymentDirections);
 export const paymentRhythm = pgEnum("payment_rhythm", paymentRhythms);
 const proposalId = () => uuid("proposal_id").references(() => proposal.id, setNull);
+export const paymentCategory = pgEnum("payment_category", paymentCategories);
 export const recurringPayment = pgTable(
   "recurring_payment",
   {
     id: entityId(),
     title: text().notNull(),
     direction: paymentDirection().notNull(),
+    category: paymentCategory(),
     amount: cents("amount").notNull(),
     rhythm: paymentRhythm().notNull(),
     startsOn: day("starts_on").notNull(),
@@ -389,8 +500,11 @@ export const recurringPayment = pgTable(
     notes: text().notNull(),
   },
   (table) => [
+    isNamed("recurring_payment", table.title),
+    fits("recurring_payment", [[table.notes, LONG]]),
+    areDays("recurring_payment", [table.startsOn, table.endsOn, table.settledUntil]),
+    isAmount("recurring_payment", table.amount, "0"),
     isPercent("recurring_payment", table.probability),
-    check("recurring_payment_positive", sql`${table.amount} >= 0`),
     index("recurring_payment_company").on(table.companyId),
     index("recurring_payment_contact").on(table.contactId),
     index("recurring_payment_project").on(table.projectId),
@@ -404,6 +518,7 @@ export const payment = pgTable(
     id: entityId(),
     title: text().notNull(),
     direction: paymentDirection().notNull(),
+    category: paymentCategory(),
     amount: cents("amount").notNull(),
     dueOn: day("due_on").notNull(),
     paidOn: day("paid_on"),
@@ -417,10 +532,13 @@ export const payment = pgTable(
     notes: text().notNull(),
   },
   (table) => [
+    isNamed("payment", table.title),
+    fits("payment", [[table.notes, LONG]]),
+    areDays("payment", [table.dueOn, table.paidOn, table.recurringOn]),
+    isAmount("payment", table.amount, "0"),
     isPercent("payment", table.probability),
     check("payment_date", sql`${table.recurringId} is null or ${table.recurringOn} is not null`),
     index("payment_recurring").on(table.recurringId, table.recurringOn),
-    check("payment_positive", sql`${table.amount} >= 0`),
     index("payment_company").on(table.companyId),
     index("payment_contact").on(table.contactId),
     index("payment_project").on(table.projectId),
@@ -428,11 +546,15 @@ export const payment = pgTable(
   ],
 );
 
-export const balance = pgTable("balance", {
-  id: entityId(),
-  on: day("on").notNull(),
-  amount: cents("amount").notNull(),
-});
+export const balance = pgTable(
+  "balance",
+  {
+    id: entityId(),
+    on: day("on").notNull(),
+    amount: cents("amount").notNull(),
+  },
+  (table) => [areDays("balance", [table.on]), isAmount("balance", table.amount)],
+);
 
 /** Applies everywhere. One row, see `SETTINGS_ID` in the contracts. */
 export const settings = pgTable(
@@ -444,12 +566,18 @@ export const settings = pgTable(
     nextProposalNumber: integer("next_proposal_number").notNull(),
   },
   (table) => [
+    check("settings_currency", sql`${table.currency} ~ '^[A-Z]{3}$'`),
+    check("settings_number", sql`${table.nextProposalNumber} > 0`),
     check("settings_single", sql`${table.id} = '${sql.raw(SETTINGS_ID)}'`),
     isPercent("settings", table.taxRate),
   ],
 );
 
-export const conversation = pgTable("conversation", { id: entityId(), name: text().notNull() });
+export const conversation = pgTable(
+  "conversation",
+  { id: entityId(), name: text().notNull() },
+  (table) => [fits("conversation", [[table.name, SHORT]])],
+);
 
 export const participant = pgTable(
   "participant",
@@ -481,6 +609,10 @@ export const message = pgTable(
     replyToId: uuid("reply_to_id").references((): AnyPgColumn => message.id, setNull),
   },
   (table) => [
+    /** For the key `message_thread` in the migration: an answer stays in the same conversation. */
+    unique("message_place").on(table.id, table.conversationId),
+    fits("message", [[table.body, LONG]]),
+    isList("message", table.mentions),
     index("message_conversation").on(table.conversationId),
     index("message_reply_to").on(table.replyToId),
   ],
@@ -499,21 +631,40 @@ export const file = pgTable(
     size: bigint({ mode: "number" }).notNull(),
     mimeType: text("mime_type").notNull(),
   },
-  (table) => [index("file_hash").on(table.hash), index("file_target").on(table.targetId)],
+  (table) => [
+    isNamed("file", table.name),
+    fits("file", [
+      [table.description, LONG],
+      [table.mimeType, 200],
+    ]),
+    check(
+      "file_content",
+      sql`${table.hash} ~ ${sql.raw(HASH)} and ${table.size} between 0 and ${sql.raw(String(MAX_FILE_BYTES))}`,
+    ),
+    index("file_hash").on(table.hash),
+    index("file_target").on(table.targetId),
+  ],
 );
 
 export const readingState = pgEnum("reading_state", ["waiting", "done", "failed", "deleting"]);
 
 /** An uploaded file, by its SHA-256 hash. Also the list of files that still have to be read. */
-export const blob = pgTable("blob", {
-  hash: text().primaryKey(),
-  size: bigint({ mode: "number" }).notNull(),
-  state: readingState().notNull().default("waiting"),
-  attempts: integer().notNull().default(0),
-  text: text().notNull().default(""),
-  preview: boolean().notNull().default(false),
-  uploadedAt: moment("uploaded_at").notNull().defaultNow(),
-});
+export const blob = pgTable(
+  "blob",
+  {
+    hash: text().primaryKey(),
+    size: bigint({ mode: "number" }).notNull(),
+    state: readingState().notNull().default("waiting"),
+    attempts: integer().notNull().default(0),
+    text: text().notNull().default(""),
+    preview: boolean().notNull().default(false),
+    uploadedAt: moment("uploaded_at").notNull().defaultNow(),
+  },
+  (table) => [
+    check("blob_content", sql`${table.hash} ~ ${sql.raw(HASH)} and ${table.size} >= 0`),
+    check("blob_attempts", sql`${table.attempts} >= 0`),
+  ],
+);
 
 export const comment = pgTable(
   "comment",
@@ -531,6 +682,13 @@ export const comment = pgTable(
     quote: text().notNull().default(""),
   },
   (table) => [
+    check("comment_said", sql`btrim(${table.body}) <> ''`),
+    fits("comment", [
+      [table.body, LONG],
+      [table.blockId, 100],
+      [table.quote, 500],
+    ]),
+    isList("comment", table.mentions),
     unique("comment_place").on(table.id, table.targetId),
     foreignKey({
       name: "comment_thread",
@@ -617,7 +775,14 @@ export const entityVersion = pgTable(
     /** The text at the end of this entry. Null for the newest entry: that is the current text. */
     body: bytes(),
   },
-  (table) => [primaryKey({ columns: [table.entityId, table.version] })],
+  (table) => [
+    check("entity_version_positive", sql`${table.version} > 0`),
+    check(
+      "entity_version_shape",
+      sql`jsonb_typeof(${table.changes}) = 'array' and jsonb_typeof(${table.data}) = 'object'`,
+    ),
+    primaryKey({ columns: [table.entityId, table.version] }),
+  ],
 );
 
 /**
@@ -637,7 +802,11 @@ export const mutation = pgTable("mutation", {
 export const feed = pgSequence("feed");
 
 /** A single row. The epoch tells clients whether their cursor belongs to this database. */
-export const feedState = pgTable("feed_state", { epoch: uuid().primaryKey().defaultRandom() });
+export const feedState = pgTable(
+  "feed_state",
+  { epoch: uuid().primaryKey().defaultRandom() },
+  () => [uniqueIndex("feed_state_single").on(sql`(true)`)],
+);
 
 /** How to reach a person's agent. */
 export const agentConnection = pgTable("agent_connection", {
@@ -676,7 +845,10 @@ export const agentRequest = pgTable(
     problem: text(),
     sessionUrl: text("session_url"),
   },
-  (table) => [index("agent_request_due").on(table.state, table.dueAt)],
+  (table) => [
+    check("agent_request_attempts", sql`${table.attempts} >= 0`),
+    index("agent_request_due").on(table.state, table.dueAt),
+  ],
 );
 
 /** Which state of an entity the search knows. */

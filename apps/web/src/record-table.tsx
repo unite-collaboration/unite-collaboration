@@ -28,10 +28,12 @@ interface RecordTableProps {
   columns?: string[];
   /** Added to the links, to keep the filter of the page. */
   search?: string;
+  /** How far to indent each record. */
+  depths?: ReadonlyMap<string, number> | undefined;
 }
 
 /** Records of a type, edited right in the table. Others see live who is changing what. */
-export function RecordTable({ type, entities, columns, search = "" }: RecordTableProps) {
+export function RecordTable({ type, entities, columns, search = "", depths }: RecordTableProps) {
   const { shown, hidden, showMore, hold, release } = useSteady(entities);
   const [title, ...others] = fieldsOf(type).filter(({ kind }) => kind !== "long text");
   const fields = columns
@@ -63,6 +65,7 @@ export function RecordTable({ type, entities, columns, search = "" }: RecordTabl
               title={title}
               columns={fields.map(({ name }) => name).join()}
               search={search}
+              depth={depths?.get(entity.id) ?? 0}
             />
           ))}
         </tbody>
@@ -82,13 +85,17 @@ interface RowProps {
   /** One string, so that it stays the same. */
   columns: string;
   search: string;
+  depth: number;
 }
 
-const Row = memo(function Row({ entity, title, columns, search }: RowProps) {
+const Row = memo(function Row({ entity, title, columns, search, depth }: RowProps) {
   const names = columns.split(",");
   return (
     <tr className="border-t">
-      <td className="min-w-48 p-1">
+      <td
+        className="min-w-48 p-1"
+        style={{ paddingLeft: `${Math.min(depth, 10) * 1.25 + 0.25}rem` }}
+      >
         <Cell
           entity={entity}
           field={title}

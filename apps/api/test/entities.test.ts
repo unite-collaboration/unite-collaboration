@@ -6,6 +6,7 @@ import {
   type EntityType,
   entityDefinitions,
   entityTypes,
+  outlineOf,
   type PullResponse,
 } from "@unite/contracts";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -65,6 +66,12 @@ async function checkIntegrity() {
       where root.deleted_at is null
     union all select id from entity join erased using (id)`);
   expect(rows).toEqual([]);
+  const { rows: loops } = await workspace.sql.query(`
+    with recursive up as (
+      select id, parent_id from document where parent_id is not null
+      union select up.id, document.parent_id from up join document on document.id = up.parent_id
+    ) select id from up where parent_id = id`);
+  expect(loops).toEqual([]);
 }
 
 const shown = (device: Device, id: string) => device.client.get(id) !== undefined;
@@ -109,6 +116,7 @@ describe("every type", () => {
     });
     await make("attendee", { meetingId, contactId });
     await make("attendee", { meetingId, actorId: ben.actor.id });
+    await make("attendee", { meetingId, name: "Somebody new" });
     const proposalId = await make("proposal", {
       title: "Offer",
       opportunityId,
@@ -268,6 +276,348 @@ async function projectWithWork() {
   await settle();
   return { companyId, projectId, taskId, commentId, documentId, paymentId };
 }
+
+describe("every relation", () => {
+  /** What an entity of each type needs to exist. */
+  const minimal: { [T in EntityType]?: () => object | Promise<object> } = {
+    company: () => ({ name: "Company" }),
+    contact: () => ({ name: "Contact" }),
+    opportunity: () => ({ name: "Opportunity" }),
+    project: () => ({ name: "Project" }),
+    task: () => ({ title: "Task" }),
+    document: () => ({ title: "Document" }),
+    meeting: () => ({ title: "Meeting" }),
+    proposal: () => ({ title: "Proposal" }),
+    recurring_payment: () => ({
+      title: "Rent",
+      direction: "out",
+      amount: 1,
+      rhythm: "monthly",
+      startsOn: "2026-01-01",
+    }),
+    payment: () => ({ title: "Payment", direction: "in", amount: 1, dueOn: "2026-01-01" }),
+    line_item: () => ({ title: "Item" }),
+    attendee: async () => ({ meetingId: await make("meeting") }),
+    conversation: () => ({}),
+    participant: () => ({ actorId: ben.actor.id }),
+    message: async () => ({ conversationId: await make("conversation"), body: "Message" }),
+    file: () => ({ name: "File", hash: "0".repeat(64), size: 1, mimeType: "text/plain" }),
+    comment: async () => ({ targetId: await make("task"), body: "Comment" }),
+  };
+
+  async function make(type: EntityType, links: object = {}): Promise<string> {
+    const data = { ...(await minimal[type]?.()), ...links } as CreateData<EntityType>;
+    const id = await a.client.create(type, data);
+    if (type === "conversation") {
+      await a.client.create("participant", { conversationId: id, actorId: ben.actor.id });
+    }
+    return id;
+  }
+
+  /** What else has to fit when something points to `whole`. */
+  function besides(type: EntityType, field: string, whole: string): object {
+    const { data } = a.client.get(whole) as Entity;
+    if (field === "parentId" && "targetId" in data) return { targetId: data.targetId };
+    if (field === "replyToId" && "conversationId" in data) {
+      return { conversationId: data.conversationId };
+    }
+    if (field === "recurringId") return { recurringOn: "2026-02-01" };
+    return type === "attendee" && field === "meetingId" ? { name: "Somebody" } : {};
+  }
+
+  it("is kept, emptied or taken along exactly as the contracts say", async () => {
+    // Only the server makes notifications. They have tests of their own.
+    const cases = await Promise.all(
+      allRelations
+        .filter(({ type }) => type !== "notification")
+        .flatMap(({ to, ...relation }) => to.map((wholeType) => ({ ...relation, wholeType })))
+        // Whoever is in a conversation already is not added again.
+        .filter(({ type }) => type !== "participant")
+        .map(async ({ type, field, kind, wholeType }) => {
+          const whole = await make(wholeType);
+          const id = await make(type, { ...besides(type, field, whole), [field]: whole });
+          return {
+            type,
+            field,
+            kind,
+            wholeType,
+            whole,
+            id,
+            name: `${type}.${field} > ${wholeType}`,
+          };
+        }),
+    );
+    expect(cases.length).toBeGreaterThan(50);
+    await settle();
+    const linkOf = ({ client }: Device, { id, field }: (typeof cases)[number]) =>
+      (client.get(id)?.data as unknown as Record<string, unknown> | undefined)?.[field];
+
+    a.goOffline();
+    for (const { wholeType, whole } of cases) await a.client.delete(wholeType, whole);
+    const checkTrash = (device: Device) => {
+      for (const each of cases) {
+        expect(shown(device, each.whole), each.name).toBe(false);
+        expect(shown(device, each.id), each.name).toBe(each.kind === "link");
+      }
+    };
+    // The device knows at once, and the server agrees.
+    checkTrash(a);
+    a.goOnline();
+    await settle();
+    for (const device of [a, b]) checkTrash(device);
+    await checkIntegrity();
+
+    for (const { wholeType, whole } of cases) await a.client.restore(wholeType, whole, 1);
+    await settle();
+    for (const device of [a, b]) {
+      for (const each of cases) expect(linkOf(device, each), each.name).toBe(each.whole);
+    }
+    await checkIntegrity();
+
+    for (const { wholeType, whole } of cases) {
+      await a.client.delete(wholeType, whole);
+      await a.client.erase(wholeType, whole);
+    }
+    await settle();
+    for (const device of [a, b]) {
+      for (const each of cases) {
+        expect(device.client.isDeleted(each.whole), each.name).toBe(false);
+        expect(device.client.isDeleted(each.id), each.name).toBe(false);
+        expect(shown(device, each.id), each.name).toBe(each.kind === "link");
+        if (each.kind === "link") expect(linkOf(device, each), each.name).toBeNull();
+      }
+    }
+    await checkIntegrity();
+  }, 60_000);
+
+  it("lets somebody take part in a meeting as a member, a contact or just a name", async () => {
+    const meetingId = await a.client.create("meeting", { title: "Lunch" });
+    const id = await a.client.create("attendee", { meetingId, name: "Somebody" });
+    await settle();
+    expect(b.client.get(id)?.data).toMatchObject({
+      actorId: null,
+      contactId: null,
+      name: "Somebody",
+    });
+    const contactId = await a.client.create("contact", { name: "Mia" });
+    for (const who of [{}, { contactId, name: "Mia" }, { name: " " }]) {
+      await expect(a.client.create("attendee", { meetingId, ...who })).rejects.toThrow();
+    }
+    await expect(
+      workspace.sql.query("update attendee set contact_id = $1 where id = $2", [contactId, id]),
+    ).rejects.toThrow("attendee_is_somebody");
+  });
+});
+
+describe("nested documents", () => {
+  const make = (title: string, parentId: string | null = null, device = a) =>
+    device.client.create("document", { title, parentId });
+  const titles = ({ client }: Device, ids: string[]) =>
+    outlineOf(client.list("document"))
+      .filter(({ item }) => ids.includes(item.id))
+      .map(({ item, depth }) => `${depth} ${item.data.title}`);
+
+  it("keep their order, and go and come back with what they are inside of", async () => {
+    const top = await make("Top");
+    const first = await make("First", top);
+    const second = await make("Second", top);
+    const deep = await make("Deep", first);
+    const commentId = await a.client.create("comment", { targetId: deep, body: "Comment" });
+    const ids = [top, first, second, deep];
+    await settle();
+    const all = ["0 Top", "1 First", "2 Deep", "1 Second"];
+    for (const device of [a, b]) expect(titles(device, ids)).toEqual(all);
+
+    a.goOffline();
+    await a.client.delete("document", top);
+    expect(titles(a, ids)).toEqual([]);
+    a.goOnline();
+    await settle();
+    for (const device of [a, b]) {
+      expect(titles(device, ids)).toEqual([]);
+      expect(shown(device, commentId)).toBe(false);
+    }
+    await a.client.restore("document", top, 1);
+    await settle();
+    for (const device of [a, b]) expect(titles(device, ids)).toEqual(all);
+    expect(shown(b, commentId)).toBe(true);
+
+    // One that is moved goes to the end, and takes along what is inside it.
+    await a.client.update("document", first, { parentId: second });
+    await settle();
+    expect(titles(b, ids)).toEqual(["0 Top", "1 Second", "2 First", "3 Deep"]);
+    // Restored alone, it stands at the top until the rest is back.
+    await a.client.delete("document", top);
+    await settle();
+    await a.client.restore("document", first, 2);
+    await settle();
+    expect(titles(b, ids)).toEqual(["0 First", "1 Deep"]);
+    await a.client.erase("document", top);
+    await settle();
+    expect(titles(b, ids)).toEqual(["0 First", "1 Deep"]);
+    expect(b.client.get(first)?.data).toMatchObject({ parentId: null });
+    await checkIntegrity();
+  });
+
+  it("never end up inside each other, also when two people move them offline", async () => {
+    const [one, two] = [await make("One"), await make("Two")];
+    await settle();
+    a.goOffline();
+    b.goOffline();
+    await a.client.update("document", one, { parentId: two });
+    await b.client.update("document", two, { parentId: one });
+    a.goOnline();
+    await settle(a);
+    b.goOnline();
+    await eventually(() => expect(b.client.pendingCount).toBe(0));
+    expect(b.client.rejected).toMatchObject([
+      { mutation: { entityId: two }, reason: expect.stringContaining("inside itself") },
+    ]);
+    await b.client.dismissRejected(b.client.rejected[0]?.mutation.id ?? "");
+    await settle();
+    for (const device of [a, b]) expect(titles(device, [one, two])).toEqual(["0 Two", "1 One"]);
+    // Not by going back to an earlier version either. The rest of that version comes back.
+    await a.client.update("document", one, { parentId: null });
+    await a.client.update("document", two, { parentId: one, title: "Two, renamed" });
+    await settle();
+    await a.client.delete("document", one);
+    await a.client.restore("document", one, 1);
+    await settle();
+    expect(titles(b, [one, two])).toEqual(["0 One", "1 Two, renamed"]);
+    const move = "update document set parent_id = $1 where id = $2";
+    await expect(workspace.sql.query(move, [two, one])).rejects.toThrow("inside itself");
+    await expect(workspace.sql.query(move, [one, one])).rejects.toThrow("inside itself");
+  });
+
+  it("keep one that somebody offline puts into something that is erased meanwhile", async () => {
+    const top = await make("Gone");
+    await settle();
+    b.goOffline();
+    const late = await make("Late", top, b);
+    await a.client.delete("document", top);
+    await a.client.erase("document", top);
+    await settle(a);
+    b.goOnline();
+    await settle();
+    expect(titles(a, [late])).toEqual(["0 Late"]);
+  });
+});
+
+describe("limits", () => {
+  interface Known {
+    unwrap?: () => Known;
+    def: { type: string };
+    format?: string | null;
+    maxLength?: number | null;
+    minValue?: number | null;
+    maxValue?: number | null;
+  }
+
+  /** The most and the least that the contracts allow in a field, or nothing if it is something else. */
+  function extremesOf(name: string, optional: unknown): unknown[] {
+    let schema = optional as Known;
+    while (schema.unwrap) schema = schema.unwrap();
+    if (schema.format === "date") return ["1000-01-01", "9999-12-31"];
+    if (schema.def.type === "number") return [schema.minValue, schema.maxValue];
+    if (schema.def.type !== "string" || name === "position" || !schema.maxLength) return [];
+    // Emojis are two characters here and one in the database.
+    return ["\u{1F600}".repeat(schema.maxLength / 2), "x".repeat(schema.maxLength)];
+  }
+
+  it("takes everything the contracts allow", async () => {
+    const { client } = a;
+    const taskId = await client.create("task", { title: "Task" });
+    const meetingId = await client.create("meeting", { title: "Meeting" });
+    const proposalId = await client.create("proposal", { title: "Proposal" });
+    const conversationId = await client.create("conversation", {});
+    const minimal: { [T in EntityType]?: object } = {
+      company: { name: "x" },
+      contact: { name: "x" },
+      opportunity: { name: "x" },
+      project: { name: "x" },
+      task: { title: "x" },
+      document: { title: "x" },
+      meeting: { title: "x" },
+      attendee: { meetingId },
+      proposal: { title: "x" },
+      line_item: { proposalId, title: "x" },
+      recurring_payment: {
+        title: "x",
+        direction: "in",
+        amount: 1,
+        rhythm: "yearly",
+        startsOn: "2026-01-01",
+      },
+      payment: { title: "x", direction: "in", amount: 1, dueOn: "2026-01-01" },
+      balance: { on: "2026-01-01", amount: 1 },
+      conversation: {},
+      message: { conversationId },
+      file: { name: "x", hash: "0".repeat(64), size: 1, mimeType: "" },
+      comment: { targetId: taskId, body: "x" },
+    };
+    let count = 0;
+    for (const [type, data] of Object.entries(minimal) as [EntityType, object][]) {
+      const { shape } = entityDefinitions[type].create as unknown as { shape: object };
+      for (const which of [0, 1]) {
+        const extreme = Object.entries(shape).flatMap(([name, schema]) => {
+          const value = extremesOf(name, schema)[which];
+          return value === undefined || value === null ? [] : [[name, value]];
+        });
+        count += extreme.length;
+        const all = { ...data, ...Object.fromEntries(extreme) } as CreateData<EntityType>;
+        const id = await client.create(type, all);
+        await eventually(() => expect(client.pendingCount).toBe(0));
+        expect(client.rejected, type).toEqual([]);
+        expect(client.get(id)?.data, type).toMatchObject(Object.fromEntries(extreme));
+      }
+    }
+    expect(count).toBeGreaterThan(80);
+  }, 60_000);
+
+  it("refuses the rest, whoever writes it", async () => {
+    const { client } = a;
+    const taskId = await client.create("task", { title: "Task" });
+    const companyId = await client.create("company", { name: "Company" });
+    const paymentId = await client.create("payment", {
+      title: "Payment",
+      direction: "in",
+      amount: 1,
+      dueOn: "2026-01-01",
+    });
+    const proposalId = await client.create("proposal", { title: "Proposal" });
+    const itemId = await client.create("line_item", { proposalId, title: "Item" });
+    const messages = await Promise.all(
+      ["One", "Two"].map(async (name) => {
+        const conversationId = await client.create("conversation", { name });
+        return client.create("message", { conversationId, body: name });
+      }),
+    );
+    await settle(a);
+    const refused: [string, unknown[], string][] = [
+      ["update task set title = '  ' where id = $1", [taskId], "task_named"],
+      ["update task set title = repeat('x', 501) where id = $1", [taskId], "task_named"],
+      ["update task set due_on = 'infinity' where id = $1", [taskId], "task_days"],
+      ["update task set position = '' where id = $1", [taskId], "task_placed"],
+      ["update document set position = null", [], "position"],
+      ["update company set email = repeat('x', 501) where id = $1", [companyId], "company_fits"],
+      ["update payment set amount = -1 where id = $1", [paymentId], "payment_amount"],
+      ["update proposal set number = 0 where id = $1", [proposalId], "proposal_number_positive"],
+      ["update line_item set quantity = 'NaN' where id = $1", [itemId], "line_item_quantity"],
+      ["update settings set currency = 'euro'", [], "settings_currency"],
+      ["update entity set version = 0 where id = $1", [taskId], "entity_versioned"],
+      ["update message set reply_to_id = $1 where id = $2", messages, "message_thread"],
+      ["delete from task where id = $1", [taskId], "has no fields"],
+      ["update entity set type = 'project' where id = $1", [taskId], "has no fields"],
+      ["insert into feed_state default values", [], "feed_state_single"],
+      ["insert into body_update values (-1, $1, '')", [taskId], "entity_id cannot be a task"],
+      ["update actor set owner_id = id", [], "actor_owned"],
+    ];
+    for (const [query, values, reason] of refused) {
+      await expect(workspace.sql.query(query, values), query).rejects.toThrow(reason);
+    }
+    await checkIntegrity();
+  });
+});
 
 describe("the database itself", () => {
   it("refuses rows and links of the wrong type", async () => {
@@ -726,6 +1076,8 @@ describe("chaos", () => {
           "meeting",
           "attendee",
           "contact",
+          "document",
+          "document",
         ] as const);
         const target = pick(client.list(type ?? "task"));
         if (dice < 7) device.goOffline();
@@ -749,7 +1101,10 @@ describe("chaos", () => {
           else if (type === "company") await client.create(type, { name: `C${step}` });
           else if (type === "contact") await client.create(type, { name: `K${step}`, companyId });
           else if (type === "meeting") await client.create(type, { title: `M${step}`, projectId });
-          else if (type === "attendee")
+          else if (type === "document") {
+            const parentId = pick(client.list("document"))?.id ?? null;
+            await client.create(type, { title: `D${step}`, parentId, projectId });
+          } else if (type === "attendee")
             meetingId && contactId && (await client.create(type, { meetingId, contactId }));
           else if (type === "comment")
             targetId && (await client.create(type, { targetId, body: "@Ben and @Anna" }));
@@ -767,6 +1122,11 @@ describe("chaos", () => {
         } else if (dice < 91) {
           const deleted = pick(client.trash);
           if (deleted) await client.erase(deleted.type, deleted.id);
+        } else if (dice < 95) {
+          const [moved, into] = [pick(client.list("document")), pick(client.list("document"))];
+          if (moved) {
+            await client.update("document", moved.id, { parentId: into?.id ?? null });
+          }
         } else {
           const task = pick(client.list("task"));
           if (task)
@@ -778,7 +1138,7 @@ describe("chaos", () => {
       }
       for (const device of all) device.goOnline();
       const allowed =
-        /was deleted|for good|Only what is in the trash|version does not exist|does not exist/;
+        /was deleted|for good|Only what is in the trash|version does not exist|does not exist|inside itself/;
       await eventually(async () => {
         for (const { client } of all) expect(client.pendingCount).toBe(0);
       }, 20_000);
@@ -791,13 +1151,15 @@ describe("chaos", () => {
       await settle(...all);
       await checkIntegrity();
       const { rows } = await workspace.sql.query(
-        `select id, version from entity where deleted_at is null and type <> 'notification' order by id`,
+        `select id, version from entity where deleted_at is null and audience is null order by id`,
       );
       const { rows: trashed } = await workspace.sql.query(
         `select id from entity where deleted_at is not null and deleted_with is null
         and type not in ('notification', 'attendee', 'line_item', 'balance') order by id`,
       );
-      const types = entityTypes.filter((type) => type !== "notification");
+      // Not everybody sees what is private.
+      const secret = ["notification", "conversation", "participant", "message"];
+      const types = entityTypes.filter((type) => !secret.includes(type));
       for (const { client } of all) {
         const seen = types.flatMap((type) =>
           client.list(type).map(({ id, version }) => ({ id, version })),

@@ -70,6 +70,7 @@ export const relations: Relations = {
     ),
   },
   document: {
+    parentId: member("document"),
     companyId: link("company"),
     contactId: link("contact"),
     projectId: link("project"),
@@ -145,7 +146,7 @@ export const isSearchable = (type: EntityType) => !HIDDEN.includes(type);
 /** What an entity is called and what it says, for lists and the search. */
 export function describeData(data: EntityData): { title: string; text: string } {
   if ("body" in data) return { title: "", text: data.body };
-  const title = "title" in data ? data.title : "name" in data ? data.name : "";
+  const title = "title" in data ? data.title : "name" in data ? (data.name ?? "") : "";
   const values = data as unknown as Record<string, unknown>;
   const text = ["role", "location", "email", "phone", "address", "website", "vatId"]
     .concat("description", "notes")

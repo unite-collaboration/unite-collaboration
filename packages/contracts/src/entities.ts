@@ -55,6 +55,17 @@ export const opportunityStages = [
 ] as const;
 export const proposalStatuses = ["draft", "sent", "accepted", "declined"] as const;
 export const paymentDirections = ["in", "out"] as const;
+/** What money is for, or where it comes from. */
+export const paymentCategories = [
+  "personnel",
+  "rent",
+  "software",
+  "contractors",
+  "taxes",
+  "travel",
+  "funding",
+  "other",
+] as const;
 export const paymentRhythms = ["monthly", "quarterly", "yearly"] as const;
 export const notificationReasons = ["mentioned", "assigned", "commented"] as const;
 
@@ -134,6 +145,10 @@ const taskFields = z.strictObject({
 
 const documentFields = z.strictObject({
   title: line,
+  parentId: id
+    .nullable()
+    .describe("Document this one is inside of, as deep as you like. Null for the top level."),
+  position,
   companyId: id.nullable(),
   contactId: id.nullable(),
   projectId: id.nullable(),
@@ -153,6 +168,7 @@ const attendeeFields = z.strictObject({
   meetingId: id,
   actorId: id.nullable().describe("Set for a member of the workspace"),
   contactId: id.nullable().describe("Set for somebody else"),
+  name: line.nullable().describe("Set for somebody who is not a contact and need not become one"),
 });
 
 const proposalFields = z.strictObject({
@@ -184,6 +200,11 @@ const lineItemFields = z.strictObject({
   taxRate: rate.describe("In percent. Left out, it is the one in the settings."),
 });
 
+const category = z
+  .enum(paymentCategories)
+  .nullable()
+  .describe("What it is for. Funding is money such as grants.");
+
 const paidAmount = z
   .int()
   .min(0)
@@ -197,6 +218,7 @@ const paidAmount = z
 const recurringPaymentFields = z.strictObject({
   title: line,
   direction: z.enum(paymentDirections),
+  category,
   amount: paidAmount,
   rhythm: z.enum(paymentRhythms),
   startsOn: day.describe("First time it is due"),
@@ -215,6 +237,7 @@ const recurringPaymentFields = z.strictObject({
 const paymentFields = z.strictObject({
   title: line,
   direction: z.enum(paymentDirections),
+  category,
   amount: paidAmount,
   dueOn: day,
   paidOn: day.nullable().describe("When it really happened. Ends the forecast for it."),
@@ -402,7 +425,13 @@ export const entityDefinitions = {
   document: {
     create: documentFields.partial().required({ title: true }),
     update: documentFields.partial(),
-    defaults: { companyId: null, contactId: null, projectId: null },
+    defaults: {
+      parentId: null,
+      position: FIRST_POSITION,
+      companyId: null,
+      contactId: null,
+      projectId: null,
+    },
   },
   meeting: {
     create: meetingFields.partial().required({ title: true }),
@@ -418,13 +447,13 @@ export const entityDefinitions = {
   },
   attendee: {
     create: attendeeFields
-      .partial({ actorId: true, contactId: true })
-      .refine(({ actorId, contactId }) => Boolean(actorId) !== Boolean(contactId), {
-        message: "Give either actorId or contactId",
+      .partial({ actorId: true, contactId: true, name: true })
+      .refine((who) => [who.actorId, who.contactId, who.name].filter(Boolean).length === 1, {
+        message: "Give exactly one of actorId, contactId and name",
       }),
     // Another person is another entry.
     update: z.strictObject({}),
-    defaults: { actorId: null, contactId: null },
+    defaults: { actorId: null, contactId: null, name: null },
   },
   proposal: {
     create: proposalFields.omit({ number: true }).partial().required({ title: true }),
@@ -464,6 +493,7 @@ export const entityDefinitions = {
     }),
     update: recurringPaymentFields.partial(),
     defaults: {
+      category: null,
       endsOn: null,
       settledUntil: null,
       probability: 100,
@@ -483,6 +513,7 @@ export const entityDefinitions = {
     }),
     update: paymentFields.partial(),
     defaults: {
+      category: null,
       paidOn: null,
       recurringId: null,
       recurringOn: null,

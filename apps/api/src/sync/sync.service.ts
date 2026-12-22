@@ -50,7 +50,7 @@ import {
   toEdits,
   updatesAfter,
 } from "./bodies.js";
-import { complete, tidy } from "./completion.js";
+import { complete, isLoop, tidy } from "./completion.js";
 import * as conversations from "./conversations.js";
 import {
   checkLinks,
@@ -364,6 +364,9 @@ export class SyncService {
     if (current.type === "message") await conversations.checkAuthor(tx, actorId, current);
     const checked = await checkLinks(tx, author, change.type, change.data as EntityData);
     const combined = combine(change.type, before, checked, isoNow());
+    if (await isLoop(tx, current.id, combined)) {
+      throw new Rejection("A document cannot be inside itself, or inside one that it contains");
+    }
     const data = await tidy(tx, combined, before);
     await this.checkAudience(tx, current, data);
     const fields = changedFields(before, data);
@@ -425,7 +428,11 @@ export class SyncService {
     if (!target) throw new Rejection("This version does not exist");
 
     // It may have pointed to something back then that is gone now.
-    const old = keepProgress(modernize(current.type, target.data, before), before);
+    let old = keepProgress(modernize(current.type, target.data, before), before);
+    // What it was inside of back then may be inside it now. Its text matters more than its place.
+    if ("parentId" in before && (await isLoop(tx, current.id, old))) {
+      old = { ...old, parentId: before.parentId } as EntityData;
+    }
     const then = await checkLinks(tx, author, current.type, old);
     const data = await tidy(tx, withClosing(current.type, then, isoNow()), before);
     await this.checkAudience(tx, current, data);

@@ -1,4 +1,4 @@
-import { allRelations, type EntityType, hasBody } from "@unite/contracts";
+import { allRelations, comparePositions, type EntityType, hasBody } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -95,7 +95,7 @@ function Linked({ entity: { id, type } }: { entity: LocalEntity }) {
   const client = useSync();
   // Files, comments, tasks of a project and all parts have a place of their own on the page.
   const relations = allRelations.filter(
-    (relation) => relation.kind === "link" && relation.to.includes(type),
+    ({ type: other, kind, to }) => (kind === "link" || other === "document") && to.includes(type),
   );
   const groups = [...new Set(relations.map((relation) => relation.type))].map((other) => ({
     type: other,
@@ -107,6 +107,11 @@ function Linked({ entity: { id, type } }: { entity: LocalEntity }) {
       ),
     ),
   }));
+  for (const group of groups) {
+    if (group.type === "document") {
+      (group.entities as LocalEntity<"document">[]).sort(comparePositions);
+    }
+  }
   return groups
     .filter(({ entities }) => entities.length)
     .map(({ type, entities }) => (

@@ -7,6 +7,8 @@ import { AppModule } from "./app.module.js";
 import { databaseUrl, migrateDatabase } from "./database/database.js";
 
 const MAX_BODY_BYTES = 25 * 1024 * 1024;
+/** For what is still going on when the server stops. Docker waits ten seconds before it kills. */
+const FAREWELL_MS = 5_000;
 
 export async function createApp() {
   await migrateDatabase(databaseUrl());
@@ -18,6 +20,11 @@ export async function createApp() {
     .addContentTypeParser("application/octet-stream", (_request, content, done) =>
       done(null, content),
     );
+  // Browsers open connections in advance and send nothing. Node would wait for them for a minute.
+  adapter.getInstance().addHook("preClose", (done) => {
+    setTimeout(() => adapter.getHttpServer().closeAllConnections(), FAREWELL_MS).unref();
+    done();
+  });
   app.setGlobalPrefix("api");
   app.useWebSocketAdapter(new WsAdapter(app));
   app.enableShutdownHooks();

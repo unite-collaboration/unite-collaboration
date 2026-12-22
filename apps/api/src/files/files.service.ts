@@ -116,6 +116,11 @@ export class FilesService implements OnApplicationBootstrap, OnApplicationShutdo
     return found?.text ?? "";
   }
 
+  /** Undefined if this content was never uploaded, or is just being removed. */
+  async sizeOf(hash: string): Promise<number | undefined> {
+    return (await this.settled(hash))?.size;
+  }
+
   async previewOf(hash: string): Promise<Buffer | undefined> {
     const found = await this.storage.get(previewKey(hash));
     return found && Buffer.concat(await found.stream.toArray());

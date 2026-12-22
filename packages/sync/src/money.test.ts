@@ -1,5 +1,6 @@
 import {
   addMonths,
+  billingOf,
   type EntityDataByType,
   findMentions,
   forecast,
@@ -12,6 +13,7 @@ type Payment = EntityDataByType["payment"];
 const payment = (data: Partial<Payment>): Payment => ({
   title: "Payment",
   direction: "in",
+  category: null,
   amount: 1_000,
   dueOn: "2026-01-05",
   paidOn: null,
@@ -29,6 +31,7 @@ type Recurring = EntityDataByType["recurring_payment"];
 const rent: Recurring = {
   title: "Rent",
   direction: "out",
+  category: null,
   amount: 1_000,
   rhythm: "monthly",
   startsOn: "2025-10-31",
@@ -174,4 +177,14 @@ describe("mentions", () => {
     const claims = [{ actorId: "9", name: "Anna" }];
     expect(mentionsIn("@Anna", twins, claims)).toEqual([{ actorId: "1", name: "Anna" }]);
   });
+});
+
+it("knows what of a proposal is paid, planned and still without a payment", () => {
+  const parts = [
+    payment({ amount: 3_000, paidOn: today }),
+    payment({ amount: 4_000 }),
+    payment({ amount: 500, direction: "out", paidOn: today }),
+  ];
+  expect(billingOf(10_000, parts)).toEqual({ paid: 2_500, planned: 4_000, unplanned: 3_500 });
+  expect(billingOf(1_000, parts).unplanned).toBe(-5_500);
 });

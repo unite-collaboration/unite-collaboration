@@ -22,7 +22,8 @@ marked open there is not decided.
 - After changing `apps/api/src/database/schema.ts`, run `pnpm --filter @unite/api db:generate` and
   commit the migration.
 - Changes to sync need a test in `apps/api/test/sync.test.ts`. Try many random runs with
-  `CHAOS_SEEDS=1,2,3 pnpm --filter @unite/api test`.
+  `CHAOS_SEEDS=1,2,3 pnpm --filter @unite/api test`. Changes to deleting
+  and restoring also need `ALL_RELATIONS=1 pnpm --filter @unite/api test trash`, which tries every order.
 - The text of a document is a Yjs document. It travels as `edit` mutations through the same queue and
   feed. Never open a body without `EMPTY_BODY`: editors would each create their own root.
 - How entities depend on each other when something is deleted is decided only in
@@ -36,9 +37,12 @@ marked open there is not decided.
   a change means is in `combine` in the contracts, used by the server and the devices.
 - Lists people put in order have a `position`: compare with `comparePositions`, never `localeCompare`, and get
   new ones from `positionAfter`.
+- Documents are inside each other (`parentId`). Show them with `outlineOf`, never by following the links
+  yourself: a device may see a loop until the server has decided.
 - `delete` puts something in the trash, `erase` removes it for good. Both take the parts along.
 - The database checks what the contracts promise. A new type, or a link to several types, needs a
-  `check_types` trigger in its migration (see `0004`), and limits of a number need a `check` in the schema.
+  `check_types` trigger in its migration (see `0004`), a new type also a `_whole` trigger (see `0007`), and
+  limits of texts, days and numbers need a `check` in the schema. It must never refuse what the contracts allow.
 - Text fields use `line`, `shortText`, `longText` or `text(max)` in `entities.ts`, never a bare `z.string()`:
   they take out what Postgres cannot store. `closedAt` follows the status by itself, see `closing.ts`.
 - Old versions in the history are never rewritten. `modernize` makes them fit when they are restored, and
