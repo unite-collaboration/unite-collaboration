@@ -1,0 +1,33 @@
+import { existsSync } from "node:fs";
+import fastifyStatic from "@fastify/static";
+import { NestFactory } from "@nestjs/core";
+import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
+import { WsAdapter } from "@nestjs/platform-ws";
+import { AppModule } from "./app.module.js";
+import { databaseUrl, migrateDatabase } from "./database/database.js";
+
+const MAX_BODY_BYTES = 25 * 1024 * 1024;
+
+export async function createApp() {
+  await migrateDatabase(databaseUrl());
+  const adapter = new FastifyAdapter({ trustProxy: true, bodyLimit: MAX_BODY_BYTES });
+  const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter);
+  app.setGlobalPrefix("api");
+  app.useWebSocketAdapter(new WsAdapter(app));
+  app.enableShutdownHooks();
+  await serveWebClient(app, process.env.WEB_ROOT);
+  return app;
+}
+
+/** In production one process serves everything. In development Vite serves the client. */
+async function serveWebClient(app: NestFastifyApplication, root: string | undefined) {
+  if (!root) return;
+  if (!existsSync(root)) throw new Error(`WEB_ROOT does not exist: ${root}`);
+  await app.register(fastifyStatic, {
+    root,
+    setHeaders: (reply, path) => {
+      const immutable = path.includes("/assets/");
+      reply.header("cache-control", immutable ? "public, max-age=31536000, immutable" : "no-cache");
+    },
+  });
+}

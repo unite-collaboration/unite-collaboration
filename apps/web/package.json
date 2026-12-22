@@ -2,6 +2,7 @@
   "name": "@unite/web",
   "version": "0.0.0",
   "private": true,
+  "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "build": "vite build",
@@ -10,8 +11,9 @@
   },
   "dependencies": {
     "@unite/contracts": "workspace:*",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "@unite/sync": "workspace:*",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
@@ -21,6 +23,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "tailwindcss": "^4.3.5",
     "typescript": "catalog:",
-    "vite": "^8.4.0"
+    "vite": "^8.4.0",
+    "vite-plugin-pwa": "^2.0.0"
   }
 }

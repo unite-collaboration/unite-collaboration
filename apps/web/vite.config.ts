@@ -2,9 +2,19 @@ import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    // Keeps the app itself on the device. The data is the sync client's job.
+    VitePWA({
+      registerType: "autoUpdate",
+      workbox: { navigateFallbackDenylist: [/^\/api\//] },
+      manifest: { name: "unite", short_name: "unite", display: "standalone", start_url: "/" },
+    }),
+  ],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
-  server: { proxy: { "/api": "http://127.0.0.1:3000" } },
+  server: { proxy: { "/api": { target: "http://127.0.0.1:3000", ws: true } } },
 });

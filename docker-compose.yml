@@ -2,8 +2,6 @@
 services:
   postgres:
     image: pgvector/pgvector:pg18
-    # Logical replication is what Postgres sync engines read from.
-    command: ["postgres", "-c", "wal_level=logical"]
     environment:
       POSTGRES_USER: unite
       POSTGRES_PASSWORD: unite

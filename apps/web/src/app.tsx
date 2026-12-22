@@ -1,31 +1,39 @@
-import { healthSchema } from "@unite/contracts";
+import type { Actor } from "@unite/contracts";
+import { SyncClient } from "@unite/sync";
 import { useEffect, useState } from "react";
-
-type ApiState = "checking" | "reachable" | "unreachable";
-
-async function fetchHealth(signal: AbortSignal) {
-  const response = await fetch("/api/health", { signal });
-  if (!response.ok) throw new Error(`Health check failed with ${response.status}`);
-  return healthSchema.parse(await response.json());
-}
+import { Board } from "./board";
+import { rememberedActor } from "./session";
+import { SignIn } from "./sign-in";
+import { SyncProvider } from "./use-sync";
 
 export function App() {
-  const [api, setApi] = useState<ApiState>("checking");
+  const [actor, setActor] = useState(rememberedActor);
+  if (!actor) return <SignIn onSignIn={setActor} />;
+  return <Workspace key={actor.id} actor={actor} onSignIn={setActor} />;
+}
+
+function Workspace({ actor, onSignIn }: { actor: Actor; onSignIn: (actor: Actor) => void }) {
+  const [client, setClient] = useState<SyncClient>();
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetchHealth(controller.signal)
-      .then(() => setApi("reachable"))
-      .catch(() => {
-        if (!controller.signal.aborted) setApi("unreachable");
-      });
-    return () => controller.abort();
-  }, []);
+    const opening = SyncClient.open({ url: location.origin, actorId: actor.id });
+    let active = true;
+    opening.then(
+      (opened) => active && setClient(opened),
+      () => active && setFailed(true),
+    );
+    return () => {
+      active = false;
+      opening.then((opened) => opened.close()).catch(() => {});
+    };
+  }, [actor.id]);
 
+  if (failed) return <p className="p-6">This browser does not allow storing data on the device.</p>;
+  if (!client) return null;
   return (
-    <main className="grid min-h-dvh place-content-center gap-2 text-center">
-      <h1 className="font-semibold text-2xl">unite</h1>
-      <p className="text-neutral-500">API: {api}</p>
-    </main>
+    <SyncProvider client={client}>
+      <Board onSignIn={onSignIn} />
+    </SyncProvider>
   );
 }

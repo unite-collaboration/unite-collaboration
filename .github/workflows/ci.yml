@@ -3,7 +3,6 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
 
 permissions:
   contents: read
@@ -16,6 +15,19 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      DATABASE_URL: postgresql://unite:unite@127.0.0.1:5432/unite
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_USER: unite
+          POSTGRES_PASSWORD: unite
+          POSTGRES_DB: unite
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U unite -d unite"
+          --health-interval 2s --health-timeout 3s --health-retries 30
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

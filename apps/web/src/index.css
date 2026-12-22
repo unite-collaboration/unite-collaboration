@@ -1,1 +1,17 @@
 @import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+}
+
+@layer components {
+  .field {
+    @apply rounded-md border border-neutral-300 bg-white px-2 py-1.5 text-sm;
+  }
+
+  .button {
+    @apply rounded-md bg-neutral-900 px-3 py-2 font-medium text-sm text-white;
+  }
+}

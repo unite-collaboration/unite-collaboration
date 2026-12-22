@@ -29,6 +29,15 @@ Stand: 22. Dezember 2026. **[P]** = an der Primärquelle geprüft (README, Lizen
 | [Outline](https://github.com/outline/outline)     | Wiki                              | BSL 1.1, nicht Open Source [P]             | UX-Referenz                                                                   |
 | AppFlowy                                          | Notion-Klon                       | AGPL-3.0, Server umstritten [S]            | Datenbank-Views                                                               |
 
+### Macro selbst hosten
+
+Lizenzrechtlich ist alles offen; das README sagt ausdrücklich „not open core“ [P]. Praktisch ist es
+schwer: Die Compose-Datei startet über 25 Dienste [P]. Dazu kommen laut
+[Anleitung eines Dritten](https://www.aibrew.io/blog/macro-workspace-self-host-guide) Redis, Kafka,
+OpenSearch, FusionAuth und ein nachgebautes AWS, und Google-Anmeldung, GitHub-Anmeldung und Stripe
+funktionieren mit den Platzhaltern nicht [S]. Ob die Zusammenarbeit in Dokumenten ohne Cloudflare
+läuft, ist offen. Unser Gegenentwurf: ein Container plus Postgres.
+
 ## Was wir uns abschauen
 
 - **Macro:** Aufgaben entstehen dort, wo gesprochen wird, und bleiben mit der Quelle verlinkt.

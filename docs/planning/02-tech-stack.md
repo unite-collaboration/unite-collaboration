@@ -3,14 +3,14 @@
 Stand: 22. Dezember 2026. Versionen, Lizenzen und Peer-Abhängigkeiten stammen aus der npm-Registry.
 Nichts davon ist unter Last getestet.
 
-| Vorschlag    | Urteil                     | Kurz                                     |
-| ------------ | -------------------------- | ---------------------------------------- |
-| NestJS       | Ja                         | Version 12, als modularer Monolith       |
-| Postgres     | Ja                         | Auch für Suche, Vektoren und Jobs        |
-| Hocuspocus   | Ja, aber nur für Rich Text | Boards und Listen brauchen etwas anderes |
-| Prisma       | Eher Drizzle               | Prisma steht mitten in einem Umbruch     |
-| shadcn/React | Ja                         | Als Vite-SPA, nicht Next.js              |
-| BlockNote    | Ja                         | Lizenz der XL-Pakete beachten            |
+| Vorschlag    | Entscheidung               | Kurz                                         |
+| ------------ | -------------------------- | -------------------------------------------- |
+| NestJS       | Ja                         | Version 12, als modularer Monolith           |
+| Postgres     | Ja                         | Auch für Suche, Vektoren und Jobs            |
+| Hocuspocus   | Ja, aber nur für Rich Text | Alles andere läuft über den eigenen Sync     |
+| Prisma       | Nein, Drizzle 0.45         | Im Vergleich weniger Umwege und viel kleiner |
+| shadcn/React | Ja                         | Als Vite-SPA, nicht Next.js                  |
+| BlockNote    | Ja                         | Lizenz der XL-Pakete beachten                |
 
 ## Realtime: zwei Probleme, zwei Werkzeuge
 
@@ -21,33 +21,46 @@ Yjs und Hocuspocus richtig. Hocuspocus 4 ist stabil und MIT-lizenziert.
 
 **Strukturierte Daten** (Kanban, Pipeline, Listen): Hier geht es um Filter, Rechte, Relationen und
 Auswertungen. Lägen sie in Yjs-Dokumenten, wären SQL-Abfragen, Rechte pro Datensatz und Forecasts
-schwierig. Postgres bleibt die Wahrheit, Änderungen werden an die Clients verteilt:
+schwierig. Postgres bleibt die Wahrheit, Änderungen werden an die Clients verteilt.
 
-| Option                                            | Dafür                                                                                                                        | Dagegen                                                                                                        |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| **[Zero](https://zero.rocicorp.dev/docs/status)** | Seit März 2026 allgemein verfügbar, Apache-2.0. Live-Queries und optimistische Updates; Schreiben läuft durch unseren Server | Zusätzlicher Dienst mit SQLite-Replik, [keine Offline-Schreibzugriffe](https://zero.rocicorp.dev/docs/offline) |
-| **TanStack Query + Events**                       | Kein Zusatzdienst, gut verstanden                                                                                            | Optimistik, Invalidierung und Konflikte bauen wir selbst                                                       |
-| **Electric + TanStack DB**                        | Apache-2.0, nur Lesepfad                                                                                                     | Team seit August 2026 bei Databricks, Tempo laut Berichten gesunken                                            |
-| **PowerSync**                                     | Echtes Offline, native SDKs                                                                                                  | Schwergewichtiger                                                                                              |
+### Sync: vier Varianten im Vergleich
 
-**Empfehlung:** Zero, aber erst nach einem Prototyp: Kanban-Board mit zwei Clients, Rechten und
-Custom Fields. Fällt er durch, nehmen wir TanStack Query mit Events. Ist echtes Offline-Schreiben
-Pflicht, scheidet Zero aus.
+Alles muss offline gehen, auch das Schreiben. Damit scheidet Zero aus: Es kennt
+[keine Offline-Schreibzugriffe](https://zero.rocicorp.dev/docs/offline). Die übrigen Varianten liefen
+in echtem Chromium gegen echtes Postgres, mit einem Proxy, der Verbindungen kappt und Antworten
+verschluckt. Zehn feste Szenarien, dazu zwei Tabs und ein Chaos-Lauf: drei Clients, 300 zufällige
+Aktionen, Abbrüche und Abstürze.
 
-Präsenz (Cursor, „wer ist hier“) läuft in beiden Fällen über Hocuspocus Awareness.
+| Variante                        | Zehn Szenarien                           | Chaos-Lauf                                      | Zusätzlicher Dienst               |
+| ------------------------------- | ---------------------------------------- | ----------------------------------------------- | --------------------------------- |
+| **Eigener Sync** (IndexedDB)    | Bestanden                                | Bestanden, sechs Läufe                          | Keiner                            |
+| **PowerSync 2.7**               | Bestanden                                | Bestanden, ein Lauf                             | Ja, rund 324 MB RAM und eigene DB |
+| **RxDB 17**                     | Bestanden                                | Gleicher Endstand, aber Zwischenschritte fehlen | Keiner                            |
+| **TanStack DB** (Release Cand.) | 500 Offline-Änderungen nicht rechtzeitig | Nicht zu Ende gelaufen                          | Keiner                            |
 
-## ORM: Drizzle statt Prisma
+**Entscheidung: eigener Sync.** Er kennt jede einzelne Änderung statt nur den Endstand (das braucht die
+Versionierung), kommt ohne weiteren Dienst aus und ist klein genug, um ihn ganz zu verstehen. PowerSync
+ist der Plan B.
 
-- `npm install prisma` liefert derzeit **8.0.0-rc.45**, einen Release Candidate ohne
-  [Kompatibilitätszusage zwischen den Kandidaten](https://www.prisma.io/docs/orm/release-status?view=full).
-  Filter in JSON-Spalten fehlen noch, die bräuchten wir für Custom Fields.
-- Prisma 7 ist stabil und wird noch 18 Monate nach Erscheinen von 8.0 gepflegt. Wir würden aber auf
-  einer API starten, deren Nachfolger schon feststeht.
-- Better Auth unterstützt Prisma nur bis Version 7.
-- Drizzle liegt näher an SQL und kennt [Row-Level-Security-Policies im Schema](https://orm.drizzle.team/docs/rls).
+Zur Einordnung: Variante und Szenarien stammen vom selben Entwickler, das begünstigt die eigene Lösung.
+Bei RxDB haben wir die Ursache der fehlenden Schritte vermutet (Anlegen und Löschen werden offline
+zusammengefasst), aber nicht nachgewiesen. Electric wurde nicht getestet.
 
-Der Haken: Auch Drizzle 1.0 ist noch Release Candidate, stabil ist 0.45. Wer Prisma lieber mag, fährt
-mit gepinntem Prisma 7 ebenfalls vernünftig.
+Wie der Sync funktioniert, steht in der [Dokumentation](../../apps/docs/src/content/docs/sync.md).
+
+## ORM: Drizzle
+
+Dieselbe Kern-Transaktion, Volltextsuche, Vektorsuche und Migration in vier Varianten:
+
+| Variante           | Pro Transaktion | `node_modules` | Bemerkung                                                          |
+| ------------------ | --------------- | -------------- | ------------------------------------------------------------------ |
+| **Drizzle 0.45.4** | 5,5 ms          | 87 MB          | Stabil, Migrationen aus dem Schema                                 |
+| Drizzle 1.0-rc.6   | 4,4 ms          | 58 MB          | Noch Release Candidate                                             |
+| Kysely 0.29        | 4,7 ms          | 56 MB          | Schema und Migrationen von Hand                                    |
+| Prisma 7.10.1      | 6,5 ms          | 364 MB         | Rohes SQL für Volltext, Vektoren und Updates mit Sequenz notwendig |
+
+Alle funktionierten. Die Zeiten liegen so nah beieinander, dass sie nicht den Ausschlag geben.
+**Entscheidung: Drizzle 0.45**, Umstieg auf 1.0, sobald es stabil ist.
 
 ## BlockNote
 
@@ -61,7 +74,8 @@ Zwei Einschränkungen:
 
 ## Weitere Bausteine
 
-- **Auth: Better Auth** (MIT). Organisationen, Passkeys und Social Login, selbst gehostet.
+- **Auth:** vorerst ein Zugangstoken pro Person und Agent, auf der Kommandozeile angelegt. Better Auth
+  (MIT) bleibt der Kandidat, sobald Passkeys oder Social Login gebraucht werden.
 - **Hintergrundjobs: pg-boss** (MIT). Läuft auf Postgres, erspart Redis. Redis wird erst nötig, wenn
   Hocuspocus auf mehreren Instanzen läuft.
 - **Suche: Postgres-Volltext plus pgvector**, Ergebnisse zusammengeführt. Das Embedding-Modell bleibt
@@ -76,7 +90,7 @@ Zwei Einschränkungen:
 
 ## Lizenz
 
-Das Repo steht unter MIT. Das verträgt sich nicht mit allem, was wir verwenden möchten:
+**Entscheidung: AGPL-3.0 für alles.** Der Vergleich dazu:
 
 |                                                                                     | MIT    | AGPL-3.0                                  |
 | ----------------------------------------------------------------------------------- | ------ | ----------------------------------------- |
@@ -88,8 +102,11 @@ Das Repo steht unter MIT. Das verträgt sich nicht mit allem, was wir verwenden 
 
 „Nein“ heißt: Das Gesamtwerk ließe sich dann nicht mehr als MIT weitergeben.
 
-**Empfehlung: AGPL-3.0 für die Apps, MIT für SDKs und Verträge** (so macht es Twenty). Der Wechsel ist
-jetzt trivial und wird mit jedem externen Beitrag schwieriger. Zwei Punkte brauchen juristischen Rat:
+- **Erlaubt:** nutzen, ändern, selbst hosten, damit Geld verdienen.
+- **Pflicht:** Wer eine geänderte Version weitergibt oder anderen über das Netz anbietet, muss diesen
+  Nutzern den Quellcode unter AGPL anbieten.
+
+Zwei Punkte brauchen juristischen Rat, sobald sie relevant werden:
 
 - **App Store:** GPL-Code Dritter gilt dort als problematisch. Die iOS-App sollte deshalb nur
   FluidAudio nutzen, keinen FluidVoice-Code.

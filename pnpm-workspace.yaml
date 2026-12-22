@@ -13,3 +13,7 @@ catalog:
 # Refuse releases younger than a day instead of silently exempting them.
 minimumReleaseAge: 1440
 minimumReleaseAgeStrict: true
+
+# Install scripts run only for packages listed as true. esbuild works without its script.
+allowBuilds:
+  esbuild: false

@@ -1,0 +1,98 @@
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import type { Entity, EntityVersion } from "@unite/contracts";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import { Device, type Member, startWorkspace } from "./workspace.js";
+
+let workspace: Awaited<ReturnType<typeof startWorkspace>>;
+let agent: Member;
+let anna: Member;
+let screen: Device;
+let mcp: Client;
+
+beforeAll(async () => {
+  workspace = await startWorkspace();
+  anna = await workspace.addMember("human", "Anna");
+  agent = await workspace.addMember("agent", "Claude");
+  screen = await Device.start(workspace.url, anna);
+  mcp = new Client({ name: "test", version: "1.0.0" });
+  const transport = new StreamableHTTPClientTransport(new URL(`${workspace.url}/api/mcp`), {
+    requestInit: { headers: { authorization: `Bearer ${agent.token}` } },
+  });
+  await mcp.connect(transport as Parameters<typeof mcp.connect>[0]);
+});
+
+afterAll(async () => {
+  await mcp.close();
+  screen.crash();
+  await workspace.stop();
+});
+
+async function call<T>(name: string, args: Record<string, unknown> = {}): Promise<T> {
+  const result = await mcp.callTool({ name, arguments: args });
+  const [content] = result.content as { text: string }[];
+  if (result.isError) throw new Error(content?.text);
+  return JSON.parse(content?.text ?? "null");
+}
+
+const agentFocus = () =>
+  screen.client.presence.find(({ actorId }) => actorId === agent.actor.id)?.focus;
+
+it("shows an agent's focus and edits live, like a person's", async () => {
+  const id = await screen.client.create("task", { title: "Prepare offer" });
+  await vi.waitFor(() => expect(screen.client.pendingCount).toBe(0));
+
+  await call("get", { id });
+  await vi.waitFor(() =>
+    expect(agentFocus()).toEqual({ entityId: id, field: null, activity: "viewing" }),
+  );
+
+  await call("focus", { entityId: id, field: "notes", activity: "editing" });
+  await vi.waitFor(() => expect(agentFocus()).toMatchObject({ field: "notes" }));
+
+  await call("update_task", { id, title: "Prepare the offer" });
+  await vi.waitFor(() => {
+    expect(agentFocus()).toEqual({ entityId: id, field: "title", activity: "editing" });
+    expect(screen.client.get(id)?.data).toMatchObject({ title: "Prepare the offer" });
+    expect(screen.client.get(id)?.updatedBy).toBe(agent.actor.id);
+  });
+
+  await call("create_comment", { targetId: id, body: "Done, please check." });
+  await vi.waitFor(() =>
+    expect(screen.client.list("comment")).toMatchObject([{ data: { targetId: id } }]),
+  );
+  expect(await call("get", { id })).toMatchObject({ comments: [{ createdBy: agent.actor.id }] });
+});
+
+it("tells an agent what people are doing", async () => {
+  const id = await screen.client.create("task", { title: "Look here" });
+  await vi.waitFor(() => expect(screen.client.pendingCount).toBe(0));
+  const focus = { entityId: id, field: "title", activity: "editing" } as const;
+  screen.client.setFocus(focus);
+  await vi.waitFor(async () => {
+    const members = await call<{ name: string; sessions: object[] }[]>("who_is_here");
+    expect(members.find(({ name }) => name === "Anna")?.sessions).toEqual([{ focus }]);
+  });
+});
+
+it("lets an agent find, inspect and undo changes", async () => {
+  const created = await call<Entity<"task">>("create_task", { title: "100% sure", status: "next" });
+  expect(await call("find_tasks", { text: "0% s", status: "next" })).toMatchObject([
+    { id: created.id },
+  ]);
+  await call("update_task", { id: created.id, status: "done" });
+  await call("delete", { type: "task", id: created.id });
+  expect(await call("find_tasks", { text: "100%" })).toEqual([]);
+  const versions = await call<EntityVersion[]>("history", { id: created.id });
+  expect(versions.map(({ operation }) => operation)).toEqual(["delete", "update", "create"]);
+  expect(await call("restore", { type: "task", id: created.id, version: 1 })).toMatchObject({
+    deleted: false,
+    data: { status: "next" },
+  });
+});
+
+it("explains why a change was refused", async () => {
+  await expect(call("update_task", { id: crypto.randomUUID(), title: "x" })).rejects.toThrow(
+    "The record does not exist",
+  );
+});
