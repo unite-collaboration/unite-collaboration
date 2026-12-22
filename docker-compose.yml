@@ -1,0 +1,22 @@
+# Local development infrastructure only.
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    # Logical replication is what Postgres sync engines read from.
+    command: ["postgres", "-c", "wal_level=logical"]
+    environment:
+      POSTGRES_USER: unite
+      POSTGRES_PASSWORD: unite
+      POSTGRES_DB: unite
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U unite -d unite"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres:

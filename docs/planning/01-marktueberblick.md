@@ -1,0 +1,64 @@
+# Marktüberblick
+
+Stand: 22. Dezember 2026. **[P]** = an der Primärquelle geprüft (README, Lizenzdatei, Herstellerdoku),
+**[S]** = nur aus Sekundärquellen wie Blogs und Reviews. Keines der Produkte wurde selbst getestet.
+
+## Das Wichtigste
+
+1. **Macro ist fast genau unsere Idee und inzwischen Open Source.** E-Mail, Chat, Docs, Tasks, Calls,
+   Agents, CRM, Datenbanken und Kalender in einem Tool, Agents arbeiten als Teilnehmer im
+   CRDT-Dokument mit [P]. Lizenz: AGPL-3.0 [P].
+2. **Ein breites Feature-Set allein trägt nicht.** Huly bot Ähnliches an und hat seine gehostete
+   Plattform eingestellt; Self-Hosting geht weiter [P].
+3. **Agents und MCP sind Standard, kein Unterscheidungsmerkmal.** Notion, Linear und Attio haben alle
+   Agents und MCP-Server [S].
+4. **Liquiditätsplanung im selben Tool wie Pipeline und Projekte haben wir nirgends gefunden.** In
+   Macros Feature-Liste kommt sie nicht vor [P]. Das ist eine Lücke in unserer Recherche oder im Markt,
+   vor einer Positionierung also gezielt nachprüfen.
+
+## Open-Source-Alternativen
+
+| Produkt                                           | Schwerpunkt                       | Lizenz                                     | Bedeutung für uns                                                             |
+| ------------------------------------------------- | --------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------- |
+| [Macro](https://github.com/macro-inc/macro)       | Alles in einem, E-Mail im Zentrum | AGPL-3.0 [P]                               | Direkteste Konkurrenz. Rust und SolidJS, nutzt Cloudflare Durable Objects [P] |
+| [Huly](https://github.com/hcengineering/platform) | Tasks, Chat, Docs                 | EPL-2.0 [S]                                | Self-Hosting gilt als schwergewichtig (8 bis 16 GB RAM) [S]                   |
+| [Twenty](https://github.com/twentyhq/twenty)      | CRM                               | AGPL-3.0, einzelne Dateien kommerziell [P] | Gleicher Stack (NestJS, React, Postgres) [S], beste CRM-Referenz              |
+| [Plane](https://github.com/makeplane/plane)       | Projektmanagement                 | AGPL-3.0 [P]                               | Referenz für Boards und Zyklen                                                |
+| [AFFiNE](https://github.com/toeverything/AFFiNE)  | Docs und Whiteboard               | MIT, Backend eigene Lizenz [P]             | Beispiel für Open Core                                                        |
+| [Docmost](https://github.com/docmost/docmost)     | Wiki                              | AGPL-3.0, Enterprise-Teil proprietär [P]   | Kompakte Wiki-Referenz                                                        |
+| [Outline](https://github.com/outline/outline)     | Wiki                              | BSL 1.1, nicht Open Source [P]             | UX-Referenz                                                                   |
+| AppFlowy                                          | Notion-Klon                       | AGPL-3.0, Server umstritten [S]            | Datenbank-Views                                                               |
+
+## Was wir uns abschauen
+
+- **Macro:** Aufgaben entstehen dort, wo gesprochen wird, und bleiben mit der Quelle verlinkt.
+  Alle Objekte hängen in einem bidirektionalen Graphen. Agents bearbeiten Dokumente als Peers. [P]
+- **[Linear](https://linear.app/developers/agents):** Ein Agent wird _delegate_, nie _assignee_; ein Mensch
+  bleibt verantwortlich. Jede Aufgabe läuft als Session mit sichtbaren Schritten, und der Agent muss
+  sich binnen 10 Sekunden melden. Agents zählen nicht als bezahlte User. [P]
+- **Attio:** flexibles Datenmodell, Workflows als Agent-Orchestrierung [S].
+- **Notion:** externe Agents im Workspace, Auslöser und Zeitpläne [S].
+- **Agicap:** 13-Wochen-Sicht, Szenarienvergleich, Bankanbindung [S].
+
+## Mögliche Positionierung
+
+Statt „Macro in anderem Stack“:
+
+> Das Betriebssystem für kleine Dienstleister und Agenturen: vom Meeting über Angebot und Projekt bis
+> zur Liquidität, selbst hostbar, mit lokaler Transkription.
+
+Der Kern wäre eine durchgehende Kette, die wir in keinem der Tools gefunden haben: **Opportunity → Proposal →
+Project → erwartete Zahlung → Liquidität.**
+
+## Quellen
+
+Primär: die verlinkten Repositories und Dokumentationen.
+Sekundär:
+[Macro-Review](https://baeseokjae.github.io/posts/macro-unified-email-chat-tasks-docs-agents-2026/),
+[Macro self-hosten](https://www.aibrew.io/blog/macro-workspace-self-host-guide),
+[Plane, Huly, Taiga](https://www.pistack.xyz/posts/plane-vs-huly-vs-taiga-self-hosted-project-management-guide-2026/),
+[Twenty-Review](https://www.toolworthy.ai/tool/twenty),
+[Notion-Alternativen](https://devhandbook.io/blog/2026-08-29-self-hosted-notion-alternative/),
+[Agent-Vergleich](https://planoda.com/blog/ai-work-platforms-2026-agent-features-compared),
+[Attio](https://www.usecarly.com/blog/attio-crm/),
+[Agicap](https://agicap.com/en/products/liquidity-planning/).

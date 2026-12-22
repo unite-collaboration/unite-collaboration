@@ -1,0 +1,15 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Versions shared by more than one package.
+catalog:
+  "@types/node": ^22.20.8
+  # TypeScript 6 on purpose: @nestjs/swagger and the Nest CLI do not support 7 yet.
+  typescript: ~6.0.3
+  vitest: ^5.1.2
+  zod: ^4.6.7
+
+# Refuse releases younger than a day instead of silently exempting them.
+minimumReleaseAge: 1440
+minimumReleaseAgeStrict: true
