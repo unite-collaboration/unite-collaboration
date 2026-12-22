@@ -21,6 +21,8 @@ const taskFields = z.strictObject({
   notes: longText,
 });
 
+const documentFields = z.strictObject({ title: line });
+
 const commentFields = z.strictObject({
   targetId: id.describe("Entity the comment is about"),
   body: longText.regex(/\S/, "Must not be empty"),
@@ -29,6 +31,7 @@ const commentFields = z.strictObject({
 export interface EntityDataByType {
   project: z.infer<typeof projectFields>;
   task: z.infer<typeof taskFields>;
+  document: z.infer<typeof documentFields>;
   comment: z.infer<typeof commentFields>;
 }
 
@@ -47,6 +50,11 @@ export const entityDefinitions = {
     create: taskFields.partial().required({ title: true }),
     update: taskFields.partial(),
     defaults: { status: "inbox", projectId: null, assigneeId: null, dueOn: null, notes: "" },
+  },
+  document: {
+    create: documentFields,
+    update: documentFields.partial(),
+    defaults: {},
   },
   comment: {
     create: commentFields,
@@ -80,13 +88,59 @@ export interface Actor {
   name: string;
 }
 
+/**
+ * Types with a body: rich text that several people write at once. It is a Yjs document and travels as
+ * updates that can be merged in any order, unlike fields, where the last change wins.
+ */
+export type TypeWithBody = "document";
+export const hasBody = (type: EntityType): type is TypeWithBody => type === "document";
+
+/** Name of the XML fragment inside the Yjs document. */
+export const BODY_FRAGMENT = "body";
+/**
+ * What every body starts with: one empty paragraph, as a Yjs update in Base64. It has to be the same
+ * bytes everywhere. If each editor created its own first paragraph, two people starting to write at
+ * once would end up with two roots, and an editor shows only one.
+ */
+export const EMPTY_BODY =
+  "AQcBAAcBBGJvZHkDCmJsb2NrR3JvdXAHAAEAAw5ibG9ja0NvbnRhaW5lcgcAAQEDCXBhcmFncmFwaCgAAQIPYmFja2dyb3VuZENvbG9yAXcHZGVmYXVsdCgAAQIJdGV4dENvbG9yAXcHZGVmYXVsdCgAAQINdGV4dEFsaWdubWVudAF3BGxlZnQoAAEBAmlkAXcFc3RhcnQA";
+
+/** How the body is called wherever fields are listed. */
+export const BODY_FIELD = "body";
+
+/**
+ * One entry in the history. Changes made in one go form a single entry, also when several people
+ * work at the same time, so that it reads like a story and not like a log of key presses.
+ */
 export interface EntityVersion {
   version: number;
   operation: "create" | "update" | "delete" | "restore";
-  actorId: string;
-  at: string;
-  /** Fields that differ from the version before. */
-  changed: string[];
-  /** All fields as they were after this version. */
+  /** Who took part, and which fields each of them changed. */
+  changes: { actorId: string; fields: string[] }[];
+  startedAt: string;
+  endedAt: string;
+  /** All fields as they were at the end. */
   data: EntityData;
+}
+
+export interface TextPart {
+  text: string;
+  kind: "same" | "added" | "removed";
+  /** Who wrote it. Known for text added to a body. */
+  actorId?: string;
+}
+
+export interface BlockChange {
+  id: string;
+  /** Kind of block, such as "paragraph" or "heading". */
+  type: string;
+  /** "formatted" and "moved" blocks have the same text as before. */
+  kind: "added" | "removed" | "changed" | "formatted" | "moved";
+  parts: TextPart[];
+}
+
+/** What a version changed compared to the one before. */
+export interface VersionChanges {
+  fields: { field: string; parts: TextPart[] }[];
+  blocks: BlockChange[];
 }

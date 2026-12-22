@@ -1,13 +1,24 @@
 import type { Actor } from "@unite/contracts";
 import { useSync } from "./use-sync";
 
-const colors = ["#0f766e", "#b45309", "#6d28d9", "#be123c", "#1d4ed8", "#4d7c0f"];
+const colors = [
+  "#1d4ed8",
+  "#be123c",
+  "#0f766e",
+  "#b45309",
+  "#6d28d9",
+  "#4d7c0f",
+  "#a21caf",
+  "#0e7490",
+];
 
-/** Every device shows the same person in the same colour. */
-export function colorOf(actorId: string) {
-  let sum = 0;
-  for (const character of actorId) sum += character.charCodeAt(0);
-  return colors[sum % colors.length];
+/**
+ * Members get colours in the order they joined: the same on every device, and different for as long
+ * as there are enough colours.
+ */
+export function colorOf(actors: readonly Actor[], actorId: string): string {
+  const index = actors.findIndex(({ id }) => id === actorId);
+  return colors[index % colors.length] ?? "#525252";
 }
 
 export interface Visitor {
@@ -28,10 +39,11 @@ export function useVisitors(entityId: string, field?: string): Visitor[] {
 }
 
 export function Badge({ actor, editing }: { actor: Actor; editing?: boolean }) {
+  const { actors } = useSync();
   return (
     <span
       className="rounded px-1.5 py-0.5 font-medium text-white text-xs"
-      style={{ backgroundColor: colorOf(actor.id) }}
+      style={{ backgroundColor: colorOf(actors, actor.id) }}
     >
       {actor.name}
       {actor.kind === "agent" && " (agent)"}

@@ -1,5 +1,7 @@
 import type { Actor, Entity, Mutation, MutationResult, PullResponse } from "@unite/contracts";
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
+import * as Y from "yjs";
+import { fromBase64, toBase64 } from "./base64.js";
 
 export interface QueuedMutation {
   /** Position in the queue, assigned by IndexedDB. */
@@ -12,6 +14,9 @@ export interface RejectedMutation {
   reason: string;
 }
 
+/** Text written without a break is queued as one change, up to this size. */
+const MAX_EDIT_LENGTH = 100_000;
+
 /** How far this device has followed the server's change feed. */
 interface Progress {
   epoch: string;
@@ -21,6 +26,8 @@ interface Progress {
 interface Schema extends DBSchema {
   /** Entities as the server last sent them, without local changes. */
   entities: { key: string; value: Entity };
+  /** The text of entities that have one, as merged Yjs updates, by entity id. */
+  bodies: { key: string; value: Uint8Array };
   /** Local changes the server has not confirmed, in the order they were made. */
   queue: { key: number; value: Mutation };
   /** Changes the server refused. Kept until the user has seen them. */
@@ -42,8 +49,14 @@ export class Store {
   private constructor(private readonly db: IDBPDatabase<Schema>) {}
 
   static async open(name: string) {
-    const db = await openDB<Schema>(name, 1, {
-      upgrade(database) {
+    const db = await openDB<Schema>(name, 2, {
+      upgrade(database, from, _to, tx) {
+        database.createObjectStore("bodies");
+        if (from === 1) {
+          // The first version ignored texts, so start over to get them. The queue stays.
+          void tx.objectStore("state").clear();
+          return;
+        }
         database.createObjectStore("entities", { keyPath: "id" });
         database.createObjectStore("queue", { autoIncrement: true });
         database.createObjectStore("rejected", { keyPath: "mutation.id" });
@@ -75,12 +88,25 @@ export class Store {
     return (await this.db.get("state", "state"))?.progress ?? null;
   }
 
-  /** Resolves once the change is on disk. */
-  async enqueue(mutation: Mutation): Promise<number> {
+  /** Resolves once the change is on disk. Returns what is queued now, see `joinEdits`. */
+  async enqueue(mutation: Mutation): Promise<QueuedMutation> {
     const tx = this.db.transaction("queue", "readwrite", durable);
-    const position = await tx.store.add(mutation);
+    const last = mutation.op === "edit" ? await tx.store.openCursor(null, "prev") : null;
+    const joined = last && joinEdits(last.value, mutation);
+    if (joined) await last.update(joined);
+    const position = joined ? last.key : await tx.store.add(mutation);
     await tx.done;
-    return position;
+    return { position, mutation: joined ?? mutation };
+  }
+
+  /** The text of an entity: what the server sent and what is still queued. */
+  async readBody(entityId: string): Promise<string[]> {
+    const tx = this.db.transaction(["bodies", "queue"]);
+    const [body, mutations] = await Promise.all([
+      tx.objectStore("bodies").get(entityId),
+      tx.objectStore("queue").getAll(),
+    ]);
+    return [...(body ? [toBase64(body)] : []), ...editsOf(entityId, mutations)];
   }
 
   async nextBatch(size: number): Promise<QueuedMutation[]> {
@@ -100,13 +126,26 @@ export class Store {
    * another tab moved the cursor in the meantime: writing would then replace newer entities.
    */
   async applyPull(from: Progress | null, page: PullResponse): Promise<boolean> {
-    const tx = this.db.transaction(["entities", "state"], "readwrite", durable);
+    const tx = this.db.transaction(["entities", "bodies", "state"], "readwrite", durable);
     const state = (await tx.objectStore("state").get("state")) ?? { progress: null, actors: [] };
     if (state.progress?.cursor !== from?.cursor || state.progress?.epoch !== from?.epoch) {
       await tx.done;
       return false;
     }
-    if (page.reset) await tx.objectStore("entities").clear();
+    if (page.reset) {
+      await tx.objectStore("entities").clear();
+      await tx.objectStore("bodies").clear();
+    }
+    const bodies = tx.objectStore("bodies");
+    for (const entityId of new Set(page.edits.map((edit) => edit.entityId))) {
+      const body = new Y.Doc();
+      const known = await bodies.get(entityId);
+      if (known) Y.applyUpdate(body, known);
+      for (const edit of page.edits) {
+        if (edit.entityId === entityId) Y.applyUpdate(body, fromBase64(edit.update));
+      }
+      void bodies.put(Y.encodeStateAsUpdate(body), entityId);
+    }
     for (const entity of page.entities) void tx.objectStore("entities").put(entity);
     const progress = { epoch: page.epoch, cursor: page.cursor };
     void tx.objectStore("state").put({ progress, actors: page.actors }, "state");
@@ -124,7 +163,9 @@ export class Store {
     const tx = this.db.transaction(["queue", "rejected"], "readwrite", durable);
     for (const { position, mutation } of batch) {
       const result = resultById.get(mutation.id);
-      if (!result) continue;
+      // Another tab may have added to this entry since it was sent. Then it has a new id.
+      const queued = await tx.objectStore("queue").get(position);
+      if (!result || queued?.id !== mutation.id) continue;
       void tx.objectStore("queue").delete(position);
       if (result.status === "rejected") {
         const rejection = { mutation, reason: result.reason };
@@ -144,3 +185,20 @@ export class Store {
     this.db.close();
   }
 }
+
+/**
+ * Writing for hours without a connection should not leave thousands of changes behind. The result has
+ * an id of its own: the server may already have received the first part, and must not mistake it for
+ * the whole.
+ */
+function joinEdits(last: Mutation, next: Mutation): Mutation | undefined {
+  if (last.op !== "edit" || next.op !== "edit" || last.entityId !== next.entityId) return undefined;
+  if (last.update.length + next.update.length > MAX_EDIT_LENGTH) return undefined;
+  const update = toBase64(Y.mergeUpdates([fromBase64(last.update), fromBase64(next.update)]));
+  return { ...next, update };
+}
+
+const editsOf = (entityId: string, mutations: Mutation[]): string[] =>
+  mutations.flatMap((mutation) =>
+    mutation.op === "edit" && mutation.entityId === entityId ? [mutation.update] : [],
+  );

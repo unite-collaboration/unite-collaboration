@@ -3,23 +3,32 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { Injectable } from "@nestjs/common";
 import {
   type Actor,
+  type Entity,
   type EntityType,
   entityDefinitions,
   entityTypes,
+  type Focus,
   focusSchema,
+  hasBody,
   type Mutation,
   taskStatuses,
 } from "@unite/contracts";
 import { z } from "zod";
 import { ActorsService } from "../actors/actors.service.js";
+import {
+  bodyChangeSchema,
+  DocumentsService,
+  OutdatedError,
+} from "../documents/documents.service.js";
 import { PresenceService } from "../live/presence.service.js";
 import { EntitiesService } from "../sync/entities.service.js";
 import { SyncService } from "../sync/sync.service.js";
 
-const INSTRUCTIONS = `unite is a shared workspace for tasks and projects. People and agents work in it at the same time.
+const INSTRUCTIONS = `unite is a shared workspace for tasks, projects and documents. People and agents work in it at the same time.
 You are a member with your own name. Everything you change appears at once on everyone's screen and is kept in the history under your name.
 People see what you are looking at: reading or changing a record moves your focus there. Call focus to point at something, or before working on a record for longer.
-Call who_is_here to see what others are looking at. If someone is editing a field, do not change that field.
+Call who_is_here to see what others are looking at. If someone is editing a field, do not change that field. The body of a document is different: there, everyone can write at the same time.
+Documents consist of blocks. Read them with get, then use edit_document to change only the blocks you mean to change.
 Task statuses follow Getting Things Done: inbox (not yet sorted), next, waiting (on someone else), someday, done.`;
 
 const id = z.uuid();
@@ -36,6 +45,7 @@ export class McpToolsService {
     private readonly actors: ActorsService,
     private readonly sync: SyncService,
     private readonly entities: EntitiesService,
+    private readonly documents: DocumentsService,
     private readonly presence: PresenceService,
   ) {}
 
@@ -48,6 +58,7 @@ export class McpToolsService {
     this.addReadTools(server, actor);
     this.addPresenceTools(server, actor);
     for (const type of entityTypes) this.addWriteTools(server, actor, type);
+    this.addEditTool(server, actor);
     this.addHistoryTools(server, actor);
     return server;
   }
@@ -77,9 +88,19 @@ export class McpToolsService {
       async ({ text }) => json(await this.entities.projects(text)),
     );
     server.registerTool(
+      "find_documents",
+      {
+        description: "List documents, most recently changed first (at most 100).",
+        inputSchema: { title: z.string().optional().describe("Part of the title") },
+        annotations: { readOnlyHint: true },
+      },
+      async ({ title }) => json(await this.entities.documents(title)),
+    );
+    server.registerTool(
       "get",
       {
-        description: "Read one record with its comments. Moves your focus to it.",
+        description:
+          "Read one record with its comments, and with its blocks if it is a document. Moves your focus to it.",
         inputSchema: { id },
         annotations: { readOnlyHint: true },
       },
@@ -87,7 +108,10 @@ export class McpToolsService {
         const entity = await this.entities.get(id);
         if (!entity) return failure("The record does not exist");
         this.presence.touchAgent(actor.id, { entityId: id, field: null, activity: "viewing" });
-        return json({ ...entity, comments: await this.entities.comments(id) });
+        return json({
+          ...(await this.withBlocks(entity)),
+          comments: await this.entities.comments(id),
+        });
       },
     );
   }
@@ -109,7 +133,7 @@ export class McpToolsService {
             you: member.id === actor.id,
             sessions: present
               .filter((session) => session.actorId === member.id)
-              .map((session) => ({ focus: session.focus })),
+              .map(({ focus }) => ({ focus: focus && describeFocus(focus) })),
           })),
         );
       },
@@ -119,7 +143,7 @@ export class McpToolsService {
       {
         description:
           "Show people what you are looking at or about to edit. Name a field to point at it.",
-        inputSchema: focusSchema.shape,
+        inputSchema: focusSchema.omit({ cursor: true }).shape,
       },
       async (focus) => {
         if (!(await this.entities.get(focus.entityId))) return failure("The record does not exist");
@@ -131,13 +155,24 @@ export class McpToolsService {
 
   private addWriteTools(server: McpServer, actor: Actor, type: EntityType) {
     const { create, update } = entityDefinitions[type];
+    const withBody = hasBody(type);
     server.registerTool(
       `create_${type}`,
-      { description: `Create a ${type}.`, inputSchema: create.shape },
-      async (data: object) => {
+      {
+        description: `Create a ${type}.`,
+        inputSchema: withBody
+          ? { ...create.shape, markdown: z.string().max(200_000).optional().describe("The text") }
+          : create.shape,
+      },
+      async (input: object) => {
+        const { markdown, ...data } = input as { markdown?: string };
         const entityId = randomUUID();
         const change = { id: randomUUID(), op: "create", type, entityId, data } as Mutation;
-        return this.write(actor, change, commentTarget(type, data) ?? entityId, null);
+        const target = commentTarget(type, data) ?? entityId;
+        const result = await this.write(actor, change, target, null);
+        if (!markdown || "isError" in result) return result;
+        await this.documents.change(actor.id, entityId, [{ action: "append", markdown }]);
+        return this.show(entityId);
       },
     );
     server.registerTool(
@@ -153,15 +188,51 @@ export class McpToolsService {
     );
   }
 
+  private addEditTool(server: McpServer, actor: Actor) {
+    server.registerTool(
+      "edit_document",
+      {
+        description:
+          "Write in the body of a document. People see your cursor and each block as it appears. Changes are applied in order.",
+        inputSchema: { id, changes: z.array(bodyChangeSchema).min(1).max(50) },
+      },
+      async ({ id: documentId, changes }) => {
+        const entity = await this.entities.get(documentId);
+        if (!entity || !hasBody(entity.type)) return failure("The document does not exist");
+        if (entity.deleted) return failure("The document was deleted");
+        try {
+          await this.documents.change(actor.id, documentId, changes);
+        } catch (error) {
+          if (!(error instanceof OutdatedError)) throw error;
+          return failure(`${error.message}. Nothing was written. Read the document again.`);
+        }
+        return this.show(documentId);
+      },
+    );
+  }
+
   private addHistoryTools(server: McpServer, actor: Actor) {
     server.registerTool(
       "history",
       {
-        description: "List every version of a record, newest first: who changed what and when.",
+        description:
+          "List the history of a record, newest first: who changed what and when. Changes made in one go share an entry.",
         inputSchema: { id },
         annotations: { readOnlyHint: true },
       },
       async ({ id }) => json(await this.sync.history(id)),
+    );
+    server.registerTool(
+      "compare",
+      {
+        description: "Show what a version changed: fields, and text with who wrote it.",
+        inputSchema: { id, version: z.int().positive() },
+        annotations: { readOnlyHint: true },
+      },
+      async ({ id, version }) => {
+        const changes = await this.sync.changesIn(id, version);
+        return changes ? json(changes) : failure("This version does not exist");
+      },
     );
     server.registerTool(
       "restore",
@@ -189,6 +260,17 @@ export class McpToolsService {
     );
   }
 
+  private async show(entityId: string) {
+    const entity = await this.entities.get(entityId);
+    return entity ? json(await this.withBlocks(entity)) : failure("The record does not exist");
+  }
+
+  private async withBlocks(entity: Entity) {
+    return hasBody(entity.type)
+      ? { ...entity, blocks: await this.documents.read(entity.id) }
+      : entity;
+  }
+
   /** Shows the agent at work, then writes the same way a browser does. */
   private async write(actor: Actor, change: Mutation, focusId: string, field: string | null) {
     // A record about to be created has no place on screen yet, so there the focus follows the write.
@@ -199,9 +281,12 @@ export class McpToolsService {
     const [result] = await this.sync.push(actor.id, [change]);
     if (result?.status !== "applied") return failure(result?.reason ?? "Nothing was written");
     if (isNew) show();
-    return json(await this.entities.get(change.entityId));
+    return this.show(change.entityId);
   }
 }
+
+/** The cursor means something to editors only. */
+const describeFocus = ({ cursor: _, ...focus }: Focus) => focus;
 
 function commentTarget(type: EntityType, data: object) {
   return type === "comment" && "targetId" in data ? String(data.targetId) : undefined;

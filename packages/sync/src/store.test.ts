@@ -1,5 +1,6 @@
 import "fake-indexeddb/auto";
 import type { Entity, PullResponse } from "@unite/contracts";
+import { openDB } from "idb";
 import { expect, it } from "vitest";
 import { Store } from "./store.js";
 
@@ -18,8 +19,27 @@ function page(cursor: number, title: string): PullResponse {
     deleted: false,
     data: { title, status: "inbox", projectId: null, assigneeId: null, dueOn: null, notes: "" },
   };
-  return { epoch, reset: false, cursor, more: false, entities: [entity], actors: [] };
+  return { epoch, reset: false, cursor, more: false, entities: [entity], edits: [], actors: [] };
 }
+
+it("loads everything again after an update that added texts", async () => {
+  // What the first version of the app left behind. It skipped texts without noticing.
+  const old = await openDB("old", 1, {
+    upgrade(database) {
+      database.createObjectStore("entities", { keyPath: "id" });
+      database.createObjectStore("queue", { autoIncrement: true });
+      database.createObjectStore("rejected", { keyPath: "mutation.id" });
+      database.createObjectStore("state");
+    },
+  });
+  await old.put("state", { progress: { epoch, cursor: 9 }, actors: [] }, "state");
+  await old.put("queue", { id: "waiting" });
+  old.close();
+
+  const store = await Store.open("old");
+  expect(await store.progress()).toBeNull();
+  expect((await store.read()).queue).toMatchObject([{ mutation: { id: "waiting" } }]);
+});
 
 it("does not let a slow answer replace what another tab has pulled since", async () => {
   const [slowTab, fastTab] = [await Store.open("tabs"), await Store.open("tabs")];

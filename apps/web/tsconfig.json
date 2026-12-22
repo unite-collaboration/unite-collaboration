@@ -7,6 +7,8 @@
     "types": ["vite/client", "node"],
     "jsx": "react-jsx",
     "noEmit": true,
+    // BlockNote's types do not fit together with this check.
+    "exactOptionalPropertyTypes": false,
     "paths": { "@/*": ["./src/*"] }
   },
   "include": ["src", "vite.config.ts"]

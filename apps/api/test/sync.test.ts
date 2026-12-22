@@ -144,7 +144,9 @@ describe("conflicts", () => {
     for (const each of [a, b])
       await eventually(() => expect(task(each, id)?.data.title).toBe("Anna"));
     const versions = await history(id);
-    expect(versions.map(({ version, actorId, data }) => [version, actorId, data])).toMatchObject([
+    expect(
+      versions.map(({ version, changes, data }) => [version, changes[0]?.actorId, data]),
+    ).toMatchObject([
       [3, anna.actor.id, { title: "Anna" }],
       [2, ben.actor.id, { title: "Ben" }],
       [1, anna.actor.id, { title: "Shared" }],
@@ -205,7 +207,7 @@ describe("server", () => {
     await a.client.update("task", id, { title: "Kept" });
     await eventually(() => expect(a.client.pendingCount).toBe(0));
     expect((await history(id))[0]).toMatchObject({
-      changed: ["title"],
+      changes: [{ actorId: anna.actor.id, fields: ["title"] }],
       data: { title: "Kept", status: "someday", notes: "Notes" },
     });
   });

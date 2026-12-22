@@ -31,7 +31,8 @@ export class ActorsService {
   }
 
   /** Includes disabled actors: their names still appear in history and comments. */
+  /** Oldest first. Clients give out colours in this order, so it must not change. */
   list(): Promise<Actor[]> {
-    return this.db.select(publicColumns).from(actor).orderBy(asc(actor.name));
+    return this.db.select(publicColumns).from(actor).orderBy(asc(actor.createdAt), asc(actor.id));
   }
 }

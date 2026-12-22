@@ -1,21 +1,38 @@
+import { isDeepStrictEqual } from "node:util";
 import { Injectable } from "@nestjs/common";
 import {
+  BODY_FIELD,
+  type EditMutation,
   type EntityData,
   type EntityVersion,
   entityDefinitions,
+  hasBody,
   type Mutation,
   type MutationResult,
   type PullResponse,
   parseMutation,
+  type VersionChanges,
 } from "@unite/contracts";
-import { and, asc, desc, eq, gt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import { Subject } from "rxjs";
+import { encodeStateAsUpdate } from "yjs";
 import { ZodError, z } from "zod";
 import { ActorsService } from "../actors/actors.service.js";
 import type { Database, Transaction } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
 import { entity, entityVersion, feedState, mutation } from "../database/schema.js";
+import { isValidUpdate, loadBody } from "../documents/body.js";
+import { replaceBlocks, toBlocks } from "../documents/body-editor.js";
+import {
+  appendUpdate,
+  authorsOf,
+  currentBody,
+  noteAuthor,
+  toEdits,
+  updatesAfter,
+} from "./bodies.js";
 import { type EntityRow, insertData, readData, toEntities, updateData } from "./entity-tables.js";
+import { addChange, compareVersions, joins, type VersionRow } from "./history.js";
 
 /** Any fixed number: it only has to differ from other advisory locks in this database. */
 const WRITE_LOCK = 7_302;
@@ -69,12 +86,20 @@ export class SyncService {
           .where(gt(entity.seq, from))
           .orderBy(asc(entity.seq))
           .limit(PAGE_SIZE);
+        const updates = await updatesAfter(tx, from, state.head);
+        // Entities and their text share one sequence. The page ends where both are complete.
+        const lastRow = rows.length === PAGE_SIZE ? rows.at(-1) : undefined;
+        const end = Math.min(lastRow?.seq ?? state.head, updates.completeTo);
         return {
           epoch: state.epoch,
           reset,
-          cursor: rows.at(-1)?.seq ?? from,
-          more: rows.length === PAGE_SIZE,
-          entities: await toEntities(tx, rows),
+          cursor: end,
+          more: end < state.head,
+          entities: await toEntities(
+            tx,
+            rows.filter(({ seq }) => seq <= end),
+          ),
+          edits: toEdits(updates.rows.filter(({ seq }) => seq <= end)),
           actors,
         };
       },
@@ -88,7 +113,44 @@ export class SyncService {
       .from(entityVersion)
       .where(eq(entityVersion.entityId, entityId))
       .orderBy(desc(entityVersion.version));
-    return rows.map(({ entityId: _, at, ...row }) => ({ ...row, at: at.toISOString() }));
+    return rows.map(({ version, operation, changes, startedAt, endedAt, data }) => ({
+      version,
+      operation,
+      changes,
+      startedAt: startedAt.toISOString(),
+      endedAt: endedAt.toISOString(),
+      data,
+    }));
+  }
+
+  /** What a version changed compared to the one before. */
+  async changesIn(entityId: string, version: number): Promise<VersionChanges | undefined> {
+    return this.db.transaction(
+      async (tx) => {
+        const rows = await tx
+          .select()
+          .from(entityVersion)
+          .where(
+            and(
+              eq(entityVersion.entityId, entityId),
+              inArray(entityVersion.version, [version - 1, version]),
+            ),
+          );
+        const state = async (row: VersionRow) => ({
+          data: row.data,
+          body: await this.bodyAt(tx, row),
+        });
+        const after = rows.find((row) => row.version === version);
+        const before = rows.find((row) => row.version === version - 1);
+        if (!after) return undefined;
+        return compareVersions(
+          before && (await state(before)),
+          await state(after),
+          await authorsOf(tx, entityId),
+        );
+      },
+      { isolationLevel: "repeatable read", accessMode: "read only" },
+    );
   }
 
   private apply(actorId: string, input: { id: string }): Promise<MutationResult> {
@@ -99,7 +161,10 @@ export class SyncService {
 
       const [handled] = await tx.select().from(mutation).where(eq(mutation.id, input.id));
       const rejection = handled ? handled.rejection : await this.attempt(tx, actorId, input);
-      if (!handled) await tx.insert(mutation).values({ id: input.id, actorId, rejection });
+      // Edits come by the thousand and are recognized by their content instead.
+      const isEdit = "op" in input && input.op === "edit";
+      if (!handled && !isEdit)
+        await tx.insert(mutation).values({ id: input.id, actorId, rejection });
 
       return rejection === null
         ? { id: input.id, status: "applied" }
@@ -132,24 +197,66 @@ export class SyncService {
     const before = (await readData(tx, change.type, [change.entityId])).get(change.entityId);
     if (!current || !before) throw new Rejection("The record does not exist");
 
+    if (change.op === "edit") return this.edit(tx, actorId, current, before, change);
+    if (change.op === "restore") {
+      return this.restore(tx, actorId, current, before, change.version);
+    }
     if (change.op === "delete") {
       if (current.deletedAt) return;
-      await this.record(tx, actorId, current, "delete", before, []);
-      return;
+      return this.record(tx, actorId, current, { operation: "delete", data: before, fields: [] });
     }
 
-    let next: EntityData;
-    if (change.op === "restore") {
-      next = await this.dataAt(tx, change.entityId, change.version);
-    } else {
-      if (current.deletedAt) throw new Rejection("The record was deleted");
-      next = { ...before, ...change.data } as EntityData;
-    }
+    if (current.deletedAt) throw new Rejection("The record was deleted");
+    const data = { ...before, ...change.data } as EntityData;
+    const fields = changedFields(before, data);
+    if (!fields.length) return;
+    await updateData(tx, change.type, change.entityId, data);
+    await this.record(tx, actorId, current, { operation: "update", data, fields });
+  }
 
-    const changed = changedFields(before, next);
-    if (!changed.length && !current.deletedAt) return;
-    await updateData(tx, change.type, change.entityId, next);
-    await this.record(tx, actorId, current, change.op, next, changed);
+  /** Writing in something that was deleted meanwhile brings it back, so that no text is lost. */
+  private async edit(
+    tx: Transaction,
+    actorId: string,
+    current: EntityRow,
+    data: EntityData,
+    change: EditMutation,
+  ) {
+    const body = Buffer.from(change.update, "base64");
+    if (!isValidUpdate(body)) throw new Rejection("The text is damaged");
+    if (!(await noteAuthor(tx, current.id, actorId, body))) return;
+    const operation = current.deletedAt ? "restore" : "update";
+    await this.record(tx, actorId, current, { operation, data, fields: [BODY_FIELD], body });
+  }
+
+  private async restore(
+    tx: Transaction,
+    actorId: string,
+    current: EntityRow,
+    before: EntityData,
+    version: number,
+  ) {
+    const [target] = await tx
+      .select()
+      .from(entityVersion)
+      .where(and(eq(entityVersion.entityId, current.id), eq(entityVersion.version, version)));
+    if (!target) throw new Rejection("This version does not exist");
+
+    const { data } = target;
+    const fields = changedFields(before, data);
+    let body: Buffer | undefined;
+    if (hasBody(current.type) && version !== current.version) {
+      const blocks = toBlocks(await this.bodyAt(tx, target));
+      const doc = await currentBody(tx, current.id);
+      if (!isDeepStrictEqual(toBlocks(doc), blocks)) {
+        body = Buffer.from(replaceBlocks(doc, blocks));
+        await noteAuthor(tx, current.id, actorId, body);
+        fields.push(BODY_FIELD);
+      }
+    }
+    if (!fields.length && !current.deletedAt) return;
+    await updateData(tx, current.type, current.id, data);
+    await this.record(tx, actorId, current, { operation: "restore", data, fields, body });
   }
 
   private async create(
@@ -179,25 +286,47 @@ export class SyncService {
       entityId: change.entityId,
       version: 1,
       operation: "create",
-      actorId,
-      at: now,
-      changed: Object.keys(data),
+      changes: [{ actorId, fields: Object.keys(data) }],
+      startedAt: now,
+      endedAt: now,
       data,
     });
   }
 
-  /** Moves the entity to its next version and keeps that version in the history. */
-  private async record(
-    tx: Transaction,
-    actorId: string,
-    current: EntityRow,
-    operation: "update" | "delete" | "restore",
-    data: EntityData,
-    changed: string[],
-  ) {
+  /** Notes a change in the feed and in the history, in the newest entry if it belongs there. */
+  private async record(tx: Transaction, actorId: string, current: EntityRow, change: Change) {
+    const { operation, data, fields, body } = change;
     const now = new Date();
-    const version = current.version + 1;
-    await tx
+    const latest = and(
+      eq(entityVersion.entityId, current.id),
+      eq(entityVersion.version, current.version),
+    );
+    const [entry] = await tx.select().from(entityVersion).where(latest);
+    if (!entry) throw new Error(`Entity ${current.id} has no version ${current.version}`);
+
+    const joined = operation === "update" && joins(entry, actorId, fields, now);
+    const version = joined ? current.version : current.version + 1;
+    if (joined) {
+      const changes = addChange(entry.changes, actorId, fields);
+      await tx.update(entityVersion).set({ changes, endedAt: now, data }).where(latest);
+    } else {
+      if (hasBody(current.type)) {
+        // From now on the current text moves on, so this entry needs its own copy.
+        const finished = Buffer.from(encodeStateAsUpdate(await currentBody(tx, current.id)));
+        await tx.update(entityVersion).set({ body: finished }).where(latest);
+      }
+      await tx.insert(entityVersion).values({
+        entityId: current.id,
+        version,
+        operation,
+        changes: [{ actorId, fields }],
+        startedAt: now,
+        endedAt: now,
+        data,
+      });
+    }
+
+    const [moved] = await tx
       .update(entity)
       .set({
         version,
@@ -206,20 +335,24 @@ export class SyncService {
         updatedAt: now,
         deletedAt: operation === "delete" ? now : null,
       })
-      .where(eq(entity.id, current.id));
-    await tx
-      .insert(entityVersion)
-      .values({ entityId: current.id, version, operation, actorId, at: now, changed, data });
+      .where(eq(entity.id, current.id))
+      .returning({ seq: entity.seq });
+    if (body && moved) await appendUpdate(tx, current.id, moved.seq, body);
   }
 
-  private async dataAt(tx: Transaction, entityId: string, version: number): Promise<EntityData> {
-    const [found] = await tx
-      .select({ data: entityVersion.data })
-      .from(entityVersion)
-      .where(and(eq(entityVersion.entityId, entityId), eq(entityVersion.version, version)));
-    if (!found) throw new Rejection("This version does not exist");
-    return found.data;
+  /** The newest version has no copy of the text: it is the current one. */
+  private bodyAt(tx: Transaction, { entityId, body }: VersionRow) {
+    return body ? loadBody([body]) : currentBody(tx, entityId);
   }
+}
+
+interface Change {
+  operation: "update" | "delete" | "restore";
+  data: EntityData;
+  /** Names of the fields that changed. */
+  fields: string[];
+  /** What was written in the body. */
+  body?: Buffer | undefined;
 }
 
 const nextSeq = sql`nextval('feed')`;

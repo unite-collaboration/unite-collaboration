@@ -1,4 +1,13 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  NotFoundException,
+  Param,
+  Post,
+  Query,
+} from "@nestjs/common";
 import {
   type Actor,
   type EntityVersion,
@@ -6,6 +15,7 @@ import {
   type PushResponse,
   pullQuerySchema,
   pushRequestSchema,
+  type VersionChanges,
 } from "@unite/contracts";
 import { z } from "zod";
 import { CurrentActor } from "../actors/auth.guard.js";
@@ -34,5 +44,15 @@ export class SyncController {
   @Get("entities/:id/history")
   history(@Param("id", { schema: z.uuid() }) id: string): Promise<EntityVersion[]> {
     return this.sync.history(id);
+  }
+
+  @Get("entities/:id/history/:version")
+  async changes(
+    @Param("id", { schema: z.uuid() }) id: string,
+    @Param("version", { schema: z.coerce.number().int().positive() }) version: number,
+  ): Promise<VersionChanges> {
+    const changes = await this.sync.changesIn(id, version);
+    if (!changes) throw new NotFoundException();
+    return changes;
   }
 }

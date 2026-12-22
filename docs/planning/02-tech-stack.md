@@ -3,21 +3,24 @@
 Stand: 22. Dezember 2026. Versionen, Lizenzen und Peer-Abhängigkeiten stammen aus der npm-Registry.
 Nichts davon ist unter Last getestet.
 
-| Vorschlag    | Entscheidung               | Kurz                                         |
-| ------------ | -------------------------- | -------------------------------------------- |
-| NestJS       | Ja                         | Version 12, als modularer Monolith           |
-| Postgres     | Ja                         | Auch für Suche, Vektoren und Jobs            |
-| Hocuspocus   | Ja, aber nur für Rich Text | Alles andere läuft über den eigenen Sync     |
-| Prisma       | Nein, Drizzle 0.45         | Im Vergleich weniger Umwege und viel kleiner |
-| shadcn/React | Ja                         | Als Vite-SPA, nicht Next.js                  |
-| BlockNote    | Ja                         | Lizenz der XL-Pakete beachten                |
+| Vorschlag    | Entscheidung       | Kurz                                            |
+| ------------ | ------------------ | ----------------------------------------------- |
+| NestJS       | Ja                 | Version 12, als modularer Monolith              |
+| Postgres     | Ja                 | Auch für Suche, Vektoren und Jobs               |
+| Hocuspocus   | Nein, nur Yjs      | Text läuft über denselben Sync wie alles andere |
+| Prisma       | Nein, Drizzle 0.45 | Im Vergleich weniger Umwege und viel kleiner    |
+| shadcn/React | Ja                 | Als Vite-SPA, nicht Next.js                     |
+| BlockNote    | Ja                 | Lizenz der XL-Pakete beachten                   |
 
-## Realtime: zwei Probleme, zwei Werkzeuge
+## Realtime: zwei Probleme, ein Weg
 
 Die wichtigste Architekturfrage im Projekt.
 
-**Rich Text** (Dokumente, Meeting-Notizen, Beschreibungen): Mehrere tippen im selben Absatz. Dafür sind
-Yjs und Hocuspocus richtig. Hocuspocus 4 ist stabil und MIT-lizenziert.
+**Rich Text** (Dokumente, Meeting-Notizen, Beschreibungen): Mehrere tippen im selben Absatz. Dafür ist
+Yjs richtig, und zwar ohne Hocuspocus: Yjs-Änderungen lassen sich in beliebiger Reihenfolge
+zusammenführen und passen deshalb in die Warteschlange, die es ohnehin gibt. So sind alle Dokumente
+offline da, auch nie geöffnete, und Abbrüche, Abstürze und mehrere Tabs sind schon gelöst. Im Test
+erschien Getipptes bei anderen nach rund 0,14 Sekunden.
 
 **Strukturierte Daten** (Kanban, Pipeline, Listen): Hier geht es um Filter, Rechte, Relationen und
 Auswertungen. Lägen sie in Yjs-Dokumenten, wären SQL-Abfragen, Rechte pro Datensatz und Forecasts
@@ -68,16 +71,15 @@ Kommentare gehören zum [MPL-Kern](https://www.blocknotejs.org/docs/features/col
 Zwei Einschränkungen:
 
 - **Mehrspaltigkeit, AI und Export** (`xl-*`) stehen unter GPL-3.0 oder kommerzieller Lizenz.
-- **Vorschlagsmodus und Versionsverlauf** brauchen Yjs 14, Hocuspocus verlangt Yjs 13. Beides zusammen
-  geht heute nicht. Dass Agents Änderungen als Vorschlag einreichen, lösen wir anfangs anders, etwa
-  mit einer Kopie des Dokuments und Vergleichsansicht.
+  Mit MIT nutzen wir sie nicht.
+- **Vorschlagsmodus und Versionsverlauf** von BlockNote brauchen Yjs 14, das noch nicht fertig ist. Den
+  Verlauf haben wir deshalb selbst gebaut: Er bündelt eine Arbeitssitzung zu einem Eintrag.
 
 ## Weitere Bausteine
 
 - **Auth:** vorerst ein Zugangstoken pro Person und Agent, auf der Kommandozeile angelegt. Better Auth
   (MIT) bleibt der Kandidat, sobald Passkeys oder Social Login gebraucht werden.
-- **Hintergrundjobs: pg-boss** (MIT). Läuft auf Postgres, erspart Redis. Redis wird erst nötig, wenn
-  Hocuspocus auf mehreren Instanzen läuft.
+- **Hintergrundjobs: pg-boss** (MIT). Läuft auf Postgres, erspart Redis.
 - **Suche: Postgres-Volltext plus pgvector**, Ergebnisse zusammengeführt. Das Embedding-Modell bleibt
   austauschbar, damit Self-Hoster lokal bleiben können.
 - **API-Verträge: Zod** in `packages/contracts`. NestJS 12 validiert solche Schemas direkt.
@@ -90,34 +92,27 @@ Zwei Einschränkungen:
 
 ## Lizenz
 
-**Entscheidung: AGPL-3.0 für alles.** Der Vergleich dazu:
+**Entscheidung: MIT für alles.** Jeder darf alles damit machen, auch geschlossene Produkte daraus bauen.
+Dafür gilt für uns:
 
-|                                                                                     | MIT    | AGPL-3.0                                  |
-| ----------------------------------------------------------------------------------- | ------ | ----------------------------------------- |
-| Code aus [FluidVoice](https://github.com/altic-dev/FluidVoice) (GPL-3.0) übernehmen | Nein   | Ja, in der Mac-App                        |
-| BlockNote-XL-Pakete ohne Kauflizenz                                                 | Nein   | Ja                                        |
-| Code aus Twenty oder Plane übernehmen                                               | Nein   | Ja, außer kommerziell lizenzierte Dateien |
-| Andere dürfen geschlossene SaaS-Forks betreiben                                     | Ja     | Nein, Änderungen müssen offen sein        |
-| Hürde für Firmen                                                                    | Gering | Höher, manche verbieten AGPL              |
+| Baustein                                                        | Lizenz                   | Nutzbar                             |
+| --------------------------------------------------------------- | ------------------------ | ----------------------------------- |
+| [FluidAudio](https://github.com/FluidInference/FluidAudio)      | Apache-2.0               | Ja, als Bibliothek                  |
+| Parakeet v3 (Spracherkennung)                                   | CC-BY-4.0                | Ja, mit Namensnennung               |
+| Sprechertrennung, Modellsatz „Community-1“                      | CC-BY-4.0                | Ja, mit Namensnennung               |
+| [FluidVoice](https://github.com/altic-dev/FluidVoice) (Mac-App) | GPL-3.0                  | Nein, nur als Vorbild               |
+| BlockNote, Kern                                                 | MPL-2.0                  | Ja, geänderte Dateien bleiben offen |
+| BlockNote, `xl-*`                                               | GPL-3.0 oder kommerziell | Nein                                |
+| Code aus Twenty, Plane, Macro                                   | AGPL-3.0                 | Nein, nur als Vorbild               |
 
-„Nein“ heißt: Das Gesamtwerk ließe sich dann nicht mehr als MIT weitergeben.
-
-- **Erlaubt:** nutzen, ändern, selbst hosten, damit Geld verdienen.
-- **Pflicht:** Wer eine geänderte Version weitergibt oder anderen über das Netz anbietet, muss diesen
-  Nutzern den Quellcode unter AGPL anbieten.
-
-Zwei Punkte brauchen juristischen Rat, sobald sie relevant werden:
-
-- **App Store:** GPL-Code Dritter gilt dort als problematisch. Die iOS-App sollte deshalb nur
-  FluidAudio nutzen, keinen FluidVoice-Code.
-- **Doppellizenz:** Wer später kommerzielle Lizenzen verkaufen will, braucht von Anfang an eine
-  Vereinbarung mit Mitwirkenden (CLA) und darf keinen fremden GPL-Code einbauen.
+Die Modelle laden wir beim ersten Start herunter. Im Repository der Sprechertrennung liegen auch Teile,
+die nicht unter CC-BY-4.0 stehen; genutzt wird nur der genannte Modellsatz.
 
 ## Quellen
 
-[Hocuspocus 4](https://tiptap.dev/blog/release-notes/hocuspocus-4-stable-release),
 [Zero self-hosten](https://zero.rocicorp.dev/docs/self-host),
 [Electric bei Databricks](https://stackmaven.io/news/databricks-acquires-electric/),
 [BlockNote-Changelog](https://github.com/TypeCellOS/BlockNote/blob/main/CHANGELOG.md),
 [NestJS 12 Migration](https://docs.nestjs.com/migration-guide),
-[Twenty-Lizenz](https://github.com/twentyhq/twenty/blob/main/LICENSE).
+[Parakeet v3 für Core ML](https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v3-coreml),
+[Sprechertrennung für Core ML](https://huggingface.co/FluidInference/speaker-diarization-coreml).

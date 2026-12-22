@@ -1,10 +1,15 @@
 import { z } from "zod";
 
+/** A Yjs relative position: it stays with the text around it while others type. */
+const position = z.record(z.string(), z.unknown());
+
 /** What an actor is looking at. Humans and agents report it the same way. */
 export const focusSchema = z.strictObject({
   entityId: z.uuid(),
   field: z.string().max(50).nullable(),
   activity: z.enum(["viewing", "editing"]),
+  /** Text cursor in the body. Both ends are the same unless text is selected. */
+  cursor: z.strictObject({ anchor: position, head: position }).optional(),
 });
 
 export type Focus = z.infer<typeof focusSchema>;

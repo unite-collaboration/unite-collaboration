@@ -4,6 +4,7 @@ import { ActorsService } from "./actors/actors.service.js";
 import { AuthGuard } from "./actors/auth.guard.js";
 import { SessionController } from "./actors/session.controller.js";
 import { DatabaseModule } from "./database/database.module.js";
+import { DocumentsService } from "./documents/documents.service.js";
 import { HealthController } from "./health.controller.js";
 import { LiveGateway } from "./live/live.gateway.js";
 import { PresenceService } from "./live/presence.service.js";
@@ -20,6 +21,7 @@ import { SyncService } from "./sync/sync.service.js";
     ActorsService,
     SyncService,
     EntitiesService,
+    DocumentsService,
     PresenceService,
     McpToolsService,
     LiveGateway,

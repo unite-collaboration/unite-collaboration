@@ -22,13 +22,23 @@ claude mcp add --transport http unite https://unite.example.org/api/mcp \
 
 ## What an agent can do
 
-| Tools                                | Purpose                                      |
-| ------------------------------------ | -------------------------------------------- |
-| `find_tasks`, `find_projects`, `get` | Read                                         |
-| `create_…`, `update_…`, `delete`     | Change tasks, projects and comments          |
-| `history`, `restore`                 | See earlier versions and bring one back      |
-| `who_is_here`                        | See what others are looking at or editing    |
-| `focus`                              | Show others where the agent is about to work |
+| Tools                                                  | Purpose                                        |
+| ------------------------------------------------------ | ---------------------------------------------- |
+| `find_tasks`, `find_projects`, `find_documents`, `get` | Read                                           |
+| `edit_document`                                        | Write in a document, block by block            |
+| `create_…`, `update_…`, `delete`                       | Change tasks, projects, documents and comments |
+| `history`, `compare`, `restore`                        | See who changed what, and bring a version back |
+| `who_is_here`                                          | See what others are looking at or editing      |
+| `focus`                                                | Show others where the agent is about to work   |
 
 Reading and changing something moves the agent's focus there automatically. An agent that has been
 quiet for two minutes no longer counts as present.
+
+## Writing in documents
+
+People see the agent's cursor and watch its text appear one block at a time. They can keep typing
+meanwhile, even in the same paragraph.
+
+`get` returns a document as blocks, each with an ID, a revision and its text as Markdown. To replace or
+delete a block, the agent has to send the revision it has read. If someone changed that block since,
+nothing is written and the agent is asked to read again.

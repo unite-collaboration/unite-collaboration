@@ -23,6 +23,10 @@ marked open there is not decided.
   commit the migration.
 - Changes to sync need a test in `apps/api/test/sync.test.ts`. Try many random runs with
   `CHAOS_SEEDS=1,2,3 pnpm --filter @unite/api test`.
+- The text of a document is a Yjs document. It travels as `edit` mutations through the same queue and
+  feed. Never open a body without `EMPTY_BODY`: editors would each create their own root.
+- One entry in the history is one stretch of work, see `joins` in `apps/api/src/sync/history.ts`.
+- MIT license: do not copy code from GPL or AGPL projects, and do not use BlockNote's `xl-*` packages.
 - Entities and their fields are fixed on purpose. Do not add custom fields.
 - No TanStack libraries.
 - Versions used by several packages go into the `catalog` in `pnpm-workspace.yaml`.

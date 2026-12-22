@@ -11,7 +11,14 @@ export default defineConfig({
     // Keeps the app itself on the device. The data is the sync client's job.
     VitePWA({
       registerType: "autoUpdate",
-      workbox: { navigateFallbackDenylist: [/^\/api\//] },
+      workbox: {
+        navigateFallbackDenylist: [/^\/api\//],
+        // The editor has to be there offline as well.
+        maximumFileSizeToCacheInBytes: 5_000_000,
+        // Names of emojis in 30 languages.
+        globIgnores: ["assets/??-*.js"],
+        globPatterns: ["**/*.{js,css,html,woff2}"],
+      },
       manifest: { name: "unite", short_name: "unite", display: "standalone", start_url: "/" },
     }),
   ],

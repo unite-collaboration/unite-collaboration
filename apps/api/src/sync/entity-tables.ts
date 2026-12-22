@@ -2,12 +2,12 @@ import { type Entity, type EntityData, type EntityType, entityTypes } from "@uni
 import { eq, inArray } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import type { Transaction } from "../database/database.js";
-import { comment, type entity, project, task } from "../database/schema.js";
+import { comment, document, type entity, project, task } from "../database/schema.js";
 
 export type EntityRow = typeof entity.$inferSelect;
 
 /** The table with the type's own columns. Column names match the field names in the contracts. */
-const tables = { project, task, comment } satisfies Record<EntityType, PgTable>;
+const tables = { project, task, document, comment } satisfies Record<EntityType, PgTable>;
 
 // Drizzle cannot type a query on "one of these tables". This file is the only place that has to
 // know; everything around it works with checked EntityData.

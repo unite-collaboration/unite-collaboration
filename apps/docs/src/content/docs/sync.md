@@ -17,8 +17,21 @@ the browser. The header shows how many are waiting. Clearing the browser's site 
 Changes are merged per field. If Anna changes the title and Ben the status, both stay. If both change
 the title, the one that reaches the server last wins, and the other remains in the history.
 
-A change to something that was deleted meanwhile is refused. unite shows it with the reason and its
+The text of a document is different: there, nobody overwrites anybody. Several people can type in the
+same paragraph, online or offline, and everything they wrote is kept. Writing in a document that was
+deleted meanwhile brings it back.
+
+Any other change to something that was deleted meanwhile is refused. unite shows it with the reason and its
 content until you dismiss it, so that no work disappears silently.
+
+## History
+
+One entry covers everything that was changed in one go, also by several people at once. A new entry
+starts after a break of ten minutes, and at the latest after an hour. Open an entry to see what was
+added and removed, with a colour for each person, or to go back to it. Going back adds an entry of its
+own, so it can be undone too.
+
+Single key presses are not kept: you can go back to the end of each entry, not to a point in between.
 
 ## Guarantees
 
@@ -26,4 +39,4 @@ content until you dismiss it, so that no work disappears silently.
   does not apply it twice.
 - **In order:** the server numbers changes in the order they are committed, so a device that knows
   number 100 has seen everything before it.
-- **Complete history:** a change and its history entry are saved together or not at all.
+- **Together:** a change and its history entry are saved together or not at all.

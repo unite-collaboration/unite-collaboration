@@ -3,7 +3,7 @@ import type { Entity, TaskStatus } from "@unite/contracts";
 import { and, desc, eq, ilike, isNull, or, type SQL } from "drizzle-orm";
 import type { Database } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
-import { comment, entity, project, task } from "../database/schema.js";
+import { comment, document, entity, project, task } from "../database/schema.js";
 import { toEntities } from "./entity-tables.js";
 
 export interface TaskFilter {
@@ -47,12 +47,19 @@ export class EntitiesService {
     );
   }
 
+  documents(title?: string) {
+    return this.find(document, title ? contains(document.title, title) : undefined);
+  }
+
   comments(targetId: string) {
     return this.find(comment, eq(comment.targetId, targetId));
   }
 
   /** Most recently changed first. */
-  private find(table: typeof task | typeof project | typeof comment, condition: SQL | undefined) {
+  private find(
+    table: typeof task | typeof project | typeof document | typeof comment,
+    condition: SQL | undefined,
+  ) {
     return this.db.transaction(async (tx) => {
       const rows = await tx
         .select({ entity })

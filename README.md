@@ -3,8 +3,8 @@
 An open source workspace that brings tasks, documents, meetings, CRM and liquidity planning into one
 tool, where people and agents work side by side.
 
-> **Status:** early development. The core works: data model, offline sync, version history, live
-> presence and an MCP server, with a small task board on top. Everything else is planned in
+> **Status:** early development. People and agents can work on tasks and documents at the same
+> time, offline too, with a history that shows who changed what. Everything else is planned in
 > [`docs/planning`](docs/planning) (in German).
 
 ## Try it
@@ -62,5 +62,4 @@ Before pushing, run what CI runs: `pnpm lint && pnpm typecheck && pnpm test && p
 
 ## License
 
-[AGPL-3.0](LICENSE). You may use, change, host and sell unite. If you distribute a changed version or
-let others use it over a network, you must offer them its source code under the same license.
+[MIT](LICENSE).

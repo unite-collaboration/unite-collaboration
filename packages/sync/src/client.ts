@@ -12,8 +12,10 @@ import {
   type PullResponse,
   type PushResponse,
   parseMutation,
+  type TypeWithBody,
   type UpdateData,
 } from "@unite/contracts";
+import { Body } from "./body.js";
 import { type QueuedMutation, type RejectedMutation, type Snapshot, Store } from "./store.js";
 
 const BATCH_SIZE = 200;
@@ -55,10 +57,12 @@ export class SyncClient {
   private rejectedMutations: RejectedMutation[] = [];
   private actorList: Actor[] = [];
   private presenceList: Presence[] = [];
+  private resetCount = 0;
   private currentStatus: SyncStatus = "offline";
   /** Counts changes to the state above, to notice when a read from disk is already outdated. */
   private revision = 0;
 
+  private readonly bodies = new Map<Body, string>();
   private readonly listeners = new Set<() => void>();
   private readonly tabs: BroadcastChannel;
   private socket: WebSocket | undefined;
@@ -122,6 +126,11 @@ export class SyncClient {
     return this.actorList;
   }
 
+  /** Grows when everything was loaded anew. Texts opened before that are no longer up to date. */
+  get resets() {
+    return this.resetCount;
+  }
+
   /** Everyone else who is here, people and agents alike. */
   get presence(): readonly Presence[] {
     return this.presenceList.filter((presence) => presence.sessionId !== this.ownSessionId);
@@ -153,6 +162,20 @@ export class SyncClient {
     return this.mutate({ id: crypto.randomUUID(), op: "restore", type, entityId, version });
   }
 
+  /** Opens the text of an entity for reading and writing. Close it when done. */
+  async openBody(type: TypeWithBody, entityId: string): Promise<Body> {
+    const save = (update: string) => {
+      // Do not bring back what was deleted while the last words were on their way.
+      if (!this.get(entityId)) return Promise.resolve();
+      return this.mutate({ id: crypto.randomUUID(), op: "edit", type, entityId, update });
+    };
+    const body: Body = new Body(save, () => this.bodies.delete(body));
+    // Listed before reading, so that nothing arriving in between is missed.
+    this.bodies.set(body, entityId);
+    body.receive(await this.store.readBody(entityId));
+    return body;
+  }
+
   async dismissRejected(mutationId: string) {
     await this.store.dismissRejected(mutationId);
     this.announce();
@@ -177,10 +200,12 @@ export class SyncClient {
 
   private async mutate(mutation: Mutation) {
     const valid = parseMutation(mutation);
-    const position = await this.store.enqueue(valid);
+    const queued = await this.store.enqueue(valid);
     this.revision++;
-    if (!this.queue.some((queued) => queued.position === position)) {
-      this.queue.push({ position, mutation: valid });
+    const index = this.queue.findIndex(({ position }) => position === queued.position);
+    if (index >= 0) this.queue[index] = queued;
+    else {
+      this.queue.push(queued);
       // Calls may finish out of order, but the queue is sent in the order of its positions.
       this.queue.sort((a, b) => a.position - b.position);
     }
@@ -206,24 +231,36 @@ export class SyncClient {
     this.actorList = snapshot.actors;
     this.projectAll();
     this.notify();
+    for (const [body, entityId] of this.bodies) {
+      if (this.closed) return;
+      body.receive(await this.store.readBody(entityId));
+    }
   }
 
   /** Takes over what `Store.applyPull` has just stored. */
   private showPage(page: PullResponse) {
     this.revision++;
     this.actorList = page.actors;
-    if (page.reset) this.base.clear();
+    if (page.reset) {
+      this.base.clear();
+      this.resetCount++;
+    }
     for (const entity of page.entities) this.base.set(entity.id, entity);
     if (page.reset) this.projectAll();
     else for (const { id } of page.entities) this.project(id);
+    for (const [body, entityId] of this.bodies) {
+      body.receive(
+        page.edits.filter((edit) => edit.entityId === entityId).map(({ update }) => update),
+      );
+    }
     this.notify();
   }
 
   /** Takes over what `Store.settle` has just stored. */
   private showSettled(batch: QueuedMutation[], rejected: RejectedMutation[]) {
     this.revision++;
-    const positions = new Set(batch.map(({ position }) => position));
-    this.queue = this.queue.filter(({ position }) => !positions.has(position));
+    const settled = new Set(batch.map(({ mutation }) => mutation.id));
+    this.queue = this.queue.filter(({ mutation }) => !settled.has(mutation.id));
     this.rejectedMutations = [...this.rejectedMutations, ...rejected];
     for (const id of new Set(batch.map(({ mutation }) => mutation.entityId))) this.project(id);
     this.notify();
@@ -416,6 +453,7 @@ function applyLocally(
     case "delete":
       return { ...entity, deleted: true };
     case "restore":
+    case "edit":
       return { ...entity, deleted: false };
   }
 }

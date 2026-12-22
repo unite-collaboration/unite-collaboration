@@ -2,7 +2,7 @@
   "name": "@unite/web",
   "version": "0.0.0",
   "private": true,
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "vite build",
@@ -10,10 +10,16 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@blocknote/core": "catalog:",
+    "@blocknote/react": "catalog:",
+    "@blocknote/shadcn": "catalog:",
     "@unite/contracts": "workspace:*",
     "@unite/sync": "workspace:*",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "y-prosemirror": "catalog:",
+    "y-protocols": "catalog:",
+    "yjs": "catalog:"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",

@@ -1,8 +1,8 @@
 import type { Actor } from "@unite/contracts";
 import { SyncClient } from "@unite/sync";
 import { useEffect, useState } from "react";
-import { Board } from "./board";
 import { rememberedActor } from "./session";
+import { Shell } from "./shell";
 import { SignIn } from "./sign-in";
 import { SyncProvider } from "./use-sync";
 
@@ -33,7 +33,7 @@ function Workspace({ actor, onSignIn }: { actor: Actor; onSignIn: (actor: Actor)
   if (!client) return null;
   return (
     <SyncProvider client={client}>
-      <Board onSignIn={onSignIn} />
+      <Shell onSignIn={onSignIn} />
     </SyncProvider>
   );
 }

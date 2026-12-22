@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* The editor brings components that are styled with Tailwind classes. */
+@source "../node_modules/@blocknote/shadcn";
 
 @layer base {
   :root {

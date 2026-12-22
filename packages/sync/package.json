@@ -2,7 +2,7 @@
   "name": "@unite/sync",
   "version": "0.0.0",
   "private": true,
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": {
@@ -11,14 +11,15 @@
     }
   },
   "scripts": {
-    "build": "tsc",
-    "dev": "tsc --watch --preserveWatchOutput",
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
     "@unite/contracts": "workspace:*",
-    "idb": "^8.0.3"
+    "idb": "^8.0.3",
+    "yjs": "catalog:"
   },
   "devDependencies": {
     "fake-indexeddb": "^6.2.0",

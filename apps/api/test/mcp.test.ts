@@ -1,7 +1,8 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import type { Entity, EntityVersion } from "@unite/contracts";
+import { BODY_FRAGMENT, type Entity, type EntityVersion } from "@unite/contracts";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import * as Y from "yjs";
 import { Device, type Member, startWorkspace } from "./workspace.js";
 
 let workspace: Awaited<ReturnType<typeof startWorkspace>>;
@@ -89,6 +90,90 @@ it("lets an agent find, inspect and undo changes", async () => {
     deleted: false,
     data: { status: "next" },
   });
+});
+
+it("lets an agent write in a document next to a person", async () => {
+  interface Read extends Entity<"document"> {
+    blocks: { id: string; revision: string; markdown: string }[];
+  }
+  const created = await call<Read>("create_document", {
+    title: "Offer",
+    markdown: "# Offer\n\nWe build your website.\n\n- Design\n- Code",
+  });
+  expect(created.blocks.map(({ markdown }) => markdown)).toEqual([
+    "# Offer",
+    "We build your website.",
+    "* Design",
+    "* Code",
+  ]);
+  const { id } = created;
+  await vi.waitFor(() => expect(screen.client.get(id)).toBeDefined());
+  const body = await screen.client.openBody("document", id);
+  const [, sentence, design] = created.blocks;
+
+  // A person types at the end of the sentence the agent is about to change.
+  const find = (node: Y.XmlFragment): Y.XmlText | undefined => {
+    for (const child of node.toArray()) {
+      if (child instanceof Y.XmlText && child.toString().includes("website")) return child;
+      const found = child instanceof Y.XmlElement ? find(child) : undefined;
+      if (found) return found;
+    }
+    return undefined;
+  };
+  const text = await vi.waitFor(() => {
+    const found = find(body.doc.getXmlFragment(BODY_FRAGMENT));
+    if (!found) throw new Error("Text has not arrived");
+    return found;
+  });
+  const editing = call<Read>("edit_document", {
+    id,
+    changes: [
+      { action: "delete", blockId: design?.id, revision: design?.revision },
+      {
+        action: "replace",
+        blockId: sentence?.id,
+        revision: sentence?.revision,
+        markdown: "We build your **new** website.",
+      },
+      { action: "append", markdown: "Valid until May." },
+    ],
+  });
+  text.insert(text.length, " Promised.");
+  await vi.waitFor(() => {
+    expect(agentFocus()).toMatchObject({ entityId: id, field: "body", activity: "editing" });
+    expect(agentFocus()?.cursor).toBeDefined();
+  });
+  await editing;
+  await body.flush();
+  await vi.waitFor(async () => {
+    const { blocks } = await call<Read>("get", { id });
+    expect(blocks.map(({ markdown }) => markdown)).toEqual([
+      "# Offer",
+      "We build your **new** website. Promised.",
+      "* Code",
+      "Valid until May.",
+    ]);
+  });
+  const [latest] = await call<EntityVersion[]>("history", { id });
+  expect(latest?.changes.map(({ actorId }) => actorId).sort()).toEqual(
+    [agent.actor.id, anna.actor.id].sort(),
+  );
+  body.close();
+  await expect(
+    call("edit_document", {
+      id,
+      changes: [
+        { action: "append", markdown: "Must not appear" },
+        {
+          action: "replace",
+          blockId: sentence?.id,
+          revision: sentence?.revision,
+          markdown: "Based on what I read earlier",
+        },
+      ],
+    }),
+  ).rejects.toThrow("has changed since you read it");
+  expect((await call<Read>("get", { id })).blocks).toHaveLength(4);
 });
 
 it("explains why a change was refused", async () => {

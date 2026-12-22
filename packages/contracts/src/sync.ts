@@ -6,6 +6,7 @@ import {
   type EntityType,
   entityDefinitions,
   entityTypes,
+  type TypeWithBody,
   type UpdateData,
 } from "./entities.js";
 
@@ -16,6 +17,12 @@ const envelope = z.discriminatedUnion("op", [
   z.strictObject({ ...target, op: z.literal("update"), data: z.unknown() }),
   z.strictObject({ ...target, op: z.literal("delete") }),
   z.strictObject({ ...target, op: z.literal("restore"), version: z.int().positive() }),
+  z.strictObject({
+    ...target,
+    type: z.literal("document"),
+    op: z.literal("edit"),
+    update: z.base64().max(20_000_000),
+  }),
 ]);
 
 interface Target<T extends EntityType> {
@@ -31,7 +38,10 @@ export type MutationOf<T extends EntityType> =
   | (Target<T> & { op: "delete" })
   | (Target<T> & { op: "restore"; version: number });
 
-export type Mutation = { [T in EntityType]: MutationOf<T> }[EntityType];
+/** Text written in a body, as a Yjs update in Base64. */
+export type EditMutation = Target<TypeWithBody> & { op: "edit"; update: string };
+
+export type Mutation = { [T in EntityType]: MutationOf<T> }[EntityType] | EditMutation;
 
 export function parseMutation(input: unknown): Mutation {
   const mutation = envelope.parse(input);
@@ -68,5 +78,7 @@ export interface PullResponse {
   cursor: number;
   more: boolean;
   entities: Entity[];
+  /** Yjs updates to bodies, in Base64. */
+  edits: { entityId: string; update: string }[];
   actors: Actor[];
 }
