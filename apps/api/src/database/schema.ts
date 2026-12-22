@@ -108,6 +108,7 @@ export const entity = pgTable(
         else ${table.audience} is null end`,
     ),
     index("entity_audience").on(table.audience).where(sql`${table.audience} is not null`),
+    check("entity_dated", sql`${table.updatedAt} >= ${table.createdAt}`),
     check("entity_versioned", sql`${table.version} > 0`),
     check("entity_not_with_itself", sql`${table.deletedWith} <> ${table.id}`),
     check("entity_trash", sql`${table.deletedWith} is null or ${table.deletedAt} is not null`),

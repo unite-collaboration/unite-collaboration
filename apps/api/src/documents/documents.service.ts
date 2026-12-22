@@ -4,6 +4,7 @@ import { Injectable } from "@nestjs/common";
 import {
   type Actor,
   BODY_FIELD,
+  type Dates,
   type Focus,
   type Mutation,
   type TypeWithBody,
@@ -89,16 +90,28 @@ export class DocumentsService {
   }
 
   /** Writes the text of something that was just created. Nobody is there yet to follow, so all at once. */
-  async fill(actor: Actor, type: TypeWithBody, documentId: string, markdown: string) {
+  async fill(
+    actor: Actor,
+    type: TypeWithBody,
+    documentId: string,
+    markdown: string,
+    { createdAt, updatedAt = createdAt }: Dates = {},
+  ) {
     const blocks = await fromMarkdown(markdown);
     if (!blocks.length) return;
     const update = replaceBlocks(await this.load(documentId), blocks);
-    await this.write(actor, type, documentId, update);
+    await this.write(actor, type, documentId, update, updatedAt ? { updatedAt } : undefined);
   }
 
-  private async write(actor: Actor, type: TypeWithBody, entityId: string, content: Uint8Array) {
+  private async write(
+    actor: Actor,
+    type: TypeWithBody,
+    entityId: string,
+    content: Uint8Array,
+    dates?: Dates,
+  ) {
     const update = Buffer.from(content).toString("base64");
-    const edit: Mutation = { id: randomUUID(), op: "edit", type, entityId, update };
+    const edit: Mutation = { id: randomUUID(), op: "edit", type, entityId, update, dates };
     const [result] = await this.sync.push(actor.id, [edit]);
     if (result?.status === "rejected") throw new Error(result.reason);
   }

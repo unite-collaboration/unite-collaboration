@@ -149,7 +149,9 @@ it("finds what is about the same thing, and gives up on what crashes the model",
   await device.client.create("task", { title: "Crashes the model" });
   await indexed();
   // The model waits until nobody is writing any more.
-  await workspace.sql.query("update entity set updated_at = now() - interval '1 minute'");
+  await workspace.sql.query(
+    "update entity set created_at = created_at - interval '1 minute', updated_at = now() - interval '1 minute'",
+  );
   await vi.waitFor(
     async () => {
       workspace.app.get(SearchIndexService).meanings.wake();
@@ -174,7 +176,9 @@ it("finds what is said in private only for those who are there", async () => {
   await device.client.create("message", { conversationId, body: "Das Gerüst steht geheim" });
   await indexed();
   const meanings = workspace.app.get(SearchIndexService).meanings;
-  await workspace.sql.query("update entity set updated_at = now() - interval '1 minute'");
+  await workspace.sql.query(
+    "update entity set created_at = created_at - interval '1 minute', updated_at = now() - interval '1 minute'",
+  );
   meanings.wake();
   const path = `/related?${new URLSearchParams({ text: "Ziegel" })}`;
   const related = async () => JSON.stringify((await ask<RelatedResult>(path)).related);

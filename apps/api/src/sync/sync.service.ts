@@ -52,6 +52,7 @@ import {
 } from "./bodies.js";
 import { complete, isLoop, tidy } from "./completion.js";
 import * as conversations from "./conversations.js";
+import { datesAfter, datesOfNew, type Moments } from "./dates.js";
 import {
   checkLinks,
   eraseTree,
@@ -360,7 +361,9 @@ export class SyncService {
     }
 
     if (current.deletedAt) throw new Rejection("The record was deleted");
-    if (isParticipation(current, before)) await conversations.checkReader(tx, actorId, before);
+    if (isParticipation(current, before) && "readAt" in change.data) {
+      await conversations.checkReader(tx, actorId, before);
+    }
     if (current.type === "message") await conversations.checkAuthor(tx, actorId, current);
     const checked = await checkLinks(tx, author, change.type, change.data as EntityData);
     const combined = combine(change.type, before, checked, isoNow());
@@ -370,9 +373,11 @@ export class SyncService {
     const data = await tidy(tx, combined, before);
     await this.checkAudience(tx, current, data);
     const fields = changedFields(before, data);
+    const dates = datesAfter(current, change.dates, new Date(), fields.length > 0);
+    if (change.dates) fields.push(...correctedDates(current, dates, fields.length > 0));
     if (!fields.length) return;
     await updateData(tx, change.type, change.entityId, data);
-    await this.record(tx, actorId, current, { operation: "update", data, fields });
+    await this.record(tx, actorId, current, { operation: "update", data, fields, dates });
     await this.tellOthers(tx, actorId, change, data, before);
   }
 
@@ -410,7 +415,13 @@ export class SyncService {
     if (!(await noteAuthor(tx, current.id, actorId, body))) return;
     const operation = current.deletedAt ? "restore" : "update";
     if (current.deletedAt) await this.bringBack(tx, actorId, current);
-    await this.record(tx, actorId, current, { operation, data, fields: [BODY_FIELD], body });
+    await this.record(tx, actorId, current, {
+      operation,
+      data,
+      fields: [BODY_FIELD],
+      body,
+      dates: datesAfter(current, change.dates, new Date(), true),
+    });
   }
 
   private async restore(
@@ -486,18 +497,23 @@ export class SyncService {
     const [gone] = await tx.select().from(erased).where(eq(erased.id, id));
     if (gone) throw new Rejection("The record was deleted for good");
     const given = { ...entityDefinitions[type].defaults, ...change.data } as EntityData;
-    const linked = await checkLinks(tx, author, type, withClosing(type, given, isoNow()));
+    const dates = datesOfNew(change.dates, new Date());
+    // Unless somebody says otherwise, what is finished was finished with its last change.
+    const isDated = "closedAt" in change.data && change.data.closedAt;
+    const closedAt = isDated ? isoNow() : dates.updatedAt.toISOString();
+    const linked = await checkLinks(tx, author, type, withClosing(type, given, closedAt));
     const tidied = await tidy(tx, linked);
     if (type === "participant" && !(await conversations.mayJoin(tx, id, tidied as Participation)))
       return;
     const data = await complete(tx, type, change.data, tidied);
     const audience = await audienceOf(tx, type, id, data);
-    const isNew = await insertEntity(tx, actorId, type, id, data, audience);
+    const isNew = await insertEntity(tx, actorId, type, id, data, audience, dates);
     if (!isNew) throw new Rejection("A record with this id already exists");
     // Whoever wrote this did not know yet. It is kept, and comes back together with the other one.
     const whole = await trashedWholeOf(tx, { id, type });
     if (whole) await trashWith(tx, id, whole);
-    else await this.tellOthers(tx, actorId, change, data);
+    // What comes from elsewhere is not news: an import must not fill every inbox or wake every agent.
+    else if (!change.dates?.createdAt) await this.tellOthers(tx, actorId, change, data);
     if (type === "conversation") await conversations.open(tx, author, id);
     if (type === "participant") await conversations.joined(tx, data as Participation);
   }
@@ -506,6 +522,7 @@ export class SyncService {
   private async record(tx: Transaction, actorId: string, current: EntityRow, change: Change) {
     const { operation, data, fields, body } = change;
     const now = new Date();
+    const dates = change.dates ?? datesAfter(current, undefined, now, true);
     const latest = and(
       eq(entityVersion.entityId, current.id),
       eq(entityVersion.version, current.version),
@@ -547,7 +564,7 @@ export class SyncService {
         version,
         seq: nextSeq,
         updatedBy: actorId,
-        updatedAt: now,
+        ...dates,
         deletedAt: operation === "delete" ? now : null,
         deletedWith: null,
       })
@@ -569,6 +586,8 @@ interface Change {
   fields: string[];
   /** What was written in the body. */
   body?: Buffer | undefined;
+  /** If left out, it was changed now. */
+  dates?: Moments;
 }
 
 type Participation = EntityDataByType["participant"];
@@ -590,6 +609,12 @@ function changedFields(before: EntityData, after: EntityData) {
   return Object.entries(after)
     .filter(([field, value]) => !isDeepStrictEqual(old.get(field), value))
     .map(([field]) => field);
+}
+
+/** What the history says about dates that were set by hand. */
+function correctedDates(before: Moments, after: Moments, isChanged: boolean) {
+  const names = isChanged ? (["createdAt"] as const) : (["createdAt", "updatedAt"] as const);
+  return names.filter((name) => before[name].getTime() !== after[name].getTime());
 }
 
 function databaseErrorOf(error: unknown): string | undefined {

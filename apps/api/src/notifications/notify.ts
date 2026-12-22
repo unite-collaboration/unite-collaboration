@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { type EntityData, type EntityDataByType, type EntityType } from "@unite/contracts";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Transaction } from "../database/database.js";
 import { actor, comment, entity, notification } from "../database/schema.js";
 import { readData } from "../sync/entity-tables.js";
@@ -111,6 +111,6 @@ async function deliver(tx: Transaction, news: EntityDataByType["notification"]) 
   }
   await tx
     .update(entity)
-    .set({ seq: nextSeq, updatedAt: new Date(), updatedBy: byId })
+    .set({ seq: nextSeq, updatedAt: sql`greatest(now(), ${entity.createdAt})`, updatedBy: byId })
     .where(eq(entity.id, open.id));
 }

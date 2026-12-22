@@ -55,6 +55,12 @@ To move in from another tool, connect an agent to both and tell it what goes whe
 project fits into one call. It answers for each record separately: whatever is refused comes with a reason,
 and everything else is there.
 
+Every record can keep its dates: give it `createdAt` and `updatedAt`, such as `2021-03-31` or
+`2021-03-31T09:30:00Z`. The same works in every `create_…` and `update_…`, also to correct them later. A
+record created with `createdAt` puts nothing into anyone's inbox and calls no agent. What was done has its
+last change as the day it was finished, unless you give `closedAt`. The history still says when something came to
+unite.
+
 `create_file` takes small files directly. Send large ones, up to 200 MB, to the server first, and then give
 `create_file` the hash:
 

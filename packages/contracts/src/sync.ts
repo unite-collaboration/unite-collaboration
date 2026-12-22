@@ -13,9 +13,28 @@ import {
 
 const target = { id: z.uuid(), type: z.enum(entityTypes), entityId: z.uuid() };
 
+const moment = z.union([z.iso.date(), z.iso.datetime({ offset: true })]);
+
+/**
+ * When something was created and last changed, for what comes from elsewhere and is older than its entry
+ * here. Otherwise it is now. A day alone means its beginning in UTC.
+ */
+export const datesSchema = z.strictObject({
+  createdAt: moment
+    .optional()
+    .describe(
+      "When it was really created, if that was not now, such as 2021-03-31 or 2021-03-31T09:30:00Z. A new record with it is not news to anyone.",
+    ),
+  updatedAt: moment
+    .optional()
+    .describe("When it was really changed last, if that was not now. Not before createdAt."),
+});
+export type Dates = z.infer<typeof datesSchema>;
+const dates = datesSchema.optional();
+
 const envelope = z.discriminatedUnion("op", [
-  z.strictObject({ ...target, op: z.literal("create"), data: z.unknown() }),
-  z.strictObject({ ...target, op: z.literal("update"), data: z.unknown() }),
+  z.strictObject({ ...target, op: z.literal("create"), data: z.unknown(), dates }),
+  z.strictObject({ ...target, op: z.literal("update"), data: z.unknown(), dates }),
   z.strictObject({ ...target, op: z.literal("delete") }),
   z.strictObject({ ...target, op: z.literal("erase") }),
   z.strictObject({ ...target, op: z.literal("restore"), version: z.int().positive() }),
@@ -24,6 +43,7 @@ const envelope = z.discriminatedUnion("op", [
     type: z.enum(typesWithBody),
     op: z.literal("edit"),
     update: z.base64().max(20_000_000),
+    dates,
   }),
 ]);
 
@@ -35,15 +55,19 @@ interface Target<T extends EntityType> {
 }
 
 export type MutationOf<T extends EntityType> =
-  | (Target<T> & { op: "create"; data: CreateData<T> })
-  | (Target<T> & { op: "update"; data: UpdateData<T> })
+  | (Target<T> & { op: "create"; data: CreateData<T>; dates?: Dates | undefined })
+  | (Target<T> & { op: "update"; data: UpdateData<T>; dates?: Dates | undefined })
   | (Target<T> & { op: "delete" })
   /** Removes something in the trash for good. */
   | (Target<T> & { op: "erase" })
   | (Target<T> & { op: "restore"; version: number });
 
 /** Text written in a body, as a Yjs update in Base64. */
-export type EditMutation = Target<TypeWithBody> & { op: "edit"; update: string };
+export type EditMutation = Target<TypeWithBody> & {
+  op: "edit";
+  update: string;
+  dates?: Dates | undefined;
+};
 
 export type Mutation = { [T in EntityType]: MutationOf<T> }[EntityType] | EditMutation;
 

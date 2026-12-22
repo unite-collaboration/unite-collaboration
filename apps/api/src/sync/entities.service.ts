@@ -115,7 +115,7 @@ export class EntitiesService {
             isVisibleTo(reader),
           ),
         )
-        .orderBy(desc(entity.seq))
+        .orderBy(desc(entity.updatedAt), desc(entity.seq))
         .limit(limit)
         .offset(offset);
       return toEntities(

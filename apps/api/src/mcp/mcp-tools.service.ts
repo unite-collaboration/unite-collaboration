@@ -5,6 +5,8 @@ import { Injectable } from "@nestjs/common";
 import {
   type Actor,
   billingOf,
+  type Dates,
+  datesSchema,
   type Entity,
   type EntityData,
   type EntityDataByType,
@@ -47,6 +49,7 @@ Records point to each other with fields such as projectId. find with linkedTo re
 Documents can be inside other documents, as deep as you like: see parentId, and outline for an overview.
 Nothing has to belong to anything: a contact needs no company, a payment no proposal, a document no project.
 To bring in a lot at once, use create_many. For a large file, send its bytes to PUT /api/blobs/<SHA-256 in hex> with your access token and the content type application/octet-stream, then call create_file with that hash.
+Every create and update takes createdAt and updatedAt, for records that are older than their entry here. Without them it is now. What is created with createdAt puts nothing into inboxes and calls no agent. The history always says when something was done here.
 Amounts of money are in cents, in the currency of the settings (find with type settings). Days are written as 2026-01-31.
 Deleting moves a record to the trash for ${TRASH_DAYS} days, together with what belongs to it, and restoring brings all of it back.
 A payment that comes again and again is one recurring_payment. If one of its dates turns out differently, create a payment for just that date with recurringId and recurringOn.
@@ -263,16 +266,16 @@ export class McpToolsService {
     const update: z.ZodObject = entityDefinitions[type].update;
     // Creating a file means uploading it, see `addFileTools`.
     if (type !== "file" && type !== "settings") this.addCreateTool(server, actor, type);
-    if (!Object.keys(update.shape).length) return;
     server.registerTool(
       `update_${type}`,
       {
         description: `Change fields of a ${type}. Fields you leave out stay as they are.`,
-        inputSchema: { id, ...update.shape },
+        inputSchema: { id, ...update.shape, ...datesSchema.shape },
       },
       async (input) => {
-        const { id: entityId, ...data } = input as { id: string };
-        const change = { id: randomUUID(), op: "update", type, entityId, data } as Mutation;
+        const { id: entityId, ...rest } = input as { id: string };
+        const { data, dates } = splitDates(rest);
+        const change = { id: randomUUID(), op: "update", type, entityId, data, dates } as Mutation;
         return this.write(actor, change, entityId, Object.keys(data)[0] ?? null);
       },
     );
@@ -285,16 +288,17 @@ export class McpToolsService {
       `create_${type}`,
       {
         description: `Create a ${type}.`,
-        inputSchema: withBody ? { ...create.shape, markdown } : create.shape,
+        inputSchema: { ...create.shape, ...datesSchema.shape, ...(withBody && { markdown }) },
       },
       async (input: object) => {
-        const { markdown, ...data } = input as { markdown?: string };
+        const { markdown, ...rest } = input as { markdown?: string };
+        const { data, dates } = splitDates(rest);
         const entityId = randomUUID();
-        const change = { id: randomUUID(), op: "create", type, entityId, data } as Mutation;
+        const change = { id: randomUUID(), op: "create", type, entityId, data, dates } as Mutation;
         const target = placeOf(type, data) ?? entityId;
         const result = await this.write(actor, change, target, null);
         if (!markdown || !hasBody(type) || "isError" in result) return result;
-        await this.documents.fill(actor, type, entityId, markdown);
+        await this.documents.fill(actor, type, entityId, markdown, dates);
         return this.show(actor, entityId);
       },
     );
@@ -316,7 +320,7 @@ export class McpToolsService {
                 type: z.enum(types),
                 data: z
                   .record(z.string(), z.unknown())
-                  .describe("The same fields as in create_<type>"),
+                  .describe("The same fields as in create_<type>, also createdAt and updatedAt"),
                 markdown: markdown.describe("The text of a document, meeting or proposal"),
               }),
             )
@@ -340,13 +344,8 @@ export class McpToolsService {
             const isLink = field.endsWith("Id") && typeof value === "string";
             return [field, isLink ? (ids.get(value) ?? value) : value];
           });
-          const change = {
-            id: randomUUID(),
-            op: "create",
-            type,
-            entityId,
-            data: Object.fromEntries(fields),
-          } as Mutation;
+          const split = splitDates(Object.fromEntries(fields));
+          const change = { id: randomUUID(), op: "create", type, entityId, ...split } as Mutation;
           const [result] = await this.sync.push(actor.id, [change]);
           const known = { ...(ref && { ref }), type };
           if (result?.status !== "applied") {
@@ -356,7 +355,7 @@ export class McpToolsService {
           } else {
             try {
               if (markdown && hasBody(type)) {
-                await this.documents.fill(actor, type, entityId, markdown);
+                await this.documents.fill(actor, type, entityId, markdown, split.dates);
               }
               results.push({ ...known, id: entityId });
             } catch (error) {
@@ -443,12 +442,13 @@ export class McpToolsService {
         description: `Add a file of up to ${MAX_FILE_BYTES / 1024 / 1024} MB. Give its content as text or base64, or the hash of content that you have uploaded.`,
         inputSchema: {
           ...entityDefinitions.file.create.omit({ hash: true, size: true }).shape,
+          ...datesSchema.shape,
           text: z.string().optional(),
           base64: z.base64().optional(),
           hash: hashSchema.optional(),
         },
       },
-      async ({ text, base64, hash: uploaded, ...data }) => {
+      async ({ text, base64, hash: uploaded, ...rest }) => {
         if ([text, base64, uploaded].filter((each) => each !== undefined).length !== 1) {
           return failure("Give exactly one of text, base64 and hash");
         }
@@ -457,6 +457,7 @@ export class McpToolsService {
         if (!uploaded) await this.files.upload(hash, Readable.from([content]));
         const size = uploaded ? await this.files.sizeOf(uploaded) : content.length;
         if (size === undefined) return failure("There is no uploaded content with this hash");
+        const { data, dates } = splitDates(rest);
         const entityId = randomUUID();
         const change = {
           id: randomUUID(),
@@ -464,8 +465,9 @@ export class McpToolsService {
           type: "file",
           entityId,
           data: { ...data, hash, size },
+          dates,
         } as Mutation;
-        const result = await this.write(actor, change, data.targetId ?? entityId, null);
+        const result = await this.write(actor, change, rest.targetId ?? entityId, null);
         // The same content may have been removed since the upload. From now on it is kept.
         if (!uploaded && !("isError" in result))
           await this.files.upload(hash, Readable.from([content]));
@@ -668,6 +670,15 @@ export class McpToolsService {
     if (isNew) show();
     return this.show(actor, change.entityId);
   }
+}
+
+/** For agents, the dates are fields like any other. */
+function splitDates({ createdAt, updatedAt, ...data }: Record<string, unknown>) {
+  const dates = {
+    ...(createdAt !== undefined && { createdAt }),
+    ...(updatedAt !== undefined && { updatedAt }),
+  } as Dates;
+  return { data, dates };
 }
 
 /** The text of a file has its own tool. */

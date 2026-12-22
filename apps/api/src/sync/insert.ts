@@ -1,10 +1,14 @@
 import type { EntityData, EntityType } from "@unite/contracts";
 import type { Transaction } from "../database/database.js";
 import { entity, entityVersion } from "../database/schema.js";
+import type { Moments } from "./dates.js";
 import { insertData } from "./entity-tables.js";
 import { nextSeq } from "./feed.js";
 
-/** Writes a new entity with the first entry of its history. Returns false if the id is taken. */
+/**
+ * Writes a new entity with the first entry of its history, which says when it came here, also if the
+ * entity itself is older. Returns false if the id is taken.
+ */
 export async function insertEntity(
   tx: Transaction,
   actorId: string,
@@ -12,6 +16,7 @@ export async function insertEntity(
   id: string,
   data: EntityData,
   audience: string | null = null,
+  dates?: Moments,
 ): Promise<boolean> {
   const now = new Date();
   const inserted = await tx
@@ -22,9 +27,9 @@ export async function insertEntity(
       version: 1,
       seq: nextSeq,
       createdBy: actorId,
-      createdAt: now,
+      createdAt: dates?.createdAt ?? now,
       updatedBy: actorId,
-      updatedAt: now,
+      updatedAt: dates?.updatedAt ?? now,
       audience,
     })
     .onConflictDoNothing()

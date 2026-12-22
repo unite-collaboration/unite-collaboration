@@ -191,7 +191,9 @@ Meeting-Notizen, Proposals und lange Beschreibungen darauf aufbauen.
   Sekunden, danach startet die App aus dem lokalen Speicher. Für ein Team reicht das lange.
 - **Schreiben geht der Reihe nach:** Im Test brauchte der Server rund 12 ms je Änderung, 200 auf einmal gut
   zwei Sekunden. Für ein Team und für den Umzug aus einem anderen Werkzeug reicht das: Agents
-  legen mit `create_many` 50 Einträge samt Text auf einmal an. Als Erstellungsdatum gilt der Tag des Umzugs.
+  legen mit `create_many` 50 Einträge samt Text auf einmal an. Mit `createdAt`
+  und `updatedAt` behält jeder Eintrag seine echten Daten; er landet dann in keinem Posteingang und weckt keinen
+  Agent. Der Verlauf nennt weiterhin den Tag, an dem etwas hier passiert ist.
 - **Der Verlauf ist nur online lesbar.**
 - **Eine Server-Instanz:** Präsenz liegt im Arbeitsspeicher.
 
