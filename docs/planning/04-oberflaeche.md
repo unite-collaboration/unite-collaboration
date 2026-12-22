@@ -1,0 +1,53 @@
+# Oberfläche
+
+Stand: 22. Dezember 2026.
+
+## Regeln für jede Seite
+
+1. **Ein Rahmen.** Links die Seitenleiste: wo bin ich. Oben die Kopfzeile: der Weg hierher, wer da ist und ganz
+   rechts, was ich tun kann. „Neu“ steht immer an derselben Stelle.
+2. **Zwei Arten von Seiten.** Eine Liste oder ein Eintrag. Wer eine Liste kennt, kennt alle; ebenso bei Einträgen.
+3. **Ein Name pro Ort.** Seitenleiste, Kopfzeile und Suche lesen ihn aus `navigation.ts`.
+4. **Die Adresse weiß alles.** Filter, Ansicht und offener Reiter stehen darin. Zurück führt zur Liste, wie sie war.
+5. **Leere Seiten erklären sich** und bieten an, das Erste anzulegen.
+6. **Nur Ungewöhnliches meldet sich.** „Online“ steht nirgends, „Offline“ schon.
+7. **Löschen fragt nicht,** denn der Papierkorb hebt es auf. Endgültiges fragt.
+
+## Navigation
+
+| Gruppe        | Orte                                          | Frage dahinter                       |
+| ------------- | --------------------------------------------- | ------------------------------------ |
+| (ohne Namen)  | Today, Inbox, Messages                        | Was betrifft mich?                   |
+| **Work**      | Tasks, Projects, Meetings, Documents, Files   | Woran arbeiten wir?                  |
+| **Customers** | Companies, Contacts, Opportunities, Proposals | Für wen, und was kommt als Nächstes? |
+| **Finance**   | Liquidity, Payments, Recurring payments       | Reicht das Geld?                     |
+| (unten)       | Trash, Settings, eigener Name                 | Selten gebraucht, immer sichtbar     |
+
+Die Suche (⌘K) führt zu jedem Ort und jedem Eintrag und legt Neues an.
+
+## Seiten
+
+- **Today** beantwortet morgens: Was muss ich tun, wen treffe ich, was ist neu? Überfälliges zuerst, abhaken
+  direkt hier.
+- **Inbox** ist fertig, wenn sie leer ist. Öffnen erledigt einen Eintrag.
+- **Messages:** links die Unterhaltungen, rechts die offene. Am Telefon nacheinander.
+- **Tasks:** Board zum Planen, Tabelle zum Abarbeiten. Filter nach Person, Termin und Projekt.
+- **Listen** zeigen zuerst, was offen ist; Erledigtes ist ein Reiter weiter. Jeder Wert ist in der Tabelle
+  änderbar. Dokumente sind eingerückt, wie sie ineinander liegen.
+- **Opportunities** ist ein Board nach Phase, mit der Summe je Spalte.
+- **Files** erkennt man am Bild, deshalb eine Galerie.
+- **Liquidity:** Kontostand, tiefster Punkt, Ein- und Ausgänge, dann der Verlauf über 13 Wochen.
+- **Settings:** erst, was mich betrifft, dann, was alle betrifft.
+
+## Seite eines Eintrags
+
+Links, worum es geht: Titel, das Wichtigste der Art (Tasks eines Projekts, Positionen eines Proposals,
+Teilnehmende eines Meetings), Text oder Notizen, und was dazugehört. Neues von dort aus ist schon verknüpft.
+
+Rechts, was jeder Eintrag hat, immer gleich: Details, Comments, Files, History.
+
+## Noch nicht dabei
+
+- Dunkles Design. Die Farben dafür sind da, aber nicht geprüft.
+- Dokumente und Positionen mit der Maus verschieben.
+- Dateien an Nachrichten hängen und auf einzelne Nachrichten antworten.

@@ -9,7 +9,7 @@ answers. It runs
 on your Claude subscription, not on the server. unite works the same without it.
 
 Everyone connects their own. It may do exactly what you may do, and others see it as "Anna's Claude":
-in the header, in the field it is editing and in the history.
+at the top, in the field it is editing and in the history.
 
 ## Requirements
 
@@ -20,12 +20,12 @@ in the header, in the field it is editing and in the history.
 ## Set it up
 
 1. In Claude, create a routine with an API trigger. You get an address and a token.
-2. In unite, open your profile (top right) and enter both. unite then shows an address and an access
+2. In unite, open _Settings_, then _Your Claude_, and enter both. unite then shows an address and an access
    token for Claude, once.
 3. In Claude, add a custom connector with that address and the header `Authorization`. Allow it in the
    routine.
-4. Copy the prompt from _How to set it up_ in your profile into the routine.
-5. Press _Test_. After a minute or two, your Claude appears in the header.
+4. Copy the prompt from _How to set it up_ on the same page into the routine.
+5. Press _Test_. After a minute or two, your Claude appears at the top.
 
 ## What happens with a comment
 
@@ -54,7 +54,7 @@ Tasks that an agent assigns, that are done already, or that were brought in from
 
 ## Security
 
-- Whoever has the access token can act as your Claude. _New access token_ in your profile makes the old
+- Whoever has the access token can act as your Claude. _New access token_ in the settings makes the old
   one useless, and _Disconnect_ ends all access.
 - The webhook token is stored in the database and never shown again. All it can do is start your routine.
 - Claude reads what others write in unite. As with any assistant, somebody could try to mislead it with

@@ -1,0 +1,54 @@
+import type { AgentRequest } from "@unite/contracts";
+import { BotIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { agentApi } from "../agent";
+import { LinkButton } from "./link-button";
+
+const states: Record<AgentRequest["state"], string> = {
+  waiting: "Claude is being called",
+  called: "Claude is starting",
+  working: "Claude is working on it",
+  done: "",
+  failed: "Claude did not answer",
+};
+
+interface CallStatusProps {
+  /** The comment or task. */
+  id: string;
+  request: AgentRequest;
+  /** Whether it is the agent of this person. Only they can look at its session, or call it again. */
+  own: boolean;
+}
+
+/** How far an agent has got with what it was asked to do. */
+export function CallStatus({ id, request, own }: CallStatusProps) {
+  if (request.state === "done") return null;
+  const hasFailed = request.state === "failed";
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-2 text-muted-foreground text-xs">
+      <Badge variant={hasFailed ? "destructive" : "secondary"}>
+        {hasFailed ? <BotIcon /> : <Spinner aria-hidden="true" />}
+        {states[request.state]}
+      </Badge>
+      {request.problem}
+      {own && request.sessionUrl && !hasFailed && (
+        <LinkButton
+          variant="link"
+          size="xs"
+          href={request.sessionUrl}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Watch
+        </LinkButton>
+      )}
+      {own && hasFailed && (
+        <Button variant="link" size="xs" onClick={() => void agentApi.retry(id).catch(() => {})}>
+          Try again
+        </Button>
+      )}
+    </div>
+  );
+}

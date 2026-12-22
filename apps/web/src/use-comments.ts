@@ -4,17 +4,31 @@ import { useSync } from "./use-sync";
 /** The place in a document a comment is about. */
 export type Place = Pick<EntityDataByType["comment"], "blockId" | "quote">;
 
-/** The comments on a record, oldest first, and a way to add one. */
+/** The comments on a record as threads, oldest first, and what can be done with them. */
 export function useComments(targetId: string) {
   const client = useSync();
+  const comments = client
+    .list("comment")
+    .filter(({ data }) => data.targetId === targetId)
+    .toSorted((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const known = new Set(comments.map(({ id }) => id));
+  const threads = comments
+    // What answers something that is not here stands on its own, so that it does not disappear.
+    .filter(({ data }) => !data.parentId || !known.has(data.parentId))
+    .map((first) => ({
+      first,
+      answers: comments.filter(({ data }) => data.parentId === first.id),
+    }));
   return {
-    comments: client
-      .list("comment")
-      .filter(({ data }) => data.targetId === targetId)
-      .toSorted((a, b) => a.createdAt.localeCompare(b.createdAt)),
-    add: (text: string, place?: Place) => {
+    comments,
+    threads,
+    add: (text: string, more?: Place | { parentId: string }) => {
       const body = text.trim();
-      if (body) void client.create("comment", { targetId, body, ...place });
+      if (body) void client.create("comment", { targetId, body, ...more });
     },
+    resolve: (id: string, resolved: boolean) =>
+      void client.update("comment", id, {
+        resolvedAt: resolved ? new Date().toISOString() : null,
+      }),
   };
 }

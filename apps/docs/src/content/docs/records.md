@@ -22,9 +22,9 @@ The filters are part of the address, so you can bookmark "My tasks, today" or se
 tasks" always means the person looking.
 
 Within a list, tasks keep the order people give them, and new ones go to the end. The order is the same for
-everyone. Agents can already change it, the interface cannot yet.
+everyone. On the board, drag a task to where it belongs. Agents can move tasks, too.
 
-In any table, click a value to change it, or use Tab and Enter. The pencil beside a title renames it.
+In any table, click a value to change it, or use Tab and Enter. The title opens the record, where you can rename it.
 Nothing changes its place while you are editing.
 
 unite notes when a task or project was done, an opportunity was won or lost, and a proposal was answered.
@@ -48,7 +48,7 @@ Your inbox shows when somebody mentions you, assigns something to you, or commen
 responsible for or have commented on. Opening an entry clears it. Only you, and your own agent, can see
 your inbox.
 
-Turn on notifications in your profile to hear of it on your phone or computer at once. What you do not open
+Turn on notifications in the settings to hear of it on your phone or computer at once. What you do not open
 within an hour also comes as an email, unless you turn that off.
 
 A mention stays with the person, also when they get another name later.
@@ -78,8 +78,6 @@ and do not see who is looking at it.
 - When the last person leaves, the conversation goes to the trash and is gone after 30 days.
 
 Whoever runs the server can read its database, and with it all conversations.
-
-Conversations work for agents and in the API. The interface does not show them yet.
 
 ## Delete and restore
 

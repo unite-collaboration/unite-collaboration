@@ -2,6 +2,7 @@ import {
   canAssignTo,
   compareTasks,
   matchesTask,
+  positionAfter,
   type TaskFilter,
   type TaskStatus,
   taskFor,
@@ -27,6 +28,11 @@ export function useTasks({ assigneeId, projectId, dueWithin }: TaskFilter) {
   );
   return {
     tasks,
+    /** Puts a task on a list, right after another one or at the top. */
+    place: async (id: string, status: TaskStatus, afterId: string | null) => {
+      const siblings = all.filter((task) => task.id !== id && task.data.status === status);
+      await client.update("task", id, { status, position: positionAfter(siblings, afterId) });
+    },
     add: (title: string, status: TaskStatus = "inbox") => {
       const data = taskFor(filter, today);
       const me = rememberedActor();
@@ -50,7 +56,7 @@ const days = { "": undefined, today: 0, week: 7 };
 
 /** The filters are in the address, so that they can be kept as a bookmark or sent to others. */
 export function useTaskView() {
-  const { id, query } = useAddress();
+  const { query } = useAddress();
   const params = new URLSearchParams(query);
   const when = params.get("when");
   const current: TaskView = {
@@ -72,11 +78,10 @@ export function useTaskView() {
   return {
     current,
     filter,
-    openId: id,
     /** Belongs at the end of every link that should keep the filters. */
-    search: query && `?${query}`,
+    search: searchOf(current),
     change: (changes: Partial<TaskView>) => {
-      location.hash = `#/tasks${id ? `/${id}` : ""}${searchOf({ ...current, ...changes })}`;
+      location.replace(`#/tasks${searchOf({ ...current, ...changes })}`);
     },
   };
 }

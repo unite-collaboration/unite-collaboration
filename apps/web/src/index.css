@@ -121,6 +121,11 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* The text starts where the title does. The handles of the blocks are to the left of it. */
+.bn-container .bn-editor {
+  padding-inline: 0;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

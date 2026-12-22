@@ -10,7 +10,7 @@ the device, then sent.
 ## Offline
 
 You can read and change everything without a connection. Changes wait in a queue that survives closing
-the browser. The header shows how many are waiting. Clearing the browser's site data deletes them, and
+the browser. The top of the page shows how many are waiting. Clearing the browser's site data deletes them, and
 so does signing out, which asks first.
 
 Files are uploaded on their own, after everything else, so a large one holds nothing up.

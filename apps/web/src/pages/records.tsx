@@ -1,0 +1,166 @@
+import type { EntityDataByType, EntityType, opportunityStages } from "@unite/contracts";
+import type { LocalEntity } from "@unite/sync";
+import { SearchIcon, SearchXIcon } from "lucide-react";
+import { useMemo } from "react";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Board } from "../components/board";
+import { CreateButton } from "../components/create-record";
+import { Nothing } from "../components/nothing";
+import { Page } from "../components/page";
+import { RecordTable } from "../components/record-table";
+import { Toolbar, Views } from "../components/toolbar";
+import { fieldOf, nameOfOption } from "../fields";
+import { sectionOf } from "../links";
+import { arrange, filterOf, type ListFilter, viewsOf } from "../lists";
+import { type PlaceName, places } from "../navigation";
+import { setQuery, useAddress } from "../route";
+import { useMoney } from "../use-settings";
+import { useClient, useList } from "../use-sync";
+import { useToday } from "../use-today";
+
+/** What belongs into each list, for as long as it is empty. */
+const purposes: Partial<Record<EntityType, string>> = {
+  project: "Bring tasks, documents and meetings that belong together into one place.",
+  meeting: "Plan who meets when, and write down together what comes out of it.",
+  document: "Write together, and put documents inside each other.",
+  company: "Everyone you work with, and everything that belongs to them.",
+  contact: "The people behind the companies, or on their own.",
+  opportunity: "What could become a contract, from the first talk to the decision.",
+  proposal: "What you offer and for how much, with a number of its own.",
+  payment: "What comes in and goes out once. It becomes part of the forecast.",
+  recurring_payment: "Rent, salaries and subscriptions. They become part of the forecast.",
+};
+
+function useListFilter(): ListFilter {
+  const params = new URLSearchParams(useAddress().query);
+  return {
+    view: params.get("view") ?? "",
+    only: params.get("only") ?? "",
+    find: params.get("find") ?? "",
+  };
+}
+
+/** The list of any type. */
+export function RecordsPage({ type }: { type: EntityType }) {
+  const all = useList(type) as readonly LocalEntity[];
+  const filter = useListFilter();
+  const { view, only, find } = filter;
+  const today = useToday();
+  const rows = useMemo(
+    () => arrange(type, all, { view, only, find }, today),
+    [type, all, view, only, find, today],
+  );
+  const entities = useMemo(() => rows.map(({ entity }) => entity), [rows]);
+  const depths = useMemo(
+    () => new Map(rows.map(({ entity, depth }) => [entity.id, depth])),
+    [rows],
+  );
+  const { title, icon } = places[sectionOf(type) as PlaceName];
+  const { query } = useAddress();
+  const search = query && `?${query}`;
+  const isBoard = type === "opportunity" && !view;
+
+  return (
+    <Page title={title} actions={<CreateButton type={type} />}>
+      {all.length > 0 && <ListToolbar type={type} filter={filter} />}
+      {all.length === 0 ? (
+        <Nothing
+          icon={icon}
+          title={`No ${title.toLowerCase()} yet`}
+          action={<CreateButton type={type} />}
+        >
+          {purposes[type]}
+        </Nothing>
+      ) : isBoard ? (
+        <Pipeline opportunities={entities as LocalEntity<"opportunity">[]} search={search} />
+      ) : entities.length ? (
+        <RecordTable type={type} entities={entities} depths={depths} search={search} />
+      ) : (
+        <Nothing icon={SearchXIcon} title="Nothing here">
+          Nothing in this list matches what you are looking for.
+        </Nothing>
+      )}
+    </Page>
+  );
+}
+
+function ListToolbar({ type, filter }: { type: EntityType; filter: ListFilter }) {
+  const views = viewsOf(type);
+  const field = fieldOf(type, filterOf(type) ?? "");
+  return (
+    <Toolbar>
+      {views.length > 0 && (
+        <Views views={views} current={filter.view} onChange={(view) => setQuery({ view })} />
+      )}
+      <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
+        {field?.kind === "choice" && (
+          <NativeSelect
+            size="sm"
+            aria-label={field.label}
+            value={filter.only}
+            onChange={(event) => setQuery({ only: event.target.value })}
+          >
+            <NativeSelectOption value="">{field.label}: all</NativeSelectOption>
+            {field.options.map((option) => (
+              <NativeSelectOption key={option} value={option}>
+                {nameOfOption(option)}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        )}
+        <InputGroup className="h-8 w-full sm:w-56">
+          <InputGroupInput
+            type="search"
+            aria-label="Filter by name"
+            placeholder="Filter by name"
+            value={filter.find}
+            onChange={(event) => setQuery({ find: event.target.value })}
+          />
+          <InputGroupAddon>
+            <SearchIcon />
+          </InputGroupAddon>
+        </InputGroup>
+      </div>
+    </Toolbar>
+  );
+}
+
+type Stage = (typeof opportunityStages)[number];
+
+/** How far each opportunity is, and what every step is worth. */
+function Pipeline({
+  opportunities,
+  search,
+}: {
+  opportunities: LocalEntity<"opportunity">[];
+  search: string;
+}) {
+  const client = useClient();
+  const money = useMoney();
+  const stage = fieldOf("opportunity", "stage");
+  if (stage?.kind !== "choice") return null;
+  const columns = stage.options.map((option) => {
+    const entities = opportunities.filter(({ data }) => data.stage === option);
+    const sum = entities.reduce((total, { data }) => total + (data.amount ?? 0), 0);
+    return {
+      id: option,
+      title: nameOfOption(option),
+      entities,
+      ...(sum > 0 && { note: money(sum, 0) }),
+    };
+  });
+  return (
+    <Board
+      columns={columns}
+      details={["companyId", "amount", "closesOn", "ownerId"]}
+      search={search}
+      onMove={(id, stage) => {
+        const before = client.get(id)?.data as EntityDataByType["opportunity"] | undefined;
+        if (before?.stage !== stage) {
+          void client.update("opportunity", id, { stage: stage as Stage });
+        }
+      }}
+    />
+  );
+}

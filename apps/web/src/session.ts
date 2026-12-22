@@ -31,6 +31,9 @@ export async function leave(actorId: string) {
   await forgetPush().catch(() => {});
   // Another tab may have been faster, and somebody else may have signed in there.
   if (rememberedActor()?.id === actorId) localStorage.removeItem(KEY);
+  // Whether the sidebar was open.
+  // biome-ignore lint/suspicious/noDocumentCookie: the sidebar writes it the same way
+  document.cookie = "sidebar_state=; path=/; max-age=0";
   sessionStorage.setItem(ERASED_KEY, "true");
   location.reload();
 }

@@ -1,7 +1,7 @@
 import type { TypeWithBody } from "@unite/contracts";
 import type { Body } from "@unite/sync";
 import { lazy, Suspense, useEffect, useState } from "react";
-import type { Draft } from "./comments";
+import type { Place } from "./use-comments";
 import { useClient, useSync } from "./use-sync";
 
 const Editor = lazy(() => import("./editor"));
@@ -9,7 +9,7 @@ const Editor = lazy(() => import("./editor"));
 interface BodyEditorProps {
   type: TypeWithBody;
   id: string;
-  onComment: (draft: Draft) => void;
+  onComment: (draft: Place) => void;
 }
 
 /** The text of an entity. */

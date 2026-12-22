@@ -72,12 +72,12 @@ Nobody can register: people join through an invitation. The first one is made on
 docker compose -f deploy/compose.yaml exec app node dist/cli.js invite anna@example.org "Anna"
 ```
 
-It prints a link with which Anna joins. From then on, everyone can invite others in their
-profile. An invitation works once, for 7 days. Everyone can see and change everything except private
+It prints a link with which Anna joins. From then on, everyone can invite others in the
+settings. An invitation works once, for 7 days. Everyone can see and change everything except private
 conversations: there are no permissions yet.
 
 People sign in with a passkey, which is their face, their finger or the PIN of their device, or with a
-password. Both can be changed in the profile, always after showing who they are once more:
+password. Both can be changed in the settings, always after showing who they are once more:
 
 - **Passkeys** can be added and removed. An email tells of it. Whoever has one can remove the password.
 - **A new password** counts after a click in an email, and signs out all other devices.
@@ -106,7 +106,7 @@ For that, unite has to know where requests come from. It believes one proxy in f
 
 ## Notifications
 
-What is new in the inbox appears on the devices of a person, if they turn that on in their profile. What
+What is new in the inbox appears on the devices of a person, if they turn that on in their settings. What
 they do not open within an hour, they get as an email, one for everything. There is nothing to set up. On
 iPhones and iPads, unite has to be on the home screen first.
 
@@ -118,8 +118,8 @@ encrypted, so the service cannot read them. Emails contain the title of a record
 Every browser holds a copy of the workspace, and unite does not encrypt it. Turn on disk encryption
 (FileVault, BitLocker or that of the phone) and a screen lock on every device.
 
-- **Shared devices:** _Sign out_ in the profile removes the copy. Closing the window does not.
-- **Lost devices:** sign them out in your profile under _Your devices_. That removes the copy as soon as
+- **Shared devices:** _Sign out_ in the menu with your name removes the copy. Closing the window does not.
+- **Lost devices:** sign them out in the settings under _Devices_. That removes the copy as soon as
   unite is open there and reaches the server, also changes that were not sent. A device that stays offline
   keeps it.
 - **A new password** signs out the other devices but leaves their copy, so that no work is lost. They stay in

@@ -1,5 +1,5 @@
 import { type EntityDataByType, linksOf } from "@unite/contracts";
-import { hrefOf, titleOf } from "./links";
+import { hrefOfPlace, titleOf } from "./links";
 import { rememberedActor } from "./session";
 import { useSync } from "./use-sync";
 
@@ -27,8 +27,8 @@ export function useInbox() {
           id: notification.id,
           by: client.actors.find(({ id }) => id === data.byId),
           reason: reasons[data.reason],
-          title: titleOf(about),
-          href: hrefOf(about),
+          title: titleOf(about) || "a conversation",
+          href: hrefOfPlace(client, client.get(data.commentId ?? "") ?? about),
           text: comment ? titleOf(client.get(comment.id)) : "",
           at: notification.updatedAt,
         },

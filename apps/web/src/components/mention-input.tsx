@@ -1,0 +1,92 @@
+import { BotIcon, SendHorizontalIcon, UserIcon } from "lucide-react";
+import { type FormEvent, type Ref, useImperativeHandle, useRef } from "react";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupTextarea,
+} from "@/components/ui/input-group";
+import { useMentions } from "../use-mentions";
+
+interface MentionInputProps {
+  label: string;
+  placeholder: string;
+  onSend: (text: string) => void;
+  onEscape?: (() => void) | undefined;
+  ref?: Ref<HTMLTextAreaElement>;
+}
+
+/** Where people write to each other. Enter sends, Shift and Enter starts a new line, @ mentions. */
+export function MentionInput({ label, placeholder, onSend, onEscape, ref }: MentionInputProps) {
+  const input = useRef<HTMLTextAreaElement>(null);
+  const mentions = useMentions(input);
+  const listId = `mentions-${label.replace(/\W/g, "-")}`;
+  useImperativeHandle(ref, () => input.current as HTMLTextAreaElement);
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!input.current?.value.trim()) return;
+    onSend(input.current.value);
+    input.current.value = "";
+    mentions.close();
+  }
+
+  return (
+    <form onSubmit={submit} className="relative">
+      {mentions.suggestions.length > 0 && (
+        <div
+          id={listId}
+          role="listbox"
+          aria-label="People to mention"
+          className="absolute bottom-full z-10 mb-1 flex min-w-48 flex-col rounded-2xl bg-popover p-1 text-popover-foreground text-sm shadow-lg ring-1 ring-foreground/10"
+        >
+          {mentions.suggestions.map((suggestion, index) => (
+            <div
+              key={suggestion.actor?.id ?? "claude"}
+              role="option"
+              tabIndex={-1}
+              aria-selected={index === mentions.index}
+              className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-1.5 aria-selected:bg-muted [&_svg]:size-4"
+              // Before the input loses the focus.
+              onMouseDown={(event) => {
+                event.preventDefault();
+                mentions.choose(suggestion);
+              }}
+            >
+              {suggestion.actor ? <UserIcon /> : <BotIcon />}
+              {suggestion.label}
+            </div>
+          ))}
+        </div>
+      )}
+      <InputGroup>
+        <InputGroupTextarea
+          ref={input}
+          rows={1}
+          maxLength={100_000}
+          aria-label={label}
+          aria-controls={listId}
+          placeholder={placeholder}
+          autoComplete="off"
+          className="max-h-48 min-h-9"
+          onInput={mentions.update}
+          onSelect={mentions.update}
+          onBlur={mentions.close}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing) return;
+            if (mentions.onKey(event.key)) event.preventDefault();
+            else if (event.key === "Enter" && !event.shiftKey) {
+              event.preventDefault();
+              event.currentTarget.form?.requestSubmit();
+            } else if (event.key === "Escape") onEscape?.();
+          }}
+        />
+        <InputGroupAddon align="inline-end">
+          <InputGroupButton type="submit" size="icon-xs" aria-label="Send">
+            <SendHorizontalIcon />
+          </InputGroupButton>
+        </InputGroupAddon>
+      </InputGroup>
+    </form>
+  );
+}

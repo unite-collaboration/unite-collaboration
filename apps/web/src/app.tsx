@@ -1,14 +1,27 @@
 import type { Actor } from "@unite/contracts";
 import { SyncClient } from "@unite/sync";
 import { useEffect, useState } from "react";
-import { isLinkPage, LinkPage } from "./link-pages";
+import { Toaster } from "@/components/ui/toast";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { Entrance } from "./components/entrance";
+import { isLinkPage, LinkPage } from "./pages/link";
+import { SignIn } from "./pages/sign-in";
 import { useAddress } from "./route";
 import { leave, rememberedActor } from "./session";
 import { Shell } from "./shell";
-import { SignIn } from "./sign-in";
 import { SyncProvider } from "./use-sync";
 
 export function App() {
+  return (
+    <TooltipProvider>
+      <Entry />
+      <Toaster />
+    </TooltipProvider>
+  );
+}
+
+/** What somebody sees depends on whether they came with a link, and on whether they are signed in. */
+function Entry() {
   const [actor, setActor] = useState(rememberedActor);
   const { section, id } = useAddress();
   if (isLinkPage(section) && section && id) {
@@ -41,7 +54,13 @@ function Workspace({ actor, onSignIn }: { actor: Actor; onSignIn: (actor: Actor)
     return client?.watch("status", check);
   }, [client, actor.id]);
 
-  if (failed) return <p className="p-6">This browser does not allow storing data on the device.</p>;
+  if (failed) {
+    return (
+      <Entrance title="unite cannot start here">
+        <p>This browser does not allow storing data on the device.</p>
+      </Entrance>
+    );
+  }
   if (!client) return null;
   return (
     <SyncProvider client={client}>

@@ -9,10 +9,10 @@ import { MessageSquareIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { connectAwareness } from "./awareness";
 import { markBlocks, textOfBlock } from "./blocks";
-import type { Draft } from "./comments";
 import { showableUrl } from "./files";
 import { colorOf } from "./presence";
 import { rememberedActor } from "./session";
+import type { Place } from "./use-comments";
 import { useComments } from "./use-comments";
 import { useSync } from "./use-sync";
 
@@ -20,7 +20,7 @@ interface EditorProps {
   body: Body;
   entityId: string;
   /** Somebody wants to comment on a paragraph. */
-  onComment: (draft: Draft) => void;
+  onComment: (draft: Place) => void;
 }
 
 export default function Editor({ body, entityId, onComment }: EditorProps) {

@@ -104,7 +104,7 @@ export const letters = {
       "This has been waiting in your inbox for a while:",
       ...news.map(({ id, title, subject }) => `${title}: ${subject}\n${pageUrl("inbox", id)}`),
       ...(more ? [`And ${more} more: ${pageUrl("inbox")}`] : []),
-      "You can turn off these emails in your profile.",
+      "You can turn off these emails in the settings.",
     ),
   passwordChanged: (name: string) =>
     letter(

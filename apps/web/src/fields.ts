@@ -123,8 +123,21 @@ export function fromInput(field: Field, text: string): unknown {
   return kind === "moment" ? new Date(text).toISOString() : text;
 }
 
-export const formatMoney = (cents: number) =>
-  (cents / 100).toLocaleString(undefined, { minimumFractionDigits: 2 });
+/** In the currency of the workspace. */
+export const formatMoney = (client: SyncClient, cents: number, digits = 2) =>
+  (cents / 100).toLocaleString(undefined, {
+    style: "currency",
+    currency: client.settings.currency,
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+
+/** A day without its year, for what is near. */
+export const shortDay = (day: string) =>
+  new Date(`${day}T00:00:00`).toLocaleDateString([], { day: "numeric", month: "short" });
+
+/** "in" becomes "In". */
+export const nameOfOption = (option: string) => option.charAt(0).toUpperCase() + option.slice(1);
 
 /** A value the way people read it. */
 export function describeValue(
@@ -135,7 +148,7 @@ export function describeValue(
   if (value === null || value === undefined || value === "") return "";
   switch (field?.kind) {
     case "money":
-      return formatMoney(Number(value));
+      return formatMoney(client, Number(value));
     case "day":
       return new Date(`${value}T00:00:00`).toLocaleDateString();
     case "moment":
@@ -149,6 +162,8 @@ export function describeValue(
     }
     case "link":
       return titleOf(client.get(String(value)));
+    case "choice":
+      return nameOfOption(String(value));
     default:
       return String(value);
   }

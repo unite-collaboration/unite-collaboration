@@ -70,8 +70,13 @@ marked open there is not decided.
 - Everything has to work without an AI service. Claude acts only when a person writes `@claude`
   or assigns it a task (`agents/note-request.ts`), never because of another agent.
   Nobody can call or assign a task to the Claude of somebody else (`canAssignTo`).
+- What belongs on which page is in `docs/planning/04-oberflaeche.md`. Every page is a `Page`, every place is in
+  `navigation.ts`, and what a list shows is in `lists.ts`. A record has one page (`pages/record.tsx`), whatever its
+  type. New records are made with `CreateDialog`, empty places use `Nothing`, and links that look like buttons
+  use `LinkButton`. Files in `components/ui` come from shadcn and stay as they are.
 - User interface: shadcn with Base UI, preset `bbVJxYW`. Add components with
   `pnpm dlx shadcn@latest add <name>` in `apps/web`, and use theme colours, not fixed ones.
+  Its skill is in `.claude/skills/shadcn`. Stay close to its official blocks.
 - MIT license: do not copy code from GPL or AGPL projects, and do not use BlockNote's `xl-*` packages.
 - Entities and their fields are fixed on purpose. Do not add custom fields.
 - No TanStack libraries.

@@ -32,11 +32,16 @@ export const hrefOf = ({ type, id }: Pick<Entity, "type" | "id">) =>
 /** The page where something is shown. Comments, for example, are on that of what they are about. */
 export function hrefOfPlace(client: SyncClient, hit: Pick<SearchHit, "type" | "id">): string {
   if (sectionByType.has(hit.type)) return hrefOf(hit);
+  if (hit.type === "conversation") return `#/messages/${hit.id}`;
   const entity = client.get(hit.id);
   const whole = entity && linksOf(entity).find(({ kind }) => kind === "part");
   const place = whole && client.get(whole.id);
-  return place ? hrefOfPlace(client, place) : "#/tasks";
+  if (!place) return "#/today";
+  const href = hrefOfPlace(client, place);
+  return hit.type === "comment" ? `${href}?panel=comments` : href;
 }
+
+export const sectionOf = (type: EntityType) => sectionByType.get(type);
 
 /** Comments have no title, so they are called by what they say. */
 export function titleOf(entity: Pick<Entity | LocalEntity, "data"> | undefined): string {

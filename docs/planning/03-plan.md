@@ -129,8 +129,8 @@ Verlauf, Dateien, Anwesenheit, Benachrichtigungen und Agents fragen alle dort na
 - **Reihenfolge:** Tasks, Dokumente und Positionen haben einen Platz, der sich zwischen zwei andere schieben lässt, ohne
   sie zu ändern. Im Board zählt nur noch diese Reihenfolge; was fällig ist, zeigt der Filter.
 
-Bei Bedarf später: Unteraufgaben und wiederkehrende Tasks. In der Oberfläche fehlen Unterhaltungen, Fäden,
-Einstellungen und das Verschieben noch.
+Bei Bedarf später: Unteraufgaben und wiederkehrende Tasks. In der Oberfläche fehlt noch, Dokumente und
+Positionen mit der Maus zu verschieben.
 
 ## Anmeldung
 
@@ -184,8 +184,8 @@ Detailseite zeigen deshalb dasselbe, und neue Ansichten bekommen es ohne eigenen
 
 ## Oberfläche
 
-Die Logik steckt in Hooks (`use-*.ts`), das Aussehen in kleinen Bausteinen. Die Seiten und die Navigation
-sind bewusst nur ein Gerüst und werden später neu angeordnet.
+Die Logik steckt in Hooks (`use-*.ts`), das Aussehen in kleinen Bausteinen, möglichst nah an den Blöcken von
+shadcn. Was auf welcher Seite steht und warum, sagt [Oberfläche](04-oberflaeche.md).
 
 ## Verlauf
 
@@ -211,11 +211,10 @@ Jede Etappe endet mit etwas, das wir selbst täglich benutzen.
 | **Phase 2**                | macOS- und iOS-Apps, lokale Transkription, E-Mail, Kalender        |                                                |
 
 Etappe 4: Aufgaben lassen sich nach Person, Projekt und Fälligkeit filtern, als Board oder Tabelle, und jede
-Tabelle ist direkt bearbeitbar. Im Board gilt die Reihenfolge von Hand; das Verschieben mit der Maus fehlt
-noch.
+Tabelle ist direkt bearbeitbar. Im Board gilt die Reihenfolge von Hand, mit der Maus verschiebbar.
 
-Bei Etappe 5 und 6 stehen Datenmodell, Regeln, Agents und einfache Seiten. Es fehlen die eigentlichen
-Ansichten, etwa die Pipeline als Kanban oder ein Diagramm zur Liquidität.
+Bei Etappe 5 bis 7 stehen Datenmodell, Regeln, Agents und die Ansichten: Pipeline als Board, Liquidität als
+Diagramm, Unterhaltungen. Im Alltag erprobt sind sie noch nicht.
 
 Dokumente kommen vor den übrigen Task-Funktionen, weil sie technisch das größte Risiko tragen und
 Meeting-Notizen, Proposals und lange Beschreibungen darauf aufbauen.

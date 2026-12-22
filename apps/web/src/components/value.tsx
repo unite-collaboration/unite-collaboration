@@ -1,0 +1,74 @@
+import { displayName, type EntityDataByType, isOverdue } from "@unite/contracts";
+import type { LocalEntity } from "@unite/sync";
+import type { ReactNode } from "react";
+import { Badge } from "@/components/ui/badge";
+import { describeValue, type Field } from "../fields";
+import { titleOf } from "../links";
+import { Live, Person } from "../presence";
+import { useActors, useClient, useEntity } from "../use-sync";
+import { useToday } from "../use-today";
+
+interface ValueProps {
+  entity: LocalEntity;
+  field: Field;
+  /** Shown if there is no value. */
+  empty?: string;
+}
+
+/** A value in an overview. Always up to date, and marked while somebody edits it. */
+export function Value({ entity, field, empty = "" }: ValueProps) {
+  const { id, type, data } = entity;
+  const value = (data as unknown as Record<string, unknown>)[field.name];
+  let text: ReactNode = <Text field={field} value={value} />;
+  if (value === null || value === "") {
+    if (!empty) return null;
+    text = <span className="text-muted-foreground">{empty}</span>;
+  } else if (type === "task" && field.name === "dueOn") {
+    text = <Due task={data as EntityDataByType["task"]}>{text}</Due>;
+  }
+  return (
+    <Live id={id} field={field.name}>
+      {text}
+    </Live>
+  );
+}
+
+function Text({ field, value }: { field: Field; value: unknown }) {
+  const client = useClient();
+  switch (field.kind) {
+    case "link":
+      return <LinkedTitle id={String(value)} />;
+    case "actor":
+      return <ActorName id={String(value)} />;
+    case "choice":
+      return <Badge variant="outline">{describeValue(client, field, value)}</Badge>;
+    default:
+      return describeValue(client, field, value);
+  }
+}
+
+/** Follows the other record, so that a new name appears everywhere. */
+const LinkedTitle = ({ id }: { id: string }) => titleOf(useEntity(id));
+
+function ActorName({ id }: { id: string }) {
+  const actors = useActors();
+  const actor = actors.find((each) => each.id === id);
+  if (!actor) return null;
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <Person actor={actor} />
+      {displayName(actor, actors)}
+    </span>
+  );
+}
+
+function Due({ task, children }: { task: EntityDataByType["task"]; children: ReactNode }) {
+  return isOverdue(task, useToday()) ? (
+    <span className="text-destructive">
+      {children}
+      <span className="sr-only"> (overdue)</span>
+    </span>
+  ) : (
+    children
+  );
+}
