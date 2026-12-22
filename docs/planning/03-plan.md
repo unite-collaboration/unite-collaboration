@@ -193,7 +193,8 @@ Meeting-Notizen, Proposals und lange Beschreibungen darauf aufbauen.
   150 MB (komprimiert rund 35 MB), danach startet die App in etwa einer Sekunde. Bis alles da ist, sagt die
   App, dass sie lädt.
 - **Die Suche ohne Verbindung liest jedes Mal alle Texte.** Mit 7.000 langen Texten dauerte sie im Test rund
-  neun Sekunden, mit Verbindung gut eine.
+  neun Sekunden, mit Verbindung gut eine. Das ist so gewollt: Ein fertiger Suchtext auf dem Gerät wäre
+  schneller, aber der Speicherplatz dort ist wichtiger.
 - **Schreiben geht der Reihe nach:** Im Test brauchte der Server rund 12 ms je Änderung, 200 auf einmal gut
   zwei Sekunden. Für ein Team und für den Umzug aus einem anderen Werkzeug reicht das: Agents
   legen mit `create_many` 50 Einträge samt Text auf einmal an. Mit `createdAt`
