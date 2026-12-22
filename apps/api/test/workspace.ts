@@ -43,6 +43,8 @@ export async function startWorkspace() {
     app,
     url,
     sql,
+    /** Connected to another database, so it stays when that of the workspace is away. */
+    admin,
     addMember: (kind: Actor["kind"], memberName: string) =>
       app.get(ActorsService).create(kind, memberName),
     async stop() {

@@ -1,8 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import type { Actor } from "@unite/contracts";
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
+import { asc, eq, sql } from "drizzle-orm";
 import type { Database } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
 import { actor } from "../database/schema.js";
@@ -17,10 +16,12 @@ const publicColumns = {
   kind: actor.kind,
   name: actor.name,
   ownerId: actor.ownerId,
-  disabled: sql<boolean>`${actor.disabledAt} is not null`,
+  // An agent may do what its owner may do, so it goes when they go.
+  // Written out, because Drizzle leaves out the table where it seems to be clear.
+  disabled: sql<boolean>`("actor"."disabled_at" is not null or exists (
+    select from "actor" as "owner"
+    where "owner"."id" = "actor"."owner_id" and "owner"."disabled_at" is not null))`,
 };
-
-const owner = alias(actor, "owner");
 
 @Injectable()
 export class ActorsService {
@@ -49,16 +50,8 @@ export class ActorsService {
     const [found] = await this.db
       .select(publicColumns)
       .from(actor)
-      .leftJoin(owner, eq(owner.id, actor.ownerId))
-      .where(
-        and(
-          eq(actor.tokenHash, hash(token)),
-          isNull(actor.disabledAt),
-          // An agent may do what its owner may do, so it goes when they go.
-          isNull(owner.disabledAt),
-        ),
-      );
-    return found;
+      .where(eq(actor.tokenHash, hash(token)));
+    return found?.disabled ? undefined : found;
   }
 
   /**

@@ -1,4 +1,5 @@
 import {
+  closedStates,
   companyKinds,
   type EntityData,
   type EntityVersion,
@@ -76,6 +77,7 @@ export const entity = pgTable(
     deletedWith: uuid("deleted_with").references((): AnyPgColumn => entity.id),
   },
   (table) => [
+    check("entity_trash", sql`${table.deletedWith} is null or ${table.deletedAt} is not null`),
     index("entity_seq").on(table.seq),
     index("entity_deleted").on(table.deletedAt).where(sql`${table.deletedAt} is not null`),
     index("entity_deleted_with").on(table.deletedWith),
@@ -95,6 +97,9 @@ export const erased = pgTable(
  * - What describes an entity goes with it: cascade.
  * - Links and members are emptied: set null.
  * - Parts have no rule. `eraseTree` removes them first, and the database refuses if it misses one.
+ *
+ * Triggers, which Drizzle does not know, make sure that every row and every link is of the right type:
+ * see `check_types` in the migrations. A new type, or a link to several types, needs one as well.
  */
 const cascade = { onDelete: "cascade" } as const;
 const setNull = { onDelete: "set null" } as const;
@@ -110,6 +115,15 @@ const isoMoment = customType<{ data: string; driverData: string }>({
   dataType: () => "timestamp with time zone",
   fromDriver: (value) => new Date(value).toISOString(),
 });
+const closedAt = () => isoMoment("closed_at");
+/** The same rule as in `closing.ts` in the contracts. */
+const closes = (name: string, state: AnyPgColumn, at: AnyPgColumn, closed: readonly string[]) =>
+  check(
+    `${name}_closed`,
+    sql`(${state} in (${sql.raw(closed.map((each) => `'${each}'`).join(", "))})) = (${at} is not null)`,
+  );
+const isPercent = (name: string, column: AnyPgColumn) =>
+  check(`${name}_percent`, sql`${column} between 0 and 100`);
 
 export const companyKind = pgEnum("company_kind", companyKinds);
 export const company = pgTable("company", {
@@ -153,8 +167,11 @@ export const opportunity = pgTable(
     probability: integer(),
     closesOn: day("closes_on"),
     notes: text().notNull(),
+    closedAt: closedAt(),
   },
   (table) => [
+    closes("opportunity", table.stage, table.closedAt, closedStates.opportunity),
+    isPercent("opportunity", table.probability),
     index("opportunity_company").on(table.companyId),
     index("opportunity_contact").on(table.contactId),
   ],
@@ -172,8 +189,12 @@ export const project = pgTable(
     startsOn: day("starts_on"),
     dueOn: day("due_on"),
     notes: text().notNull(),
+    closedAt: closedAt(),
   },
-  (table) => [index("project_company").on(table.companyId)],
+  (table) => [
+    closes("project", table.status, table.closedAt, closedStates.project),
+    index("project_company").on(table.companyId),
+  ],
 );
 const projectId = () => uuid("project_id").references(() => project.id, setNull);
 
@@ -188,8 +209,13 @@ export const task = pgTable(
     assigneeId: uuid("assignee_id").references(() => actor.id),
     dueOn: day("due_on"),
     notes: text().notNull(),
+    closedAt: closedAt(),
   },
-  (table) => [index("task_project").on(table.projectId), index("task_about").on(table.aboutId)],
+  (table) => [
+    closes("task", table.status, table.closedAt, closedStates.task),
+    index("task_project").on(table.projectId),
+    index("task_about").on(table.aboutId),
+  ],
 );
 
 /** The title. The text itself is in `bodyUpdate`, like that of meetings and proposals. */
@@ -246,8 +272,10 @@ export const proposal = pgTable(
     projectId: projectId(),
     sentOn: day("sent_on"),
     validUntil: day("valid_until"),
+    closedAt: closedAt(),
   },
   (table) => [
+    closes("proposal", table.status, table.closedAt, closedStates.proposal),
     index("proposal_opportunity").on(table.opportunityId),
     index("proposal_company").on(table.companyId),
     index("proposal_contact").on(table.contactId),
@@ -270,7 +298,10 @@ export const lineItem = pgTable(
     unitPrice: cents("unit_price").notNull(),
     taxRate: doublePrecision("tax_rate").notNull(),
   },
-  (table) => [index("line_item_proposal").on(table.proposalId)],
+  (table) => [
+    isPercent("line_item", table.taxRate),
+    index("line_item_proposal").on(table.proposalId),
+  ],
 );
 
 export const paymentDirection = pgEnum("payment_direction", paymentDirections);
@@ -293,6 +324,8 @@ export const payment = pgTable(
     notes: text().notNull(),
   },
   (table) => [
+    isPercent("payment", table.probability),
+    check("payment_positive", sql`${table.amount} >= 0`),
     index("payment_company").on(table.companyId),
     index("payment_project").on(table.projectId),
     index("payment_proposal").on(table.proposalId),

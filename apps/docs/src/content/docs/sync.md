@@ -28,11 +28,20 @@ A field that is a choice of another record becomes empty if that record was dele
 Any other change to something that was deleted meanwhile is refused. unite shows it with the reason and its
 content until you dismiss it, so that no work disappears silently.
 
+A change the server cannot accept is shown the same way, and what comes after it is sent regardless.
+Characters that cannot be stored, such as half an emoji, are taken out.
+
+## Updates
+
+After an update of unite, each device loads its copy anew. Until that is done, also without a
+connection, it works with what it has, and changes that are waiting are kept.
+
 ## History
 
 One entry covers everything that was changed in one go, also by several people at once. A new entry
 starts after a break of ten minutes, and at the latest after an hour. Open an entry to see what was
-added and removed, with a colour for each person, or to go back to it. Going back adds an entry of its
+added and removed, with a colour for each person, or to go back to it. That works for
+entries from older versions of unite as well: fields that did not exist then stay as they are. Going back adds an entry of its
 own, so it can be undone too.
 
 Single key presses are not kept: you can go back to the end of each entry, not to a point in between.

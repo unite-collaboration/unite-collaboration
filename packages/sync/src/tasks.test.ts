@@ -10,9 +10,8 @@ import { expect, it } from "vitest";
 
 const today = "2026-03-10";
 const at = (day: string) => new Date(`${day}T12:00:00`).toISOString();
-const task = (title: string, data: Partial<EntityDataByType["task"]> = {}, day = "2026-03-01") => ({
+const task = (title: string, data: Partial<EntityDataByType["task"]> = {}, day?: string) => ({
   createdAt: at("2026-03-01"),
-  updatedAt: at(day),
   data: {
     title,
     status: "next" as const,
@@ -20,6 +19,7 @@ const task = (title: string, data: Partial<EntityDataByType["task"]> = {}, day =
     aboutId: null,
     assigneeId: null,
     dueOn: null,
+    closedAt: day ? at(day) : null,
     notes: "",
     ...data,
   },

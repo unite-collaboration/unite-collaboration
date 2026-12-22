@@ -23,6 +23,7 @@ import {
   type SearchResult,
   type TypeWithBody,
   type UpdateData,
+  withClosing,
 } from "@unite/contracts";
 import { Body } from "./body.js";
 import { PresenceBoard } from "./presence.js";
@@ -247,7 +248,15 @@ export class SyncClient {
 
   async create<T extends EntityType>(type: T, data: CreateData<T>): Promise<string> {
     const entityId = crypto.randomUUID();
-    await this.mutate({ id: crypto.randomUUID(), op: "create", type, entityId, data } as Mutation);
+    const complete = { ...entityDefinitions[type].defaults, ...data } as EntityData;
+    const change = { ...data, ...closingOf(type, complete) };
+    await this.mutate({
+      id: crypto.randomUUID(),
+      op: "create",
+      type,
+      entityId,
+      data: change,
+    } as Mutation);
     return entityId;
   }
 
@@ -314,7 +323,17 @@ export class SyncClient {
   }
 
   update<T extends EntityType>(type: T, entityId: string, data: UpdateData<T>): Promise<void> {
-    return this.mutate({ id: crypto.randomUUID(), op: "update", type, entityId, data } as Mutation);
+    const before = this.view.get(entityId)?.data;
+    const change = before
+      ? { ...data, ...closingOf(type, { ...before, ...data } as EntityData) }
+      : data;
+    return this.mutate({
+      id: crypto.randomUUID(),
+      op: "update",
+      type,
+      entityId,
+      data: change,
+    } as Mutation);
   }
 
   delete(type: EntityType, entityId: string): Promise<void> {
@@ -653,7 +672,9 @@ export class SyncClient {
       const from = await this.store.progress();
       const query = new URLSearchParams({ cursor: String(from?.cursor ?? 0) });
       if (from) query.set("epoch", from.epoch);
-      const page = await this.request<PullResponse>(`sync/pull?${query}`);
+      const answer = await this.request<PullResponse>(`sync/pull?${query}`);
+      // From the beginning means instead of what is here, not on top of it.
+      const page = { ...answer, reset: answer.reset || !from };
       const stored = await this.store.applyPull(from, page);
       more = page.more || !stored;
       const news =
@@ -743,6 +764,17 @@ function limitSize(batch: QueuedMutation[]) {
   return end === -1 ? batch : batch.slice(0, end);
 }
 
+/**
+ * When something was finished is noted here and now: it may take days until the server hears about it.
+ * Nothing if that has not changed.
+ */
+function closingOf(type: EntityType, data: EntityData) {
+  const closed = withClosing(type, data, new Date().toISOString());
+  return closed !== data && "closedAt" in closed && closed.closedAt !== null
+    ? { closedAt: closed.closedAt }
+    : {};
+}
+
 /** Mirrors what the server will do, as far as this device can know it. */
 function applyLocally(
   entity: Entity | undefined,
@@ -771,8 +803,10 @@ function applyLocally(
   }
   if (!entity) return undefined;
   switch (mutation.op) {
-    case "update":
-      return { ...entity, data: { ...entity.data, ...mutation.data } as EntityData };
+    case "update": {
+      const data = { ...entity.data, ...mutation.data } as EntityData;
+      return { ...entity, data: withClosing(entity.type, data, now) };
+    }
     case "delete":
       if (entity.deleted) return entity;
       return { ...entity, deleted: true, updatedAt: now, updatedBy: actorId };

@@ -11,10 +11,12 @@ import {
   hasBody,
   type Mutation,
   type MutationResult,
+  modernize,
   type PullResponse,
   parseMutation,
   TRASH_DAYS,
   type VersionChanges,
+  withClosing,
 } from "@unite/contracts";
 import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import { Subject } from "rxjs";
@@ -62,6 +64,8 @@ import { Rejection } from "./rejection.js";
 const PAGE_SIZE = 1_000;
 const PAGE_TEXT_LENGTH = 4_000_000;
 const FOREIGN_KEY_VIOLATION = "23503";
+/** Postgres error classes for values it cannot store and for broken rules. */
+const BAD_DATA = /^2[23]/;
 
 @Injectable()
 export class SyncService {
@@ -273,7 +277,13 @@ export class SyncService {
     } catch (error) {
       if (error instanceof Rejection) return error.message;
       if (error instanceof ZodError) return z.prettifyError(error);
-      if (isForeignKeyViolation(error)) return "A linked record does not exist";
+      const code = databaseErrorOf(error);
+      if (code === FOREIGN_KEY_VIOLATION) return "A linked record does not exist";
+      // It will not get better by trying again, and everything behind it would have to wait for ever.
+      if (code && BAD_DATA.test(code)) {
+        console.error("A change was refused by the database:", error);
+        return "This cannot be stored";
+      }
       throw error;
     }
   }
@@ -308,7 +318,7 @@ export class SyncService {
 
     if (current.deletedAt) throw new Rejection("The record was deleted");
     const checked = await checkLinks(tx, change.type, change.data as EntityData);
-    const data = { ...before, ...checked } as EntityData;
+    const data = withClosing(change.type, { ...before, ...checked } as EntityData, isoNow());
     const fields = changedFields(before, data);
     if (!fields.length) return;
     await updateData(tx, change.type, change.entityId, data);
@@ -369,7 +379,8 @@ export class SyncService {
     if (!target) throw new Rejection("This version does not exist");
 
     // It may have pointed to something back then that is gone now.
-    const data = await checkLinks(tx, current.type, target.data);
+    const then = await checkLinks(tx, current.type, modernize(current.type, target.data, before));
+    const data = withClosing(current.type, then, isoNow());
     const fields = changedFields(before, data);
     let body: Buffer | undefined;
     if (hasBody(current.type) && version !== current.version) {
@@ -409,10 +420,8 @@ export class SyncService {
     if (type === "notification") throw new Rejection("Only the server creates these");
     const [gone] = await tx.select().from(erased).where(eq(erased.id, id));
     if (gone) throw new Rejection("The record was deleted for good");
-    const data = await checkLinks(tx, type, {
-      ...entityDefinitions[type].defaults,
-      ...change.data,
-    } as EntityData);
+    const complete = { ...entityDefinitions[type].defaults, ...change.data } as EntityData;
+    const data = await checkLinks(tx, type, withClosing(type, complete, isoNow()));
     const isNew = await insertEntity(tx, actorId, type, id, data);
     if (!isNew) throw new Rejection("A record with this id already exists");
     // Whoever wrote this did not know yet. It is kept, and comes back together with the other one.
@@ -507,8 +516,10 @@ function changedFields(before: EntityData, after: EntityData) {
     .map(([field]) => field);
 }
 
-function isForeignKeyViolation(error: unknown) {
+function databaseErrorOf(error: unknown): string | undefined {
   // Drizzle wraps the driver's error.
   const cause = error instanceof Error ? error.cause : undefined;
-  return cause instanceof Error && "code" in cause && cause.code === FOREIGN_KEY_VIOLATION;
+  return cause instanceof Error && "code" in cause ? String(cause.code) : undefined;
 }
+
+const isoNow = () => new Date().toISOString();

@@ -3,7 +3,7 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from "@nestjs/common";
-import { describeData, type EntityType, hasBody, isSearchable } from "@unite/contracts";
+import { cleanText, describeData, type EntityType, hasBody, isSearchable } from "@unite/contracts";
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import type { Subscription } from "rxjs";
 import { HelperCrashedError } from "../background/helper.js";
@@ -114,7 +114,11 @@ export class SearchIndexService implements OnApplicationBootstrap, OnApplication
       picture = Boolean(known?.preview) && data.mimeType.startsWith("image/");
       content = [text, known?.text].filter(Boolean).join("\n\n");
     }
-    const parts = toPassages(content).map((passage, part) => ({ part, title, text: passage }));
+    const parts = toPassages(cleanText(content)).map((passage, part) => ({
+      part,
+      title,
+      text: passage,
+    }));
     return picture ? [{ part: PICTURE_PART, title: "", text: "" }, ...parts] : parts;
   }
 

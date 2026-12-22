@@ -177,6 +177,136 @@ async function projectWithWork() {
   return { companyId, projectId, taskId, commentId, documentId, paymentId };
 }
 
+describe("the database itself", () => {
+  it("refuses rows and links of the wrong type", async () => {
+    const { client } = a;
+    const taskId = await client.create("task", { title: "Task" });
+    const ids: Partial<Record<EntityType, string>> = { task: taskId };
+    ids.company = await client.create("company", { name: "Example Ltd" });
+    ids.document = await client.create("document", { title: "Document" });
+    ids.comment = await client.create("comment", { targetId: taskId, body: "Comment" });
+    ids.balance = await client.create("balance", { on: "2026-01-01", amount: 1 });
+    await settle(a);
+    const { sql } = workspace;
+    for (const type of entityTypes) {
+      const wrong = type === "balance" ? taskId : ids.balance;
+      // Only the type is wrong, so this gets as far as the trigger.
+      await expect(
+        sql.query(
+          `insert into "${type}" select * from jsonb_populate_record(null::"${type}", $1)`,
+          [{ id: wrong }],
+        ),
+        type,
+      ).rejects.toThrow("id cannot be a");
+    }
+    // Links to several types, exactly as the contracts say.
+    for (const { type, field, to } of allRelations.filter((relation) => relation.to.length > 1)) {
+      const column = field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+      const { rows } = await sql.query(`select tgargs as args from pg_trigger where tgname = $1`, [
+        `${type}_types`,
+      ]);
+      const args = (rows[0].args as Buffer).toString().split("\0");
+      expect(args[args.indexOf(column) + 1]?.split(",").sort(), type).toEqual([...to].sort());
+    }
+    await expect(
+      sql.query("update task set about_id = $1 where id = $2", [ids.balance, taskId]),
+    ).rejects.toThrow("about_id cannot be a balance");
+    await expect(
+      sql.query("update task set status = 'done' where id = $1", [taskId]),
+    ).rejects.toThrow("task_closed");
+  });
+});
+
+describe("closing", () => {
+  const closedAt = (device: Device, id: string) => {
+    const data = device.client.get(id)?.data;
+    return data && "closedAt" in data ? data.closedAt : undefined;
+  };
+
+  it("notes when it really happened, also without a connection", async () => {
+    const taskId = await a.client.create("task", { title: "Call" });
+    const dealId = await a.client.create("opportunity", { name: "Deal" });
+    await settle();
+    a.goOffline();
+    await a.client.update("task", taskId, { status: "done" });
+    await a.client.update("opportunity", dealId, { stage: "lost" });
+    const [task, deal] = [closedAt(a, taskId), closedAt(a, dealId)];
+    expect(task && deal).toBeTruthy();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    a.goOnline();
+    await settle();
+    for (const device of [a, b]) {
+      expect([closedAt(device, taskId), closedAt(device, dealId)]).toEqual([task, deal]);
+    }
+    // Other changes do not move it, and opening it again removes it.
+    await b.client.update("task", taskId, { notes: "Reached them" });
+    await b.client.update("opportunity", dealId, { stage: "negotiation" });
+    await settle();
+    expect([closedAt(a, taskId), closedAt(a, dealId)]).toEqual([task, null]);
+  });
+
+  it("does not contradict itself when two change the status at once", async () => {
+    const id = await a.client.create("task", { title: "Both" });
+    await settle();
+    a.goOffline();
+    b.goOffline();
+    await a.client.update("task", id, { status: "done" });
+    await b.client.update("task", id, { status: "waiting" });
+    a.goOnline();
+    await settle(a);
+    b.goOnline();
+    await settle();
+    for (const { client } of [a, b]) {
+      expect(client.get(id)?.data).toMatchObject({ status: "waiting", closedAt: null });
+    }
+  });
+
+  it("does not believe a clock that is ahead", async () => {
+    const id = await a.client.create("task", {
+      title: "Tomorrow",
+      status: "done",
+      closedAt: "2100-01-01T00:00:00Z",
+    });
+    await settle();
+    expect(Date.parse(closedAt(b, id) ?? "")).toBeLessThanOrEqual(Date.now());
+  });
+});
+
+describe("a new version of the app", () => {
+  it("loads what it did not know about before, and works without a connection until then", async () => {
+    const id = await a.client.create("task", { title: "Before", status: "next" });
+    const gone = await a.client.create("task", { title: "Gone" });
+    await settle();
+    const store = (device: Device) =>
+      (device.client as unknown as { store: { db: { get: Get; put: Put } } }).store.db;
+    type Get = (store: string, key: string) => Promise<Record<string, unknown>>;
+    type Put = (store: string, value: unknown, key?: string) => Promise<void>;
+    // As if stored by a version that had no due dates.
+    const old = (await store(a).get("entities", id)) as { data: Record<string, unknown> };
+    delete old.data.dueOn;
+    await store(a).put("entities", old);
+    await store(a).put(
+      "state",
+      { ...(await store(a).get("state", "state")), shape: "old" },
+      "state",
+    );
+    a.goOffline();
+    a.crash();
+    await b.client.update("task", id, { dueOn: "2026-05-05" });
+    await b.client.delete("task", gone);
+    await b.client.erase("task", gone);
+    await settle(b);
+    await a.start();
+    expect(a.client.get(id)?.data).toMatchObject({ title: "Before", dueOn: null });
+    await a.client.update("task", id, { title: "After" });
+    a.goOnline();
+    await settle();
+    expect(a.client.get(id)?.data).toMatchObject({ title: "After", dueOn: "2026-05-05" });
+    expect(await a.contents()).not.toContain(gone);
+    expect((await store(a).get("state", "state")).shape).toContain("task(");
+  });
+});
+
 describe("deleting", () => {
   it("takes along what belongs to it, at once and offline, and brings it back", async () => {
     const all = await projectWithWork();

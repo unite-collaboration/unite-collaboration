@@ -29,6 +29,12 @@ marked open there is not decided.
   `packages/contracts/src/relations.ts`. A new field with an id needs an entry there and a matching foreign
   key. Nothing may ever be impossible to delete because something else points to it.
 - `delete` puts something in the trash, `erase` removes it for good. Both take the parts along.
+- The database checks what the contracts promise. A new type, or a link to several types, needs a
+  `check_types` trigger in its migration (see `0004`), and limits of a number need a `check` in the schema.
+- Text fields use `line`, `shortText`, `longText` or `text(max)` in `entities.ts`, never a bare `z.string()`:
+  they take out what Postgres cannot store. `closedAt` follows the status by itself, see `closing.ts`.
+- Old versions in the history are never rewritten. `modernize` makes them fit when they are restored, and
+  devices load everything anew by themselves when fields change (`dataShape`).
 - Presence belongs to an entity and a field, never to a view. Every view shows it with `Live` and
   `Visitors`, and every input goes through `useField`.
 - Show values in overviews with `Value`, and records in tables with `RecordTable`. Filters belong in the address.

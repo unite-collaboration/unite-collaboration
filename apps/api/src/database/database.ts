@@ -13,6 +13,8 @@ export function connect(connectionString: string) {
   const pool = new pg.Pool({ connectionString });
   // Without a listener, a dropped idle connection would end the process.
   pool.on("error", (error) => console.error("Idle database connection failed:", error.message));
+  // The same for one that drops while it is in use. The query fails as well, and that is handled.
+  pool.on("connect", (client) => client.on("error", () => {}));
   return drizzle({ client: pool, schema });
 }
 

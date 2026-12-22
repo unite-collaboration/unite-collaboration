@@ -32,6 +32,7 @@ const labels: Record<string, string> = {
   endsAt: "Ends",
   on: "Day",
   body: "Text",
+  closedAt: "Closed",
 };
 
 /** "repeatsUntil" becomes "Repeats until", and "companyId" becomes "Company". */

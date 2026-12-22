@@ -64,6 +64,35 @@ Geräten, auch offline:
 Im Zweifel gilt `link`: Lieber bleibt etwas übrig, als dass zu viel verschwindet. Nach 30 Tagen leert sich
 der Papierkorb selbst, mitsamt Verlauf und Dateiinhalt.
 
+## Was den Kern absichert
+
+- **Die Datenbank prüft selbst mit:** Jede Zeile gehört zu einem Eintrag ihres Typs, Verknüpfungen führen
+  nur zu erlaubten Typen, Prozente und Beträge liegen im erlaubten Bereich, und der Abschluss passt zum
+  Status.
+- **Nichts blockiert die Warteschlange:** Was sich nie speichern lässt, wird abgelehnt und angezeigt, alles
+  dahinter läuft weiter. Nur bei echten Störungen, etwa wenn die Datenbank weg ist, wird wiederholt.
+- **Neue Versionen:** Geräte merken selbst, dass es neue Felder gibt, und laden alles frisch. Alte Einträge
+  im Verlauf bleiben wiederherstellbar.
+- **Abschluss mit Zeitpunkt:** `closedAt` hält fest, wann etwas erledigt, gewonnen, verloren oder beantwortet
+  wurde, auch offline.
+
+## Offene Fragen zum Datenmodell
+
+Noch nicht entschieden, jeweils mit Empfehlung:
+
+1. **Nachrichten zwischen Personen** fehlen noch ganz. Empfehlung: Unterhaltungen, die nur Teilnehmende sehen.
+   Heute ist nur die Inbox privat, der Sync braucht dafür also eine allgemeine Regel, wer was sieht.
+2. **Kommentare:** Antworten und „erledigt“ fehlen. Empfehlung: eine Ebene Antworten und „erledigt“ pro
+   Faden. Erwähnungen sollten die Person speichern statt nur ihren Namen im Text.
+3. **Verknüpfungen:** Dokumente hängen nur an Projekten, Meetings nicht an Opportunities. Empfehlung: beides
+   ergänzen.
+4. **Wiederkehrende Zahlungen** sind ein einziger Eintrag. Weicht ein Monat ab, lässt sich das nicht
+   festhalten. Empfehlung: die Regel vom einzelnen Zahlungstermin trennen.
+5. **Proposals:** Nummer und Rabatt fehlen, Währung und 20 % Steuer sind fest. Empfehlung: fortlaufende
+   Nummer vom Server sowie Währung und Steuersatz als Einstellung des Workspace.
+6. **Tasks:** Reihenfolge von Hand, Unteraufgaben und Wiederholungen fehlen. Empfehlung: zuerst die
+   Reihenfolge, der Rest bei Bedarf.
+
 ## Live-Anwesenheit
 
 Wo jemand gerade ist, gehört zum Eintrag und Feld, nicht zur Ansicht. Jede Ansicht fragt den Kern „Wer ist
@@ -119,10 +148,12 @@ Meeting-Notizen, Proposals und lange Beschreibungen darauf aufbauen.
 - **Endgültig Gelöschtes** steht noch in älteren Backups, und im Bucket, falls der Anbieter alte Versionen
   aufbewahrt.
 - **Handschrift** erkennt die Texterkennung nicht zuverlässig. Claude kann solche Bilder auf Zuruf lesen.
-- **Keine Rechte:** Alle sehen und ändern alles. Das Token einer Person lässt sich noch nicht widerrufen,
-  das ihres Claude schon.
+- **Keine Rechte:** Alle sehen und ändern alles. Zugänge lassen sich sperren und erneuern, vorerst nur
+  auf der Kommandozeile.
 - **Jedes Gerät lädt den ganzen Workspace.** Mit 10.000 Einträgen dauerte das im Test rund sechs
   Sekunden, danach startet die App aus dem lokalen Speicher. Für ein Team reicht das lange.
+- **Schreiben geht der Reihe nach:** Im Test brauchte der Server rund 12 ms je Änderung, 200 auf einmal gut
+  zwei Sekunden. Für ein Team reicht das, für große Importe bräuchte es einen eigenen Weg.
 - **Der Verlauf ist nur online lesbar.**
 - **Eine Server-Instanz:** Präsenz liegt im Arbeitsspeicher.
 

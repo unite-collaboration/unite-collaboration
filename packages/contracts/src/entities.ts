@@ -1,12 +1,25 @@
 import { z } from "zod";
 
+/**
+ * Takes out what no database can store: zero bytes, and halves of an emoji that was cut in two. They
+ * mean nothing, and refusing the whole text because of them would help nobody.
+ */
+export const cleanText = (text: string) => text.replace(/\0|\p{Surrogate}/gu, "");
+const text = (max: number) => z.string().overwrite(cleanText).max(max);
+
 const id = z.uuid();
-const line = z.string().max(500).regex(/\S/, "Must not be empty");
-const shortText = z.string().max(500);
-const longText = z.string().max(100_000);
-const day = z.iso.date();
+const line = text(500).regex(/\S/, "Must not be empty");
+const shortText = text(500);
+const longText = text(100_000);
+/** Earlier than this, somebody is still typing the year, or something went wrong. */
+const EARLIEST = "1000";
+const isPlausible = (time: string) => time >= EARLIEST && time < ":";
+const day = z.iso.date().refine(isPlausible, "This year cannot be right");
 /** Always written the same way, so that equal times are equal strings. */
-const moment = z.iso.datetime({ offset: true }).overwrite((time) => new Date(time).toISOString());
+const moment = z.iso
+  .datetime({ offset: true })
+  .overwrite((time) => new Date(time).toISOString())
+  .refine(isPlausible, "This year cannot be right");
 const amount = z.int().min(-1e13).max(1e13).describe("In cents");
 const percent = z.int().min(0).max(100);
 
@@ -55,6 +68,11 @@ const contactFields = z.strictObject({
   notes: longText,
 });
 
+/** Set by the server and the devices whenever the status says so, see `closing.ts`. */
+const closedAt = moment
+  .nullable()
+  .describe("When it was finished, won, lost or answered. Follows the status by itself.");
+
 const opportunityFields = z.strictObject({
   name: line,
   stage: z.enum(opportunityStages),
@@ -65,6 +83,7 @@ const opportunityFields = z.strictObject({
   probability: percent.nullable().describe("Chance of winning it, in percent"),
   closesOn: day.nullable().describe("When a decision is expected"),
   notes: longText,
+  closedAt,
 });
 
 const projectFields = z.strictObject({
@@ -75,6 +94,7 @@ const projectFields = z.strictObject({
   startsOn: day.nullable(),
   dueOn: day.nullable(),
   notes: longText,
+  closedAt,
 });
 
 const taskFields = z.strictObject({
@@ -87,6 +107,7 @@ const taskFields = z.strictObject({
   assigneeId: id.nullable().describe("Actor responsible for the task"),
   dueOn: day.nullable(),
   notes: longText,
+  closedAt,
 });
 
 const documentFields = z.strictObject({ title: line, projectId: id.nullable() });
@@ -115,6 +136,7 @@ const proposalFields = z.strictObject({
   projectId: id.nullable().describe("Project that came out of it"),
   sentOn: day.nullable(),
   validUntil: day.nullable(),
+  closedAt,
 });
 
 const lineItemFields = z.strictObject({
@@ -153,22 +175,19 @@ const fileFields = z.strictObject({
   targetId: id.nullable().describe("Record the file belongs to"),
   hash: hashSchema,
   size: z.int().nonnegative().max(MAX_FILE_BYTES),
-  mimeType: z.string().max(200),
+  mimeType: text(200),
 });
 
 const commentFields = z.strictObject({
   targetId: id.describe("Record the comment is about"),
   body: longText.regex(/\S/, "Must not be empty"),
-  blockId: z
-    .string()
+  blockId: text(100)
     .min(1)
-    .max(100)
     .nullable()
     .describe("Block of the text the comment is about, if it is about one"),
-  quote: z
-    .string()
-    .max(MAX_QUOTE_LENGTH)
-    .describe("What that block said, to understand the comment when the text has changed"),
+  quote: text(MAX_QUOTE_LENGTH).describe(
+    "What that block said, to understand the comment when the text has changed",
+  ),
 });
 
 /** Only the server creates these, and only `recipientId` gets to see them. */
@@ -227,6 +246,7 @@ export const entityDefinitions = {
     create: opportunityFields.partial().required({ name: true }),
     update: opportunityFields.partial(),
     defaults: {
+      closedAt: null,
       stage: "lead",
       companyId: null,
       contactId: null,
@@ -241,6 +261,7 @@ export const entityDefinitions = {
     create: projectFields.partial().required({ name: true }),
     update: projectFields.partial(),
     defaults: {
+      closedAt: null,
       status: "active",
       companyId: null,
       ownerId: null,
@@ -253,6 +274,7 @@ export const entityDefinitions = {
     create: taskFields.partial().required({ title: true }),
     update: taskFields.partial(),
     defaults: {
+      closedAt: null,
       status: "inbox",
       projectId: null,
       aboutId: null,
@@ -285,6 +307,7 @@ export const entityDefinitions = {
     create: proposalFields.partial().required({ title: true }),
     update: proposalFields.partial(),
     defaults: {
+      closedAt: null,
       status: "draft",
       opportunityId: null,
       companyId: null,

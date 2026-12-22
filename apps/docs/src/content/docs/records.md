@@ -24,6 +24,9 @@ tasks" always means the person looking.
 In any table, click a value to change it, or use Tab and Enter. The pencil beside a title renames it.
 Nothing changes its place while you are editing.
 
+unite notes when a task or project was done, an opportunity was won or lost, and a proposal was answered.
+Opening it again removes that.
+
 ## Mention people
 
 Type `@` in a comment to choose a person, or Claude. To comment on one paragraph of a document, meeting

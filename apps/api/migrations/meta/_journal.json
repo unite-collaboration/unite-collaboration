@@ -29,6 +29,13 @@
       "when": 1797939891522,
       "tag": "0003_entities_trash_inbox",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797944219680,
+      "tag": "0004_closing_and_types",
+      "breakpoints": true
     }
   ]
 }

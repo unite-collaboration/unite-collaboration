@@ -1,4 +1,13 @@
-import type { Actor, Entity, Mutation, MutationResult, PullResponse } from "@unite/contracts";
+import {
+  type Actor,
+  dataShape,
+  type Entity,
+  type EntityData,
+  entityDefinitions,
+  type Mutation,
+  type MutationResult,
+  type PullResponse,
+} from "@unite/contracts";
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
 import * as Y from "yjs";
 import { fromBase64, toBase64 } from "./base64.js";
@@ -44,7 +53,11 @@ interface Schema extends DBSchema {
   /** Changes the server refused. Kept until the user has seen them. */
   rejected: { key: string; value: RejectedMutation };
   files: { key: string; value: LocalFile };
-  state: { key: "state"; value: { progress: Progress | null; actors: Actor[] } };
+  state: {
+    key: "state";
+    /** `shape` is what the app knew about entities when it stored them. */
+    value: { progress: Progress | null; actors: Actor[]; shape?: string };
+  };
 }
 
 export interface Snapshot {
@@ -79,6 +92,12 @@ export class Store {
       // Another tab runs a newer version of the app and needs to upgrade the database.
       blocking: (_current, _next, event) => (event.target as IDBDatabase).close(),
     });
+    const state = await db.get("state", "state");
+    if (state?.progress && state.shape !== dataShape) {
+      // This version knows more about entities. They are loaded anew, but until then, which may be a
+      // while without a connection, there are those from before.
+      await db.put("state", { ...state, progress: null }, "state");
+    }
     return new Store(db);
   }
 
@@ -95,6 +114,12 @@ export class Store {
       position: positions[index] as number,
       mutation,
     }));
+    if (state?.shape !== dataShape) {
+      for (const entity of entities) {
+        const { defaults } = entityDefinitions[entity.type] ?? { defaults: {} };
+        entity.data = { ...defaults, ...entity.data } as EntityData;
+      }
+    }
     return { entities, queue, rejected, actors: state?.actors ?? [] };
   }
 
@@ -166,7 +191,7 @@ export class Store {
       void bodies.delete(id);
     }
     const progress = { epoch: page.epoch, cursor: page.cursor };
-    void tx.objectStore("state").put({ progress, actors: page.actors }, "state");
+    void tx.objectStore("state").put({ progress, actors: page.actors, shape: dataShape }, "state");
     await tx.done;
     return true;
   }

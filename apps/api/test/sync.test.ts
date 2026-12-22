@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { EntityVersion } from "@unite/contracts";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { ActorsService } from "../src/actors/actors.service.js";
+import { LiveGateway } from "../src/live/live.gateway.js";
 import { Device, type Member, startWorkspace } from "./workspace.js";
 
 let workspace: Awaited<ReturnType<typeof startWorkspace>>;
@@ -201,6 +203,73 @@ describe("server", () => {
     expect(await history(good)).toHaveLength(1);
   });
 
+  it("never gets stuck on something the database cannot store", async () => {
+    const create = (type: string, data: object, entityId = randomUUID()) => ({
+      id: randomUUID(),
+      op: "create",
+      type,
+      entityId,
+      data,
+    });
+    const [zero, emoji] = [randomUUID(), randomUUID()];
+    const response = await push([
+      create("task", { title: "Zero\u0000 byte" }, zero),
+      create("task", { title: "Half \ud83d", notes: "Whole 😀" }, emoji),
+      create("task", { title: "Year", dueOn: "0000-01-01" }),
+      create("meeting", { title: "Moment", startsAt: "0000-01-01T00:00:00Z" }),
+      create("meeting", { title: "Moment", startsAt: "9999-12-31T23:59:59-05:00" }),
+      create("task", { title: "Behind" }),
+    ]);
+    const { results } = await response.json();
+    expect(results.map((result: { status: string }) => result.status)).toEqual([
+      "applied",
+      "applied",
+      "rejected",
+      "rejected",
+      "rejected",
+      "applied",
+    ]);
+    expect((await history(zero))[0]?.data).toMatchObject({ title: "Zero byte" });
+    expect((await history(emoji))[0]?.data).toMatchObject({ title: "Half ", notes: "Whole 😀" });
+  });
+
+  it("refuses what only the database notices, instead of trying for ever", async () => {
+    await workspace.sql.query("alter table task add constraint odd check (title <> 'Odd')");
+    const create = (title: string) => ({
+      id: randomUUID(),
+      op: "create",
+      type: "task",
+      entityId: randomUUID(),
+      data: { title },
+    });
+    const { results } = await (await push([create("Odd"), create("Even")])).json();
+    expect(results).toMatchObject([
+      { status: "rejected", reason: "This cannot be stored" },
+      { status: "applied" },
+    ]);
+    await workspace.sql.query("alter table task drop constraint odd");
+  });
+
+  it("restores what an older version of unite has written", async () => {
+    const a = await device(anna);
+    const id = await a.client.create("task", { title: "Old", dueOn: "2026-01-01" });
+    await a.client.delete("task", id);
+    await eventually(() => expect(a.client.pendingCount).toBe(0));
+    // Back then there was a list that is gone, a field that is gone, and one that did not exist yet.
+    await workspace.sql.query(
+      `update entity_version set data = data - 'dueOn' || '{"status": "backlog", "gone": 1}'
+       where entity_id = $1 and version = 1`,
+      [id],
+    );
+    await a.client.restore("task", id, 1);
+    await eventually(() => expect(a.client.pendingCount).toBe(0));
+    expect(a.client.rejected).toEqual([]);
+    const [latest] = await history(id);
+    expect(latest?.data).toEqual(a.client.get(id)?.data);
+    expect(latest?.data).toMatchObject({ title: "Old", status: "inbox", dueOn: "2026-01-01" });
+    expect(latest?.data).not.toHaveProperty("gone");
+  });
+
   it("does not reset fields an update leaves out", async () => {
     const a = await device(anna);
     const id = await a.client.create("task", { title: "Keep", status: "someday", notes: "Notes" });
@@ -249,6 +318,47 @@ describe("server", () => {
     `);
     a.goOnline();
     await eventually(() => expect(task(a, id)).toBeUndefined());
+  });
+
+  it("goes on by itself after the database was away", async () => {
+    const [a, b] = [await device(anna), await device(ben)];
+    const name = new URL(process.env.DATABASE_URL as string).pathname.slice(1);
+    const { admin } = workspace;
+    const ids: string[] = [];
+    for (let outage = 0; outage < 4; outage++) {
+      for (let count = 0; count < 10; count++) {
+        ids.push(await a.client.create("task", { title: `During outage ${outage}` }));
+      }
+      // Right in the middle of sending.
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      await admin.query(`alter database ${name} with allow_connections false`);
+      await admin.query(
+        "select pg_terminate_backend(pid) from pg_stat_activity where datname = $1",
+        [name],
+      );
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      await admin.query(`alter database ${name} with allow_connections true`);
+    }
+    await eventually(() => {
+      expect(a.client.pendingCount).toBe(0);
+      expect(ids.filter((id) => !task(b, id))).toEqual([]);
+    }, 20_000);
+    expect(a.client.rejected).toEqual([]);
+    for (const id of ids) expect(await history(id)).toHaveLength(1);
+  }, 40_000);
+
+  it("takes away access at once, also from an open connection and the person's agent", async () => {
+    const actors = workspace.app.get(ActorsService);
+    const eva = await workspace.addMember("human", "Eva");
+    const agent = await actors.create("agent", "Claude", eva.actor.id);
+    const device = await Device.start(workspace.url, eva);
+    await eventually(() => expect(device.client.status).toBe("online"));
+    await actors.disable(eva.actor.id);
+    for (const token of [eva.token, agent.token])
+      expect(await actors.findByToken(token)).toBeUndefined();
+    await workspace.app.get(LiveGateway).checkAccess();
+    await eventually(() => expect(device.client.status).toBe("signed-out"));
+    device.crash();
   });
 
   it("requires a valid token", async () => {
