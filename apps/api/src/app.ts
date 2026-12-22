@@ -4,6 +4,7 @@ import { NestFactory } from "@nestjs/core";
 import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
 import { WsAdapter } from "@nestjs/platform-ws";
 import { AppModule } from "./app.module.js";
+import { compressJson } from "./compression.js";
 import { databaseUrl, migrateDatabase } from "./database/database.js";
 
 const MAX_BODY_BYTES = 25 * 1024 * 1024;
@@ -20,6 +21,7 @@ export async function createApp() {
     .addContentTypeParser("application/octet-stream", (_request, content, done) =>
       done(null, content),
     );
+  compressJson(adapter.getInstance());
   // Browsers open connections in advance and send nothing. Node would wait for them for a minute.
   adapter.getInstance().addHook("preClose", (done) => {
     setTimeout(() => adapter.getHttpServer().closeAllConnections(), FAREWELL_MS).unref();

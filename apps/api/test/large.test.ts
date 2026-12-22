@@ -1,4 +1,4 @@
-import { BODY_FRAGMENT } from "@unite/contracts";
+import { BODY_FRAGMENT, type PullResponse } from "@unite/contracts";
 import { expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import { Device, startWorkspace } from "./workspace.js";
@@ -50,5 +50,32 @@ it("loads documents that together are too large for one answer", async () => {
 
   writer.crash();
   reader.crash();
+  await workspace.stop();
+});
+
+it("sends large answers compressed to those who understand it", async () => {
+  const workspace = await startWorkspace();
+  const member = await workspace.addMember("human", "Anna");
+  const writer = await Device.start(workspace.url, member);
+  const notes = "Grüße ".repeat(10_000);
+  const id = await writer.client.create("task", { title: "Long", notes });
+  await vi.waitFor(() => expect(writer.client.pendingCount).toBe(0), 15_000);
+
+  const pull = async (encoding: string) => {
+    const response = await fetch(`${workspace.url}/api/sync/pull`, {
+      headers: { authorization: `Bearer ${member.token}`, "accept-encoding": encoding },
+    });
+    const page = (await response.json()) as PullResponse;
+    const task = page.entities.find((entity) => entity.id === id);
+    expect(task?.data).toMatchObject({ notes });
+    return response.headers;
+  };
+  const compressed = await pull("br, gzip");
+  expect(compressed.get("content-encoding")).toBe("gzip");
+  expect(Number(compressed.get("content-length"))).toBeLessThan(10_000);
+  expect((await pull("identity")).get("content-encoding")).toBeNull();
+  expect((await pull("gzip;q=0")).get("content-encoding")).toBeNull();
+
+  writer.crash();
   await workspace.stop();
 });

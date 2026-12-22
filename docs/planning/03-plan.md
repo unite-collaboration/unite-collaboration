@@ -190,7 +190,10 @@ Meeting-Notizen, Proposals und lange Beschreibungen darauf aufbauen.
 - **Jedes Gerät lädt den ganzen Workspace.** Mit 10.000 Einträgen dauerte das im Test rund sechs
   Sekunden, danach startet die App aus dem lokalen Speicher. Mit 73.000 Einträgen, 7.000 langen Texten und
   4.000 gelesenen Dateien (rund fünf Jahre mit 20 Leuten) waren es im lokalen Test etwa 20 Sekunden und
-  150 MB, danach startet die App in etwa einer Sekunde. Bis alles da ist, sagt die App, dass sie lädt.
+  150 MB (komprimiert rund 35 MB), danach startet die App in etwa einer Sekunde. Bis alles da ist, sagt die
+  App, dass sie lädt.
+- **Die Suche ohne Verbindung liest jedes Mal alle Texte.** Mit 7.000 langen Texten dauerte sie im Test rund
+  neun Sekunden, mit Verbindung gut eine.
 - **Schreiben geht der Reihe nach:** Im Test brauchte der Server rund 12 ms je Änderung, 200 auf einmal gut
   zwei Sekunden. Für ein Team und für den Umzug aus einem anderen Werkzeug reicht das: Agents
   legen mit `create_many` 50 Einträge samt Text auf einmal an. Mit `createdAt`
