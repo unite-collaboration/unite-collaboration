@@ -43,13 +43,12 @@ Only comments by people count: Claude cannot call itself or anyone else's Claude
 
 ## What happens with a task
 
-A task that somebody assigns to a Claude starts it in the same way, and the task shows how far it has got.
+A task that you assign to your Claude starts it in the same way, and the task shows how far it has got.
 The answer is a comment on the task. If you give the task to somebody else, or finish it before Claude has
 begun, the request is taken back. To ask once more, assign it again.
 
-You can also assign a task to somebody else's Claude. It then uses their subscription, and is told that the
-request does not come from its own person, so that it keeps their conversations to itself. That is an
-instruction, not a lock.
+A task can go to every person, but to no Claude except your own: it would use the subscription of its person,
+and could tell what only they can see. Assign it to the person instead, who can hand it on to their Claude.
 
 Tasks that an agent assigns, that are done already, or that were brought in from another tool start nobody.
 

@@ -340,7 +340,6 @@ describe("a task", () => {
         task: "Write the offer",
         targetId: id,
         by: "Anna",
-        byYourPerson: true,
         at: expect.any(String),
       },
     ]);
@@ -417,27 +416,81 @@ describe("a task", () => {
     for (const id of [done, old, byAgent, toPerson]) expect(await rowOf(id)).toBeUndefined();
   });
 
-  it("of somebody else says so, and does not go to a plain agent", async () => {
-    const phone = await Device.start(workspace.url, ben);
-    const id = await phone.client.create("task", { title: "From Ben", assigneeId: own() });
-    await reaches(id, "called");
-    expect(await use("get_requests")).toMatchObject([
-      { requestId: id, by: "Ben", byYourPerson: false },
-    ]);
-    await use("answer_request", { requestId: id, answer: "Done" });
-    // An agent without a webhook cannot be started. It finds its tasks by itself.
+  it("cannot go to the Claude of somebody else, but to every person and plain agent", async () => {
+    const push = async (by: string, change: object) => {
+      const all = [{ id: randomUUID(), type: "task", ...change } as { id: string }];
+      return (await workspace.app.get(SyncService).push(by, all))[0];
+    };
+    const refused = {
+      status: "rejected",
+      reason: expect.stringContaining("works for somebody else"),
+    };
     const robot = await workspace.addMember("agent", "Robot");
-    const other = await assign({ assigneeId: robot.actor.id });
-    expect(await rowOf(other)).toBeUndefined();
-    phone.crash();
+    const data = { title: "From Ben", assigneeId: own() };
+    for (const by of [ben, robot]) {
+      const entityId = randomUUID();
+      expect(await push(by.actor.id, { op: "create", entityId, data })).toMatchObject(refused);
+      expect(screen.client.get(entityId)).toBeUndefined();
+    }
+    // Not with old dates either, which would only keep it from starting.
+    const dates = { createdAt: "2021-03-31T09:30:00.000Z" };
+    const imported = { op: "create", entityId: randomUUID(), data, dates };
+    expect(await push(ben.actor.id, imported)).toMatchObject(refused);
+
+    const id = await assign({ assigneeId: ben.actor.id });
+    const change = { op: "update", entityId: id, data: { assigneeId: own() } };
+    expect(await push(ben.actor.id, change)).toMatchObject(refused);
+    // Her Claude may keep a task for itself. That does not start it.
+    expect(await push(own(), change)).toMatchObject({ status: "applied" });
+    expect(await rowOf(id)).toBeUndefined();
+    // Ben can still work on a task that her Claude has, and take it away.
+    for (const data of [{ title: "Better" }, { status: "next" }, { assigneeId: robot.actor.id }]) {
+      const result = await push(ben.actor.id, { op: "update", entityId: id, data });
+      expect(result).toMatchObject({ status: "applied" });
+    }
+    // An agent without a webhook cannot be started. It finds its tasks by itself.
+    expect(await rowOf(id)).toBeUndefined();
+    expect(calls).toHaveLength(0);
   });
 
-  it("can be tried again by everybody who sees it", async () => {
+  it("stays with whom it is when somebody else restores a version that a Claude had", async () => {
+    const id = await assign();
+    await reaches(id, "called");
+    await screen.client.update("task", id, { title: "Changed", assigneeId: ben.actor.id });
+    await settle();
+    const [first] = (
+      await workspace.sql.query(
+        "select version from entity_version where entity_id = $1 and data->>'assigneeId' = $2",
+        [id, own()],
+      )
+    ).rows;
+    const restore = (by: string, version: number) =>
+      workspace.app.get(SyncService).push(by, [
+        { id: randomUUID(), op: "restore", type: "task", entityId: id, version } as {
+          id: string;
+        },
+      ]);
+    expect(first).toBeDefined();
+    expect(await restore(ben.actor.id, first.version)).toMatchObject([{ status: "applied" }]);
+    await vi.waitFor(
+      () =>
+        expect(screen.client.get(id)?.data).toMatchObject({
+          title: "Write the offer",
+          assigneeId: ben.actor.id,
+        }),
+      slow,
+    );
+    expect(calls).toHaveLength(1);
+  });
+
+  it("can be tried again only by the person the agent works for", async () => {
     answer = { status: 401 };
     const id = await assign();
     await reaches(id, "failed");
     answer = { status: 200 };
     expect((await manage(ben, "POST", `/requests/${id}/retry`)).status).toBe(204);
+    expect((await rowOf(id)).state).toBe("failed");
+    expect((await manage(anna, "POST", `/requests/${id}/retry`)).status).toBe(204);
     await reaches(id, "called");
   });
 

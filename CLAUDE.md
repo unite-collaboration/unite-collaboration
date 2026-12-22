@@ -68,6 +68,7 @@ marked open there is not decided.
   read from the database (`background/loop.ts`), so that a restart loses nothing.
 - Everything has to work without an AI service. Claude acts only when a person writes `@claude`
   or assigns it a task (`agents/note-request.ts`), never because of another agent.
+  Nobody can call or assign a task to the Claude of somebody else (`canAssignTo`).
 - User interface: shadcn with Base UI, preset `bbVJxYW`. Add components with
   `pnpm dlx shadcn@latest add <name>` in `apps/web`, and use theme colours, not fixed ones.
 - MIT license: do not copy code from GPL or AGPL projects, and do not use BlockNote's `xl-*` packages.

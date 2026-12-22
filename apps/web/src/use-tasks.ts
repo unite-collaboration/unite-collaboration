@@ -1,4 +1,5 @@
 import {
+  canAssignTo,
   compareTasks,
   matchesTask,
   type TaskFilter,
@@ -26,8 +27,14 @@ export function useTasks({ assigneeId, projectId, dueWithin }: TaskFilter) {
   );
   return {
     tasks,
-    add: (title: string, status: TaskStatus = "inbox") =>
-      client.create("task", { title, status, ...taskFor(filter, today) }),
+    add: (title: string, status: TaskStatus = "inbox") => {
+      const data = taskFor(filter, today);
+      const me = rememberedActor();
+      const assignee = client.actors.find(({ id }) => id === data.assigneeId);
+      // While looking at the tasks of somebody else's Claude: a new one cannot go there.
+      if (assignee && me && !canAssignTo(assignee, me)) delete data.assigneeId;
+      return client.create("task", { title, status, ...data });
+    },
   };
 }
 

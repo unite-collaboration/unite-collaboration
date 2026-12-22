@@ -11,7 +11,7 @@ import type {
   AgentRequest,
   ConnectAgent,
 } from "@unite/contracts";
-import { and, asc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Subscription } from "rxjs";
 import { ActorsService } from "../actors/actors.service.js";
@@ -120,12 +120,10 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
     return this.call(known, text);
   }
 
-  /**
-   * Calls an agent again that did not answer. Only for one's own comments, but for every task: whoever
-   * sees it could also assign it anew.
-   */
+  /** Calls their own agent again if it did not answer. */
   async retry(ownerId: string, requestId: string) {
     const agentId = await this.agentOf(ownerId);
+    if (!agentId) return;
     const [again] = await this.db
       .update(agentRequest)
       .set({ state: "waiting", attempts: 0, problem: null, dueAt: new Date() })
@@ -133,10 +131,7 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
         and(
           eq(agentRequest.entityId, requestId),
           eq(agentRequest.state, "failed"),
-          or(
-            agentId ? eq(agentRequest.agentId, agentId) : undefined,
-            sql`exists (select from ${task} where ${task.id} = ${requestId})`,
-          ),
+          eq(agentRequest.agentId, agentId),
         ),
       )
       .returning();
@@ -162,8 +157,6 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
         requestId: entity.id,
         type: entity.type,
         by: sql<string>`coalesce(${caller.name}, ${actor.name})`,
-        /** Whether it comes from the person the agent works for. */
-        byYourPerson: sql<boolean>`coalesce(${caller.id}, ${actor.id}) = ${agent.ownerId ?? agent.id}`,
         at: entity.updatedAt,
         task: task.title,
         comment: comment.body,

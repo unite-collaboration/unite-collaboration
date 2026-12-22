@@ -1,8 +1,15 @@
-import { callsAgent, type EntityData, type EntityDataByType } from "@unite/contracts";
+import {
+  type Actor,
+  callsAgent,
+  canAssignTo,
+  type EntityData,
+  type EntityDataByType,
+} from "@unite/contracts";
 import { and, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Transaction } from "../database/database.js";
 import { actor, agentConnection, agentRequest } from "../database/schema.js";
+import { Rejection } from "../sync/rejection.js";
 
 const agent = alias(actor, "agent");
 type Task = EntityDataByType["task"];
@@ -20,8 +27,47 @@ export async function noteMention(
   if (agentId) await request(tx, authorId, commentId, agentId);
 }
 
+const assigneeOf = (data?: EntityData) => (data as Task | undefined)?.assigneeId ?? null;
+
+/** Whether a change gives a task to the agent of somebody else. One that has it already may keep it. */
+async function goesToOthersAgent(
+  tx: Transaction,
+  author: Actor,
+  data: EntityData,
+  before?: EntityData,
+) {
+  const assigneeId = assigneeOf(data);
+  if (!assigneeId || assigneeId === assigneeOf(before)) return false;
+  const [assignee] = await tx.select().from(actor).where(eq(actor.id, assigneeId));
+  return assignee !== undefined && !canAssignTo(assignee, author);
+}
+
+export async function checkAssignee(
+  tx: Transaction,
+  author: Actor,
+  data: EntityData,
+  before?: EntityData,
+) {
+  if (await goesToOthersAgent(tx, author, data, before)) {
+    throw new Rejection(
+      "This agent works for somebody else. Assign the task to that person instead",
+    );
+  }
+}
+
+/** An old version may have been with the agent of somebody else. Then the task stays with whom it is. */
+export async function keepAssignee<T extends EntityData>(
+  tx: Transaction,
+  author: Actor,
+  old: T,
+  before: EntityData,
+): Promise<T> {
+  const isTheirs = await goesToOthersAgent(tx, author, old, before);
+  return isTheirs ? { ...old, assigneeId: assigneeOf(before) } : old;
+}
+
 /**
- * The same for a task that somebody assigns to an agent, their own or that of somebody else. Whoever
+ * The same for a task that somebody assigns to their agent. Whoever
  * takes it away again, or finishes it before the agent has begun, takes back the request.
  */
 export async function noteAssignment(

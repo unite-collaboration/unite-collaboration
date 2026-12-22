@@ -183,7 +183,7 @@ function CommentCall({ comment }: { comment: LocalEntity<"comment"> }) {
   const ownAgent = useOwnAgent();
   const { id, request, createdBy, pending, data } = comment;
   const own = createdBy === rememberedActor()?.id;
-  if (request) return <CallStatus id={id} request={request} own={own} canRetry={own} />;
+  if (request) return <CallStatus id={id} request={request} own={own} />;
   if (!own || pending || ownAgent || !callsAgent(data.body)) return null;
   return (
     <p className="text-muted-foreground text-xs">

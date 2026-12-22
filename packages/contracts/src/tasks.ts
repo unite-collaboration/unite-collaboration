@@ -1,8 +1,17 @@
-import { type Entity, type EntityDataByType, taskStatuses } from "./entities.js";
+import { type Actor, type Entity, type EntityDataByType, taskStatuses } from "./entities.js";
 import { addDays } from "./money.js";
 import { comparePositions } from "./order.js";
 
 type Task = Pick<Entity<"task">, "id" | "data">;
+
+/**
+ * Whom somebody can give a task: every person, but no Claude except their own. It would work on the
+ * subscription of its person, with access to what only they can see.
+ */
+export const canAssignTo = (
+  assignee: Pick<Actor, "ownerId">,
+  by: Pick<Actor, "id" | "ownerId">,
+): boolean => !assignee.ownerId || assignee.ownerId === (by.ownerId ?? by.id);
 
 /** Which tasks somebody wants to see. What is left out does not matter. */
 export interface TaskFilter {

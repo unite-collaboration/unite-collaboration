@@ -14,13 +14,12 @@ interface CallStatusProps {
   /** The comment or task. */
   id: string;
   request: AgentRequest;
-  /** Whether this person can look at the session of the agent. */
+  /** Whether it is the agent of this person. Only they can look at its session, or call it again. */
   own: boolean;
-  canRetry: boolean;
 }
 
 /** How far an agent has got with what it was asked to do. */
-export function CallStatus({ id, request, own, canRetry }: CallStatusProps) {
+export function CallStatus({ id, request, own }: CallStatusProps) {
   if (request.state === "done") return null;
   return (
     <p role="status" className="text-muted-foreground text-xs">
@@ -38,7 +37,7 @@ export function CallStatus({ id, request, own, canRetry }: CallStatusProps) {
           </a>
         </>
       )}
-      {canRetry && request.state === "failed" && (
+      {own && request.state === "failed" && (
         <Button variant="link" size="xs" onClick={() => void agentApi.retry(id).catch(() => {})}>
           Try again
         </Button>

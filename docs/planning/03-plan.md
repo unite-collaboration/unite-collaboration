@@ -156,9 +156,9 @@ Anmeldung für Apps. Bis dahin funktioniert Push dort im Browser, auf dem iPhone
 ## Agents und Aufgaben
 
 Eine Aufgabe, die ein Mensch einem Agent zuweist, startet ihn wie `@claude`. Weist ein Agent zu, startet
-niemand, sonst könnten sich zwei gegenseitig beschäftigen. Auch der Agent von jemand anderem lässt sich so
-beauftragen. Er arbeitet dann mit dessen Rechten und erfährt, dass die Bitte nicht von seiner Person kommt.
-Sobald mehr als eine Handvoll Leute dabei ist, gehört das zu den Rechten.
+niemand, sonst könnten sich zwei gegenseitig beschäftigen. Zuweisen kann man an jede Person, aber an keinen
+Claude außer dem eigenen: Er würde das Abo eines anderen verbrauchen und könnte verraten, was nur der sieht.
+Der Server lehnt das ab, auch über MCP. Auch `@claude` ruft immer den eigenen.
 
 ## Live-Anwesenheit
 

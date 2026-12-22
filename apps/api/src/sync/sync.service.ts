@@ -27,7 +27,12 @@ import { Subject } from "rxjs";
 import { encodeStateAsUpdate } from "yjs";
 import { ZodError, z } from "zod";
 import { ActorsService } from "../actors/actors.service.js";
-import { noteAssignment, noteMention } from "../agents/note-request.js";
+import {
+  checkAssignee,
+  keepAssignee,
+  noteAssignment,
+  noteMention,
+} from "../agents/note-request.js";
 import type { Database, Transaction } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
 import {
@@ -372,6 +377,7 @@ export class SyncService {
     }
     const data = await tidy(tx, combined, before);
     await this.checkAudience(tx, current, data);
+    if (current.type === "task") await checkAssignee(tx, author, data, before);
     const fields = changedFields(before, data);
     const dates = datesAfter(current, change.dates, new Date(), fields.length > 0);
     if (change.dates) fields.push(...correctedDates(current, dates, fields.length > 0));
@@ -445,6 +451,7 @@ export class SyncService {
     if ("parentId" in before && (await isLoop(tx, current.id, old))) {
       old = { ...old, parentId: before.parentId } as EntityData;
     }
+    if (current.type === "task") old = await keepAssignee(tx, author, old, before);
     const then = await checkLinks(tx, author, current.type, old);
     const data = await tidy(tx, withClosing(current.type, then, isoNow()), before);
     await this.checkAudience(tx, current, data);
@@ -504,6 +511,7 @@ export class SyncService {
     const closedAt = isDated ? isoNow() : dates.updatedAt.toISOString();
     const linked = await checkLinks(tx, author, type, withClosing(type, given, closedAt));
     const tidied = await tidy(tx, linked);
+    if (type === "task") await checkAssignee(tx, author, tidied);
     if (type === "participant" && !(await conversations.mayJoin(tx, id, tidied as Participation)))
       return;
     const data = await complete(tx, type, change.data, tidied);

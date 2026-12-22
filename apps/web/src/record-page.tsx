@@ -66,7 +66,8 @@ function Page({ entity }: { entity: LocalEntity }) {
 function TaskCall({ task: { id, request } }: { task: LocalEntity }) {
   const ownAgent = useOwnAgent();
   if (!request) return null;
-  return <CallStatus id={id} request={request} own={ownAgent?.id === request.agentId} canRetry />;
+  const own = ownAgent?.id === request.agentId;
+  return <CallStatus id={id} request={request} own={own} />;
 }
 
 interface AboutProps {

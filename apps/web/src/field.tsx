@@ -1,4 +1,4 @@
-import { displayName, entityDefinitions } from "@unite/contracts";
+import { type Actor, canAssignTo, displayName, entityDefinitions } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { useId } from "react";
 import { Input } from "@/components/ui/input";
@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { type Field, fieldOf, fieldsOf } from "./fields";
 import { titleOf } from "./links";
 import { useOutline, Visitors } from "./presence";
+import { rememberedActor } from "./session";
 import { useField } from "./use-field";
 import { useActors, useSync } from "./use-sync";
 
@@ -59,7 +60,7 @@ export function FieldInput({ entity, field, id }: FieldInputProps) {
       return (
         <NativeSelect className="w-full" {...props}>
           {!field.required && <NativeSelectOption value="">None</NativeSelectOption>}
-          <Options field={field} />
+          <Options field={field} value={entity.data[field.name as keyof typeof entity.data]} />
         </NativeSelect>
       );
     case "long text":
@@ -79,7 +80,8 @@ function maxLengthOf({ type }: LocalEntity, { name }: Field) {
   return shape[name]?.maxLength ?? 500;
 }
 
-function Options({ field }: { field: Field }) {
+function Options({ field, value }: { field: Field; value: unknown }) {
+  if (field.name === "assigneeId") return <AssigneeOptions value={value} />;
   if (field.kind === "actor") return <ActorOptions />;
   if (field.kind === "link") return <LinkOptions types={field.to} />;
   if (field.kind !== "choice") return null;
@@ -88,10 +90,16 @@ function Options({ field }: { field: Field }) {
   ));
 }
 
-export function ActorOptions() {
+/** Whoever can get the task from this person, and whoever has it now. */
+function AssigneeOptions({ value }: { value: unknown }) {
+  const me = rememberedActor();
+  return <ActorOptions which={(actor) => actor.id === value || (!!me && canAssignTo(actor, me))} />;
+}
+
+export function ActorOptions({ which = () => true }: { which?: (actor: Actor) => boolean }) {
   const actors = useActors();
   return actors
-    .filter(({ disabled }) => !disabled)
+    .filter((actor) => !actor.disabled && which(actor))
     .map((actor) => (
       <NativeSelectOption key={actor.id} value={actor.id}>
         {displayName(actor, actors)}
