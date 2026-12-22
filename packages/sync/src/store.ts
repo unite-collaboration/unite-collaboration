@@ -23,6 +23,17 @@ interface Progress {
   cursor: number;
 }
 
+/** The content of a file. */
+export interface LocalFile {
+  /** `content:` or `preview:` with the hash of the file. */
+  key: string;
+  blob: Blob;
+  size: number;
+  /** False as long as this device has the only copy. */
+  uploaded: boolean;
+  usedAt: number;
+}
+
 interface Schema extends DBSchema {
   /** Entities as the server last sent them, without local changes. */
   entities: { key: string; value: Entity };
@@ -32,6 +43,7 @@ interface Schema extends DBSchema {
   queue: { key: number; value: Mutation };
   /** Changes the server refused. Kept until the user has seen them. */
   rejected: { key: string; value: RejectedMutation };
+  files: { key: string; value: LocalFile };
   state: { key: "state"; value: { progress: Progress | null; actors: Actor[] } };
 }
 
@@ -49,8 +61,10 @@ export class Store {
   private constructor(private readonly db: IDBPDatabase<Schema>) {}
 
   static async open(name: string) {
-    const db = await openDB<Schema>(name, 2, {
+    const db = await openDB<Schema>(name, 3, {
       upgrade(database, from, _to, tx) {
+        database.createObjectStore("files", { keyPath: "key" });
+        if (from === 2) return;
         database.createObjectStore("bodies");
         if (from === 1) {
           // The first version ignored texts, so start over to get them. The queue stays.
@@ -179,6 +193,44 @@ export class Store {
 
   async dismissRejected(mutationId: string) {
     await this.db.delete("rejected", mutationId);
+  }
+
+  async putFile(file: LocalFile) {
+    await this.db.put("files", file);
+  }
+
+  /** Notes the use, so that `trimFiles` keeps what somebody works with. */
+  async readFile(key: string): Promise<LocalFile | undefined> {
+    const tx = this.db.transaction("files", "readwrite");
+    const file = await tx.store.get(key);
+    if (file) void tx.store.put({ ...file, usedAt: Date.now() });
+    await tx.done;
+    return file;
+  }
+
+  async listFiles(): Promise<LocalFile[]> {
+    return this.db.getAll("files");
+  }
+
+  async markUploaded(key: string) {
+    const tx = this.db.transaction("files", "readwrite");
+    const file = await tx.store.get(key);
+    if (file) void tx.store.put({ ...file, uploaded: true });
+    await tx.done;
+  }
+
+  /** Removes what was not used for longest, but never the only copy. */
+  async trimFiles(limit: number) {
+    const tx = this.db.transaction("files", "readwrite");
+    const files = await tx.store.getAll();
+    let total = files.reduce((sum, { size }) => sum + size, 0);
+    for (const file of files.sort((a, b) => a.usedAt - b.usedAt)) {
+      if (total <= limit) break;
+      if (!file.uploaded) continue;
+      void tx.store.delete(file.key);
+      total -= file.size;
+    }
+    await tx.done;
   }
 
   close() {

@@ -1,10 +1,19 @@
-# Everything unite needs: the app and its database. See apps/docs for the guide.
+# Everything unite needs: the app and its database. Files go to an S3 bucket of your choice. See apps/docs for the guide.
 services:
   app:
     build: ..
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql://unite:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}@postgres:5432/unite
+      S3_ENDPOINT: ${S3_ENDPOINT:?Set S3_ENDPOINT in deploy/.env}
+      S3_REGION: ${S3_REGION:?Set S3_REGION in deploy/.env}
+      S3_BUCKET: ${S3_BUCKET:?Set S3_BUCKET in deploy/.env}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Set S3_ACCESS_KEY_ID in deploy/.env}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Set S3_SECRET_ACCESS_KEY in deploy/.env}
+      SEARCH_MODEL: ${SEARCH_MODEL:-on}
+    volumes:
+      # The language model for the search, downloaded once.
+      - models:/app/models
     ports:
       # Only reachable from this machine: put a reverse proxy with HTTPS in front.
       - "127.0.0.1:3000:3000"
@@ -28,4 +37,5 @@ services:
       retries: 20
 
 volumes:
+  models:
   postgres:

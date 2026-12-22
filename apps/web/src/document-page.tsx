@@ -1,5 +1,7 @@
 import type { Body, LocalEntity } from "@unite/sync";
 import { lazy, Suspense, useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Attachments } from "./attachments";
 import { Comments } from "./comments";
 import { Visitors } from "./document-list";
 import { History } from "./history";
@@ -35,20 +37,22 @@ export function DocumentPage({ id }: { id: string }) {
       </main>
       <aside
         aria-label="About this document"
-        className="grid w-full content-start gap-4 border-neutral-200 p-4 md:w-96 md:border-l"
+        className="grid w-full content-start gap-4 p-4 md:w-96 md:border-l"
       >
         <div className="flex flex-wrap gap-1 empty:hidden">
           <Visitors id={id} />
         </div>
+        <Attachments targetId={id} />
         <Comments targetId={id} />
         <History entity={document} />
-        <button
-          type="button"
-          className="justify-self-start text-red-700 text-sm underline"
+        <Button
+          variant="destructive"
+          size="sm"
+          className="justify-self-start"
           onClick={() => void client.delete("document", id)}
         >
           Delete document
-        </button>
+        </Button>
       </aside>
     </div>
   );

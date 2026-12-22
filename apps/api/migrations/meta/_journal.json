@@ -15,6 +15,13 @@
       "when": 1797932289067,
       "tag": "0001_documents",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797936182389,
+      "tag": "0002_files_search_agents",
+      "breakpoints": true
     }
   ]
 }

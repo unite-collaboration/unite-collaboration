@@ -16,7 +16,7 @@ export class McpController {
     @Req() request: FastifyRequest,
     @Res() reply: FastifyReply,
   ) {
-    const server = this.tools.serverFor(actor);
+    const server = await this.tools.serverFor(actor);
     const transport = new StreamableHTTPServerTransport({ enableJsonResponse: true });
     reply.hijack();
     reply.raw.on("close", () => void server.close());

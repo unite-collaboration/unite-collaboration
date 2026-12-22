@@ -6,16 +6,23 @@ import {
   type EntityType,
   entityDefinitions,
   type Focus,
+  fileUrl,
   type LiveMessage,
+  MAX_FILE_BYTES,
   type Mutation,
   type Presence,
   type PullResponse,
   type PushResponse,
   parseMutation,
+  previewUrl,
+  type RelatedResult,
+  type SearchHit,
+  type SearchResult,
   type TypeWithBody,
   type UpdateData,
 } from "@unite/contracts";
 import { Body } from "./body.js";
+import { searchLocally, toPlainText } from "./search.js";
 import { type QueuedMutation, type RejectedMutation, type Snapshot, Store } from "./store.js";
 
 const BATCH_SIZE = 200;
@@ -41,7 +48,13 @@ export interface SyncClientOptions {
   openSocket?: (url: string) => WebSocket;
 }
 
+/** How much of the files somebody opened stays on the device, to have them without a connection. */
+const FILE_CACHE_BYTES = 500_000_000;
+
 class SignedOutError extends Error {}
+export class FileTooLargeError extends Error {
+  override name = "FileTooLargeError";
+}
 
 /**
  * The local copy of the workspace. Reads are synchronous and come from memory, writes go to
@@ -68,6 +81,12 @@ export class SyncClient {
   private socket: WebSocket | undefined;
   private focus: Focus | null = null;
   private ownSessionId: string | undefined;
+
+  private uploading = false;
+  private uploadAgain = false;
+  private uploadError: string | undefined;
+  /** Spares looking through all files after every sync. */
+  private mayHaveUploads = true;
 
   private syncing = false;
   private syncAgain = false;
@@ -136,6 +155,11 @@ export class SyncClient {
     return this.presenceList.filter((presence) => presence.sessionId !== this.ownSessionId);
   }
 
+  /** Why files that were added here do not reach the server, if there is a problem. */
+  get uploadProblem() {
+    return this.uploadError;
+  }
+
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
@@ -147,6 +171,70 @@ export class SyncClient {
     const entityId = crypto.randomUUID();
     await this.mutate({ id: crypto.randomUUID(), op: "create", type, entityId, data } as Mutation);
     return entityId;
+  }
+
+  /** Keeps the file on this device and uploads it as soon as there is a connection. */
+  async addFile(file: Blob & { name: string }, targetId: string | null = null): Promise<string> {
+    if (file.size > MAX_FILE_BYTES) throw new FileTooLargeError();
+    const content = await file.arrayBuffer();
+    const digest = await crypto.subtle.digest("SHA-256", content);
+    const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const key = `content:${hash}`;
+    const known = await this.store.readFile(key);
+    if (!known) {
+      // A copy: the original may be moved or changed before it is uploaded.
+      const blob = new Blob([content], { type: file.type });
+      const added = { key, blob, size: file.size, uploaded: false, usedAt: Date.now() };
+      await this.store.putFile(added);
+      this.mayHaveUploads = true;
+    }
+    const name = file.name.trim().slice(0, 300) || "Unnamed";
+    const mimeType = file.type.slice(0, 200) || "application/octet-stream";
+    return this.create("file", { name, targetId, hash, size: file.size, mimeType });
+  }
+
+  /**
+   * The content of a file, or a small picture of it. Loaded once and then kept, so that it can be
+   * opened again without a connection. Undefined if it is not to be had right now.
+   */
+  async readFile(id: string, kind: "content" | "preview" = "content"): Promise<Blob | undefined> {
+    const entity = this.view.get(id) as LocalEntity<"file"> | undefined;
+    if (!entity) return undefined;
+    const key = `${kind}:${entity.data.hash}`;
+    const known = await this.store.readFile(key);
+    // The type is what whoever added the file said. Only pictures and the like may be shown as such.
+    if (known) return known.blob.slice(0, known.size, safeType(known.blob.type));
+    if (kind === "preview" ? !entity.content?.preview : entity.content?.state === "missing") {
+      return undefined;
+    }
+    const url = kind === "content" ? fileUrl(id) : previewUrl(id);
+    const send = this.options.fetch ?? fetch;
+    const response = await send(`${this.options.url}${url}`).catch(() => undefined);
+    if (!response?.ok) return undefined;
+    const loaded = await response.blob();
+    const file = { key, blob: loaded, size: loaded.size, uploaded: true, usedAt: Date.now() };
+    await this.store.putFile(file);
+    await this.store.trimFiles(FILE_CACHE_BYTES);
+    return loaded;
+  }
+
+  /** Asks the server, and looks through what is on this device if there is no connection. */
+  async search(text: string): Promise<SearchResult & { offline: boolean }> {
+    try {
+      const query = new URLSearchParams({ text });
+      return { ...(await this.request<SearchResult>(`search?${query}`)), offline: false };
+    } catch {
+      return { matches: await this.searchHere(text), offline: true };
+    }
+  }
+
+  /** Things about the same subject in other words. Only the server can tell. */
+  async related(text: string): Promise<RelatedResult> {
+    const query = new URLSearchParams({ text });
+    return this.request<RelatedResult>(`search/related?${query}`).catch(() => ({
+      available: false,
+      related: [],
+    }));
   }
 
   update<T extends EntityType>(type: T, entityId: string, data: UpdateData<T>): Promise<void> {
@@ -194,6 +282,15 @@ export class SyncClient {
     this.socket?.close();
     this.tabs.close();
     this.store.close();
+  }
+
+  private async searchHere(text: string): Promise<SearchHit[]> {
+    const texts = new Map<string, string>();
+    for (const { id } of this.list("document")) {
+      texts.set(id, toPlainText(await this.store.readBody(id)));
+    }
+    const entities = [...this.view.values()].filter(({ deleted }) => !deleted);
+    return searchLocally(entities, texts, text);
   }
 
   // Local state
@@ -324,6 +421,7 @@ export class SyncClient {
       } while (this.syncAgain && !this.closed);
       this.syncFailures = 0;
       this.setStatus("online");
+      void this.uploadFiles();
     } catch (error) {
       if (this.closed) return;
       this.setStatus(error instanceof SignedOutError ? "signed-out" : "offline");
@@ -349,6 +447,61 @@ export class SyncClient {
     }
   }
 
+  /** Runs beside the sync, so that a large file does not hold up anything else. */
+  private async uploadFiles() {
+    if (this.uploading) {
+      this.uploadAgain = true;
+      return;
+    }
+    this.uploading = true;
+    try {
+      this.uploadAgain = false;
+      for (const { key, blob } of await this.filesToUpload()) {
+        const hash = key.slice("content:".length);
+        const send = this.options.fetch ?? fetch;
+        const response = await send(`${this.options.url}/api/blobs/${hash}`, {
+          method: "PUT",
+          headers: { "content-type": "application/octet-stream" },
+          body: blob,
+        });
+        if (!response.ok) throw new Error(await reasonOf(response));
+        await this.store.markUploaded(key);
+        if (this.closed) return;
+        this.setUploadProblem(undefined);
+      }
+      this.setUploadProblem(undefined);
+    } catch (error) {
+      // The next sync tries again. Without a connection there is no need to say anything.
+      if (this.closed) return;
+      const offline = error instanceof TypeError;
+      this.setUploadProblem(offline || !(error instanceof Error) ? undefined : error.message);
+    } finally {
+      this.uploading = false;
+    }
+    // Something was added meanwhile.
+    if (this.uploadAgain) await this.uploadFiles();
+  }
+
+  /** Also what the server has lost, for example because it was restored from an older backup. */
+  private async filesToUpload() {
+    const missing = new Set<string>();
+    for (const { data, content } of this.base.values()) {
+      if ("hash" in data && content?.state === "missing") missing.add(`content:${data.hash}`);
+    }
+    if (!missing.size && !this.mayHaveUploads) return [];
+    // Reset before reading: a file added during that sets it again.
+    this.mayHaveUploads = false;
+    const files = await this.store.listFiles();
+    if (files.some(({ uploaded }) => !uploaded)) this.mayHaveUploads = true;
+    return files.filter(({ key, uploaded }) => !uploaded || missing.has(key));
+  }
+
+  private setUploadProblem(problem: string | undefined) {
+    if (this.uploadError === problem) return;
+    this.uploadError = problem;
+    this.notify();
+  }
+
   private async pull() {
     for (let more = true; more; ) {
       const from = await this.store.progress();
@@ -358,7 +511,9 @@ export class SyncClient {
       const stored = await this.store.applyPull(from, page);
       more = page.more || !stored;
       const news =
-        page.reset || page.entities.length || page.actors.length !== this.actorList.length;
+        page.reset ||
+        page.entities.length ||
+        JSON.stringify(page.actors) !== JSON.stringify(this.actorList);
       if (!stored || !news) continue;
       this.showPage(page);
       this.announce();
@@ -412,6 +567,17 @@ export class SyncClient {
   }
 }
 
+/** A proxy in between answers with a page of its own, for example if it does not take large files. */
+async function reasonOf(response: Response) {
+  const answer: unknown = await response.json().catch(() => undefined);
+  if (answer && typeof answer === "object" && "message" in answer) return String(answer.message);
+  return `The server answered with ${response.status}`;
+}
+
+/** A web page in a file must never run with the rights of this app. */
+const safeType = (type: string) =>
+  /^(image|audio|video)\/|^application\/pdf$/.test(type) ? type : "application/octet-stream";
+
 /** The longest start of the batch that fits into one request, but at least one change. */
 function limitSize(batch: QueuedMutation[]) {
   const encoder = new TextEncoder();
@@ -444,6 +610,9 @@ function applyLocally(
       updatedAt: now,
       deleted: false,
       data,
+      ...(mutation.type === "file" && {
+        content: { state: "missing", text: "", preview: false },
+      }),
     };
   }
   if (!entity) return undefined;

@@ -1,6 +1,8 @@
 import { type TaskStatus, taskStatuses } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
-import { type DragEvent, type FormEvent, useCallback, useState } from "react";
+import type { DragEvent, FormEvent } from "react";
+import { Input } from "@/components/ui/input";
+import { hrefOf } from "./links";
 import { Badge, colorOf, useVisitors } from "./presence";
 import { TaskPanel } from "./task-panel";
 import { useSync } from "./use-sync";
@@ -13,10 +15,8 @@ const columnNames: Record<TaskStatus, string> = {
   done: "Done",
 };
 
-export function Board() {
+export function Board({ openId }: { openId: string | undefined }) {
   const client = useSync();
-  const [openId, setOpenId] = useState<string>();
-  const close = useCallback(() => setOpenId(undefined), []);
   const open = openId ? client.get(openId) : undefined;
   const tasks = client.list("task").sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 
@@ -28,13 +28,10 @@ export function Board() {
             key={status}
             status={status}
             tasks={tasks.filter(({ data }) => data.status === status)}
-            onOpen={setOpenId}
           />
         ))}
       </main>
-      {open?.type === "task" && (
-        <TaskPanel key={open.id} task={open as LocalEntity<"task">} onClose={close} />
-      )}
+      {open?.type === "task" && <TaskPanel key={open.id} task={open as LocalEntity<"task">} />}
     </div>
   );
 }
@@ -42,10 +39,9 @@ export function Board() {
 interface ColumnProps {
   status: TaskStatus;
   tasks: LocalEntity<"task">[];
-  onOpen: (id: string) => void;
 }
 
-function Column({ status, tasks, onOpen }: ColumnProps) {
+function Column({ status, tasks }: ColumnProps) {
   const client = useSync();
 
   function drop(event: DragEvent) {
@@ -65,40 +61,39 @@ function Column({ status, tasks, onOpen }: ColumnProps) {
   return (
     <section
       aria-label={columnNames[status]}
-      className="flex flex-col gap-2 rounded-lg bg-neutral-100 p-2"
+      className="flex flex-col gap-2 rounded-2xl bg-muted p-2"
       onDragOver={(event) => event.preventDefault()}
       onDrop={drop}
     >
-      <h2 className="px-1 font-medium text-sm">
-        {columnNames[status]} <span className="text-neutral-500">{tasks.length}</span>
+      <h2 className="px-2 pt-1 font-medium text-sm">
+        {columnNames[status]} <span className="text-muted-foreground">{tasks.length}</span>
       </h2>
       {tasks.map((task) => (
-        <Card key={task.id} task={task} onOpen={onOpen} />
+        <Card key={task.id} task={task} />
       ))}
       <form onSubmit={add}>
-        <input
+        <Input
           name="title"
           aria-label={`Add to ${columnNames[status]}`}
           placeholder="Add a task"
           maxLength={500}
-          className="field w-full"
+          className="bg-background"
         />
       </form>
     </section>
   );
 }
 
-function Card({ task, onOpen }: { task: LocalEntity<"task">; onOpen: (id: string) => void }) {
+function Card({ task }: { task: LocalEntity<"task"> }) {
   const { actors } = useSync();
   const visitors = useVisitors(task.id);
   const [first] = visitors;
   return (
-    <button
-      type="button"
+    <a
+      href={hrefOf(task)}
       draggable
       onDragStart={(event) => event.dataTransfer.setData("text/plain", task.id)}
-      onClick={() => onOpen(task.id)}
-      className="grid gap-1 rounded-md border border-neutral-200 bg-white p-2 text-left text-sm"
+      className="grid gap-1 rounded-xl bg-card p-3 text-left text-sm ring-1 ring-foreground/10"
       style={first && { outline: `2px solid ${colorOf(actors, first.actor.id)}` }}
     >
       <span className="break-words">{task.data.title}</span>
@@ -107,6 +102,6 @@ function Card({ task, onOpen }: { task: LocalEntity<"task">; onOpen: (id: string
           <Badge actor={actor} editing={editing} />
         </span>
       ))}
-    </button>
+    </a>
   );
 }

@@ -1,13 +1,30 @@
-import { type Entity, type EntityData, type EntityType, entityTypes } from "@unite/contracts";
-import { eq, inArray } from "drizzle-orm";
+import {
+  type AgentRequest,
+  type Entity,
+  type EntityData,
+  type EntityType,
+  EXCERPT_LENGTH,
+  entityTypes,
+  type FileContent,
+} from "@unite/contracts";
+import { eq, inArray, sql } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import type { Transaction } from "../database/database.js";
-import { comment, document, type entity, project, task } from "../database/schema.js";
+import {
+  agentRequest,
+  blob,
+  comment,
+  document,
+  type entity,
+  file,
+  project,
+  task,
+} from "../database/schema.js";
 
 export type EntityRow = typeof entity.$inferSelect;
 
 /** The table with the type's own columns. Column names match the field names in the contracts. */
-const tables = { project, task, document, comment } satisfies Record<EntityType, PgTable>;
+const tables = { project, task, document, file, comment } satisfies Record<EntityType, PgTable>;
 
 // Drizzle cannot type a query on "one of these tables". This file is the only place that has to
 // know; everything around it works with checked EntityData.
@@ -39,7 +56,12 @@ export async function toEntities(tx: Transaction, rows: EntityRow[]): Promise<En
     const ids = rows.filter((row) => row.type === type).map((row) => row.id);
     for (const [id, data] of await readData(tx, type, ids)) dataById.set(id, data);
   }
+  const idsOf = (type: EntityType) => rows.filter((row) => row.type === type).map(({ id }) => id);
+  const contents = await readContents(tx, idsOf("file"));
+  const requests = await readRequests(tx, idsOf("comment"));
   return rows.map((row) => {
+    const content = contents.get(row.id);
+    const request = requests.get(row.id);
     const data = dataById.get(row.id);
     if (!data) throw new Error(`Entity ${row.id} has no ${row.type} row`);
     return {
@@ -52,6 +74,34 @@ export async function toEntities(tx: Transaction, rows: EntityRow[]): Promise<En
       updatedAt: row.updatedAt.toISOString(),
       deleted: row.deletedAt !== null,
       data,
+      ...(content && { content }),
+      ...(request && { request }),
     };
   });
+}
+
+async function readContents(tx: Transaction, ids: string[]): Promise<Map<string, FileContent>> {
+  if (!ids.length) return new Map();
+  const rows = await tx
+    .select({
+      id: file.id,
+      state: sql<FileContent["state"]>`coalesce(${blob.state}::text, 'missing')`,
+      text: sql<string>`coalesce(left(${blob.text}, ${EXCERPT_LENGTH}), '')`,
+      preview: sql<boolean>`coalesce(${blob.preview}, false)`,
+    })
+    .from(file)
+    .leftJoin(blob, eq(blob.hash, file.hash))
+    .where(inArray(file.id, ids));
+  return new Map(rows.map(({ id, ...content }) => [id, content]));
+}
+
+async function readRequests(tx: Transaction, ids: string[]): Promise<Map<string, AgentRequest>> {
+  if (!ids.length) return new Map();
+  const rows = await tx.select().from(agentRequest).where(inArray(agentRequest.commentId, ids));
+  return new Map(
+    rows.map(({ commentId, agentId, state, problem, sessionUrl }) => [
+      commentId,
+      { agentId, state, problem, sessionUrl },
+    ]),
+  );
 }

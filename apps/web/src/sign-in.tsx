@@ -1,5 +1,8 @@
 import type { Actor } from "@unite/contracts";
 import { type FormEvent, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { signIn } from "./session";
 
 export function SignIn({ onSignIn }: { onSignIn: (actor: Actor) => void }) {
@@ -19,18 +22,16 @@ export function SignIn({ onSignIn }: { onSignIn: (actor: Actor) => void }) {
     <main className="grid min-h-dvh place-content-center p-6">
       <form onSubmit={submit} className="grid w-80 gap-3">
         <h1 className="font-semibold text-xl">Sign in to unite</h1>
-        <label className="grid gap-1 text-sm">
-          Access token
-          <input name="token" type="password" required className="field" />
-        </label>
+        <div className="grid gap-2">
+          <Label htmlFor="token">Access token</Label>
+          <Input id="token" name="token" type="password" required />
+        </div>
         {error && (
-          <p role="alert" className="text-red-700 text-sm">
+          <p role="alert" className="text-destructive text-sm">
             {error}
           </p>
         )}
-        <button type="submit" className="button">
-          Sign in
-        </button>
+        <Button type="submit">Sign in</Button>
       </form>
     </main>
   );

@@ -1,12 +1,16 @@
 import { type TaskStatus, taskStatuses } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Attachments } from "./attachments";
 import { Comments } from "./comments";
 import { History } from "./history";
 import { TextField } from "./text-field";
 import { useSync } from "./use-sync";
 
-export function TaskPanel({ task, onClose }: { task: LocalEntity<"task">; onClose: () => void }) {
+export function TaskPanel({ task }: { task: LocalEntity<"task"> }) {
   const client = useSync();
 
   useEffect(() => {
@@ -15,38 +19,41 @@ export function TaskPanel({ task, onClose }: { task: LocalEntity<"task">; onClos
   }, [client, task.id]);
 
   return (
-    <aside
-      aria-label="Task"
-      className="grid w-full content-start gap-4 border-neutral-200 border-l p-4 md:w-96"
-    >
-      <button type="button" className="justify-self-end text-sm underline" onClick={onClose}>
-        Close
-      </button>
+    <aside aria-label="Task" className="grid w-full content-start gap-4 border-l p-4 md:w-96">
+      <Button
+        variant="ghost"
+        size="sm"
+        className="justify-self-end"
+        render={<a href="#/tasks">Close</a>}
+        nativeButton={false}
+      />
       <TextField entity={task} field="title" value={task.data.title} label="Title" required />
-      <label className="grid gap-1 text-sm">
-        Status
-        <select
-          className="field"
+      <div className="grid gap-1">
+        <Label htmlFor="status">Status</Label>
+        <NativeSelect
+          id="status"
           value={task.data.status}
           onChange={(event) =>
             void client.update("task", task.id, { status: event.target.value as TaskStatus })
           }
         >
           {taskStatuses.map((status) => (
-            <option key={status}>{status}</option>
+            <NativeSelectOption key={status}>{status}</NativeSelectOption>
           ))}
-        </select>
-      </label>
+        </NativeSelect>
+      </div>
       <TextField entity={task} field="notes" value={task.data.notes} label="Notes" multiline />
+      <Attachments targetId={task.id} />
       <Comments targetId={task.id} />
       <History entity={task} />
-      <button
-        type="button"
-        className="justify-self-start text-red-700 text-sm underline"
+      <Button
+        variant="destructive"
+        size="sm"
+        className="justify-self-start"
         onClick={() => void client.delete("task", task.id)}
       >
         Delete task
-      </button>
+      </Button>
     </aside>
   );
 }

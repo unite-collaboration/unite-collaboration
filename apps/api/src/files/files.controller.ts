@@ -1,0 +1,94 @@
+import { Readable } from "node:stream";
+import {
+  BadGatewayException,
+  BadRequestException,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  NotFoundException,
+  Param,
+  Put,
+  Req,
+  Res,
+} from "@nestjs/common";
+import { hashSchema } from "@unite/contracts";
+import type { FastifyReply, FastifyRequest } from "fastify";
+import { z } from "zod";
+import { FilesService, StorageError, UploadError } from "./files.service.js";
+import type { StoredObject } from "./storage.service.js";
+
+/** Types a browser may show. Anything else is downloaded: a web page could act as whoever opens it. */
+const SHOWN =
+  /^(image\/(png|jpeg|gif|webp|avif|svg\+xml)|application\/pdf|(audio|video)\/[\w.+-]+)$/;
+
+@Controller()
+export class FilesController {
+  constructor(private readonly files: FilesService) {}
+
+  @Put("blobs/:hash")
+  @HttpCode(204)
+  async upload(
+    @Param("hash", { schema: hashSchema }) hash: string,
+    @Req() request: FastifyRequest,
+  ) {
+    if (!(request.body instanceof Readable)) {
+      throw new BadRequestException("Send the content as application/octet-stream");
+    }
+    try {
+      await this.files.upload(hash, request.body);
+    } catch (error) {
+      if (error instanceof UploadError) throw new BadRequestException(error.message);
+      if (error instanceof StorageError) throw new BadGatewayException(error.message);
+      throw error;
+    }
+  }
+
+  @Get("files/:id/content")
+  async content(
+    @Param("id", { schema: z.uuid() }) id: string,
+    @Headers("range") range: string | undefined,
+    @Res() reply: FastifyReply,
+  ) {
+    const found = await this.files.open(
+      id,
+      /^bytes=\d*-\d*$/.test(range ?? "") ? range : undefined,
+    );
+    if (!found) throw new NotFoundException();
+    const { name, mimeType } = found.file;
+    const shown = SHOWN.test(mimeType);
+    const place = shown ? "inline" : "attachment";
+    return send(reply, found, shown ? mimeType : "application/octet-stream")
+      .header("content-disposition", `${place}; filename*=UTF-8''${encodeFileName(name)}`)
+      .header("accept-ranges", "bytes")
+      .send(found.stream);
+  }
+
+  @Get("files/:id/preview")
+  async preview(@Param("id", { schema: z.uuid() }) id: string, @Res() reply: FastifyReply) {
+    const found = await this.files.openPreview(id);
+    if (!found) throw new NotFoundException();
+    return send(reply, found, "image/webp").send(found.stream);
+  }
+}
+
+/** The content behind an id never changes, so browsers may keep it. */
+function send(reply: FastifyReply, { length, range }: StoredObject, type: string) {
+  reply
+    .header("content-type", type)
+    .header("x-content-type-options", "nosniff")
+    .header("cache-control", "private, max-age=31536000, immutable");
+  // Chrome's PDF viewer does not work in a sandbox. PDFs cannot run scripts in our name anyway.
+  if (type !== "application/pdf") {
+    reply.header(
+      "content-security-policy",
+      "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    );
+  }
+  if (length !== undefined) reply.header("content-length", length);
+  if (range) reply.code(206).header("content-range", range);
+  return reply;
+}
+
+const encodeFileName = (name: string) =>
+  encodeURIComponent(name).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16)}`);

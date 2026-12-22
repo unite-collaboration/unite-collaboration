@@ -3,6 +3,7 @@ import { Injectable } from "@nestjs/common";
 import {
   BODY_FIELD,
   type EditMutation,
+  type Entity,
   type EntityData,
   type EntityVersion,
   entityDefinitions,
@@ -18,6 +19,7 @@ import { Subject } from "rxjs";
 import { encodeStateAsUpdate } from "yjs";
 import { ZodError, z } from "zod";
 import { ActorsService } from "../actors/actors.service.js";
+import { noteRequest } from "../agents/note-request.js";
 import type { Database, Transaction } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
 import { entity, entityVersion, feedState, mutation } from "../database/schema.js";
@@ -37,6 +39,7 @@ import { addChange, compareVersions, joins, type VersionRow } from "./history.js
 /** Any fixed number: it only has to differ from other advisory locks in this database. */
 const WRITE_LOCK = 7_302;
 const PAGE_SIZE = 1_000;
+const PAGE_TEXT_LENGTH = 4_000_000;
 const FOREIGN_KEY_VIOLATION = "23503";
 
 /** The mutation can never succeed, so the client must not send it again. */
@@ -64,6 +67,24 @@ export class SyncService {
     return results;
   }
 
+  /** Tells clients to look again, for example because there is a new member. */
+  announce() {
+    this.changed.next();
+  }
+
+  /**
+   * Sends entities to every client again after something the server knows about them has changed: what
+   * is in a file, or how far an agent has got. This is not an edit, so the history does not list it.
+   */
+  async refresh(entityIds: string[]) {
+    if (!entityIds.length) return;
+    await this.db.transaction(async (tx) => {
+      await lockFeed(tx);
+      await tx.update(entity).set({ seq: nextSeq }).where(inArray(entity.id, entityIds));
+    });
+    this.changed.next();
+  }
+
   async pull(cursor: number, epoch: string | undefined): Promise<PullResponse> {
     const actors = await this.actors.list();
     return this.db.transaction(
@@ -89,16 +110,17 @@ export class SyncService {
         const updates = await updatesAfter(tx, from, state.head);
         // Entities and their text share one sequence. The page ends where both are complete.
         const lastRow = rows.length === PAGE_SIZE ? rows.at(-1) : undefined;
-        const end = Math.min(lastRow?.seq ?? state.head, updates.completeTo);
+        const entities = await toEntities(tx, rows);
+        // Files bring their text along, so a page can get too large before it has all its rows.
+        const fitting = countFitting(entities);
+        const lastFitting = fitting < rows.length ? rows[fitting - 1] : lastRow;
+        const end = Math.min(lastFitting?.seq ?? state.head, updates.completeTo);
         return {
           epoch: state.epoch,
           reset,
           cursor: end,
           more: end < state.head,
-          entities: await toEntities(
-            tx,
-            rows.filter(({ seq }) => seq <= end),
-          ),
+          entities: entities.filter((_, index) => (rows[index] as EntityRow).seq <= end),
           edits: toEdits(updates.rows.filter(({ seq }) => seq <= end)),
           actors,
         };
@@ -155,9 +177,7 @@ export class SyncService {
 
   private apply(actorId: string, input: { id: string }): Promise<MutationResult> {
     return this.db.transaction(async (tx) => {
-      // One writer at a time, until commit. This makes the order of `seq` the order of commits:
-      // otherwise a client could pull past a number whose transaction is still open and miss it.
-      await tx.execute(sql`select pg_advisory_xact_lock(${WRITE_LOCK})`);
+      await lockFeed(tx);
 
       const [handled] = await tx.select().from(mutation).where(eq(mutation.id, input.id));
       const rejection = handled ? handled.rejection : await this.attempt(tx, actorId, input);
@@ -212,6 +232,7 @@ export class SyncService {
     if (!fields.length) return;
     await updateData(tx, change.type, change.entityId, data);
     await this.record(tx, actorId, current, { operation: "update", data, fields });
+    if (change.type === "comment") await noteRequest(tx, actorId, change.entityId, data);
   }
 
   /** Writing in something that was deleted meanwhile brings it back, so that no text is lost. */
@@ -291,6 +312,7 @@ export class SyncService {
       endedAt: now,
       data,
     });
+    if (change.type === "comment") await noteRequest(tx, actorId, change.entityId, data);
   }
 
   /** Notes a change in the feed and in the history, in the newest entry if it belongs there. */
@@ -355,7 +377,23 @@ interface Change {
   body?: Buffer | undefined;
 }
 
+/**
+ * One writer at a time, until commit. This makes the order of `seq` the order of commits: otherwise a
+ * client could pull past a number whose transaction is still open and miss it.
+ */
+const lockFeed = (tx: Transaction) => tx.execute(sql`select pg_advisory_xact_lock(${WRITE_LOCK})`);
+
 const nextSeq = sql`nextval('feed')`;
+
+/** How many of the entities fit into one answer, but at least one. */
+function countFitting(entities: Entity[]) {
+  let length = 0;
+  const end = entities.findIndex(({ content }, index) => {
+    length += content?.text.length ?? 0;
+    return index > 0 && length > PAGE_TEXT_LENGTH;
+  });
+  return end === -1 ? entities.length : end;
+}
 
 function changedFields(before: EntityData, after: EntityData) {
   const old = new Map(Object.entries(before));

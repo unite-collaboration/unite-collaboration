@@ -12,6 +12,12 @@ export async function createApp() {
   await migrateDatabase(databaseUrl());
   const adapter = new FastifyAdapter({ trustProxy: true, bodyLimit: MAX_BODY_BYTES });
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter);
+  // Files are streamed. Anything else is parsed and has to fit into the limit above.
+  adapter
+    .getInstance()
+    .addContentTypeParser("application/octet-stream", (_request, content, done) =>
+      done(null, content),
+    );
   app.setGlobalPrefix("api");
   app.useWebSocketAdapter(new WsAdapter(app));
   app.enableShutdownHooks();

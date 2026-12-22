@@ -52,3 +52,18 @@ it("does not let a slow answer replace what another tab has pulled since", async
   expect((await slowTab.read()).entities).toMatchObject([{ data: { title: "Newer" } }]);
   expect(await slowTab.progress()).toEqual({ epoch, cursor: 3 });
 });
+
+it("makes room by removing what was not used for longest, but never the only copy", async () => {
+  const store = await Store.open("trim");
+  const add = (key: string, usedAt: number, uploaded: boolean) =>
+    store.putFile({ key, blob: new Blob(["x"]), size: 10, uploaded, usedAt });
+  await add("only copy", 1, false);
+  await add("old", 2, true);
+  await add("recent", 3, true);
+  const kept = async () => (await store.listFiles()).map(({ key }) => key).sort();
+  await store.trimFiles(20);
+  expect(await kept()).toEqual(["only copy", "recent"]);
+  await store.trimFiles(0);
+  expect(await kept()).toEqual(["only copy"]);
+  store.close();
+});

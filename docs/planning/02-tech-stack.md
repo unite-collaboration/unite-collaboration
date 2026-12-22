@@ -79,9 +79,19 @@ Zwei Einschränkungen:
 
 - **Auth:** vorerst ein Zugangstoken pro Person und Agent, auf der Kommandozeile angelegt. Better Auth
   (MIT) bleibt der Kandidat, sobald Passkeys oder Social Login gebraucht werden.
-- **Hintergrundjobs: pg-boss** (MIT). Läuft auf Postgres, erspart Redis.
-- **Suche: Postgres-Volltext plus pgvector**, Ergebnisse zusammengeführt. Das Embedding-Modell bleibt
-  austauschbar, damit Self-Hoster lokal bleiben können.
+- **Hintergrundjobs ohne eigene Bibliothek:** Was zu tun ist, steht ohnehin in den Tabellen (Datei noch
+  nicht gelesen, Text noch nicht im Index, @claude noch nicht gerufen). Eine kleine Schleife arbeitet es
+  ab; nach einem Neustart geht es dort weiter. pg-boss und Redis braucht es dafür nicht.
+- **Suche: Postgres-Volltext plus pgvector**, Worttreffer zuerst, Ähnliches getrennt darunter. Dazu
+  `pg_trgm` für Wortteile und Tippfehler, weil die Volltextsuche deutsche Komposita nicht zerlegt.
+- **Modell: EmbeddingGemma 2** (Apache-2.0), 4 Bit, 512 Zahlen je Abschnitt, auf dem eigenen Server. Im Test
+  mit 400 deutschen Fragen stand die richtige von 474 Stellen in 93 % auf Platz 1 (multilingual-e5-small:
+  87 %), und es versteht auch Bilder: 20 von 20 deutschen Beschreibungen fanden ihr Bild. Braucht rund 1 GB
+  Arbeitsspeicher, nach zehn Minuten Ruhe wird er frei.
+- **Dateien: S3** über das AWS-SDK, Bucket beim eigenen Anbieter. Für Entwicklung und Tests vertritt ihn
+  [Garage](https://garagehq.deuxfleurs.fr) (AGPL, nur als eigener Dienst, nicht Teil von unite).
+- **Text aus Dateien:** PDFium für PDF, Tesseract für Bilder und Scans, eigener kleiner Leser für Office.
+  Läuft in einem eigenen Prozess, damit eine kaputte Datei nicht den Server mitnimmt.
 - **API-Verträge: Zod** in `packages/contracts`. NestJS 12 validiert solche Schemas direkt.
 - **Vite statt Next.js:** Die App liegt hinter dem Login und läuft später in nativen WebViews.
   Server-Rendering brächte wenig. Die Website nutzt Astro.

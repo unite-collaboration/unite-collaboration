@@ -7,7 +7,7 @@ marked open there is not decided.
 ## Commands
 
 - `pnpm dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` (all from the root)
-- Tests need Postgres: `pnpm db:up`
+- Tests need Postgres and a stand-in for S3: `pnpm db:up`
 - `pnpm format` applies formatting and safe lint fixes
 - One package only: `pnpm --filter @unite/api test`
 
@@ -26,6 +26,14 @@ marked open there is not decided.
 - The text of a document is a Yjs document. It travels as `edit` mutations through the same queue and
   feed. Never open a body without `EMPTY_BODY`: editors would each create their own root.
 - One entry in the history is one stretch of work, see `joins` in `apps/api/src/sync/history.ts`.
+- Files are entities. Their content is in S3, named by its SHA-256 hash, and never changes. What the server
+  finds out about it (`blob`, `passage`, `agent_request`) is not an edit: save it, then call
+  `SyncService.refresh`.
+- Anything slow or risky runs in a process of its own (`background/helper.ts`), and everything pending is
+  read from the database (`background/loop.ts`), so that a restart loses nothing.
+- Everything has to work without an AI service. Claude acts only when someone writes `@claude`.
+- User interface: shadcn with Base UI, preset `bbVJxYW`. Add components with
+  `pnpm dlx shadcn@latest add <name>` in `apps/web`, and use theme colours, not fixed ones.
 - MIT license: do not copy code from GPL or AGPL projects, and do not use BlockNote's `xl-*` packages.
 - Entities and their fields are fixed on purpose. Do not add custom fields.
 - No TanStack libraries.

@@ -1,24 +1,29 @@
 import type { LocalEntity } from "@unite/sync";
 import { useCallback, useEffect, useId, useState } from "react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Badge, colorOf, useVisitors } from "./presence";
 import { useSync } from "./use-sync";
 
 const SAVE_DELAY_MS = 400;
 
 interface TextFieldProps {
-  entity: LocalEntity<"task" | "document">;
-  field: "title" | "notes";
+  entity: LocalEntity<"task" | "document" | "file">;
+  field: "title" | "notes" | "name" | "description";
   value: string;
   label: string;
   multiline?: boolean;
   required?: boolean;
+  placeholder?: string;
 }
 
 /**
  * Saves shortly after you stop typing. Once saved, the field shows the stored text again, so that
  * changes by others appear and are never overwritten by an old draft.
  */
-export function TextField({ entity, field, value, label, multiline, required }: TextFieldProps) {
+export function TextField(props: TextFieldProps) {
+  const { entity, field, value, label, multiline, required, placeholder } = props;
   const client = useSync();
   const id = useId();
   const visitors = useVisitors(entity.id, field);
@@ -46,8 +51,8 @@ export function TextField({ entity, field, value, label, multiline, required }: 
   }
 
   const [first] = visitors;
-  const props = {
-    className: "field",
+  const inputProps = {
+    placeholder,
     value: draft ?? value,
     "aria-invalid": invalid,
     style: first && { outline: `2px solid ${colorOf(client.actors, first.actor.id)}` },
@@ -58,15 +63,15 @@ export function TextField({ entity, field, value, label, multiline, required }: 
   return (
     <div className="grid gap-1 text-sm">
       <div className="flex gap-2">
-        <label htmlFor={id}>{label}</label>
+        <Label htmlFor={id}>{label}</Label>
         {visitors.map(({ sessionId, actor, editing }) => (
           <Badge key={sessionId} actor={actor} editing={editing} />
         ))}
       </div>
       {multiline ? (
-        <textarea id={id} rows={6} maxLength={100_000} {...props} />
+        <Textarea id={id} rows={3} maxLength={100_000} {...inputProps} />
       ) : (
-        <input id={id} maxLength={500} {...props} />
+        <Input id={id} maxLength={field === "name" ? 300 : 500} {...inputProps} />
       )}
     </div>
   );

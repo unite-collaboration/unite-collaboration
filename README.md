@@ -3,16 +3,16 @@
 An open source workspace that brings tasks, documents, meetings, CRM and liquidity planning into one
 tool, where people and agents work side by side.
 
-> **Status:** early development. People and agents can work on tasks and documents at the same
-> time, offline too, with a history that shows who changed what. Everything else is planned in
+> **Status:** early development. People and agents can work on tasks, documents and files at the
+> same time, offline too, with a history that shows who changed what and a search across all of it. Everything else is planned in
 > [`docs/planning`](docs/planning) (in German).
 
 ## Try it
 
-You need Docker.
+You need Docker and an S3 bucket for files.
 
 ```bash
-echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > deploy/.env
+cp deploy/.env.example deploy/.env   # then fill it in
 docker compose -f deploy/compose.yaml up -d --build --wait
 docker compose -f deploy/compose.yaml exec app node dist/cli.js add-human "Your name"
 ```
@@ -41,14 +41,15 @@ You need Node.js 22.23.4 or later, pnpm and Docker.
 
 ```bash
 pnpm install
-pnpm db:up   # Postgres
+pnpm db:up   # Postgres, and a stand-in for the S3 bucket
 pnpm build
 pnpm --filter @unite/api cli add-human "Your name"
 pnpm dev
 ```
 
-The API creates and updates its tables when it starts. It uses the database from `pnpm db:up` unless
-`DATABASE_URL` says otherwise. Tests need that database too, and create a temporary one next to it.
+The API creates and updates its tables when it starts. It needs `DATABASE_URL` and the `S3_` settings;
+the values for `pnpm db:up` are in [`apps/api/.env.development`](apps/api/.env.development). Tests use
+the same services, with a temporary database.
 
 | Service | URL                              |
 | ------- | -------------------------------- |

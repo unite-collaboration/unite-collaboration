@@ -1,9 +1,16 @@
 {
   "$schema": "https://turborepo.com/schema.json",
+  "globalPassThroughEnv": [
+    "DATABASE_URL",
+    "S3_*",
+    "SEARCH_MODEL",
+    "MODEL_CACHE",
+    "AGENT_WEBHOOK_ORIGINS"
+  ],
   "tasks": {
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
     "typecheck": { "dependsOn": ["^build"] },
-    "test": { "dependsOn": ["^build"], "env": ["DATABASE_URL", "CHAOS_SEEDS"] },
+    "test": { "dependsOn": ["^build"], "env": ["DATABASE_URL", "S3_*", "CHAOS_SEEDS"] },
     "dev": { "dependsOn": ["^build"], "cache": false, "persistent": true }
   }
 }

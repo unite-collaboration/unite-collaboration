@@ -4,19 +4,33 @@ title: Self-hosting
 description: Run unite on your own server.
 ---
 
-unite is one container plus Postgres. You need Docker with Compose, and a domain with HTTPS if anyone
-uses it from another computer.
+unite is one container plus Postgres, and keeps files in an S3 bucket. You need:
+
+- Docker with Compose, and about 4 GB of memory (2 GB with `SEARCH_MODEL=off`)
+- a private bucket at any S3 provider, with an access key for it
+- a domain with HTTPS if anyone uses unite from another computer
 
 ## Install
 
 ```bash
 git clone https://github.com/unite-collaboration/unite-collaboration.git
 cd unite-collaboration
-echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > deploy/.env
+cp deploy/.env.example deploy/.env
+```
+
+Fill in `deploy/.env`. At Hetzner, create a bucket with private visibility and an access key under
+_Object Storage_. The region is the start of the endpoint, such as `fsn1`. Then start it:
+
+```bash
 docker compose -f deploy/compose.yaml up -d --build --wait
 ```
 
-unite now listens on port 3000, reachable only from the server itself.
+unite now listens on port 3000, reachable only from the server itself. If the bucket cannot be reached,
+the log says so (`docker compose -f deploy/compose.yaml logs app`). Everything except files works
+anyway.
+
+The model for finding similar things is downloaded with the first content, about 300 MB from Hugging
+Face. Nothing you store is sent there: the model runs on your server.
 
 ## Add HTTPS
 
@@ -29,7 +43,8 @@ unite.example.org {
 }
 ```
 
-Other proxies must pass WebSocket connections on `/api/live`.
+Other proxies must pass WebSocket connections on `/api/live` and accept uploads of up to 200 MB (nginx:
+`client_max_body_size 200m`).
 
 ## Add people
 
@@ -38,7 +53,7 @@ docker compose -f deploy/compose.yaml exec app node dist/cli.js add-human "Anna"
 ```
 
 The command prints an access token once. Anna signs in with it. Everyone you add can see and change
-everything: there are no permissions yet, and no command to revoke a token.
+everything: there are no permissions yet, and no command to revoke a person's token.
 
 ## Update
 
@@ -49,11 +64,19 @@ docker compose -f deploy/compose.yaml up -d --build --wait
 
 Database changes are applied when the app starts.
 
+If you come from a version without files, add the `S3_` settings from `deploy/.env.example` to your
+`deploy/.env` first.
+
 ## Back up and restore
 
 ```bash
 docker compose -f deploy/compose.yaml exec -T postgres pg_dump -U unite -Fc unite > unite.dump
 ```
+
+Copy the bucket as well, after the database. unite only ever adds to it, so a newer copy of the bucket
+fits every older backup of the database.
+
+The backup contains the webhook tokens of everyone who has connected their Claude. Keep it private.
 
 To restore, stop the app, load the backup, then tell unite that its history was reset:
 

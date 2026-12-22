@@ -3,7 +3,7 @@ import type { Entity, TaskStatus } from "@unite/contracts";
 import { and, desc, eq, ilike, isNull, or, type SQL } from "drizzle-orm";
 import type { Database } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
-import { comment, document, entity, project, task } from "../database/schema.js";
+import { comment, document, entity, file, project, task } from "../database/schema.js";
 import { toEntities } from "./entity-tables.js";
 
 export interface TaskFilter {
@@ -51,13 +51,23 @@ export class EntitiesService {
     return this.find(document, title ? contains(document.title, title) : undefined);
   }
 
+  files({ text, targetId }: { text?: string | undefined; targetId?: string | undefined }) {
+    return this.find(
+      file,
+      and(
+        text ? or(contains(file.name, text), contains(file.description, text)) : undefined,
+        targetId ? eq(file.targetId, targetId) : undefined,
+      ),
+    );
+  }
+
   comments(targetId: string) {
     return this.find(comment, eq(comment.targetId, targetId));
   }
 
   /** Most recently changed first. */
   private find(
-    table: typeof task | typeof project | typeof document | typeof comment,
+    table: typeof task | typeof project | typeof document | typeof file | typeof comment,
     condition: SQL | undefined,
   ) {
     return this.db.transaction(async (tx) => {

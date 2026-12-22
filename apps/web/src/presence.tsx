@@ -1,4 +1,6 @@
-import type { Actor } from "@unite/contracts";
+import { type Actor, displayName } from "@unite/contracts";
+import { BotIcon } from "lucide-react";
+import { Badge as Label } from "@/components/ui/badge";
 import { useSync } from "./use-sync";
 
 const colors = [
@@ -41,13 +43,10 @@ export function useVisitors(entityId: string, field?: string): Visitor[] {
 export function Badge({ actor, editing }: { actor: Actor; editing?: boolean }) {
   const { actors } = useSync();
   return (
-    <span
-      className="rounded px-1.5 py-0.5 font-medium text-white text-xs"
-      style={{ backgroundColor: colorOf(actors, actor.id) }}
-    >
-      {actor.name}
-      {actor.kind === "agent" && " (agent)"}
+    <Label className="text-white" style={{ backgroundColor: colorOf(actors, actor.id) }}>
+      {actor.kind === "agent" && <BotIcon aria-hidden="true" />}
+      {displayName(actor, actors)}
       {editing && " is editing"}
-    </span>
+    </Label>
   );
 }

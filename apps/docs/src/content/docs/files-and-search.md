@@ -1,0 +1,40 @@
+---
+
+title: Files and search
+description: What happens to files, and how the search finds things.
+---
+
+## Files
+
+Drop files on the _Files_ page, on a task or beside a document, or paste a picture into a document. A
+file can be up to 200 MB. It has a name, a description, comments and a history like everything else.
+
+Without a connection, files wait on your device and are uploaded later. Files you have opened once stay
+available offline, up to 500 MB per device.
+
+After the upload, the server reads what is in the file:
+
+| Kind                                          | What is read                        |
+| --------------------------------------------- | ----------------------------------- |
+| PDF                                           | Text; scanned pages are recognized  |
+| Pictures                                      | Printed text, in German and English |
+| Word, Excel, PowerPoint, OpenDocument         | Text                                |
+| Text files, such as Markdown, CSV and JSON    | Text                                |
+| Everything else, such as videos or old `.doc` | Nothing; the file itself works      |
+
+This happens on your server, without any AI service. The text only helps to find the file. The
+description is yours: only you, or an agent you ask, writes it.
+
+Deleting a file hides it. Its content stays in the bucket, so that it can be restored.
+
+## Search
+
+Press _Search_, or Ctrl+K (⌘K). There are two kinds of results:
+
+- **Matches** contain your words, in any form ("Rechnungen" for "Rechnung"), inside longer words
+  ("Angebotserstellung" for "Angebot"), and with typos if nothing else fits.
+- **About something similar** are guesses by a small language model that runs on your server
+  ([EmbeddingGemma 2](https://huggingface.co/google/embeddinggemma-2)). It also knows what pictures show:
+  "cat on a sofa" finds the photo. New content takes from seconds to a few minutes to appear here.
+
+Without a connection, the search looks through what is on your device, for exact words only.

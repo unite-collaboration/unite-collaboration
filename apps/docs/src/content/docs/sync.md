@@ -12,6 +12,8 @@ the device, then sent.
 You can read and change everything without a connection. Changes wait in a queue that survives closing
 the browser. The header shows how many are waiting. Clearing the browser's site data deletes them.
 
+Files are uploaded on their own, after everything else, so a large one holds nothing up.
+
 ## Conflicts
 
 Changes are merged per field. If Anna changes the title and Ben the status, both stay. If both change

@@ -12,6 +12,15 @@ import { createApp } from "../src/app.js";
 
 const SERVER = process.env.DATABASE_URL ?? "postgresql://unite:unite@127.0.0.1:5432/unite";
 
+// The same as in docker-compose.yml.
+process.env.S3_ENDPOINT ??= "http://127.0.0.1:3900";
+process.env.S3_REGION ??= "local";
+process.env.S3_BUCKET ??= "unite";
+process.env.S3_ACCESS_KEY_ID ??= "unite-development";
+process.env.S3_SECRET_ACCESS_KEY ??= "unite-development-secret";
+// Hundreds of megabytes. `search.test.ts` puts something in its place.
+process.env.SEARCH_MODEL ??= "off";
+
 export type Member = Awaited<ReturnType<ActorsService["create"]>>;
 
 /** A running server on a database of its own. */
@@ -31,6 +40,7 @@ export async function startWorkspace() {
   sql.on("error", () => {});
 
   return {
+    app,
     url,
     sql,
     addMember: (kind: Actor["kind"], memberName: string) =>
@@ -49,7 +59,9 @@ export class Device {
   client!: SyncClient;
   largestRequest = 0;
   private network: "up" | "down" | "lose-next-response" = "up";
+  private losing = "POST";
   private readonly disk = new IDBFactory();
+  uploads = 0;
   private readonly sockets = new Set<NodeWebSocket>();
 
   private constructor(
@@ -90,6 +102,11 @@ export class Device {
 
   /** The server handles the next push, but the connection breaks before the answer arrives. */
   loseNextResponse() {
+    this.loseAnswerTo("POST");
+  }
+
+  loseAnswerTo(method: "POST" | "PUT") {
+    this.losing = method;
     this.network = "lose-next-response";
   }
 
@@ -100,10 +117,13 @@ export class Device {
   private async fetch(url: string, init?: RequestInit) {
     if (this.network === "down") throw new TypeError("Network is down");
     const headers = { ...init?.headers, authorization: `Bearer ${this.member.token}` };
-    const size = Buffer.byteLength(String(init?.body ?? ""));
-    this.largestRequest = Math.max(this.largestRequest, size);
+    if (init?.method === "PUT") this.uploads++;
+    else {
+      const size = Buffer.byteLength(String(init?.body ?? ""));
+      this.largestRequest = Math.max(this.largestRequest, size);
+    }
     const response = await fetch(url, { ...init, headers });
-    if (this.network === "lose-next-response" && init?.method === "POST") {
+    if (this.network === "lose-next-response" && init?.method === this.losing) {
       this.goOffline();
       throw new TypeError("Connection lost");
     }

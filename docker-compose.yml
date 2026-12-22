@@ -16,5 +16,42 @@ services:
       timeout: 3s
       retries: 30
 
+  # Stands in for the S3 bucket. Installations use the one of their provider.
+  s3:
+    image: dxflrs/garage:v2.6.0
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    environment:
+      GARAGE_DEFAULT_ACCESS_KEY: unite-development
+      GARAGE_DEFAULT_SECRET_KEY: unite-development-secret
+      GARAGE_DEFAULT_BUCKET: unite
+    ports:
+      - "127.0.0.1:3900:3900"
+    configs:
+      - source: garage
+        target: /etc/garage.toml
+    volumes:
+      - s3:/var/lib/garage
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+configs:
+  garage:
+    content: |
+      metadata_dir = "/var/lib/garage/meta"
+      data_dir = "/var/lib/garage/data"
+      db_engine = "sqlite"
+      replication_factor = 1
+      rpc_bind_addr = "127.0.0.1:3901"
+      # Nothing listens to it: there is only one node.
+      rpc_secret = "0000000000000000000000000000000000000000000000000000000000000000"
+
+      [s3_api]
+      s3_region = "local"
+      api_bind_addr = "0.0.0.0:3900"
+
 volumes:
   postgres:
+  s3:

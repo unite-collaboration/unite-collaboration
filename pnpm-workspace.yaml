@@ -26,3 +26,7 @@ minimumReleaseAgeStrict: true
 # Install scripts run only for packages listed as true. esbuild works without its script.
 allowBuilds:
   esbuild: false
+  # Only fetches libraries for graphics cards.
+  onnxruntime-node: false
+  protobufjs: false
+  tesseract.js: false

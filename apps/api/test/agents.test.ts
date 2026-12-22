@@ -1,0 +1,289 @@
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import type { AgentConnectionCreated, AgentRequest } from "@unite/contracts";
+import { displayName } from "@unite/contracts";
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { SyncService } from "../src/sync/sync.service.js";
+import { Device, type Member, startWorkspace } from "./workspace.js";
+
+let workspace: Awaited<ReturnType<typeof startWorkspace>>;
+let provider: Server;
+let webhookUrl: string;
+let calls: { authorization: string | undefined; text: string }[] = [];
+let answer: { status: number; headers?: Record<string, string>; delay?: number };
+let anna: Member;
+let ben: Member;
+let screen: Device;
+let claude: Client;
+let agentToken: string;
+
+const manage = (member: Pick<Member, "token">, method: string, path = "", body?: object) =>
+  fetch(`${workspace.url}/api/agent${path}`, {
+    method,
+    headers: {
+      authorization: `Bearer ${member.token}`,
+      ...(body && { "content-type": "application/json" }),
+    },
+    ...(body && { body: JSON.stringify(body) }),
+  });
+
+async function openMcp(token: string) {
+  const client = new Client({ name: "test", version: "1.0.0" });
+  const transport = new StreamableHTTPClientTransport(new URL(`${workspace.url}/api/mcp`), {
+    requestInit: { headers: { authorization: `Bearer ${token}` } },
+  });
+  await client.connect(transport as Parameters<typeof client.connect>[0]);
+  return client;
+}
+
+async function use<T>(name: string, args: Record<string, unknown> = {}): Promise<T> {
+  const result = await claude.callTool({ name, arguments: args });
+  const [content] = result.content as { text: string }[];
+  if (result.isError) throw new Error(content?.text);
+  return JSON.parse(content?.text ?? "null");
+}
+
+beforeAll(async () => {
+  provider = createServer((request, response) => {
+    let body = "";
+    request.on("data", (chunk) => {
+      body += chunk;
+    });
+    request.on("end", () => {
+      calls.push({ authorization: request.headers.authorization, text: JSON.parse(body).text });
+      response.writeHead(answer.status, answer.headers);
+      const session = { claude_code_session_url: "https://claude.ai/code/session_1" };
+      setTimeout(() => response.end(JSON.stringify(session)), answer.delay ?? 0);
+    });
+  });
+  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
+  const origin = `http://127.0.0.1:${(provider.address() as AddressInfo).port}`;
+  process.env.AGENT_WEBHOOK_ORIGINS = origin;
+  webhookUrl = `${origin}/routines/1/fire`;
+
+  workspace = await startWorkspace();
+  anna = await workspace.addMember("human", "Anna");
+  ben = await workspace.addMember("human", "Ben");
+  screen = await Device.start(workspace.url, anna);
+  const response = await manage(anna, "PUT", "", { webhookUrl, webhookToken: "secret-1" });
+  const connection = (await response.json()) as AgentConnectionCreated;
+  agentToken = connection.token as string;
+  claude = await openMcp(agentToken);
+});
+
+beforeEach(() => {
+  calls = [];
+  answer = { status: 200 };
+});
+
+afterAll(async () => {
+  await claude.close();
+  screen.crash();
+  await workspace.stop();
+  provider.close();
+  delete process.env.AGENT_WEBHOOK_ORIGINS;
+});
+
+const slow = { timeout: 15_000, interval: 50 };
+const requestOf = (id: string) => screen.client.get(id)?.request;
+const reaches = (id: string, state: AgentRequest["state"]) =>
+  vi.waitFor(() => expect(requestOf(id)?.state).toBe(state), slow);
+/** Lets the time pass that a request waits for. */
+async function hurry(id: string) {
+  await workspace.sql.query("update agent_request set due_at = now() where comment_id = $1", [id]);
+  workspace.app.get(SyncService).announce();
+}
+
+async function mention(body = "@claude please sort this out") {
+  const targetId = await screen.client.create("task", { title: "Offer" });
+  const id = await screen.client.create("comment", { targetId, body });
+  await vi.waitFor(() => expect(screen.client.pendingCount).toBe(0), slow);
+  return { id, targetId };
+}
+
+it("lets Claude work on a comment, in the name of whoever wrote it", async () => {
+  const { id, targetId } = await mention();
+  await reaches(id, "called");
+  expect(calls).toHaveLength(1);
+  expect(calls[0]?.authorization).toBe("Bearer secret-1");
+  // What is said in the workspace stays there.
+  expect(calls[0]?.text).not.toContain("sort this out");
+  expect(requestOf(id)?.sessionUrl).toBe("https://claude.ai/code/session_1");
+
+  const requests = await use<object[]>("get_requests");
+  expect(requests).toMatchObject([{ commentId: id, targetId, by: "Anna" }]);
+  await reaches(id, "working");
+  expect(await use("get_requests")).toEqual([]);
+
+  await use("update_task", { id: targetId, status: "next" });
+  await use("answer_request", { commentId: id, answer: "Sorted. @claude" });
+  await reaches(id, "done");
+  await expect(use("answer_request", { commentId: id, answer: "Again" })).rejects.toThrow(
+    "already",
+  );
+  const comments = screen.client.list("comment").filter(({ data }) => data.targetId === targetId);
+  expect(comments).toHaveLength(2);
+  const agent = screen.client.actors.find(({ ownerId }) => ownerId === anna.actor.id);
+  expect(screen.client.get(targetId)?.updatedBy).toBe(agent?.id);
+  expect(agent && displayName(agent, screen.client.actors)).toBe("Anna's Claude");
+  // Claude mentioning itself must not start another round.
+  expect(calls).toHaveLength(1);
+});
+
+it("only reacts to people who have connected an agent, and to real mentions", async () => {
+  const phone = await Device.start(workspace.url, ben);
+  const targetId = await phone.client.create("task", { title: "Ben's" });
+  await phone.client.create("comment", { targetId, body: "@claude hello?" });
+  for (const body of ["mail@claude.example", "claude", "@claudette"]) await mention(body);
+  const { id } = await mention("Später, @Claude!");
+  await reaches(id, "called");
+  expect(calls).toHaveLength(1);
+  phone.crash();
+});
+
+it("calls once for comments made offline, and not again when they are sent twice", async () => {
+  screen.goOffline();
+  const targetId = await screen.client.create("task", { title: "On a train" });
+  const ids = [];
+  for (const text of ["one", "two", "three"]) {
+    ids.push(await screen.client.create("comment", { targetId, body: `@claude ${text}` }));
+  }
+  screen.goOnline();
+  screen.loseNextResponse();
+  await vi.waitFor(() => expect(screen.isOffline).toBe(true), slow);
+  screen.goOnline();
+  for (const id of ids) await reaches(id, "called");
+  expect(calls).toHaveLength(1);
+});
+
+it("waits as long as the provider asks for", async () => {
+  answer = { status: 429, headers: { "retry-after": "1200" } };
+  const { id } = await mention();
+  await vi.waitFor(() => expect(requestOf(id)?.problem).toContain("limit"), slow);
+  expect(requestOf(id)?.state).toBe("waiting");
+  const { rows } = await workspace.sql.query(
+    "select extract(epoch from due_at - now())::int as wait, attempts from agent_request where comment_id = $1",
+    [id],
+  );
+  expect(rows[0].wait).toBeGreaterThan(1100);
+  expect(rows[0].attempts).toBe(0);
+  answer = { status: 200 };
+  await hurry(id);
+  await reaches(id, "called");
+  expect(calls).toHaveLength(2);
+});
+
+it("tries again during an outage, and says so when it gives up", async () => {
+  answer = { status: 503 };
+  const { id } = await mention();
+  for (let attempt = 1; attempt <= 6; attempt++) {
+    await vi.waitFor(() => expect(calls).toHaveLength(attempt), slow);
+    if (attempt < 6) {
+      await vi.waitFor(async () => {
+        const { rows } = await workspace.sql.query(
+          "select attempts from agent_request where comment_id = $1",
+          [id],
+        );
+        expect(rows[0].attempts).toBe(attempt);
+      }, slow);
+      await hurry(id);
+    }
+  }
+  await reaches(id, "failed");
+  answer = { status: 200 };
+  expect((await manage(anna, "POST", `/requests/${id}/retry`)).status).toBe(204);
+  await reaches(id, "called");
+});
+
+it("explains wrong settings instead of trying again", async () => {
+  answer = { status: 401 };
+  const { id } = await mention();
+  await reaches(id, "failed");
+  expect(requestOf(id)?.problem).toContain("not valid");
+  expect(calls).toHaveLength(1);
+  const { connection } = (await (await manage(anna, "GET")).json()) as {
+    connection: { problem: string };
+  };
+  expect(connection.problem).toContain("not valid");
+  expect(await (await manage(anna, "POST", "/test")).json()).toMatchObject({ result: "refused" });
+});
+
+it("does not wait for ever for an agent that disappears", async () => {
+  const never = await mention();
+  await reaches(never.id, "called");
+  await hurry(never.id);
+  await reaches(never.id, "failed");
+
+  const midway = await mention();
+  await reaches(midway.id, "called");
+  await use("get_requests");
+  await reaches(midway.id, "working");
+  await hurry(midway.id);
+  await reaches(midway.id, "failed");
+  // Better late than never.
+  await use("answer_request", { commentId: midway.id, answer: "Sorry, that took long" });
+  await reaches(midway.id, "done");
+});
+
+it("keeps a request that Claude fetches while it is still being called", async () => {
+  answer = { status: 200, delay: 800 };
+  const { id } = await mention();
+  await vi.waitFor(() => expect(calls).toHaveLength(1), slow);
+  await use("get_requests");
+  await reaches(id, "working");
+  await new Promise((done) => setTimeout(done, 1_200));
+  expect(requestOf(id)?.state).toBe("working");
+  await use("answer_request", { commentId: id, answer: "Quick" });
+});
+
+it("lets nobody answer for another agent", async () => {
+  const { id } = await mention();
+  await reaches(id, "called");
+  const response = await manage(ben, "PUT", "", { webhookUrl, webhookToken: "secret-2" });
+  const other = await openMcp(((await response.json()) as AgentConnectionCreated).token as string);
+  const call = { name: "answer_request", arguments: { commentId: id, answer: "Mine" } };
+  expect((await other.callTool(call)).isError).toBe(true);
+  expect((await manage(ben, "POST", `/requests/${id}/retry`)).status).toBe(204);
+  expect(requestOf(id)?.state).toBe("called");
+  await other.close();
+});
+
+it("never gives out the token of the webhook, and calls no other addresses", async () => {
+  const text = await (await manage(anna, "GET")).text();
+  expect(text).toContain(webhookUrl);
+  expect(text).not.toContain("secret-1");
+  for (const url of ["http://127.0.0.1:1/x", "https://example.org/", "file:///etc/passwd", "x"]) {
+    expect((await manage(anna, "PUT", "", { webhookUrl: url, webhookToken: "t" })).status).toBe(
+      400,
+    );
+  }
+  // Agents do not manage agents.
+  expect((await manage({ token: agentToken }, "GET")).status).toBe(403);
+});
+
+it("stops everything when it is disconnected, and comes back as the same agent", async () => {
+  const { id } = await mention();
+  await reaches(id, "called");
+  expect((await manage(anna, "DELETE")).status).toBe(204);
+  await reaches(id, "failed");
+  await expect(openMcp(agentToken)).rejects.toThrow();
+  const again = await mention();
+  expect(requestOf(again.id)).toBeUndefined();
+
+  const before = screen.client.actors.find(({ ownerId }) => ownerId === anna.actor.id);
+  const response = await manage(anna, "PUT", "", { webhookUrl, webhookToken: "secret-3" });
+  const connection = (await response.json()) as AgentConnectionCreated;
+  expect(connection.agentId).toBe(before?.id);
+  expect(connection.token).not.toBe(agentToken);
+  await (await openMcp(connection.token as string)).close();
+});
+
+it("goes when its owner goes", async () => {
+  const carla = await workspace.addMember("human", "Carla");
+  const response = await manage(carla, "PUT", "", { webhookUrl, webhookToken: "secret-4" });
+  const { token } = (await response.json()) as AgentConnectionCreated;
+  await workspace.sql.query("update actor set disabled_at = now() where id = $1", [carla.actor.id]);
+  await expect(openMcp(token as string)).rejects.toThrow();
+});

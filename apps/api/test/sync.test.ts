@@ -237,10 +237,16 @@ describe("server", () => {
     const id = await sharedTask(a, b);
     a.goOffline();
     // What a restored backup looks like: this record never existed, and the epoch is new.
-    await workspace.sql.query("delete from task where id = $1", [id]);
-    await workspace.sql.query("delete from entity_version where entity_id = $1", [id]);
-    await workspace.sql.query("delete from entity where id = $1", [id]);
-    await workspace.sql.query("update feed_state set epoch = gen_random_uuid()");
+    // One query, so that the search cannot index the record again in between.
+    await workspace.sql.query(`
+      lock table passage, search_state;
+      delete from passage where entity_id = '${id}';
+      delete from search_state where entity_id = '${id}';
+      delete from task where id = '${id}';
+      delete from entity_version where entity_id = '${id}';
+      delete from entity where id = '${id}';
+      update feed_state set epoch = gen_random_uuid();
+    `);
     a.goOnline();
     await eventually(() => expect(task(a, id)).toBeUndefined());
   });
