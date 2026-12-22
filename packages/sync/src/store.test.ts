@@ -17,9 +17,26 @@ function page(cursor: number, title: string): PullResponse {
     updatedBy: actor,
     updatedAt: "2026-01-01T00:00:00.000Z",
     deleted: false,
-    data: { title, status: "inbox", projectId: null, assigneeId: null, dueOn: null, notes: "" },
+    data: {
+      title,
+      status: "inbox",
+      projectId: null,
+      aboutId: null,
+      assigneeId: null,
+      dueOn: null,
+      notes: "",
+    },
   };
-  return { epoch, reset: false, cursor, more: false, entities: [entity], edits: [], actors: [] };
+  return {
+    epoch,
+    reset: false,
+    cursor,
+    more: false,
+    entities: [entity],
+    erased: [],
+    edits: [],
+    actors: [],
+  };
 }
 
 it("loads everything again after an update that added texts", async () => {

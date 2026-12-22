@@ -7,7 +7,10 @@ import {
   entityDefinitions,
   type Focus,
   fileUrl,
+  hasBody,
+  isSearchable,
   type LiveMessage,
+  linksOf,
   MAX_FILE_BYTES,
   type Mutation,
   type Presence,
@@ -22,8 +25,10 @@ import {
   type UpdateData,
 } from "@unite/contracts";
 import { Body } from "./body.js";
+import { PresenceBoard } from "./presence.js";
 import { searchLocally, toPlainText } from "./search.js";
 import { type QueuedMutation, type RejectedMutation, type Snapshot, Store } from "./store.js";
+import { Topics } from "./topics.js";
 
 const BATCH_SIZE = 200;
 /** Reverse proxies often refuse more than 1 MB. A single change always fits. */
@@ -33,6 +38,11 @@ const RETRY_MAX_MS = 15_000;
 /** Safety net, should a notification about changes ever get lost. */
 const POLL_MS = 30_000;
 const UNAUTHORIZED = 4401;
+/** Somebody who has not typed for this long is no longer editing. */
+const IDLE_MS = 60_000;
+
+export type Topic =
+  EntityType | "trash" | "status" | "presence" | `presence:${string}` | (string & {});
 
 /** An entity including local changes that are still waiting to be sent. */
 export type LocalEntity<T extends EntityType = EntityType> = Entity<T> & { pending: boolean };
@@ -69,19 +79,25 @@ export class SyncClient {
   private view = new Map<string, LocalEntity>();
   private rejectedMutations: RejectedMutation[] = [];
   private actorList: Actor[] = [];
-  private presenceList: Presence[] = [];
+  private readonly live = new PresenceBoard();
+  /** Answers of `list`, kept until something in them changes. */
+  private readonly lists = new Map<string, LocalEntity[]>();
+  /** Ids of what was deleted or restored here, as long as the server does not know. */
+  private readonly unconfirmed = new Map<string, "delete" | "restore">();
   private resetCount = 0;
   private currentStatus: SyncStatus = "offline";
   /** Counts changes to the state above, to notice when a read from disk is already outdated. */
   private revision = 0;
 
   private readonly bodies = new Map<Body, string>();
-  private readonly listeners = new Set<() => void>();
+  private readonly topics = new Topics();
   private readonly tabs: BroadcastChannel;
   private socket: WebSocket | undefined;
   private focus: Focus | null = null;
+  private idleTimer: ReturnType<typeof setTimeout> | undefined;
   private ownSessionId: string | undefined;
 
+  private hasErased = false;
   private uploading = false;
   private uploadAgain = false;
   private uploadError: string | undefined;
@@ -119,13 +135,58 @@ export class SyncClient {
 
   get(id: string): LocalEntity | undefined {
     const found = this.view.get(id);
-    return found?.deleted ? undefined : found;
+    return found && !this.isInTrash(found) ? found : undefined;
   }
 
-  list<T extends EntityType>(type: T): LocalEntity<T>[] {
-    return [...this.view.values()].filter(
-      (entity): entity is LocalEntity<T> => entity.type === type && !entity.deleted,
+  /** Whether it is in the trash. False if it was erased, or never existed. */
+  isDeleted(id: string) {
+    const found = this.view.get(id);
+    return found !== undefined && this.isInTrash(found);
+  }
+
+  /** The same array as before if nothing in it has changed. */
+  list<T extends EntityType>(type: T): readonly LocalEntity<T>[] {
+    return this.remember(type, () =>
+      [...this.view.values()].filter((entity) => entity.type === type && !this.isInTrash(entity)),
+    ) as LocalEntity<T>[];
+  }
+
+  /**
+   * What was deleted and can still be restored, those that go first at the top. What went into the
+   * trash together with something else is not listed, because it also comes back with it.
+   */
+  get trash(): readonly LocalEntity[] {
+    return this.remember("trash", () =>
+      [...this.view.values()]
+        .filter((entity) => entity.deleted && !entity.deletedWith && isListed(entity.type))
+        .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt)),
     );
+  }
+
+  private remember(name: string, read: () => LocalEntity[]) {
+    let list = this.lists.get(name);
+    if (!list) {
+      list = read();
+      this.lists.set(name, list);
+    }
+    return list;
+  }
+
+  /** Mirrors `relations.ts`, so that a deleted project takes its tasks along before the server says so. */
+  private isInTrash(entity: Entity): boolean {
+    if (entity.deleted) {
+      const root = entity.deletedWith;
+      return !root || this.unconfirmed.get(root) !== "restore";
+    }
+    if (!this.unconfirmed.size) return false;
+    return linksOf(entity).some(({ id, kind }) => {
+      if (kind === "link") return false;
+      const whole = this.view.get(id);
+      if (!whole) return this.unconfirmed.get(id) === "delete";
+      // Members only follow when the other one is deleted. If it was gone before, they stay.
+      const follows = kind === "part" || this.unconfirmed.get(id) === "delete" || !whole.deleted;
+      return follows && this.isInTrash(whole);
+    });
   }
 
   get status() {
@@ -152,7 +213,15 @@ export class SyncClient {
 
   /** Everyone else who is here, people and agents alike. */
   get presence(): readonly Presence[] {
-    return this.presenceList.filter((presence) => presence.sessionId !== this.ownSessionId);
+    return this.live.all;
+  }
+
+  /**
+   * Who is at this record right now, wherever in the app they opened it. With a field, only those who
+   * are at that field. The same array as before if nothing has changed.
+   */
+  presenceAt(entityId: string, field?: string): readonly Presence[] {
+    return this.live.at(entityId, field);
   }
 
   /** Why files that were added here do not reach the server, if there is a problem. */
@@ -160,9 +229,18 @@ export class SyncClient {
     return this.uploadError;
   }
 
+  /** Calls back after any change at all. */
   subscribe(listener: () => void): () => void {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
+    return this.topics.subscribe("everything", listener);
+  }
+
+  /**
+   * Calls back only after changes to one thing: the id of an entity, a type for `list`, "trash",
+   * "status", or `presence:` with the id of an entity. With thousands of records on screen, that way
+   * only those that changed are drawn again.
+   */
+  watch(topic: Topic, listener: () => void): () => void {
+    return this.topics.subscribe(topic, listener);
   }
 
   // Writing. Each method resolves once the change is stored on this device.
@@ -180,14 +258,12 @@ export class SyncClient {
     const digest = await crypto.subtle.digest("SHA-256", content);
     const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
     const key = `content:${hash}`;
-    const known = await this.store.readFile(key);
-    if (!known) {
-      // A copy: the original may be moved or changed before it is uploaded.
-      const blob = new Blob([content], { type: file.type });
-      const added = { key, blob, size: file.size, uploaded: false, usedAt: Date.now() };
-      await this.store.putFile(added);
-      this.mayHaveUploads = true;
-    }
+    // A copy: the original may be moved or changed before it is uploaded. Counts as not uploaded even
+    // if it was before: the server may have removed it since.
+    const blob = new Blob([content], { type: file.type });
+    const added = { key, blob, size: file.size, uploaded: false, usedAt: Date.now() };
+    await this.store.putFile(added);
+    this.mayHaveUploads = true;
     const name = file.name.trim().slice(0, 300) || "Unnamed";
     const mimeType = file.type.slice(0, 200) || "application/octet-stream";
     return this.create("file", { name, targetId, hash, size: file.size, mimeType });
@@ -245,6 +321,11 @@ export class SyncClient {
     return this.mutate({ id: crypto.randomUUID(), op: "delete", type, entityId });
   }
 
+  /** Removes something in the trash for good. */
+  erase(type: EntityType, entityId: string): Promise<void> {
+    return this.mutate({ id: crypto.randomUUID(), op: "erase", type, entityId });
+  }
+
   /** The restored content appears after the next sync: old versions live on the server. */
   restore(type: EntityType, entityId: string, version: number): Promise<void> {
     return this.mutate({ id: crypto.randomUUID(), op: "restore", type, entityId, version });
@@ -270,7 +351,17 @@ export class SyncClient {
     await this.reload();
   }
 
+  /**
+   * Shows others what this person is looking at or editing. Call it again while they are typing:
+   * without that, "editing" turns into "viewing" after a while, so that a field somebody has left open
+   * does not look busy for ever.
+   */
   setFocus(focus: Focus | null) {
+    clearTimeout(this.idleTimer);
+    if (focus?.activity === "editing") {
+      this.idleTimer = setTimeout(() => this.setFocus({ ...focus, activity: "viewing" }), IDLE_MS);
+    }
+    if (JSON.stringify(focus) === JSON.stringify(this.focus)) return;
     this.focus = focus;
     this.sendFocus();
   }
@@ -278,6 +369,7 @@ export class SyncClient {
   close() {
     this.closed = true;
     clearTimeout(this.syncTimer);
+    clearTimeout(this.idleTimer);
     clearTimeout(this.socketTimer);
     this.socket?.close();
     this.tabs.close();
@@ -286,10 +378,10 @@ export class SyncClient {
 
   private async searchHere(text: string): Promise<SearchHit[]> {
     const texts = new Map<string, string>();
-    for (const { id } of this.list("document")) {
-      texts.set(id, toPlainText(await this.store.readBody(id)));
+    const entities = [...this.view.values()].filter((entity) => !this.isInTrash(entity));
+    for (const { id, type } of entities) {
+      if (hasBody(type)) texts.set(id, toPlainText(await this.store.readBody(id)));
     }
-    const entities = [...this.view.values()].filter(({ deleted }) => !deleted);
     return searchLocally(entities, texts, text);
   }
 
@@ -307,6 +399,7 @@ export class SyncClient {
       this.queue.sort((a, b) => a.position - b.position);
     }
     this.project(valid.entityId);
+    this.topics.touch("status");
     this.notify();
     this.announce();
     this.requestSync();
@@ -337,20 +430,42 @@ export class SyncClient {
   /** Takes over what `Store.applyPull` has just stored. */
   private showPage(page: PullResponse) {
     this.revision++;
-    this.actorList = page.actors;
+    if (JSON.stringify(page.actors) !== JSON.stringify(this.actorList)) {
+      this.actorList = page.actors;
+      this.topics.touchAll();
+    }
+    this.topics.touch("status");
     if (page.reset) {
       this.base.clear();
       this.resetCount++;
     }
     for (const entity of page.entities) this.base.set(entity.id, entity);
+    for (const id of page.erased) this.base.delete(id);
     if (page.reset) this.projectAll();
-    else for (const { id } of page.entities) this.project(id);
+    else {
+      for (const { id } of page.entities) this.project(id);
+      for (const id of page.erased) this.project(id);
+    }
     for (const [body, entityId] of this.bodies) {
       body.receive(
         page.edits.filter((edit) => edit.entityId === entityId).map(({ update }) => update),
       );
     }
     this.notify();
+    if (page.erased.length) this.hasErased = true;
+    // Only once everything is here: other files may have the same content.
+    if (this.hasErased && !page.more) {
+      this.hasErased = false;
+      void this.forgetErasedFiles();
+    }
+  }
+
+  /** What was deleted for good must not stay on any device either. */
+  private async forgetErasedFiles() {
+    const hashes = new Set<string>();
+    for (const { data } of this.view.values()) if ("hash" in data) hashes.add(data.hash);
+    // If this fails, the space is still freed one day, see `trimFiles`.
+    await this.store.forgetFiles((hash) => hashes.has(hash)).catch(() => {});
   }
 
   /** Takes over what `Store.settle` has just stored. */
@@ -359,19 +474,25 @@ export class SyncClient {
     const settled = new Set(batch.map(({ mutation }) => mutation.id));
     this.queue = this.queue.filter(({ mutation }) => !settled.has(mutation.id));
     this.rejectedMutations = [...this.rejectedMutations, ...rejected];
+    this.topics.touch("status");
     for (const id of new Set(batch.map(({ mutation }) => mutation.entityId))) this.project(id);
     this.notify();
   }
 
   private projectAll() {
     this.view = new Map();
+    this.unconfirmed.clear();
+    this.lists.clear();
+    this.topics.touchAll();
     for (const [id, entity] of this.base) this.view.set(id, { ...entity, pending: false });
     for (const id of new Set(this.queue.map(({ mutation }) => mutation.entityId))) this.project(id);
   }
 
   /** Recomputes one entity from the server's state and the queued changes. */
   private project(id: string) {
-    let entity = this.base.get(id);
+    const base = this.base.get(id);
+    const before = this.view.get(id);
+    let entity = base;
     let pending = false;
     for (const { mutation } of this.queue) {
       if (mutation.entityId !== id) continue;
@@ -380,10 +501,33 @@ export class SyncClient {
     }
     if (entity) this.view.set(id, { ...entity, pending });
     else this.view.delete(id);
+
+    // Erased here means gone, and what belongs to it with it.
+    const isDeleted = entity?.deleted ?? pending;
+    const change = (base?.deleted ?? false) !== isDeleted;
+    const known = this.unconfirmed.get(id);
+    if (change) this.unconfirmed.set(id, isDeleted ? "delete" : "restore");
+    else this.unconfirmed.delete(id);
+    if (known !== this.unconfirmed.get(id) || (before && before.deleted !== entity?.deleted)) {
+      // Others may come and go with it. That is rare, so it need not be precise.
+      this.lists.clear();
+      this.topics.touchAll();
+      return;
+    }
+    const type = entity?.type ?? before?.type;
+    this.topics.touch(id);
+    if (!type) return;
+    this.lists.delete(type);
+    this.topics.touch(type);
+    if (entity?.deleted) {
+      this.lists.delete("trash");
+      this.topics.touch("trash");
+    }
   }
 
+  /** Tells the listeners of everything that was touched since the last time. */
   private notify() {
-    for (const listener of this.listeners) listener();
+    this.topics.flush();
   }
 
   /** Tells other tabs to reload. */
@@ -394,6 +538,7 @@ export class SyncClient {
   private setStatus(status: SyncStatus) {
     if (this.currentStatus === status) return;
     this.currentStatus = status;
+    this.topics.touch("status");
     this.notify();
   }
 
@@ -499,6 +644,7 @@ export class SyncClient {
   private setUploadProblem(problem: string | undefined) {
     if (this.uploadError === problem) return;
     this.uploadError = problem;
+    this.topics.touch("status");
     this.notify();
   }
 
@@ -513,6 +659,7 @@ export class SyncClient {
       const news =
         page.reset ||
         page.entities.length ||
+        page.erased.length ||
         JSON.stringify(page.actors) !== JSON.stringify(this.actorList);
       if (!stored || !news) continue;
       this.showPage(page);
@@ -537,9 +684,8 @@ export class SyncClient {
     socket.onmessage = (event) => this.receive(JSON.parse(String(event.data)) as LiveMessage);
     socket.onclose = (event) => {
       if (this.closed) return;
-      this.presenceList = [];
       this.ownSessionId = undefined;
-      this.notify();
+      this.showPresence(this.live.replace([], undefined));
       if (event.code === UNAUTHORIZED) this.setStatus("signed-out");
       this.socketTimer = setTimeout(() => this.connect(), backoff(this.socketFailures++));
     };
@@ -547,10 +693,12 @@ export class SyncClient {
 
   private receive(message: LiveMessage) {
     if (message.event === "presence") {
-      this.presenceList = message.data;
-      this.notify();
-      return;
+      return this.showPresence(this.live.replace(message.data, this.ownSessionId));
     }
+    // The own movements come back as well, and are nothing new.
+    if (message.event === "moved" && message.data.sessionId === this.ownSessionId) return;
+    if (message.event === "moved") return this.showPresence(this.live.move(message.data));
+    if (message.event === "left") return this.showPresence(this.live.leave(message.data.sessionId));
     if (message.event === "welcome") {
       this.socketFailures = 0;
       this.ownSessionId = message.data.sessionId;
@@ -558,6 +706,12 @@ export class SyncClient {
     }
     // Something may have changed while the connection was down, so "welcome" syncs as well.
     this.requestSync();
+  }
+
+  private showPresence(entityIds: Iterable<string>) {
+    for (const id of entityIds) this.topics.touch(`presence:${id}`);
+    this.topics.touch("presence");
+    this.notify();
   }
 
   private sendFocus() {
@@ -620,12 +774,20 @@ function applyLocally(
     case "update":
       return { ...entity, data: { ...entity.data, ...mutation.data } as EntityData };
     case "delete":
-      return { ...entity, deleted: true };
+      if (entity.deleted) return entity;
+      return { ...entity, deleted: true, updatedAt: now, updatedBy: actorId };
+    case "erase":
+      return undefined;
     case "restore":
-    case "edit":
-      return { ...entity, deleted: false };
+    case "edit": {
+      const { deletedWith: _, ...rest } = entity;
+      return { ...rest, deleted: false };
+    }
   }
 }
+
+/** Too small to be worth restoring alone. */
+const isListed = (type: EntityType) => isSearchable(type) && type !== "line_item";
 
 /** Exponential, with jitter so that clients do not all return at the same moment. */
 function backoff(failures: number) {

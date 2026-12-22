@@ -27,11 +27,14 @@ To let people call their own Claude with @claude, see [Bring your own Claude](/c
 | Tools                            | Purpose                                                   |
 | -------------------------------- | --------------------------------------------------------- |
 | `search`                         | Search everything, including documents and files          |
-| `find_…`, `get`                  | List and read tasks, projects, documents and files        |
+| `find`, `get`                    | List and read records of any type                         |
 | `read_file`                      | Read the text of a file, and see a picture of it          |
-| `edit_document`                  | Write in a document, block by block                       |
-| `create_…`, `update_…`, `delete` | Change tasks, projects, documents, files and comments     |
+| `edit_text`                      | Write in a document, meeting or proposal, block by block  |
+| `create_…`, `update_…`           | Change records and comments, also on a single paragraph   |
+| `delete`, `restore`, `erase`     | Use the trash                                             |
 | `history`, `compare`, `restore`  | See who changed what, and bring a version back            |
+| `forecast`                       | See the bank balance of the coming weeks                  |
+| `inbox`, `clear_from_inbox`      | Read and clear what is new for the agent or its person    |
 | `who_is_here`                    | See what others are looking at or editing                 |
 | `focus`                          | Show others where the agent is about to work              |
 | `get_requests`, `answer_request` | Work on comments with @claude (only a person's own agent) |

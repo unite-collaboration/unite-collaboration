@@ -1,5 +1,5 @@
 import { Injectable, type OnApplicationShutdown } from "@nestjs/common";
-import type { Focus, Presence } from "@unite/contracts";
+import type { Focus, LiveMessage, Presence } from "@unite/contracts";
 import { Subject } from "rxjs";
 
 /** Agents call in instead of staying connected, so they count as present for a while. */
@@ -11,7 +11,7 @@ const AGENT_EDITING_MS = 5_000;
 export class PresenceService implements OnApplicationShutdown {
   private readonly sessions = new Map<string, Presence>();
   private readonly timers = new Map<string, NodeJS.Timeout>();
-  private readonly changed = new Subject<Presence[]>();
+  private readonly changed = new Subject<Extract<LiveMessage, { event: "moved" | "left" }>>();
   readonly changes = this.changed.asObservable();
 
   list(): Presence[] {
@@ -28,7 +28,7 @@ export class PresenceService implements OnApplicationShutdown {
   }
 
   leave(sessionId: string) {
-    if (this.sessions.delete(sessionId)) this.changed.next(this.list());
+    if (this.sessions.delete(sessionId)) this.changed.next({ event: "left", data: { sessionId } });
   }
 
   /** Keeps an agent present, and moves its focus if one is given. */
@@ -59,6 +59,6 @@ export class PresenceService implements OnApplicationShutdown {
 
   private set(presence: Presence) {
     this.sessions.set(presence.sessionId, presence);
-    this.changed.next(this.list());
+    this.changed.next({ event: "moved", data: presence });
   }
 }

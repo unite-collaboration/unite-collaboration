@@ -25,7 +25,8 @@ After the upload, the server reads what is in the file:
 This happens on your server, without any AI service. The text only helps to find the file. The
 description is yours: only you, or an agent you ask, writes it.
 
-Deleting a file hides it. Its content stays in the bucket, so that it can be restored.
+A deleted file stays in the [trash](/records/#delete-and-restore) for 30 days. Then its content is removed
+from the bucket as well, unless another file has the same content.
 
 ## Search
 

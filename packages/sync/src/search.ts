@@ -1,4 +1,11 @@
-import { BODY_FRAGMENT, cutSnippet, type Entity, type SearchHit } from "@unite/contracts";
+import {
+  BODY_FRAGMENT,
+  cutSnippet,
+  describeData,
+  type Entity,
+  isSearchable,
+  type SearchHit,
+} from "@unite/contracts";
 import * as Y from "yjs";
 import { fromBase64 } from "./base64.js";
 
@@ -12,11 +19,14 @@ export function searchLocally(
 ): SearchHit[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return [];
-  const titles = new Map(entities.map((entity) => [entity.id, readText(entity).title]));
+  const titles = new Map(entities.map((entity) => [entity.id, describeData(entity.data).title]));
   return entities
+    .filter(({ type }) => isSearchable(type))
     .flatMap((entity) => {
-      const { title, text: ownText } = readText(entity);
-      const text = [ownText, bodies.get(entity.id)].filter(Boolean).join("\n");
+      const { title, text: ownText } = describeData(entity.data);
+      const text = [ownText, entity.content?.text, bodies.get(entity.id)]
+        .filter(Boolean)
+        .join("\n");
       const [inTitle, inText] = [title.toLowerCase(), text.toLowerCase()];
       if (!words.every((word) => inTitle.includes(word) || inText.includes(word))) return [];
       const score = words.filter((word) => inTitle.includes(word)).length;
@@ -50,13 +60,4 @@ export function toPlainText(updates: string[]): string {
   };
   visit(doc.getXmlFragment(BODY_FRAGMENT));
   return lines.join("\n");
-}
-
-function readText({ data, content }: Entity): { title: string; text: string } {
-  if ("body" in data) return { title: "", text: data.body };
-  if ("hash" in data) {
-    return { title: data.name, text: [data.description, content?.text].filter(Boolean).join("\n") };
-  }
-  if ("name" in data) return { title: data.name, text: data.notes };
-  return { title: data.title, text: "notes" in data ? data.notes : "" };
 }

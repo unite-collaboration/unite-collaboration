@@ -20,12 +20,18 @@ function localUrl(client: SyncClient, id: string, kind: "content" | "preview") {
   return url;
 }
 
+/** Stands in a document where a file was that has been deleted. */
+const DELETED_PICTURE = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="90"><rect width="600" height="90" rx="16" fill="#f4f4f5"/><text x="300" y="51" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#71717a">This file was deleted</text></svg>',
+)}`;
+
 /**
  * What the editor shows for an address in a document. Files come from this device, so that they are
  * there offline and while they are still being uploaded.
  */
 export async function showableUrl(client: SyncClient, url: string): Promise<string> {
   const id = /\/api\/files\/([\da-f-]{36})\/content$/.exec(url)?.[1];
+  if (id && client.isDeleted(id)) return DELETED_PICTURE;
   const file = id ? (client.get(id) as LocalEntity<"file"> | undefined) : undefined;
   if (!file) return url;
   // A drawing can contain scripts. Its picture cannot.

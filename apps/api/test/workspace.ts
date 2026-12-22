@@ -110,6 +110,28 @@ export class Device {
     this.network = "lose-next-response";
   }
 
+  /** Everything on the disk, to check that something is really gone. */
+  async contents(): Promise<string> {
+    const request = this.disk.open((await this.disk.databases())[0]?.name ?? "");
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const stores = [...database.objectStoreNames];
+    const tx = database.transaction(stores);
+    const all = await Promise.all(
+      stores.map(
+        (name) =>
+          new Promise((resolve) => {
+            const read = tx.objectStore(name).getAll();
+            read.onsuccess = () => resolve(read.result);
+          }),
+      ),
+    );
+    database.close();
+    return JSON.stringify(all);
+  }
+
   get isOffline() {
     return this.network === "down";
   }

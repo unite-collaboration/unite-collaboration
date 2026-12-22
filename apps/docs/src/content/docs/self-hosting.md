@@ -73,8 +73,12 @@ If you come from a version without files, add the `S3_` settings from `deploy/.e
 docker compose -f deploy/compose.yaml exec -T postgres pg_dump -U unite -Fc unite > unite.dump
 ```
 
-Copy the bucket as well, after the database. unite only ever adds to it, so a newer copy of the bucket
-fits every older backup of the database.
+Copy the bucket as well, after the database, and do not remove from the copy what is gone from the
+bucket: an older backup of the database may still need it. unite never changes what is in the bucket,
+but removes files that were deleted for good.
+
+What was deleted for good is still in older backups, and in the bucket if its provider keeps old
+versions. If it has to be gone everywhere, delete it there too.
 
 The backup contains the webhook tokens of everyone who has connected their Claude. Keep it private.
 

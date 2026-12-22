@@ -77,7 +77,7 @@ function send(reply: FastifyReply, { length, range }: StoredObject, type: string
   reply
     .header("content-type", type)
     .header("x-content-type-options", "nosniff")
-    .header("cache-control", "private, max-age=31536000, immutable");
+    .header("cache-control", "private, max-age=86400");
   // Chrome's PDF viewer does not work in a sandbox. PDFs cannot run scripts in our name anyway.
   if (type !== "application/pdf") {
     reply.header(

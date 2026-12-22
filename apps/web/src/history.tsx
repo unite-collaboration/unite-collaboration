@@ -8,25 +8,12 @@ import {
 import type { LocalEntity } from "@unite/sync";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { titleOf } from "./links";
+import { describeValue, fieldOf, labelOf } from "./fields";
 import { Badge, colorOf } from "./presence";
 import { useSync } from "./use-sync";
 
 /** While someone is writing the history changes all the time. Reading it does not need that. */
 const REFRESH_MS = 1_500;
-
-const fieldNames: Record<string, string> = {
-  title: "Title",
-  name: "Name",
-  description: "Description",
-  targetId: "Belongs to",
-  status: "Status",
-  notes: "Notes",
-  body: "Text",
-  projectId: "Project",
-  assigneeId: "Assignee",
-  dueOn: "Due date",
-};
 
 /** Set once, and no news to anyone. */
 const technicalFields = new Set(["hash", "size", "mimeType"]);
@@ -59,7 +46,7 @@ function useLoaded<T>(url: string, key: string): T | undefined {
   return result;
 }
 
-export function History({ entity }: { entity: LocalEntity<"task" | "document" | "file"> }) {
+export function History({ entity }: { entity: LocalEntity }) {
   const [open, setOpen] = useState(false);
   return (
     <details className="text-sm" onToggle={(event) => setOpen(event.currentTarget.open)}>
@@ -69,7 +56,7 @@ export function History({ entity }: { entity: LocalEntity<"task" | "document" | 
   );
 }
 
-function Entries({ entity }: { entity: LocalEntity<"task" | "document" | "file"> }) {
+function Entries({ entity }: { entity: LocalEntity }) {
   const [shown, setShown] = useState<number>();
   const url = `/api/entities/${entity.id}/history`;
   const versions = useLoaded<EntityVersion[]>(url, entity.updatedAt);
@@ -118,7 +105,7 @@ function Entry({ entry, open, onToggle }: EntryProps) {
       </time>
       {entry.changes.map(({ actorId, fields }) => {
         const actor = actors.find(({ id }) => id === actorId);
-        const names = fields.map((field) => fieldNames[field] ?? field).join(", ");
+        const names = fields.map(labelOf).join(", ");
         return (
           <span key={actorId} className="flex items-center gap-1.5">
             {actor && <Badge actor={actor} />}
@@ -133,7 +120,7 @@ function Entry({ entry, open, onToggle }: EntryProps) {
 interface ChangesProps {
   url: string;
   entry: EntityVersion;
-  entity: LocalEntity<"task" | "document" | "file">;
+  entity: LocalEntity;
   isCurrent: boolean;
 }
 
@@ -147,7 +134,7 @@ function Changes({ url, entry, entity, isCurrent }: ChangesProps) {
     <div className="grid gap-2 border-border border-l-2 pl-3">
       {fields.map(({ field, parts }) => (
         <p key={field}>
-          <span className="text-muted-foreground">{fieldNames[field] ?? field}: </span>
+          <span className="text-muted-foreground">{labelOf(field)}: </span>
           <Parts parts={parts.map((part) => ({ ...part, text: describe(field, part.text) }))} />
         </p>
       ))}
@@ -170,13 +157,8 @@ function Changes({ url, entry, entity, isCurrent }: ChangesProps) {
     </div>
   );
 
-  /** Shows the name behind an id. */
   function describe(field: string, text: string) {
-    if (field === "assigneeId") {
-      const actor = client.actors.find(({ id }) => id === text);
-      return actor ? displayName(actor, client.actors) : text;
-    }
-    return field === "projectId" || field === "targetId" ? titleOf(client.get(text)) || text : text;
+    return describeValue(client, fieldOf(entity.type, field), text) || text;
   }
 }
 

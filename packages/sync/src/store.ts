@@ -61,20 +61,20 @@ export class Store {
   private constructor(private readonly db: IDBPDatabase<Schema>) {}
 
   static async open(name: string) {
-    const db = await openDB<Schema>(name, 3, {
+    const db = await openDB<Schema>(name, 4, {
       upgrade(database, from, _to, tx) {
-        database.createObjectStore("files", { keyPath: "key" });
-        if (from === 2) return;
-        database.createObjectStore("bodies");
-        if (from === 1) {
-          // The first version ignored texts, so start over to get them. The queue stays.
-          void tx.objectStore("state").clear();
+        if (from < 3) database.createObjectStore("files", { keyPath: "key" });
+        if (from < 2) database.createObjectStore("bodies");
+        if (from < 1) {
+          database.createObjectStore("entities", { keyPath: "id" });
+          database.createObjectStore("queue", { autoIncrement: true });
+          database.createObjectStore("rejected", { keyPath: "mutation.id" });
+          database.createObjectStore("state");
           return;
         }
-        database.createObjectStore("entities", { keyPath: "id" });
-        database.createObjectStore("queue", { autoIncrement: true });
-        database.createObjectStore("rejected", { keyPath: "mutation.id" });
-        database.createObjectStore("state");
+        // Older versions knew less about entities, so start over to get it all. The queue stays.
+        void tx.objectStore("entities").clear();
+        void tx.objectStore("state").clear();
       },
       // Another tab runs a newer version of the app and needs to upgrade the database.
       blocking: (_current, _next, event) => (event.target as IDBDatabase).close(),
@@ -161,6 +161,10 @@ export class Store {
       void bodies.put(Y.encodeStateAsUpdate(body), entityId);
     }
     for (const entity of page.entities) void tx.objectStore("entities").put(entity);
+    for (const id of page.erased) {
+      void tx.objectStore("entities").delete(id);
+      void bodies.delete(id);
+    }
     const progress = { epoch: page.epoch, cursor: page.cursor };
     void tx.objectStore("state").put({ progress, actors: page.actors }, "state");
     await tx.done;
@@ -216,6 +220,15 @@ export class Store {
     const tx = this.db.transaction("files", "readwrite");
     const file = await tx.store.get(key);
     if (file) void tx.store.put({ ...file, uploaded: true });
+    await tx.done;
+  }
+
+  /** Removes copies of files that are gone. What was not uploaded yet always stays. */
+  async forgetFiles(isKept: (hash: string) => boolean) {
+    const tx = this.db.transaction("files", "readwrite");
+    for (const { key, uploaded } of await tx.store.getAll()) {
+      if (uploaded && !isKept(key.slice(key.indexOf(":") + 1))) void tx.store.delete(key);
+    }
     await tx.done;
   }
 

@@ -25,6 +25,14 @@ marked open there is not decided.
   `CHAOS_SEEDS=1,2,3 pnpm --filter @unite/api test`.
 - The text of a document is a Yjs document. It travels as `edit` mutations through the same queue and
   feed. Never open a body without `EMPTY_BODY`: editors would each create their own root.
+- How entities depend on each other when something is deleted is decided only in
+  `packages/contracts/src/relations.ts`. A new field with an id needs an entry there and a matching foreign
+  key. Nothing may ever be impossible to delete because something else points to it.
+- `delete` puts something in the trash, `erase` removes it for good. Both take the parts along.
+- Presence belongs to an entity and a field, never to a view. Every view shows it with `Live` and
+  `Visitors`, and every input goes through `useField`.
+- In `apps/web`, logic is in hooks (`use-*.ts`) and looks are in components, so that pages can be put
+  together anew. In anything shown many times, use `useEntity`, `useList` and `usePresence`, not `useSync`.
 - One entry in the history is one stretch of work, see `joins` in `apps/api/src/sync/history.ts`.
 - Files are entities. Their content is in S3, named by its SHA-256 hash, and never changes. What the server
   finds out about it (`blob`, `passage`, `agent_request`) is not an edit: save it, then call

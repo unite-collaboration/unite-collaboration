@@ -155,6 +155,8 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
         by: actor.name,
         at: entity.createdAt,
         targetId: comment.targetId,
+        blockId: comment.blockId,
+        quote: comment.quote,
       })
       .from(comment)
       .innerJoin(entity, eq(entity.id, comment.id))
@@ -166,7 +168,10 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
   /** Also accepts an answer that comes after everyone gave up on it. */
   async findRequest(agentId: string, commentId: string) {
     const [found] = await this.db
-      .select({ targetId: comment.targetId, state: agentRequest.state })
+      .select({
+        state: agentRequest.state,
+        about: { targetId: comment.targetId, blockId: comment.blockId, quote: comment.quote },
+      })
       .from(agentRequest)
       .innerJoin(comment, eq(comment.id, agentRequest.commentId))
       .where(and(eq(agentRequest.commentId, commentId), eq(agentRequest.agentId, agentId)));

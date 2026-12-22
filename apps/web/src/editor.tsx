@@ -1,17 +1,29 @@
+import { filterSuggestionItems } from "@blocknote/core/extensions";
 import { withCollaboration } from "@blocknote/core/yjs";
-import { useCreateBlockNote } from "@blocknote/react";
+import { SuggestionMenuController, useCreateBlockNote } from "@blocknote/react";
 import { BlockNoteView } from "@blocknote/shadcn";
 import "@blocknote/shadcn/style.css";
-import { BODY_FRAGMENT, fileUrl } from "@unite/contracts";
+import { BODY_FRAGMENT, fileUrl, MAX_QUOTE_LENGTH } from "@unite/contracts";
 import type { Body } from "@unite/sync";
+import { MessageSquareIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { connectAwareness } from "./awareness";
+import { markBlocks, textOfBlock } from "./blocks";
+import type { Draft } from "./comments";
 import { showableUrl } from "./files";
 import { colorOf } from "./presence";
 import { rememberedActor } from "./session";
+import { useComments } from "./use-comments";
 import { useSync } from "./use-sync";
 
-export default function Editor({ body, entityId }: { body: Body; entityId: string }) {
+interface EditorProps {
+  body: Body;
+  entityId: string;
+  /** Somebody wants to comment on a paragraph. */
+  onComment: (draft: Draft) => void;
+}
+
+export default function Editor({ body, entityId, onComment }: EditorProps) {
   const client = useSync();
   const [connection, setConnection] = useState<ReturnType<typeof connectAwareness>>();
 
@@ -24,16 +36,23 @@ export default function Editor({ body, entityId }: { body: Body; entityId: strin
     };
   }, [client, body, entityId]);
 
-  return connection && <Surface body={body} entityId={entityId} awareness={connection.awareness} />;
+  return (
+    connection && (
+      <Surface
+        body={body}
+        entityId={entityId}
+        onComment={onComment}
+        awareness={connection.awareness}
+      />
+    )
+  );
 }
 
-interface SurfaceProps {
-  body: Body;
-  entityId: string;
+interface SurfaceProps extends EditorProps {
   awareness: ReturnType<typeof connectAwareness>["awareness"];
 }
 
-function Surface({ body, awareness, entityId }: SurfaceProps) {
+function Surface({ body, awareness, entityId, onComment }: SurfaceProps) {
   const client = useSync();
   const { actors } = client;
   const actor = rememberedActor();
@@ -49,5 +68,44 @@ function Surface({ body, awareness, entityId }: SurfaceProps) {
     }),
     [body, awareness],
   );
-  return <BlockNoteView editor={editor} theme="light" aria-label="Text" />;
+  const { comments } = useComments(entityId);
+
+  function commentHere() {
+    const { block, prevBlock } = editor.getTextCursorPosition();
+    // On an empty line, people mean what they have just written above.
+    const isEmpty = !textOfBlock(block.id);
+    const about = isEmpty && prevBlock ? prevBlock : block;
+    const quote = textOfBlock(about.id).slice(0, MAX_QUOTE_LENGTH);
+    // The menu gives the focus back to the text first.
+    setTimeout(() => onComment({ blockId: about.id, quote }));
+  }
+
+  return (
+    <BlockNoteView editor={editor} theme="light" aria-label="Text">
+      <style>{markBlocks(comments.flatMap(({ data }) => data.blockId ?? []))}</style>
+      <SuggestionMenuController
+        triggerCharacter="@"
+        // Not within an e-mail address.
+        shouldOpen={(tr) =>
+          !/\S$/.test(
+            tr.selection.$from.parent.textBetween(0, tr.selection.$from.parentOffset, " ", " "),
+          )
+        }
+        getItems={async (query) =>
+          filterSuggestionItems(
+            [
+              {
+                title: "Comment",
+                subtext: "On this paragraph. Mention people or Claude in it.",
+                aliases: ["kommentar", "note"],
+                icon: <MessageSquareIcon size={18} />,
+                onItemClick: () => commentHere(),
+              },
+            ],
+            query,
+          )
+        }
+      />
+    </BlockNoteView>
+  );
 }

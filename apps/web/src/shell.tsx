@@ -1,23 +1,27 @@
 import type { Actor } from "@unite/contracts";
-import { UserIcon } from "lucide-react";
+import { InboxIcon, UserIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Board } from "./board";
-import { DocumentList } from "./document-list";
-import { DocumentPage } from "./document-page";
 import { FileList } from "./file-list";
 import { FilePage } from "./file-page";
+import { Forecast } from "./forecast";
+import { Inbox } from "./inbox";
+import { sections } from "./links";
 import { Badge } from "./presence";
 import { Profile } from "./profile";
+import { RecordList } from "./record-list";
+import { RecordPage } from "./record-page";
 import { useRoute } from "./route";
 import { Search } from "./search-dialog";
 import { SignIn } from "./sign-in";
+import { Trash } from "./trash";
+import { useInbox } from "./use-inbox";
 import { useSync } from "./use-sync";
 
-const pages = [
-  { name: "Tasks", href: "#/tasks" },
-  { name: "Documents", href: "#/documents" },
-  { name: "Files", href: "#/files" },
-];
+const pages = [...Object.keys(sections), "trash"].map((name) => ({
+  name: name.charAt(0).toUpperCase() + name.slice(1),
+  href: `#/${name}`,
+}));
 
 export function Shell({ onSignIn }: { onSignIn: (actor: Actor) => void }) {
   const client = useSync();
@@ -43,25 +47,37 @@ export function Shell({ onSignIn }: { onSignIn: (actor: Actor) => void }) {
 function Page() {
   const [, section, id] = useRoute().split("/");
   switch (section) {
-    case "documents":
-      return id ? <DocumentPage key={id} id={id} /> : <DocumentList />;
-    case "files":
-      return id ? <FilePage key={id} id={id} /> : <FileList />;
+    case "inbox":
+      return <Inbox />;
+    case "trash":
+      return <Trash />;
     case "profile":
       return <Profile />;
-    default:
-      return <Board openId={id} />;
+    case "files":
+      return id ? <FilePage key={id} id={id} /> : <FileList />;
+    case "payments":
+      if (id) break;
+      return (
+        <>
+          <Forecast />
+          <RecordList type="payment" />
+        </>
+      );
   }
+  const type = section && section in sections && sections[section as keyof typeof sections];
+  if (!type || type === "task") return <Board openId={id} />;
+  return id ? <RecordPage key={id} id={id} type={type} /> : <RecordList key={type} type={type} />;
 }
 
 function Header() {
   const route = useRoute();
   const { status, pendingCount, presence, actors, uploadProblem } = useSync();
+  const news = useInbox().items.length;
   const present = actors.filter(({ id }) => presence.some(({ actorId }) => actorId === id));
   return (
     <header className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
       <h1 className="font-semibold">unite</h1>
-      <nav className="flex gap-1 text-sm">
+      <nav className="flex flex-wrap gap-1 text-sm">
         {pages.map(({ name, href }) => (
           <a
             key={href}
@@ -83,6 +99,14 @@ function Header() {
         {status === "online" ? "Online" : "Offline"}
         {pendingCount > 0 && `, ${pendingCount} to sync`}
       </p>
+      <a
+        href="#/inbox"
+        aria-label={news ? `Inbox, ${news} new` : "Inbox"}
+        className="flex h-8 items-center gap-1 rounded-full bg-muted px-2.5 text-sm"
+      >
+        <InboxIcon aria-hidden="true" className="size-4" />
+        {news > 0 && news}
+      </a>
       <a
         href="#/profile"
         aria-label="Profile"

@@ -1,7 +1,9 @@
 import { type Actor, displayName } from "@unite/contracts";
 import { BotIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { Badge as Label } from "@/components/ui/badge";
-import { useSync } from "./use-sync";
+import { labelOf } from "./fields";
+import { useActors, usePresence } from "./use-sync";
 
 const colors = [
   "#1d4ed8",
@@ -23,30 +25,45 @@ export function colorOf(actors: readonly Actor[], actorId: string): string {
   return colors[index % colors.length] ?? "#525252";
 }
 
-export interface Visitor {
-  sessionId: string;
-  actor: Actor;
-  editing: boolean;
+/** The outline of something another person is at. */
+export function useOutline(entityId: string, field?: string) {
+  const actors = useActors();
+  const [first] = usePresence(entityId, field);
+  return first && { outline: `2px solid ${colorOf(actors, first.actorId)}`, outlineOffset: 2 };
+}
+
+/** Marks a value as long as somebody edits it, in any view. */
+export function Live({ id, field, children }: { id: string; field: string; children: ReactNode }) {
+  const style = useOutline(id, field);
+  return (
+    <span data-live={style && field} className="rounded-sm" style={style}>
+      {children}
+    </span>
+  );
 }
 
 /** Who else is on this entity, or on this field of it. */
-export function useVisitors(entityId: string, field?: string): Visitor[] {
-  const { presence, actors } = useSync();
-  return presence.flatMap(({ sessionId, actorId, focus }) => {
-    const actor = actors.find(({ id }) => id === actorId);
-    if (!actor || focus?.entityId !== entityId) return [];
-    if (field !== undefined && focus.field !== field) return [];
-    return [{ sessionId, actor, editing: focus.activity === "editing" }];
+export function Visitors({ id, field }: { id: string; field?: string }) {
+  const actors = useActors();
+  return usePresence(id, field).map(({ sessionId, actorId, focus }) => {
+    const actor = actors.find((each) => each.id === actorId);
+    if (!actor) return null;
+    const place = focus?.field && field === undefined ? ` ${labelOf(focus.field)}` : "";
+    return (
+      <Badge key={sessionId} actor={actor}>
+        {focus?.activity === "editing" && ` is editing${place}`}
+      </Badge>
+    );
   });
 }
 
-export function Badge({ actor, editing }: { actor: Actor; editing?: boolean }) {
-  const { actors } = useSync();
+export function Badge({ actor, children }: { actor: Actor; children?: ReactNode }) {
+  const actors = useActors();
   return (
     <Label className="text-white" style={{ backgroundColor: colorOf(actors, actor.id) }}>
       {actor.kind === "agent" && <BotIcon aria-hidden="true" />}
       {displayName(actor, actors)}
-      {editing && " is editing"}
+      {children}
     </Label>
   );
 }

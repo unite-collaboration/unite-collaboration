@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { Injectable } from "@nestjs/common";
 import {
+  type Actor,
   BODY_FIELD,
   type EditMutation,
   type Entity,
@@ -12,9 +13,10 @@ import {
   type MutationResult,
   type PullResponse,
   parseMutation,
+  TRASH_DAYS,
   type VersionChanges,
 } from "@unite/contracts";
-import { and, asc, desc, eq, gt, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import { Subject } from "rxjs";
 import { encodeStateAsUpdate } from "yjs";
 import { ZodError, z } from "zod";
@@ -22,9 +24,18 @@ import { ActorsService } from "../actors/actors.service.js";
 import { noteRequest } from "../agents/note-request.js";
 import type { Database, Transaction } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
-import { entity, entityVersion, feedState, mutation } from "../database/schema.js";
+import {
+  actor,
+  entity,
+  entityVersion,
+  erased,
+  feedState,
+  mutation,
+  notification,
+} from "../database/schema.js";
 import { isValidUpdate, loadBody } from "../documents/body.js";
 import { replaceBlocks, toBlocks } from "../documents/body-editor.js";
+import { notify } from "../notifications/notify.js";
 import {
   appendUpdate,
   authorsOf,
@@ -33,17 +44,24 @@ import {
   toEdits,
   updatesAfter,
 } from "./bodies.js";
-import { type EntityRow, insertData, readData, toEntities, updateData } from "./entity-tables.js";
+import {
+  checkLinks,
+  eraseTree,
+  releaseContent,
+  restoreTree,
+  trashedWholeOf,
+  trashTree,
+  trashWith,
+} from "./deletion.js";
+import { type EntityRow, readData, toEntities, updateData } from "./entity-tables.js";
+import { lockFeed, nextSeq } from "./feed.js";
 import { addChange, compareVersions, joins, type VersionRow } from "./history.js";
+import { insertEntity } from "./insert.js";
+import { Rejection } from "./rejection.js";
 
-/** Any fixed number: it only has to differ from other advisory locks in this database. */
-const WRITE_LOCK = 7_302;
 const PAGE_SIZE = 1_000;
 const PAGE_TEXT_LENGTH = 4_000_000;
 const FOREIGN_KEY_VIOLATION = "23503";
-
-/** The mutation can never succeed, so the client must not send it again. */
-class Rejection extends Error {}
 
 @Injectable()
 export class SyncService {
@@ -85,16 +103,58 @@ export class SyncService {
     this.changed.next();
   }
 
-  async pull(cursor: number, epoch: string | undefined): Promise<PullResponse> {
+  /** Gives up content that no file has. See `releaseContent`. */
+  async release(hash: string) {
+    await this.db.transaction(async (tx) => {
+      await lockFeed(tx);
+      await releaseContent(tx, hash);
+    });
+  }
+
+  /** Erases what has been in the trash for too long, one at a time. Returns false if there is none. */
+  async eraseExpired(): Promise<boolean> {
+    const found = await this.db.transaction(async (tx) => {
+      await lockFeed(tx);
+      const old = sql`now() - make_interval(days => ${TRASH_DAYS})`;
+      const [expired] = await tx
+        .select()
+        .from(entity)
+        .where(
+          or(
+            // What was deleted together goes together.
+            and(lt(entity.deletedAt, old), isNull(entity.deletedWith)),
+            and(
+              eq(entity.type, "notification"),
+              lt(entity.updatedAt, old),
+              inArray(
+                entity.id,
+                tx
+                  .select({ id: notification.id })
+                  .from(notification)
+                  .where(eq(notification.done, true)),
+              ),
+            ),
+          ),
+        )
+        .limit(1);
+      if (expired) await eraseTree(tx, expired);
+      return Boolean(expired);
+    });
+    if (found) this.changed.next();
+    return found;
+  }
+
+  async pull(reader: Actor, cursor: number, epoch: string | undefined): Promise<PullResponse> {
     const actors = await this.actors.list();
     return this.db.transaction(
       async (tx) => {
         const [state] = await tx
           .select({
             epoch: feedState.epoch,
-            head: sql<number>`(select coalesce(max(${entity.seq}), 0) from ${entity})`.mapWith(
-              Number,
-            ),
+            head: sql<number>`greatest(
+              (select coalesce(max(${entity.seq}), 0) from ${entity}),
+              (select coalesce(max(${erased.seq}), 0) from ${erased})
+            )`.mapWith(Number),
           })
           .from(feedState);
         if (!state) throw new Error("Database is not migrated");
@@ -104,7 +164,7 @@ export class SyncService {
         const rows = await tx
           .select()
           .from(entity)
-          .where(gt(entity.seq, from))
+          .where(and(gt(entity.seq, from), isVisibleTo(reader)))
           .orderBy(asc(entity.seq))
           .limit(PAGE_SIZE);
         const updates = await updatesAfter(tx, from, state.head);
@@ -115,12 +175,20 @@ export class SyncService {
         const fitting = countFitting(entities);
         const lastFitting = fitting < rows.length ? rows[fitting - 1] : lastRow;
         const end = Math.min(lastFitting?.seq ?? state.head, updates.completeTo);
+        // A device that starts from nothing has nothing to forget.
+        const gone = from
+          ? await tx
+              .select({ id: erased.id })
+              .from(erased)
+              .where(and(gt(erased.seq, from), lte(erased.seq, end)))
+          : [];
         return {
           epoch: state.epoch,
           reset,
           cursor: end,
           more: end < state.head,
           entities: entities.filter((_, index) => (rows[index] as EntityRow).seq <= end),
+          erased: gone.map(({ id }) => id),
           edits: toEdits(updates.rows.filter(({ seq }) => seq <= end)),
           actors,
         };
@@ -133,9 +201,12 @@ export class SyncService {
     const rows = await this.db
       .select()
       .from(entityVersion)
-      .where(eq(entityVersion.entityId, entityId))
+      .innerJoin(entity, eq(entity.id, entityVersion.entityId))
+      // Notifications are private.
+      .where(and(eq(entityVersion.entityId, entityId), ne(entity.type, "notification")))
       .orderBy(desc(entityVersion.version));
-    return rows.map(({ version, operation, changes, startedAt, endedAt, data }) => ({
+    const versions = rows.map((row) => row.entity_version);
+    return versions.map(({ version, operation, changes, startedAt, endedAt, data }) => ({
       version,
       operation,
       changes,
@@ -210,29 +281,62 @@ export class SyncService {
   private async execute(tx: Transaction, actorId: string, change: Mutation) {
     if (change.op === "create") return this.create(tx, actorId, change);
 
-    const [current] = await tx
-      .select()
-      .from(entity)
-      .where(and(eq(entity.id, change.entityId), eq(entity.type, change.type)));
-    const before = (await readData(tx, change.type, [change.entityId])).get(change.entityId);
-    if (!current || !before) throw new Rejection("The record does not exist");
+    const [current] = await tx.select().from(entity).where(eq(entity.id, change.entityId));
+    if (!current) {
+      const [gone] = await tx.select().from(erased).where(eq(erased.id, change.entityId));
+      if (!gone) throw new Rejection("The record does not exist");
+      if (change.op === "erase" || change.op === "delete") return;
+      throw new Rejection("The record was deleted for good");
+    }
+    const before = (await readData(tx, current.type, [current.id])).get(current.id);
+    if (current.type !== change.type || !before) throw new Rejection("The record does not exist");
+    if ("recipientId" in before) await this.checkRecipient(tx, actorId, before.recipientId, change);
 
+    if (change.op === "erase") {
+      if (!current.deletedAt) throw new Rejection("Only what is in the trash can be erased");
+      return eraseTree(tx, current);
+    }
     if (change.op === "edit") return this.edit(tx, actorId, current, before, change);
     if (change.op === "restore") {
       return this.restore(tx, actorId, current, before, change.version);
     }
     if (change.op === "delete") {
       if (current.deletedAt) return;
+      await trashTree(tx, current.id);
       return this.record(tx, actorId, current, { operation: "delete", data: before, fields: [] });
     }
 
     if (current.deletedAt) throw new Rejection("The record was deleted");
-    const data = { ...before, ...change.data } as EntityData;
+    const checked = await checkLinks(tx, change.type, change.data as EntityData);
+    const data = { ...before, ...checked } as EntityData;
     const fields = changedFields(before, data);
     if (!fields.length) return;
     await updateData(tx, change.type, change.entityId, data);
     await this.record(tx, actorId, current, { operation: "update", data, fields });
-    if (change.type === "comment") await noteRequest(tx, actorId, change.entityId, data);
+    await this.tellOthers(tx, actorId, change, data, before);
+  }
+
+  /** People deal with their own inbox, and so may their agent. */
+  private async checkRecipient(
+    tx: Transaction,
+    actorId: string,
+    recipientId: string,
+    change: Mutation,
+  ) {
+    const [person] = await tx.select().from(actor).where(eq(actor.id, actorId));
+    const isOwn = actorId === recipientId || person?.ownerId === recipientId;
+    if (!isOwn || change.op !== "update") throw new Rejection("The record does not exist");
+  }
+
+  private async tellOthers(
+    tx: Transaction,
+    actorId: string,
+    { type, entityId }: Pick<Mutation, "type" | "entityId">,
+    data: EntityData,
+    before?: EntityData,
+  ) {
+    if (type === "comment") await noteRequest(tx, actorId, entityId, data);
+    await notify(tx, actorId, type, entityId, data, before);
   }
 
   /** Writing in something that was deleted meanwhile brings it back, so that no text is lost. */
@@ -247,6 +351,7 @@ export class SyncService {
     if (!isValidUpdate(body)) throw new Rejection("The text is damaged");
     if (!(await noteAuthor(tx, current.id, actorId, body))) return;
     const operation = current.deletedAt ? "restore" : "update";
+    if (current.deletedAt) await this.bringBack(tx, actorId, current);
     await this.record(tx, actorId, current, { operation, data, fields: [BODY_FIELD], body });
   }
 
@@ -263,7 +368,8 @@ export class SyncService {
       .where(and(eq(entityVersion.entityId, current.id), eq(entityVersion.version, version)));
     if (!target) throw new Rejection("This version does not exist");
 
-    const { data } = target;
+    // It may have pointed to something back then that is gone now.
+    const data = await checkLinks(tx, current.type, target.data);
     const fields = changedFields(before, data);
     let body: Buffer | undefined;
     if (hasBody(current.type) && version !== current.version) {
@@ -276,8 +382,22 @@ export class SyncService {
       }
     }
     if (!fields.length && !current.deletedAt) return;
+    if (current.deletedAt) await this.bringBack(tx, actorId, current);
     await updateData(tx, current.type, current.id, data);
     await this.record(tx, actorId, current, { operation: "restore", data, fields, body });
+  }
+
+  /** Takes out of the trash what an entity needs, and what went there with it. */
+  private async bringBack(tx: Transaction, actorId: string, current: EntityRow) {
+    for (;;) {
+      const whole = await trashedWholeOf(tx, current);
+      if (!whole) break;
+      const data = (await readData(tx, whole.type, [whole.id])).get(whole.id);
+      if (!data) throw new Error(`Entity ${whole.id} has no ${whole.type} row`);
+      await this.bringBack(tx, actorId, whole);
+      await this.record(tx, actorId, whole, { operation: "restore", data, fields: [] });
+    }
+    await restoreTree(tx, current);
   }
 
   private async create(
@@ -285,34 +405,20 @@ export class SyncService {
     actorId: string,
     change: Extract<Mutation, { op: "create" }>,
   ) {
-    const now = new Date();
-    const data = { ...entityDefinitions[change.type].defaults, ...change.data } as EntityData;
-    const inserted = await tx
-      .insert(entity)
-      .values({
-        id: change.entityId,
-        type: change.type,
-        version: 1,
-        seq: nextSeq,
-        createdBy: actorId,
-        createdAt: now,
-        updatedBy: actorId,
-        updatedAt: now,
-      })
-      .onConflictDoNothing()
-      .returning({ id: entity.id });
-    if (!inserted.length) throw new Rejection("A record with this id already exists");
-    await insertData(tx, change.type, change.entityId, data);
-    await tx.insert(entityVersion).values({
-      entityId: change.entityId,
-      version: 1,
-      operation: "create",
-      changes: [{ actorId, fields: Object.keys(data) }],
-      startedAt: now,
-      endedAt: now,
-      data,
-    });
-    if (change.type === "comment") await noteRequest(tx, actorId, change.entityId, data);
+    const { type, entityId: id } = change;
+    if (type === "notification") throw new Rejection("Only the server creates these");
+    const [gone] = await tx.select().from(erased).where(eq(erased.id, id));
+    if (gone) throw new Rejection("The record was deleted for good");
+    const data = await checkLinks(tx, type, {
+      ...entityDefinitions[type].defaults,
+      ...change.data,
+    } as EntityData);
+    const isNew = await insertEntity(tx, actorId, type, id, data);
+    if (!isNew) throw new Rejection("A record with this id already exists");
+    // Whoever wrote this did not know yet. It is kept, and comes back together with the other one.
+    const whole = await trashedWholeOf(tx, { id, type });
+    if (whole) await trashWith(tx, id, whole);
+    else await this.tellOthers(tx, actorId, change, data);
   }
 
   /** Notes a change in the feed and in the history, in the newest entry if it belongs there. */
@@ -356,6 +462,7 @@ export class SyncService {
         updatedBy: actorId,
         updatedAt: now,
         deletedAt: operation === "delete" ? now : null,
+        deletedWith: null,
       })
       .where(eq(entity.id, current.id))
       .returning({ seq: entity.seq });
@@ -377,13 +484,11 @@ interface Change {
   body?: Buffer | undefined;
 }
 
-/**
- * One writer at a time, until commit. This makes the order of `seq` the order of commits: otherwise a
- * client could pull past a number whose transaction is still open and miss it.
- */
-const lockFeed = (tx: Transaction) => tx.execute(sql`select pg_advisory_xact_lock(${WRITE_LOCK})`);
-
-const nextSeq = sql`nextval('feed')`;
+/** Everyone sees everything, except the inbox of others. */
+const isVisibleTo = ({ id, ownerId }: Actor) =>
+  sql`(${entity.type} <> 'notification' or exists (
+    select from ${notification} where ${notification.id} = ${entity.id}
+      and ${notification.recipientId} in (${id}, ${ownerId ?? id})))`;
 
 /** How many of the entities fit into one answer, but at least one. */
 function countFitting(entities: Entity[]) {

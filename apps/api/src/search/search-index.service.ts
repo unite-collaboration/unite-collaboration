@@ -3,7 +3,7 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from "@nestjs/common";
-import type { EntityData, EntityType } from "@unite/contracts";
+import { describeData, type EntityType, hasBody, isSearchable } from "@unite/contracts";
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import type { Subscription } from "rxjs";
 import { HelperCrashedError } from "../background/helper.js";
@@ -63,7 +63,13 @@ export class SearchIndexService implements OnApplicationBootstrap, OnApplication
         .orderBy(asc(entity.seq))
         .limit(1);
       if (!next) return false;
-      const parts = next.deletedAt ? [] : await this.partsOf(tx, next.id, next.type);
+      // So that it cannot be erased meanwhile.
+      const [row] = await tx.select().from(entity).where(eq(entity.id, next.id)).for("key share");
+      if (!row) return true;
+      const parts =
+        next.deletedAt || !isSearchable(next.type)
+          ? []
+          : await this.partsOf(tx, next.id, next.type);
       for (const [index, part] of parts.entries()) {
         await tx
           .insert(passage)
@@ -96,10 +102,10 @@ export class SearchIndexService implements OnApplicationBootstrap, OnApplication
   private async partsOf(tx: Transaction, id: string, type: EntityType) {
     const data = (await readData(tx, type, [id])).get(id);
     if (!data) return [];
-    const { title, text } = readText(data);
+    const { title, text } = describeData(data);
     let picture = false;
     let content = text;
-    if (type === "document") {
+    if (hasBody(type)) {
       const blocks = readBlocks(await currentBody(tx, id));
       content = blocks.map(({ runs }) => plainText(runs)).join("\n");
     }
@@ -170,11 +176,4 @@ export class SearchIndexService implements OnApplicationBootstrap, OnApplication
     }
     return true;
   }
-}
-
-function readText(data: EntityData): { title: string; text: string } {
-  if ("body" in data) return { title: "", text: data.body };
-  if ("hash" in data) return { title: data.name, text: data.description };
-  if ("name" in data) return { title: data.name, text: data.notes };
-  return { title: data.title, text: "notes" in data ? data.notes : "" };
 }

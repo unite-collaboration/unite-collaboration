@@ -3,12 +3,11 @@ import { FileDrop } from "./file-drop";
 import { describeSize, describeState } from "./files";
 import { hrefOf } from "./links";
 import { Thumbnail } from "./thumbnail";
-import { useSync } from "./use-sync";
+import { useList } from "./use-sync";
 
 /** The files of a task, project or document. */
 export function Attachments({ targetId }: { targetId: string }) {
-  const files = useSync()
-    .list("file")
+  const files = useList("file")
     .filter(({ data }) => data.targetId === targetId)
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   return (

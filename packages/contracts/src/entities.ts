@@ -2,13 +2,78 @@ import { z } from "zod";
 
 const id = z.uuid();
 const line = z.string().max(500).regex(/\S/, "Must not be empty");
+const shortText = z.string().max(500);
 const longText = z.string().max(100_000);
+const day = z.iso.date();
+/** Always written the same way, so that equal times are equal strings. */
+const moment = z.iso.datetime({ offset: true }).overwrite((time) => new Date(time).toISOString());
+const amount = z.int().min(-1e13).max(1e13).describe("In cents");
+const percent = z.int().min(0).max(100);
 
 export const taskStatuses = ["inbox", "next", "waiting", "someday", "done"] as const;
 export type TaskStatus = (typeof taskStatuses)[number];
+export const projectStatuses = ["planned", "active", "paused", "done"] as const;
+export const companyKinds = ["lead", "customer", "partner", "supplier", "other"] as const;
+export const opportunityStages = [
+  "lead",
+  "qualified",
+  "proposal",
+  "negotiation",
+  "won",
+  "lost",
+] as const;
+export const proposalStatuses = ["draft", "sent", "accepted", "declined"] as const;
+export const paymentDirections = ["in", "out"] as const;
+export const paymentRhythms = ["once", "monthly", "quarterly", "yearly"] as const;
+export const notificationReasons = ["mentioned", "assigned", "commented"] as const;
+
+/** Files are named after what is in them, so the same file is stored only once. */
+export const hashSchema = z.string().regex(/^[0-9a-f]{64}$/, "Must be a SHA-256 hash in hex");
+export const MAX_FILE_BYTES = 200 * 1024 * 1024;
+export const MAX_QUOTE_LENGTH = 500;
+
+/** How long something deleted can be restored. */
+export const TRASH_DAYS = 30;
+
+const companyFields = z.strictObject({
+  name: line,
+  kind: z.enum(companyKinds),
+  website: shortText,
+  email: shortText,
+  phone: shortText,
+  address: shortText,
+  vatId: shortText.describe("VAT identification number"),
+  notes: longText,
+});
+
+const contactFields = z.strictObject({
+  name: line,
+  companyId: id.nullable(),
+  role: shortText.describe("What the person does at the company"),
+  email: shortText,
+  phone: shortText,
+  notes: longText,
+});
+
+const opportunityFields = z.strictObject({
+  name: line,
+  stage: z.enum(opportunityStages),
+  companyId: id.nullable(),
+  contactId: id.nullable(),
+  ownerId: id.nullable().describe("Actor responsible for it"),
+  amount: amount.nullable(),
+  probability: percent.nullable().describe("Chance of winning it, in percent"),
+  closesOn: day.nullable().describe("When a decision is expected"),
+  notes: longText,
+});
 
 const projectFields = z.strictObject({
   name: line,
+  status: z.enum(projectStatuses),
+  companyId: id.nullable(),
+  ownerId: id.nullable().describe("Actor responsible for it"),
+  startsOn: day.nullable(),
+  dueOn: day.nullable(),
   notes: longText,
 });
 
@@ -16,60 +81,244 @@ const taskFields = z.strictObject({
   title: line,
   status: z.enum(taskStatuses).describe("GTD list the task is on"),
   projectId: id.nullable(),
+  aboutId: id
+    .nullable()
+    .describe("Company, contact, opportunity, proposal, meeting or document the task is about"),
   assigneeId: id.nullable().describe("Actor responsible for the task"),
-  dueOn: z.iso.date().nullable(),
+  dueOn: day.nullable(),
   notes: longText,
 });
 
-const documentFields = z.strictObject({ title: line });
+const documentFields = z.strictObject({ title: line, projectId: id.nullable() });
 
-const commentFields = z.strictObject({
-  targetId: id.describe("Entity the comment is about"),
-  body: longText.regex(/\S/, "Must not be empty"),
+const meetingFields = z.strictObject({
+  title: line,
+  startsAt: moment.nullable(),
+  endsAt: moment.nullable(),
+  location: shortText,
+  companyId: id.nullable(),
+  projectId: id.nullable(),
 });
 
-/** Files are named after what is in them, so the same file is stored only once. */
-export const hashSchema = z.string().regex(/^[0-9a-f]{64}$/, "Must be a SHA-256 hash in hex");
-export const MAX_FILE_BYTES = 200 * 1024 * 1024;
+const attendeeFields = z.strictObject({
+  meetingId: id,
+  actorId: id.nullable().describe("Set for a member of the workspace"),
+  contactId: id.nullable().describe("Set for somebody else"),
+});
+
+const proposalFields = z.strictObject({
+  title: line,
+  status: z.enum(proposalStatuses),
+  opportunityId: id.nullable(),
+  companyId: id.nullable(),
+  contactId: id.nullable(),
+  projectId: id.nullable().describe("Project that came out of it"),
+  sentOn: day.nullable(),
+  validUntil: day.nullable(),
+});
+
+const lineItemFields = z.strictObject({
+  proposalId: id,
+  title: line,
+  description: longText,
+  /** Fractional, so that an item can move between two others without touching them. */
+  position: z.number().finite(),
+  quantity: z.number().finite().min(-1e9).max(1e9),
+  unit: shortText.describe("Such as hours or pieces"),
+  unitPrice: amount.describe("Net price of one unit, in cents"),
+  taxRate: z.number().min(0).max(100).describe("In percent"),
+});
+
+const paymentFields = z.strictObject({
+  title: line,
+  direction: z.enum(paymentDirections),
+  amount: z.int().min(0).max(1e13).describe("Gross, in cents, never negative: see direction"),
+  dueOn: day,
+  paidOn: day.nullable().describe("When it really happened. Ends the forecast for it."),
+  rhythm: z.enum(paymentRhythms),
+  repeatsUntil: day.nullable(),
+  probability: percent,
+  companyId: id.nullable(),
+  projectId: id.nullable(),
+  proposalId: id.nullable(),
+  notes: longText,
+});
+
+/** What was really in the bank on a day. The forecast starts from the newest one. */
+const balanceFields = z.strictObject({ on: day, amount });
 
 const fileFields = z.strictObject({
   name: line,
   description: longText,
-  targetId: id.nullable().describe("Task, project or document the file belongs to"),
+  targetId: id.nullable().describe("Record the file belongs to"),
   hash: hashSchema,
   size: z.int().nonnegative().max(MAX_FILE_BYTES),
   mimeType: z.string().max(200),
 });
 
+const commentFields = z.strictObject({
+  targetId: id.describe("Record the comment is about"),
+  body: longText.regex(/\S/, "Must not be empty"),
+  blockId: z
+    .string()
+    .min(1)
+    .max(100)
+    .nullable()
+    .describe("Block of the text the comment is about, if it is about one"),
+  quote: z
+    .string()
+    .max(MAX_QUOTE_LENGTH)
+    .describe("What that block said, to understand the comment when the text has changed"),
+});
+
+/** Only the server creates these, and only `recipientId` gets to see them. */
+const notificationFields = z.strictObject({
+  recipientId: id,
+  reason: z.enum(notificationReasons),
+  aboutId: id.describe("Record to open"),
+  commentId: id.nullable(),
+  byId: id.describe("Actor who caused it"),
+  done: z.boolean().describe("Dealt with, no longer in the inbox"),
+});
+
 export interface EntityDataByType {
+  company: z.infer<typeof companyFields>;
+  contact: z.infer<typeof contactFields>;
+  opportunity: z.infer<typeof opportunityFields>;
   project: z.infer<typeof projectFields>;
   task: z.infer<typeof taskFields>;
   document: z.infer<typeof documentFields>;
+  meeting: z.infer<typeof meetingFields>;
+  attendee: z.infer<typeof attendeeFields>;
+  proposal: z.infer<typeof proposalFields>;
+  line_item: z.infer<typeof lineItemFields>;
+  payment: z.infer<typeof paymentFields>;
+  balance: z.infer<typeof balanceFields>;
   file: z.infer<typeof fileFields>;
   comment: z.infer<typeof commentFields>;
+  notification: z.infer<typeof notificationFields>;
 }
 
 /**
  * The fixed set of entities. `create` lists what a new entity may contain, `update` what may change
  * later. Defaults live outside the schemas: Zod would otherwise fill them in on partial updates and
- * overwrite existing values.
+ * overwrite existing values. How entities depend on each other is in `relations.ts`.
  */
 export const entityDefinitions = {
+  company: {
+    create: companyFields.partial().required({ name: true }),
+    update: companyFields.partial(),
+    defaults: {
+      kind: "lead",
+      website: "",
+      email: "",
+      phone: "",
+      address: "",
+      vatId: "",
+      notes: "",
+    },
+  },
+  contact: {
+    create: contactFields.partial().required({ name: true }),
+    update: contactFields.partial(),
+    defaults: { companyId: null, role: "", email: "", phone: "", notes: "" },
+  },
+  opportunity: {
+    create: opportunityFields.partial().required({ name: true }),
+    update: opportunityFields.partial(),
+    defaults: {
+      stage: "lead",
+      companyId: null,
+      contactId: null,
+      ownerId: null,
+      amount: null,
+      probability: null,
+      closesOn: null,
+      notes: "",
+    },
+  },
   project: {
     create: projectFields.partial().required({ name: true }),
     update: projectFields.partial(),
-    defaults: { notes: "" },
+    defaults: {
+      status: "active",
+      companyId: null,
+      ownerId: null,
+      startsOn: null,
+      dueOn: null,
+      notes: "",
+    },
   },
   task: {
     create: taskFields.partial().required({ title: true }),
     update: taskFields.partial(),
-    defaults: { status: "inbox", projectId: null, assigneeId: null, dueOn: null, notes: "" },
+    defaults: {
+      status: "inbox",
+      projectId: null,
+      aboutId: null,
+      assigneeId: null,
+      dueOn: null,
+      notes: "",
+    },
   },
   document: {
-    create: documentFields,
+    create: documentFields.partial().required({ title: true }),
     update: documentFields.partial(),
-    defaults: {},
+    defaults: { projectId: null },
   },
+  meeting: {
+    create: meetingFields.partial().required({ title: true }),
+    update: meetingFields.partial(),
+    defaults: { startsAt: null, endsAt: null, location: "", companyId: null, projectId: null },
+  },
+  attendee: {
+    create: attendeeFields
+      .partial({ actorId: true, contactId: true })
+      .refine(({ actorId, contactId }) => Boolean(actorId) !== Boolean(contactId), {
+        message: "Give either actorId or contactId",
+      }),
+    // Another person is another entry.
+    update: z.strictObject({}),
+    defaults: { actorId: null, contactId: null },
+  },
+  proposal: {
+    create: proposalFields.partial().required({ title: true }),
+    update: proposalFields.partial(),
+    defaults: {
+      status: "draft",
+      opportunityId: null,
+      companyId: null,
+      contactId: null,
+      projectId: null,
+      sentOn: null,
+      validUntil: null,
+    },
+  },
+  line_item: {
+    create: lineItemFields.partial().required({ proposalId: true, title: true }),
+    update: lineItemFields.omit({ proposalId: true }).partial(),
+    defaults: { description: "", position: 0, quantity: 1, unit: "", unitPrice: 0, taxRate: 20 },
+  },
+  payment: {
+    create: paymentFields.partial().required({
+      title: true,
+      direction: true,
+      amount: true,
+      dueOn: true,
+    }),
+    update: paymentFields.partial(),
+    defaults: {
+      paidOn: null,
+      rhythm: "once",
+      repeatsUntil: null,
+      probability: 100,
+      companyId: null,
+      projectId: null,
+      proposalId: null,
+      notes: "",
+    },
+  },
+  balance: { create: balanceFields, update: balanceFields.partial(), defaults: {} },
   file: {
     create: fileFields.partial({ description: true, targetId: true }),
     // Other content is another file. That way every version of the history can still be opened.
@@ -77,9 +326,14 @@ export const entityDefinitions = {
     defaults: { description: "", targetId: null },
   },
   comment: {
-    create: commentFields,
-    update: commentFields.omit({ targetId: true }).partial(),
-    defaults: {},
+    create: commentFields.partial({ blockId: true, quote: true }),
+    update: commentFields.pick({ body: true }).partial(),
+    defaults: { blockId: null, quote: "" },
+  },
+  notification: {
+    create: notificationFields.partial({ commentId: true, done: true }),
+    update: notificationFields.pick({ done: true }).partial(),
+    defaults: { commentId: null, done: false },
   },
 } as const;
 
@@ -99,6 +353,8 @@ export interface Entity<T extends EntityType = EntityType> {
   updatedBy: string;
   updatedAt: string;
   deleted: boolean;
+  /** Went into the trash together with this entity, and comes back together with it. */
+  deletedWith?: string;
   data: EntityDataByType[T];
   /** What the server found out about a file. */
   content?: FileContent;
@@ -159,8 +415,10 @@ export const callsAgent = (text: string) => /(?<![\w@.])@claude\b/i.test(text);
  * Types with a body: rich text that several people write at once. It is a Yjs document and travels as
  * updates that can be merged in any order, unlike fields, where the last change wins.
  */
-export type TypeWithBody = "document";
-export const hasBody = (type: EntityType): type is TypeWithBody => type === "document";
+export const typesWithBody = ["document", "meeting", "proposal"] as const;
+export type TypeWithBody = (typeof typesWithBody)[number];
+export const hasBody = (type: EntityType): type is TypeWithBody =>
+  (typesWithBody as readonly EntityType[]).includes(type);
 
 /** Name of the XML fragment inside the Yjs document. */
 export const BODY_FRAGMENT = "body";

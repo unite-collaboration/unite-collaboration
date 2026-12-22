@@ -19,6 +19,7 @@ import { SyncService } from "../sync/sync.service.js";
 import { PresenceService } from "./presence.service.js";
 
 const HEARTBEAT_MS = 20_000;
+const MAX_BACKLOG_BYTES = 4_000_000;
 /** Close code clients take as "sign in again". */
 const UNAUTHORIZED = 4401;
 
@@ -41,9 +42,7 @@ export class LiveGateway
     this.subscriptions.add(
       this.sync.changes.subscribe(() => this.broadcast({ event: "changed", data: null })),
     );
-    this.subscriptions.add(
-      this.presence.changes.subscribe((data) => this.broadcast({ event: "presence", data })),
-    );
+    this.subscriptions.add(this.presence.changes.subscribe((message) => this.broadcast(message)));
     this.heartbeat = setInterval(() => this.checkConnections(), HEARTBEAT_MS);
   }
 
@@ -60,6 +59,7 @@ export class LiveGateway
     });
     send(socket, { event: "welcome", data: { sessionId: session.id, actorId: actor.id } });
     this.presence.enter(session.id, actor.id);
+    send(socket, { event: "presence", data: this.presence.list() });
   }
 
   handleDisconnect(socket: WebSocket) {
@@ -81,7 +81,12 @@ export class LiveGateway
   }
 
   private broadcast(message: LiveMessage) {
-    for (const socket of this.sessions.keys()) send(socket, message);
+    const text = JSON.stringify(message);
+    for (const socket of this.sessions.keys()) {
+      // A connection that cannot keep up would pile up memory. It comes back and starts afresh.
+      if (socket.bufferedAmount > MAX_BACKLOG_BYTES) socket.terminate();
+      else if (socket.readyState === WebSocket.OPEN) socket.send(text);
+    }
   }
 
   /** Drops connections that vanished without closing, such as a laptop that went to sleep. */

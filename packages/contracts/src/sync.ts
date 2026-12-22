@@ -7,6 +7,7 @@ import {
   entityDefinitions,
   entityTypes,
   type TypeWithBody,
+  typesWithBody,
   type UpdateData,
 } from "./entities.js";
 
@@ -16,10 +17,11 @@ const envelope = z.discriminatedUnion("op", [
   z.strictObject({ ...target, op: z.literal("create"), data: z.unknown() }),
   z.strictObject({ ...target, op: z.literal("update"), data: z.unknown() }),
   z.strictObject({ ...target, op: z.literal("delete") }),
+  z.strictObject({ ...target, op: z.literal("erase") }),
   z.strictObject({ ...target, op: z.literal("restore"), version: z.int().positive() }),
   z.strictObject({
     ...target,
-    type: z.literal("document"),
+    type: z.enum(typesWithBody),
     op: z.literal("edit"),
     update: z.base64().max(20_000_000),
   }),
@@ -36,6 +38,8 @@ export type MutationOf<T extends EntityType> =
   | (Target<T> & { op: "create"; data: CreateData<T> })
   | (Target<T> & { op: "update"; data: UpdateData<T> })
   | (Target<T> & { op: "delete" })
+  /** Removes something in the trash for good. */
+  | (Target<T> & { op: "erase" })
   | (Target<T> & { op: "restore"; version: number });
 
 /** Text written in a body, as a Yjs update in Base64. */
@@ -78,6 +82,8 @@ export interface PullResponse {
   cursor: number;
   more: boolean;
   entities: Entity[];
+  /** Entities that are gone for good, by id. */
+  erased: string[];
   /** Yjs updates to bodies, in Base64. */
   edits: { entityId: string; update: string }[];
   actors: Actor[];

@@ -33,8 +33,9 @@ Spalten:
 ```
 actor            Mensch oder Agent
 entity           id, Typ, Version, Feed-Nummer, wer und wann, gelöscht
- ├─ task, project, document, file, comment   heute
- └─ meeting, company, contact, opportunity, proposal, payment, …   später
+ ├─ task, project, document, meeting + attendee, file, comment, notification
+ └─ company, contact, opportunity, proposal + line_item, payment, balance
+erased           Nummern endgültig gelöschter Einträge, damit alle Geräte sie entfernen
 entity_version   Verlauf: ein Eintrag je Arbeitssitzung, mit allen Beteiligten
 body_update      Text der Dokumente als Yjs-Änderungen, regelmäßig zusammengefasst
 body_author      wer hinter welchem Text steht
@@ -45,8 +46,36 @@ agent_request    Kommentare mit @claude und wie weit sie sind
 mutation         bereits verarbeitete Änderungen, gegen doppeltes Anwenden
 ```
 
-Ein Kommentar kann an jeder Entität hängen. **Meeting-Notiz** wird ein Dokument plus Termin und
-Teilnehmende, **Proposal** ein Dokument plus Positionen, Summe und Status.
+Ein Kommentar kann an jeder Entität hängen, auch an einem Absatz im Text. **Meeting** und **Proposal**
+haben denselben Text wie ein Dokument, dazu Termin und Teilnehmende beziehungsweise Positionen und Status.
+
+## Löschen
+
+Nichts lässt sich „nicht löschen, weil anderes davon abhängt“. Jede Verknüpfung hat eine von drei Regeln.
+Sie stehen an einer Stelle (`packages/contracts/src/relations.ts`), gelten in der Datenbank und auf den
+Geräten, auch offline:
+
+| Regel      | Beispiel                                  | Papierkorb          | Endgültig gelöscht                        |
+| ---------- | ----------------------------------------- | ------------------- | ----------------------------------------- |
+| **part**   | Position im Proposal, Kommentar           | geht mit, kommt mit | wird mitgelöscht                          |
+| **member** | Task im Projekt, Datei an einem Task      | geht mit, kommt mit | wird mitgelöscht, wenn gemeinsam gelöscht |
+| **link**   | Projekt einer Firma, Zahlung zum Proposal | bleibt              | Feld wird leer                            |
+
+Im Zweifel gilt `link`: Lieber bleibt etwas übrig, als dass zu viel verschwindet. Nach 30 Tagen leert sich
+der Papierkorb selbst, mitsamt Verlauf und Dateiinhalt.
+
+## Live-Anwesenheit
+
+Wo jemand gerade ist, gehört zum Eintrag und Feld, nicht zur Ansicht. Jede Ansicht fragt den Kern „Wer ist
+an diesem Feld?“ und wird nur neu gezeichnet, wenn sich genau dort etwas ändert. Board, Tabelle und
+Detailseite zeigen deshalb dasselbe, und neue Ansichten bekommen es ohne eigenen Aufwand. Im Test mit
+20.000 Tasks und 30 gleichzeitig Tippenden kam ein Fokus auf demselben Rechner nach rund 2 ms an, eine
+Änderung nach rund 50 ms.
+
+## Oberfläche
+
+Die Logik steckt in Hooks (`use-*.ts`), das Aussehen in kleinen Bausteinen. Die Seiten und die Navigation
+sind bewusst nur ein Gerüst und werden später neu angeordnet.
 
 ## Verlauf
 
@@ -65,11 +94,14 @@ Jede Etappe endet mit etwas, das wir selbst täglich benutzen.
 | **1 Kern** (steht)      | Datenmodell, Sync, Versionierung, MCP, Präsenz, einfaches Board    | Mensch und Agent arbeiten live zusammen        |
 | **2 Dokumente** (steht) | Editor, gemeinsames Schreiben, Textcursor auch für Agents, Verlauf | Protokolle entstehen hier, To-dos werden Tasks |
 | **3 Dateien** (steht)   | Dateien in S3, Texterkennung, Suche nach Wort und Sinn, @claude    | Wir finden alles wieder                        |
-| **4 Arbeiten**          | Projekte, Zuständige, Termine, @mentions, Inbox                    | Wir verwalten unsere Aufgaben hier             |
-| **5 CRM**               | Firmen, Kontakte, Pipeline, Proposals                              | Wir führen unseren Vertrieb hier               |
-| **6 Finanzen**          | Forecast, eingetragene Zahlungen, 13-Wochen-Sicht                  | Die Liquidität kommt ohne Tabelle aus          |
+| **4 Arbeiten** (Kern)   | Projekte, Zuständige, Termine, @mentions, Inbox                    | Wir verwalten unsere Aufgaben hier             |
+| **5 CRM** (Kern)        | Firmen, Kontakte, Pipeline, Proposals                              | Wir führen unseren Vertrieb hier               |
+| **6 Finanzen** (Kern)   | Forecast, eingetragene Zahlungen, 13-Wochen-Sicht                  | Die Liquidität kommt ohne Tabelle aus          |
 | **7 Kommunikation**     | Nachrichten, Push                                                  | Interne Absprachen laufen hier                 |
 | **Phase 2**             | macOS- und iOS-Apps, lokale Transkription, E-Mail, Kalender        |                                                |
+
+Bei Etappe 4 bis 6 stehen Datenmodell, Regeln, Agents und einfache Seiten. Es fehlen die eigentlichen
+Ansichten, etwa die Pipeline als Kanban oder ein Diagramm zur Liquidität.
 
 Dokumente kommen vor den übrigen Task-Funktionen, weil sie technisch das größte Risiko tragen und
 Meeting-Notizen, Proposals und lange Beschreibungen darauf aufbauen.
@@ -79,8 +111,9 @@ Meeting-Notizen, Proposals und lange Beschreibungen darauf aufbauen.
 - **Notizen an Tasks werden als Ganzes gespeichert.** Schreiben zwei gleichzeitig dieselbe Notiz, gewinnt
   die spätere Fassung; die andere steht im Verlauf. Der Text von Dokumenten kann das besser und ließe
   sich auch dort verwenden.
-- **@claude geht nur in Kommentaren,** noch nicht im Text eines Dokuments.
-- **Inhalte bleiben im Bucket,** auch wenn die Datei gelöscht ist. Nur so lässt sie sich wiederherstellen.
+- **Erwähnt wird nur in Kommentaren.** Mit @ im Text entsteht ein Kommentar zu diesem Absatz.
+- **Endgültig Gelöschtes** steht noch in älteren Backups, und im Bucket, falls der Anbieter alte Versionen
+  aufbewahrt.
 - **Handschrift** erkennt die Texterkennung nicht zuverlässig. Claude kann solche Bilder auf Zuruf lesen.
 - **Keine Rechte:** Alle sehen und ändern alles. Das Token einer Person lässt sich noch nicht widerrufen,
   das ihres Claude schon.

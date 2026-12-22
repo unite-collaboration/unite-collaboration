@@ -1,36 +1,29 @@
 import type { LocalEntity } from "@unite/sync";
 import { BotIcon, ExternalLinkIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useOwnAgent } from "./agent";
-import { Comments } from "./comments";
-import { Visitors } from "./document-list";
+import { Fields } from "./field";
 import { describeSize, describeState, openFile, usePreview } from "./files";
-import { History } from "./history";
-import { hrefOf, titleOf } from "./links";
-import { TextField } from "./text-field";
-import { useSync } from "./use-sync";
+import { Visitors } from "./presence";
+import { About } from "./record-page";
+import { useEntity, useSync, useViewing } from "./use-sync";
 
 export function FilePage({ id }: { id: string }) {
-  const client = useSync();
-  const entity = client.get(id);
-  const file = entity?.type === "file" ? (entity as LocalEntity<"file">) : undefined;
-  const exists = file !== undefined;
-
-  useEffect(() => {
-    if (!exists) return;
-    client.setFocus({ entityId: id, field: null, activity: "viewing" });
-    return () => client.setFocus(null);
-  }, [client, id, exists]);
-
+  const file = useEntity(id, "file");
   if (!file) return <p className="p-6">This file does not exist or was deleted.</p>;
+  return <Page file={file} />;
+}
+
+function Page({ file }: { file: LocalEntity<"file"> }) {
+  useViewing(file);
   return (
     <div className="flex flex-1 flex-col md:flex-row">
       <main className="mx-auto grid w-full min-w-0 max-w-3xl flex-1 content-start gap-4 p-4">
         <Preview file={file} />
         <FileText file={file} />
       </main>
-      <About file={file} />
+      <Details file={file} />
     </div>
   );
 }
@@ -83,11 +76,10 @@ function FileText({ file: { content } }: { file: LocalEntity<"file"> }) {
   );
 }
 
-function About({ file }: { file: LocalEntity<"file"> }) {
+function Details({ file }: { file: LocalEntity<"file"> }) {
   const client = useSync();
   const agent = useOwnAgent();
-  const { id, data } = file;
-  const target = data.targetId ? client.get(data.targetId) : undefined;
+  const { id } = file;
   return (
     <aside
       aria-label="About this file"
@@ -96,15 +88,7 @@ function About({ file }: { file: LocalEntity<"file"> }) {
       <div className="flex flex-wrap gap-1 empty:hidden">
         <Visitors id={id} />
       </div>
-      <TextField entity={file} field="name" value={data.name} label="Name" required />
-      <TextField
-        entity={file}
-        field="description"
-        value={data.description}
-        label="Description"
-        placeholder="What is it, and what is it for?"
-        multiline
-      />
+      <Fields entity={file} />
       {agent && (
         <Button
           variant="outline"
@@ -120,24 +104,7 @@ function About({ file }: { file: LocalEntity<"file"> }) {
           <BotIcon data-icon="inline-start" /> Let Claude describe it
         </Button>
       )}
-      {target && (
-        <p className="text-sm">
-          Belongs to{" "}
-          <a href={hrefOf(target)} className="underline underline-offset-4">
-            {titleOf(target)}
-          </a>
-        </p>
-      )}
-      <Comments targetId={id} />
-      <History entity={file} />
-      <Button
-        variant="destructive"
-        size="sm"
-        className="justify-self-start"
-        onClick={() => void client.delete("file", id)}
-      >
-        Delete file
-      </Button>
+      <About entity={file} />
     </aside>
   );
 }

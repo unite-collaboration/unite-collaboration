@@ -132,6 +132,47 @@ it("lets Claude work on a comment, in the name of whoever wrote it", async () =>
   expect(calls).toHaveLength(1);
 });
 
+it("knows which paragraph a comment is about, and answers in the same place", async () => {
+  const { id: documentId } = await use<{ id: string }>("create_document", {
+    title: "Plan",
+    markdown: "First thought\n\nSecond thought",
+  });
+  const { blocks } = await use<{ blocks: { id: string }[] }>("get", { id: documentId });
+  const place = { blockId: blocks[1]?.id ?? "", quote: "Second thought" };
+  await vi.waitFor(() => expect(screen.client.get(documentId)).toBeDefined(), slow);
+  const before = await use<object[]>("history", { id: documentId });
+  const id = await screen.client.create("comment", {
+    targetId: documentId,
+    body: "@claude shorter please",
+    ...place,
+  });
+  await reaches(id, "called");
+  expect(await use("get_requests")).toMatchObject([{ commentId: id, ...place }]);
+  expect(await use("answer_request", { commentId: id, answer: "Done" })).toMatchObject({
+    data: { targetId: documentId, body: "Done", ...place },
+  });
+  // Commenting is not writing: the text has no new entry in its history.
+  expect(await use<object[]>("history", { id: documentId })).toEqual(before);
+});
+
+it("looks after the inbox of the person it works for", async () => {
+  const other = await Device.start(workspace.url, ben);
+  const targetId = await other.client.create("task", {
+    title: "For you",
+    assigneeId: anna.actor.id,
+  });
+  type Entry = { id: string; data: { aboutId: string } };
+  const entries = async () =>
+    (await use<Entry[]>("inbox")).filter(({ data }) => data.aboutId === targetId);
+  await vi.waitFor(async () => expect(await entries()).toHaveLength(1), slow);
+  await use("clear_from_inbox", { id: (await entries())[0]?.id });
+  expect(await entries()).toEqual([]);
+  // People hear about what their agent does, but not about what they do themselves.
+  await use("create_comment", { targetId, body: "@Anna look" });
+  expect(await entries()).toMatchObject([{ data: { reason: "mentioned" } }]);
+  other.crash();
+});
+
 it("only reacts to people who have connected an agent, and to real mentions", async () => {
   const phone = await Device.start(workspace.url, ben);
   const targetId = await phone.client.create("task", { title: "Ben's" });

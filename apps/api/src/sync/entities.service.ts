@@ -1,19 +1,33 @@
 import { Injectable } from "@nestjs/common";
-import type { Entity, TaskStatus } from "@unite/contracts";
-import { and, desc, eq, ilike, isNull, or, type SQL } from "drizzle-orm";
+import {
+  type Actor,
+  allRelations,
+  type Entity,
+  type EntityType,
+  entityDefinitions,
+} from "@unite/contracts";
+import { and, desc, eq, ilike, isNotNull, isNull, ne, or, type SQL, sql } from "drizzle-orm";
 import type { Database } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
-import { comment, document, entity, file, project, task } from "../database/schema.js";
-import { toEntities } from "./entity-tables.js";
+import { comment, entity, notification } from "../database/schema.js";
+import { columnOf, tableOf, toEntities } from "./entity-tables.js";
 
-export interface TaskFilter {
+export interface EntityFilter {
+  type: EntityType;
   text?: string | undefined;
-  status?: TaskStatus | undefined;
-  projectId?: string | undefined;
-  assigneeId?: string | undefined;
+  status?: string | undefined;
+  /** Points to this entity in any of its fields. */
+  linkedTo?: string | undefined;
+  /** Actor responsible for it. */
+  responsibleId?: string | undefined;
+  /** Only what was deleted and can still be restored. */
+  trash?: boolean | undefined;
 }
 
 const LIMIT = 100;
+const TEXT_FIELDS = ["title", "name", "notes", "description", "email", "body"];
+const STATUS_FIELDS = ["status", "stage", "kind", "direction"];
+const RESPONSIBLE_FIELDS = ["assigneeId", "ownerId", "actorId"];
 
 /** Server-side reads. Browsers do not need them: they query their own synced copy. */
 @Injectable()
@@ -23,61 +37,61 @@ export class EntitiesService {
   /** Finds deleted entities too, so that they can be inspected and restored. */
   async get(id: string): Promise<Entity | undefined> {
     return this.db.transaction(async (tx) => {
-      const [found] = await toEntities(tx, await tx.select().from(entity).where(eq(entity.id, id)));
+      const rows = await tx
+        .select()
+        .from(entity)
+        .where(and(eq(entity.id, id), ne(entity.type, "notification")));
+      const [found] = await toEntities(tx, rows);
       return found;
     });
   }
 
-  tasks({ text, status, projectId, assigneeId }: TaskFilter) {
-    return this.find(
-      task,
+  /** Most recently changed first. */
+  find({ type, text, status, linkedTo, responsibleId, trash }: EntityFilter): Promise<Entity[]> {
+    const links = allRelations.filter((relation) => relation.type === type);
+    return this.select(
+      type,
       and(
-        text ? or(contains(task.title, text), contains(task.notes, text)) : undefined,
-        status && eq(task.status, status),
-        projectId ? eq(task.projectId, projectId) : undefined,
-        assigneeId ? eq(task.assigneeId, assigneeId) : undefined,
+        text === undefined ? undefined : any(type, TEXT_FIELDS, (column) => contains(column, text)),
+        status === undefined ? undefined : any(type, STATUS_FIELDS, (column) => is(column, status)),
+        responsibleId === undefined
+          ? undefined
+          : any(type, RESPONSIBLE_FIELDS, (column) => eq(column, responsibleId)),
+        linkedTo === undefined
+          ? undefined
+          : any(
+              type,
+              links.map(({ field }) => field),
+              (column) => eq(column, linkedTo),
+            ),
       ),
-    );
-  }
-
-  projects(text?: string) {
-    return this.find(
-      project,
-      text ? or(contains(project.name, text), contains(project.notes, text)) : undefined,
-    );
-  }
-
-  documents(title?: string) {
-    return this.find(document, title ? contains(document.title, title) : undefined);
-  }
-
-  files({ text, targetId }: { text?: string | undefined; targetId?: string | undefined }) {
-    return this.find(
-      file,
-      and(
-        text ? or(contains(file.name, text), contains(file.description, text)) : undefined,
-        targetId ? eq(file.targetId, targetId) : undefined,
-      ),
+      trash,
     );
   }
 
   comments(targetId: string) {
-    return this.find(comment, eq(comment.targetId, targetId));
+    return this.select("comment", eq(comment.targetId, targetId));
   }
 
-  /** Most recently changed first. */
-  private find(
-    table: typeof task | typeof project | typeof document | typeof file | typeof comment,
-    condition: SQL | undefined,
-  ) {
+  /** What an actor has not dealt with yet. An agent looks after the inbox of its owner. */
+  inbox({ id, ownerId }: Actor) {
+    const recipient = eq(notification.recipientId, ownerId ?? id);
+    return this.select("notification", and(recipient, eq(notification.done, false)));
+  }
+
+  all(type: EntityType) {
+    return this.select(type, undefined, false, 100_000);
+  }
+
+  private select(type: EntityType, condition: SQL | undefined, trash = false, limit = LIMIT) {
     return this.db.transaction(async (tx) => {
       const rows = await tx
         .select({ entity })
         .from(entity)
-        .innerJoin(table, eq(table.id, entity.id))
-        .where(and(isNull(entity.deletedAt), condition))
+        .innerJoin(tableOf(type), eq(tableOf(type).id, entity.id))
+        .where(and(trash ? isNotNull(entity.deletedAt) : isNull(entity.deletedAt), condition))
         .orderBy(desc(entity.seq))
-        .limit(LIMIT);
+        .limit(limit);
       return toEntities(
         tx,
         rows.map((row) => row.entity),
@@ -86,5 +100,19 @@ export class EntitiesService {
   }
 }
 
-const contains = (column: Parameters<typeof ilike>[0], text: string) =>
+type Column = ReturnType<typeof columnOf>;
+
+/** True if one of the fields fits. Nothing fits if the type has none of them. */
+function any(type: EntityType, fields: string[], condition: (column: Column) => SQL) {
+  const known = entityDefinitions[type].create.shape;
+  const conditions = fields
+    .filter((field) => field in known)
+    .map((field) => condition(columnOf(type, field)));
+  return conditions.length ? or(...conditions) : sql`false`;
+}
+
+// As text: the database would call an unknown status an error.
+const is = (column: Column, value: string) => sql`${column}::text = ${value}`;
+
+const contains = (column: Column, text: string) =>
   ilike(column, `%${text.replace(/[\\%_]/g, "\\$&")}%`);

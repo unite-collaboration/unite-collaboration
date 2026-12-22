@@ -1,6 +1,7 @@
 import type { ReadStream } from "node:fs";
 import { Readable } from "node:stream";
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadBucketCommand,
   NoSuchKey,
@@ -66,6 +67,11 @@ export class StorageService implements OnApplicationShutdown {
       }
       throw error;
     }
+  }
+
+  /** Has no effect if there is nothing. */
+  async delete(key: string) {
+    await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
   }
 
   onApplicationShutdown() {

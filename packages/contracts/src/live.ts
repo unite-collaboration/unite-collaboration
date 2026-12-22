@@ -25,4 +25,8 @@ export interface Presence {
 export type LiveMessage =
   | { event: "welcome"; data: { sessionId: string; actorId: string } }
   | { event: "changed"; data: null }
-  | { event: "presence"; data: Presence[] };
+  /** Everyone who is here. Sent once, after "welcome". */
+  | { event: "presence"; data: Presence[] }
+  /** Somebody came, moved on, or left. */
+  | { event: "moved"; data: Presence }
+  | { event: "left"; data: { sessionId: string } };

@@ -31,6 +31,9 @@ in the header, in the field it is editing and in the history.
 unite saves the comment together with the request, so none gets lost, and calls your routine. The call
 only says that there is something to do. Your Claude fetches the comment through its own access.
 
+In documents, meetings and proposals, type `@` in the text to comment on that paragraph. Claude is then
+told which one it is about.
+
 Below the comment you see how far it has got. If Claude cannot be reached, unite tries again for about
 a quarter of an hour. If your usage limit is reached, it waits as long as Claude asks for. If nothing
 helps, it says why and offers to try again.

@@ -1,15 +1,13 @@
 import type { LocalEntity } from "@unite/sync";
-import { Visitors } from "./document-list";
 import { FileDrop } from "./file-drop";
 import { describeSize, describeState } from "./files";
 import { hrefOf } from "./links";
+import { Visitors } from "./presence";
 import { Thumbnail } from "./thumbnail";
-import { useSync } from "./use-sync";
+import { useList } from "./use-sync";
 
 export function FileList() {
-  const files = useSync()
-    .list("file")
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const files = useList("file").toSorted((a, b) => b.createdAt.localeCompare(a.createdAt));
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 p-4">
       <FileDrop label="All files" className="min-h-80">

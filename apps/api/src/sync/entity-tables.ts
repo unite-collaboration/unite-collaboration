@@ -7,29 +7,62 @@ import {
   entityTypes,
   type FileContent,
 } from "@unite/contracts";
-import { eq, inArray, sql } from "drizzle-orm";
-import type { PgTable } from "drizzle-orm/pg-core";
+import { eq, getTableColumns, inArray, sql } from "drizzle-orm";
+import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { Transaction } from "../database/database.js";
 import {
   agentRequest,
+  attendee,
+  balance,
   blob,
   comment,
+  company,
+  contact,
   document,
   type entity,
   file,
+  lineItem,
+  meeting,
+  notification,
+  opportunity,
+  payment,
   project,
+  proposal,
   task,
 } from "../database/schema.js";
 
 export type EntityRow = typeof entity.$inferSelect;
 
 /** The table with the type's own columns. Column names match the field names in the contracts. */
-const tables = { project, task, document, file, comment } satisfies Record<EntityType, PgTable>;
+const tables = {
+  company,
+  contact,
+  opportunity,
+  project,
+  task,
+  document,
+  meeting,
+  attendee,
+  proposal,
+  line_item: lineItem,
+  payment,
+  balance,
+  file,
+  comment,
+  notification,
+} satisfies Record<EntityType, PgTable>;
 
 // Drizzle cannot type a query on "one of these tables". This file is the only place that has to
 // know; everything around it works with checked EntityData.
 type AnyEntityTable = typeof project;
-const tableOf = (type: EntityType) => tables[type] as unknown as AnyEntityTable;
+export const tableOf = (type: EntityType) => tables[type] as unknown as AnyEntityTable;
+
+/** The column of a field, for queries that work with any type. */
+export function columnOf(type: EntityType, field: string): AnyPgColumn {
+  const column = getTableColumns(tables[type] as PgTable)[field];
+  if (!column) throw new Error(`${type} has no field ${field}`);
+  return column as AnyPgColumn;
+}
 
 export async function readData(tx: Transaction, type: EntityType, ids: string[]) {
   const table = tableOf(type);
@@ -43,6 +76,7 @@ export async function insertData(tx: Transaction, type: EntityType, id: string, 
 
 export async function updateData(tx: Transaction, type: EntityType, id: string, data: EntityData) {
   const table = tableOf(type);
+  if (!Object.keys(data).length) return;
   await tx
     .update(table)
     .set(data as Partial<typeof project.$inferInsert>)
@@ -73,6 +107,7 @@ export async function toEntities(tx: Transaction, rows: EntityRow[]): Promise<En
       updatedBy: row.updatedBy,
       updatedAt: row.updatedAt.toISOString(),
       deleted: row.deletedAt !== null,
+      ...(row.deletedWith && { deletedWith: row.deletedWith }),
       data,
       ...(content && { content }),
       ...(request && { request }),
@@ -85,7 +120,9 @@ async function readContents(tx: Transaction, ids: string[]): Promise<Map<string,
   const rows = await tx
     .select({
       id: file.id,
-      state: sql<FileContent["state"]>`coalesce(${blob.state}::text, 'missing')`,
+      state: sql<
+        FileContent["state"]
+      >`coalesce(nullif(${blob.state}::text, 'deleting'), 'missing')`,
       text: sql<string>`coalesce(left(${blob.text}, ${EXCERPT_LENGTH}), '')`,
       preview: sql<boolean>`coalesce(${blob.preview}, false)`,
     })

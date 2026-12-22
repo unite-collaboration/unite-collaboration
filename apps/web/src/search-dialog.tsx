@@ -1,12 +1,12 @@
 import type { SearchHit } from "@unite/contracts";
-import type { LocalEntity, SyncClient } from "@unite/sync";
+import type { LocalEntity } from "@unite/sync";
 import { SearchIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { hrefOf, typeNames } from "./links";
+import { hrefOfPlace, typeNames } from "./links";
 import { Thumbnail } from "./thumbnail";
 import { useSync } from "./use-sync";
 
@@ -90,7 +90,7 @@ function Results({ onOpen }: { onOpen: () => void }) {
         onKeyDown={(event) => {
           const [first] = found?.matches ?? [];
           if (event.key !== "Enter" || !first) return;
-          location.hash = linkOf(client, first);
+          location.hash = hrefOfPlace(client, first);
           onOpen();
         }}
       />
@@ -115,10 +115,6 @@ function Results({ onOpen }: { onOpen: () => void }) {
   );
 }
 
-/** Comments are shown on the page of what they are about. */
-const linkOf = (client: SyncClient, hit: SearchHit) =>
-  hrefOf((hit.type === "comment" && client.get(hit.targetId ?? "")) || hit);
-
 function Hits({ hits, label, onOpen }: { hits: SearchHit[]; label: string; onOpen: () => void }) {
   const client = useSync();
   return (
@@ -128,7 +124,7 @@ function Hits({ hits, label, onOpen }: { hits: SearchHit[]; label: string; onOpe
         return (
           <li key={hit.id}>
             <a
-              href={linkOf(client, hit)}
+              href={hrefOfPlace(client, hit)}
               onClick={onOpen}
               className="flex items-start gap-3 rounded-xl p-2 outline-none hover:bg-muted focus-visible:bg-muted"
             >

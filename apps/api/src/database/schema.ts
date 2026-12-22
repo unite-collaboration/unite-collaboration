@@ -1,11 +1,25 @@
-import { type EntityData, type EntityVersion, entityTypes, taskStatuses } from "@unite/contracts";
+import {
+  companyKinds,
+  type EntityData,
+  type EntityVersion,
+  entityTypes,
+  notificationReasons,
+  opportunityStages,
+  paymentDirections,
+  paymentRhythms,
+  projectStatuses,
+  proposalStatuses,
+  taskStatuses,
+} from "@unite/contracts";
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   bigint,
   boolean,
+  check,
   customType,
   date,
+  doublePrecision,
   halfvec,
   index,
   integer,
@@ -58,33 +72,238 @@ export const entity = pgTable(
       .references(() => actor.id),
     updatedAt: moment("updated_at").notNull(),
     deletedAt: moment("deleted_at"),
+    /** Went into the trash because this other entity did. See `relations.ts` in the contracts. */
+    deletedWith: uuid("deleted_with").references((): AnyPgColumn => entity.id),
   },
-  (table) => [index("entity_seq").on(table.seq)],
+  (table) => [
+    index("entity_seq").on(table.seq),
+    index("entity_deleted").on(table.deletedAt).where(sql`${table.deletedAt} is not null`),
+    index("entity_deleted_with").on(table.deletedWith),
+  ],
 );
+
+/** Ids of what is gone for good. That is all that is left, for devices that still have a copy. */
+export const erased = pgTable(
+  "erased",
+  { id: uuid().primaryKey(), seq: bigint({ mode: "number" }).notNull() },
+  (table) => [index("erased_seq").on(table.seq)],
+);
+
+/*
+ * Foreign keys follow `relations.ts` in the contracts, so that the database never holds a link into
+ * nothing:
+ * - What describes an entity goes with it: cascade.
+ * - Links and members are emptied: set null.
+ * - Parts have no rule. `eraseTree` removes them first, and the database refuses if it misses one.
+ */
+const cascade = { onDelete: "cascade" } as const;
+const setNull = { onDelete: "set null" } as const;
 
 const entityId = () =>
   uuid()
     .primaryKey()
-    .references(() => entity.id);
+    .references(() => entity.id, cascade);
+const cents = (column: string) => bigint(column, { mode: "number" });
+const day = (column: string) => date(column, { mode: "string" });
+/** A moment that reads the same way it was written: as an ISO string in UTC. */
+const isoMoment = customType<{ data: string; driverData: string }>({
+  dataType: () => "timestamp with time zone",
+  fromDriver: (value) => new Date(value).toISOString(),
+});
 
-export const project = pgTable("project", {
+export const companyKind = pgEnum("company_kind", companyKinds);
+export const company = pgTable("company", {
   id: entityId(),
   name: text().notNull(),
+  kind: companyKind().notNull(),
+  website: text().notNull(),
+  email: text().notNull(),
+  phone: text().notNull(),
+  address: text().notNull(),
+  vatId: text("vat_id").notNull(),
   notes: text().notNull(),
 });
+const companyId = () => uuid("company_id").references(() => company.id, setNull);
 
-export const task = pgTable("task", {
+export const contact = pgTable(
+  "contact",
+  {
+    id: entityId(),
+    name: text().notNull(),
+    companyId: companyId(),
+    role: text().notNull(),
+    email: text().notNull(),
+    phone: text().notNull(),
+    notes: text().notNull(),
+  },
+  (table) => [index("contact_company").on(table.companyId)],
+);
+
+export const opportunityStage = pgEnum("opportunity_stage", opportunityStages);
+export const opportunity = pgTable(
+  "opportunity",
+  {
+    id: entityId(),
+    name: text().notNull(),
+    stage: opportunityStage().notNull(),
+    companyId: companyId(),
+    contactId: uuid("contact_id").references(() => contact.id, setNull),
+    ownerId: uuid("owner_id").references(() => actor.id),
+    amount: cents("amount"),
+    probability: integer(),
+    closesOn: day("closes_on"),
+    notes: text().notNull(),
+  },
+  (table) => [
+    index("opportunity_company").on(table.companyId),
+    index("opportunity_contact").on(table.contactId),
+  ],
+);
+
+export const projectStatus = pgEnum("project_status", projectStatuses);
+export const project = pgTable(
+  "project",
+  {
+    id: entityId(),
+    name: text().notNull(),
+    status: projectStatus().notNull().default("active"),
+    companyId: companyId(),
+    ownerId: uuid("owner_id").references(() => actor.id),
+    startsOn: day("starts_on"),
+    dueOn: day("due_on"),
+    notes: text().notNull(),
+  },
+  (table) => [index("project_company").on(table.companyId)],
+);
+const projectId = () => uuid("project_id").references(() => project.id, setNull);
+
+export const task = pgTable(
+  "task",
+  {
+    id: entityId(),
+    title: text().notNull(),
+    status: taskStatus().notNull(),
+    projectId: projectId(),
+    aboutId: uuid("about_id").references(() => entity.id, setNull),
+    assigneeId: uuid("assignee_id").references(() => actor.id),
+    dueOn: day("due_on"),
+    notes: text().notNull(),
+  },
+  (table) => [index("task_project").on(table.projectId), index("task_about").on(table.aboutId)],
+);
+
+/** The title. The text itself is in `bodyUpdate`, like that of meetings and proposals. */
+export const document = pgTable(
+  "document",
+  { id: entityId(), title: text().notNull(), projectId: projectId() },
+  (table) => [index("document_project").on(table.projectId)],
+);
+
+export const meeting = pgTable(
+  "meeting",
+  {
+    id: entityId(),
+    title: text().notNull(),
+    startsAt: isoMoment("starts_at"),
+    endsAt: isoMoment("ends_at"),
+    location: text().notNull(),
+    companyId: companyId(),
+    projectId: projectId(),
+  },
+  (table) => [
+    index("meeting_company").on(table.companyId),
+    index("meeting_project").on(table.projectId),
+  ],
+);
+
+export const attendee = pgTable(
+  "attendee",
+  {
+    id: entityId(),
+    meetingId: uuid("meeting_id")
+      .notNull()
+      .references(() => meeting.id),
+    actorId: uuid("actor_id").references(() => actor.id),
+    contactId: uuid("contact_id").references(() => contact.id),
+  },
+  (table) => [
+    index("attendee_meeting").on(table.meetingId),
+    index("attendee_contact").on(table.contactId),
+    check("attendee_is_somebody", sql`num_nonnulls(${table.actorId}, ${table.contactId}) = 1`),
+  ],
+);
+
+export const proposalStatus = pgEnum("proposal_status", proposalStatuses);
+export const proposal = pgTable(
+  "proposal",
+  {
+    id: entityId(),
+    title: text().notNull(),
+    status: proposalStatus().notNull(),
+    opportunityId: uuid("opportunity_id").references(() => opportunity.id, setNull),
+    companyId: companyId(),
+    contactId: uuid("contact_id").references(() => contact.id, setNull),
+    projectId: projectId(),
+    sentOn: day("sent_on"),
+    validUntil: day("valid_until"),
+  },
+  (table) => [
+    index("proposal_opportunity").on(table.opportunityId),
+    index("proposal_company").on(table.companyId),
+    index("proposal_contact").on(table.contactId),
+    index("proposal_project").on(table.projectId),
+  ],
+);
+
+export const lineItem = pgTable(
+  "line_item",
+  {
+    id: entityId(),
+    proposalId: uuid("proposal_id")
+      .notNull()
+      .references(() => proposal.id),
+    title: text().notNull(),
+    description: text().notNull(),
+    position: doublePrecision().notNull(),
+    quantity: doublePrecision().notNull(),
+    unit: text().notNull(),
+    unitPrice: cents("unit_price").notNull(),
+    taxRate: doublePrecision("tax_rate").notNull(),
+  },
+  (table) => [index("line_item_proposal").on(table.proposalId)],
+);
+
+export const paymentDirection = pgEnum("payment_direction", paymentDirections);
+export const paymentRhythm = pgEnum("payment_rhythm", paymentRhythms);
+export const payment = pgTable(
+  "payment",
+  {
+    id: entityId(),
+    title: text().notNull(),
+    direction: paymentDirection().notNull(),
+    amount: cents("amount").notNull(),
+    dueOn: day("due_on").notNull(),
+    paidOn: day("paid_on"),
+    rhythm: paymentRhythm().notNull(),
+    repeatsUntil: day("repeats_until"),
+    probability: integer().notNull(),
+    companyId: companyId(),
+    projectId: projectId(),
+    proposalId: uuid("proposal_id").references(() => proposal.id, setNull),
+    notes: text().notNull(),
+  },
+  (table) => [
+    index("payment_company").on(table.companyId),
+    index("payment_project").on(table.projectId),
+    index("payment_proposal").on(table.proposalId),
+  ],
+);
+
+export const balance = pgTable("balance", {
   id: entityId(),
-  title: text().notNull(),
-  status: taskStatus().notNull(),
-  projectId: uuid("project_id").references(() => project.id),
-  assigneeId: uuid("assignee_id").references(() => actor.id),
-  dueOn: date("due_on", { mode: "string" }),
-  notes: text().notNull(),
+  on: day("on").notNull(),
+  amount: cents("amount").notNull(),
 });
-
-/** The title. The text itself is in `bodyUpdate`. */
-export const document = pgTable("document", { id: entityId(), title: text().notNull() });
 
 /** What people say about a file. The file itself is in S3, and what is known about it in `blob`. */
 export const file = pgTable(
@@ -93,16 +312,16 @@ export const file = pgTable(
     id: entityId(),
     name: text().notNull(),
     description: text().notNull(),
-    targetId: uuid("target_id").references(() => entity.id),
+    targetId: uuid("target_id").references(() => entity.id, setNull),
     /** Not a foreign key: the entry may arrive before the upload is finished. */
     hash: text().notNull(),
     size: bigint({ mode: "number" }).notNull(),
     mimeType: text("mime_type").notNull(),
   },
-  (table) => [index("file_hash").on(table.hash)],
+  (table) => [index("file_hash").on(table.hash), index("file_target").on(table.targetId)],
 );
 
-export const readingState = pgEnum("reading_state", ["waiting", "done", "failed"]);
+export const readingState = pgEnum("reading_state", ["waiting", "done", "failed", "deleting"]);
 
 /** An uploaded file, by its SHA-256 hash. Also the list of files that still have to be read. */
 export const blob = pgTable("blob", {
@@ -123,8 +342,35 @@ export const comment = pgTable(
       .notNull()
       .references(() => entity.id),
     body: text().notNull(),
+    blockId: text("block_id"),
+    quote: text().notNull().default(""),
   },
   (table) => [index("comment_target").on(table.targetId)],
+);
+
+export const notificationReason = pgEnum("notification_reason", notificationReasons);
+export const notification = pgTable(
+  "notification",
+  {
+    id: entityId(),
+    recipientId: uuid("recipient_id")
+      .notNull()
+      .references(() => actor.id),
+    reason: notificationReason().notNull(),
+    aboutId: uuid("about_id")
+      .notNull()
+      .references(() => entity.id),
+    commentId: uuid("comment_id").references(() => comment.id),
+    byId: uuid("by_id")
+      .notNull()
+      .references(() => actor.id),
+    done: boolean().notNull(),
+  },
+  (table) => [
+    index("notification_recipient").on(table.recipientId),
+    index("notification_about").on(table.aboutId),
+    index("notification_comment").on(table.commentId),
+  ],
 );
 
 /**
@@ -137,7 +383,7 @@ export const bodyUpdate = pgTable(
     seq: bigint({ mode: "number" }).primaryKey(),
     entityId: uuid("entity_id")
       .notNull()
-      .references(() => entity.id),
+      .references(() => entity.id, cascade),
     update: bytes().notNull(),
   },
   (table) => [index("body_update_entity").on(table.entityId)],
@@ -149,7 +395,7 @@ export const bodyAuthor = pgTable(
   {
     entityId: uuid("entity_id")
       .notNull()
-      .references(() => entity.id),
+      .references(() => entity.id, cascade),
     clientId: bigint("client_id", { mode: "number" }).notNull(),
     actorId: uuid("actor_id")
       .notNull()
@@ -166,7 +412,7 @@ export const entityVersion = pgTable(
   {
     entityId: uuid("entity_id")
       .notNull()
-      .references(() => entity.id),
+      .references(() => entity.id, cascade),
     version: integer().notNull(),
     operation: operation().notNull(),
     changes: jsonb().$type<EntityVersion["changes"]>().notNull(),
@@ -224,7 +470,7 @@ export const agentRequest = pgTable(
   {
     commentId: uuid("comment_id")
       .primaryKey()
-      .references(() => entity.id),
+      .references(() => entity.id, cascade),
     agentId: uuid("agent_id")
       .notNull()
       .references(() => actor.id),
@@ -242,7 +488,7 @@ export const agentRequest = pgTable(
 export const searchState = pgTable("search_state", {
   entityId: uuid("entity_id")
     .primaryKey()
-    .references(() => entity.id),
+    .references(() => entity.id, cascade),
   seq: bigint({ mode: "number" }).notNull(),
 });
 
@@ -256,7 +502,7 @@ export const passage = pgTable(
   {
     entityId: uuid("entity_id")
       .notNull()
-      .references(() => entity.id),
+      .references(() => entity.id, cascade),
     /** Position in the entity. The picture itself is at -1. */
     part: integer().notNull(),
     title: text().notNull(),

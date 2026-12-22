@@ -1,11 +1,14 @@
 import { type TaskStatus, taskStatuses } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
-import type { DragEvent, FormEvent } from "react";
+import { type DragEvent, type FormEvent, memo } from "react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Fields } from "./field";
+import { describeValue, fieldOf } from "./fields";
 import { hrefOf } from "./links";
-import { Badge, colorOf, useVisitors } from "./presence";
-import { TaskPanel } from "./task-panel";
-import { useSync } from "./use-sync";
+import { Live, useOutline, Visitors } from "./presence";
+import { About } from "./record-page";
+import { useClient, useEntity, useList, useViewing } from "./use-sync";
 
 const columnNames: Record<TaskStatus, string> = {
   inbox: "Inbox",
@@ -16,9 +19,8 @@ const columnNames: Record<TaskStatus, string> = {
 };
 
 export function Board({ openId }: { openId: string | undefined }) {
-  const client = useSync();
-  const open = openId ? client.get(openId) : undefined;
-  const tasks = client.list("task").sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const open = useEntity(openId, "task");
+  const tasks = useList("task").toSorted((a, b) => a.createdAt.localeCompare(b.createdAt));
 
   return (
     <div className="flex flex-1 flex-col md:flex-row">
@@ -31,7 +33,7 @@ export function Board({ openId }: { openId: string | undefined }) {
           />
         ))}
       </main>
-      {open?.type === "task" && <TaskPanel key={open.id} task={open as LocalEntity<"task">} />}
+      {open && <TaskPanel key={open.id} task={open} />}
     </div>
   );
 }
@@ -42,7 +44,7 @@ interface ColumnProps {
 }
 
 function Column({ status, tasks }: ColumnProps) {
-  const client = useSync();
+  const client = useClient();
 
   function drop(event: DragEvent) {
     event.preventDefault();
@@ -84,24 +86,54 @@ function Column({ status, tasks }: ColumnProps) {
   );
 }
 
-function Card({ task }: { task: LocalEntity<"task"> }) {
-  const { actors } = useSync();
-  const visitors = useVisitors(task.id);
-  const [first] = visitors;
+const Card = memo(function Card({ task }: { task: LocalEntity<"task"> }) {
+  const client = useClient();
+  const { id, data } = task;
+  const style = useOutline(id);
+  const details = ["dueOn", "assigneeId", "projectId"].flatMap((name) => {
+    const text = describeValue(client, fieldOf("task", name), data[name as keyof typeof data]);
+    return text ? [{ name, text }] : [];
+  });
   return (
     <a
       href={hrefOf(task)}
       draggable
-      onDragStart={(event) => event.dataTransfer.setData("text/plain", task.id)}
+      onDragStart={(event) => event.dataTransfer.setData("text/plain", id)}
       className="grid gap-1 rounded-xl bg-card p-3 text-left text-sm ring-1 ring-foreground/10"
-      style={first && { outline: `2px solid ${colorOf(actors, first.actor.id)}` }}
+      style={style}
     >
-      <span className="break-words">{task.data.title}</span>
-      {visitors.map(({ sessionId, actor, editing }) => (
-        <span key={sessionId}>
-          <Badge actor={actor} editing={editing} />
-        </span>
-      ))}
+      <span className="break-words">
+        <Live id={id} field="title">
+          {data.title}
+        </Live>
+      </span>
+      <span className="flex flex-wrap gap-x-3 text-muted-foreground text-xs empty:hidden">
+        {details.map(({ name, text }) => (
+          <Live key={name} id={id} field={name}>
+            {text}
+          </Live>
+        ))}
+      </span>
+      <span className="flex flex-wrap gap-1 empty:hidden">
+        <Visitors id={id} />
+      </span>
     </a>
+  );
+});
+
+function TaskPanel({ task }: { task: LocalEntity<"task"> }) {
+  useViewing(task);
+  return (
+    <aside aria-label="Task" className="grid w-full content-start gap-4 border-l p-4 md:w-96">
+      <Button
+        variant="ghost"
+        size="sm"
+        className="justify-self-end"
+        render={<a href="#/tasks">Close</a>}
+        nativeButton={false}
+      />
+      <Fields entity={task} />
+      <About entity={task} />
+    </aside>
   );
 }

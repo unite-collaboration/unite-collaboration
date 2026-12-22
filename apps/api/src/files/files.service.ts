@@ -5,13 +5,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import { setTimeout as pause } from "node:timers/promises";
 import {
   Injectable,
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from "@nestjs/common";
 import { MAX_FILE_BYTES } from "@unite/contracts";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull, lt, ne, sql } from "drizzle-orm";
 import { Helper, HelperCrashedError } from "../background/helper.js";
 import { Loop } from "../background/loop.js";
 import type { Database } from "../database/database.js";
@@ -23,6 +24,11 @@ import { StorageService } from "./storage.service.js";
 const READ_TIMEOUT_MS = 5 * 60_000;
 const IDLE_MS = 60_000;
 const PAUSE_MS = 30_000;
+/** Enough to notice within a day what has expired, and to follow quickly when somebody erases a file. */
+const CLEANING_PAUSE_MS = 60_000;
+/** Uploads can arrive before the entry they belong to. */
+const ORPHAN_AGE = sql`now() - interval '1 day'`;
+const REMOVAL_WAIT_MS = 10_000;
 /** A file that brings the reader down this often is left alone. */
 const MAX_ATTEMPTS = 3;
 
@@ -36,6 +42,7 @@ const previewKey = (hash: string) => `previews/${hash}.webp`;
 export class FilesService implements OnApplicationBootstrap, OnApplicationShutdown {
   private readonly reader = new Helper(new URL("./reader.js", import.meta.url), {}, IDLE_MS);
   private readonly loop = new Loop("Reading files", () => this.readNext(), PAUSE_MS);
+  readonly cleaning = new Loop("Removing deleted files", () => this.cleanNext(), CLEANING_PAUSE_MS);
 
   constructor(
     @InjectDatabase() private readonly db: Database,
@@ -49,16 +56,17 @@ export class FilesService implements OnApplicationBootstrap, OnApplicationShutdo
       console.error(`The S3 bucket cannot be reached (${error.name}). Check the S3_ settings.`);
     });
     this.loop.wake();
+    this.cleaning.wake();
   }
 
   async onApplicationShutdown() {
     this.reader.stop();
-    await this.loop.stop();
+    await Promise.all([this.loop.stop(), this.cleaning.stop()]);
   }
 
   /** Sending the same content again has no effect. */
   async upload(hash: string, content: Readable) {
-    const [known] = await this.db.select().from(blob).where(eq(blob.hash, hash));
+    const known = await this.settled(hash);
     if (known) {
       content.resume();
       return;
@@ -117,6 +125,39 @@ export class FilesService implements OnApplicationBootstrap, OnApplicationShutdo
     return found;
   }
 
+  /** What is known about the content. If it is just being removed, waits until that is done. */
+  private async settled(hash: string) {
+    const end = performance.now() + REMOVAL_WAIT_MS;
+    for (;;) {
+      const [known] = await this.db.select().from(blob).where(eq(blob.hash, hash));
+      if (known?.state !== "deleting") return known;
+      if (performance.now() > end) throw new StorageError("The same file is just being deleted");
+      this.cleaning.wake();
+      await pause(100);
+    }
+  }
+
+  /** Empties the trash, and removes content from the bucket that no file has any more. */
+  private async cleanNext(): Promise<boolean> {
+    if (await this.sync.eraseExpired()) return true;
+    const [orphan] = await this.db
+      .select({ hash: blob.hash })
+      .from(blob)
+      .leftJoin(file, eq(file.hash, blob.hash))
+      .where(and(isNull(file.id), ne(blob.state, "deleting"), lt(blob.uploadedAt, ORPHAN_AGE)))
+      .limit(1);
+    if (orphan) await this.sync.release(orphan.hash);
+
+    const [next] = await this.db.select().from(blob).where(eq(blob.state, "deleting")).limit(1);
+    if (!next) return false;
+    await this.storage.delete(contentKey(next.hash));
+    await this.storage.delete(previewKey(next.hash));
+    await this.db.delete(blob).where(eq(blob.hash, next.hash));
+    // Somebody may have added the same file again meanwhile. Their device now sends it once more.
+    await this.refresh(next.hash);
+    return true;
+  }
+
   private async refresh(hash: string) {
     const files = await this.db.select({ id: file.id }).from(file).where(eq(file.hash, hash));
     await this.sync.refresh(files.map(({ id }) => id));
@@ -132,7 +173,11 @@ export class FilesService implements OnApplicationBootstrap, OnApplicationShutdo
     if (!next) return false;
     const attempts = next.attempts + 1;
     const save = (change: Partial<typeof blob.$inferInsert>) =>
-      this.db.update(blob).set(change).where(eq(blob.hash, next.hash));
+      this.db
+        .update(blob)
+        .set(change)
+        .where(and(eq(blob.hash, next.hash), eq(blob.state, "waiting")))
+        .returning();
 
     await inTemporaryFolder(async (folder) => {
       const [path, previewPath] = [join(folder, "file"), join(folder, "preview.webp")];
@@ -154,7 +199,9 @@ export class FilesService implements OnApplicationBootstrap, OnApplicationShutdo
         const image = await readFile(previewPath);
         await this.storage.put(previewKey(next.hash), image, image.length);
       }
-      await save({ state: "done", ...result });
+      const saved = await save({ state: "done", ...result });
+      // Erased while it was being read.
+      if (!saved.length) await this.storage.delete(previewKey(next.hash));
     });
     await this.refresh(next.hash);
     return true;

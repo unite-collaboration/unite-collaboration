@@ -78,12 +78,12 @@ it("tells an agent what people are doing", async () => {
 
 it("lets an agent find, inspect and undo changes", async () => {
   const created = await call<Entity<"task">>("create_task", { title: "100% sure", status: "next" });
-  expect(await call("find_tasks", { text: "0% s", status: "next" })).toMatchObject([
+  expect(await call("find", { type: "task", text: "0% s", status: "next" })).toMatchObject([
     { id: created.id },
   ]);
   await call("update_task", { id: created.id, status: "done" });
   await call("delete", { type: "task", id: created.id });
-  expect(await call("find_tasks", { text: "100%" })).toEqual([]);
+  expect(await call("find", { type: "task", text: "100%" })).toEqual([]);
   const versions = await call<EntityVersion[]>("history", { id: created.id });
   expect(versions.map(({ operation }) => operation)).toEqual(["delete", "update", "create"]);
   expect(await call("restore", { type: "task", id: created.id, version: 1 })).toMatchObject({
@@ -125,7 +125,7 @@ it("lets an agent write in a document next to a person", async () => {
     if (!found) throw new Error("Text has not arrived");
     return found;
   });
-  const editing = call<Read>("edit_document", {
+  const editing = call<Read>("edit_text", {
     id,
     changes: [
       { action: "delete", blockId: design?.id, revision: design?.revision },
@@ -160,7 +160,7 @@ it("lets an agent write in a document next to a person", async () => {
   );
   body.close();
   await expect(
-    call("edit_document", {
+    call("edit_text", {
       id,
       changes: [
         { action: "append", markdown: "Must not appear" },
@@ -180,4 +180,33 @@ it("explains why a change was refused", async () => {
   await expect(call("update_task", { id: crypto.randomUUID(), title: "x" })).rejects.toThrow(
     "The record does not exist",
   );
+});
+
+it("works through the whole chain from a contact to the money", async () => {
+  type Made = { id: string };
+  const { id: companyId } = await call<Made>("create_company", { name: "Example Ltd" });
+  const { id: proposalId } = await call<Made>("create_proposal", {
+    title: "Offer",
+    companyId,
+    markdown: "What we **do**",
+  });
+  await call("create_line_item", { proposalId, title: "Work", unitPrice: 10_000 });
+  expect(await call("get", { id: proposalId })).toMatchObject({
+    blocks: [{ markdown: expect.stringContaining("**do**") }],
+  });
+  expect(await call("find", { type: "line_item", linkedTo: proposalId })).toHaveLength(1);
+  expect(
+    await call("find", { type: "proposal", linkedTo: companyId, status: "draft" }),
+  ).toHaveLength(1);
+  expect(await call("find", { type: "proposal", status: "nonsense" })).toEqual([]);
+
+  const today = new Date().toISOString().slice(0, 10);
+  await call("create_balance", { on: today, amount: 500 });
+  await call("create_payment", { title: "Half", direction: "in", amount: 250, dueOn: today });
+  expect(await call("forecast", { weeks: 1 })).toMatchObject([{ in: 250, balance: 750 }]);
+
+  await call("delete", { type: "proposal", id: proposalId });
+  expect(await call("find", { type: "line_item", linkedTo: proposalId })).toEqual([]);
+  await call("erase", { type: "proposal", id: proposalId });
+  await expect(call("get", { id: proposalId })).rejects.toThrow("does not exist");
 });

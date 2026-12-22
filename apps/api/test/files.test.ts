@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 import { strToU8, zipSync } from "fflate";
 import sharp from "sharp";
-import { afterAll, afterEach, beforeAll, expect, it, onTestFinished, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 import { Helper } from "../src/background/helper.js";
+import { FilesService } from "../src/files/files.service.js";
 import { StorageService } from "../src/files/storage.service.js";
 import { Device, type Member, startWorkspace } from "./workspace.js";
 
@@ -343,4 +344,154 @@ it("survives a helper that crashes or hangs", async () => {
   expect(
     answers.map((answer) => ("value" in answer ? answer.value : answer.reason.message)),
   ).toEqual(["hello", "Crashed", "Took too long", "No", false]);
+});
+
+const inTrash = (device: Device, id: string) => device.client.trash.some((file) => file.id === id);
+const isStored = async (hash: string) =>
+  Boolean(await workspace.app.get(StorageService).get(`files/${hash}`));
+const clean = () => workspace.app.get(FilesService).cleaning.wake();
+const isGone = (hash: string) =>
+  vi.waitFor(async () => {
+    clean();
+    expect(await isStored(hash)).toBe(false);
+  }, slow);
+
+describe("trash", () => {
+  it("keeps a deleted file until somebody brings it back", async () => {
+    const { id } = await addAndRead("undo.txt", "Not so fast");
+    await laptop.client.delete("file", id);
+    await vi.waitFor(() => expect(inTrash(phone, id)).toBe(true), slow);
+    clean();
+    const deleted = phone.client.trash.find((file) => file.id === id);
+    await phone.client.restore("file", id, deleted?.version ?? 0);
+    await vi.waitFor(() => expect(laptop.client.get(id)).toBeDefined(), slow);
+    expect(inTrash(laptop, id)).toBe(false);
+    expect(await (await phone.client.readFile(id))?.text()).toBe("Not so fast");
+  });
+
+  it("erases a file with everything it said, on the server and on every device", async () => {
+    const content = "Strictly confidential";
+    const hash = hashOf(content);
+    const { id } = await addAndRead("secret-plan.txt", content);
+    await phone.client.readFile(id);
+    const comment = await laptop.client.create("comment", { targetId: id, body: "secret-remark" });
+    await vi.waitFor(() => expect(phone.client.get(comment)).toBeDefined(), slow);
+    await laptop.client.delete("file", id);
+    await laptop.client.erase("file", id);
+    expect(inTrash(laptop, id)).toBe(false);
+    await isGone(hash);
+
+    const { rows: tables } = await workspace.sql.query(
+      "select table_name from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE'",
+    );
+    for (const { table_name: table } of tables) {
+      const { rows } = await workspace.sql.query(
+        `select from "${table}" t where t::text ~* 'confidential|secret-plan|secret-remark|${hash}'`,
+      );
+      expect(rows, table).toHaveLength(0);
+    }
+    for (const device of [laptop, phone]) {
+      await vi.waitFor(async () => {
+        expect(inTrash(device, id)).toBe(false);
+        expect(await device.contents()).not.toMatch(/secret|confidential/);
+        expect(await device.contents()).not.toContain(hash);
+      }, slow);
+    }
+    expect((await request(`files/${id}/content`)).status).toBe(404);
+    // Too late for anything else. The change is refused, and nobody loses it silently.
+    await phone.client.restore("file", id, 1);
+    await vi.waitFor(
+      () => expect(phone.client.rejected.at(-1)?.reason).toContain("for good"),
+      slow,
+    );
+    await phone.client.dismissRejected(phone.client.rejected.at(-1)?.mutation.id ?? "");
+  });
+
+  it("empties itself after 30 days, and not before", async () => {
+    const old = await addAndRead("old.txt", "Expired");
+    const young = await addAndRead("young.txt", "Still time");
+    for (const { id } of [old, young]) await laptop.client.delete("file", id);
+    await vi.waitFor(() => expect(inTrash(phone, young.id)).toBe(true), slow);
+    const age = (id: string, days: number) =>
+      workspace.sql.query(
+        "update entity set deleted_at = now() - make_interval(days => $2) where id = $1",
+        [id, days],
+      );
+    await age(old.id, 31);
+    await age(young.id, 29);
+    await isGone(hashOf("Expired"));
+    await vi.waitFor(() => expect(inTrash(phone, old.id)).toBe(false), slow);
+    expect(inTrash(phone, young.id)).toBe(true);
+    expect(await isStored(hashOf("Still time"))).toBe(true);
+  });
+
+  it("keeps content another file still has", async () => {
+    const first = await addAndRead("one.txt", "Shared");
+    const second = await addAndRead("two.txt", "Shared");
+    await laptop.client.delete("file", first.id);
+    await laptop.client.erase("file", first.id);
+    await vi.waitFor(() => expect(inTrash(phone, first.id)).toBe(false), slow);
+    clean();
+    await new Promise((done) => setTimeout(done, 300));
+    expect((await request(`files/${second.id}/content`)).status).toBe(200);
+    expect(await (await phone.client.readFile(second.id))?.text()).toBe("Shared");
+  });
+
+  it("takes a file that is added again while it is being removed", async () => {
+    const storage = workspace.app.get(StorageService);
+    const remove = storage.delete.bind(storage);
+    let finish = () => {};
+    const held = new Promise<void>((done) => {
+      finish = done;
+    });
+    onTestFinished(() => finish());
+    const { id } = await addAndRead("again.txt", "Changed my mind");
+    const removing = vi.spyOn(storage, "delete").mockImplementationOnce(async (key) => {
+      await held;
+      await remove(key);
+    });
+    await laptop.client.delete("file", id);
+    await laptop.client.erase("file", id);
+    await vi.waitFor(() => {
+      clean();
+      expect(removing).toHaveBeenCalled();
+    }, slow);
+    const again = await laptop.client.addFile(new File(["Changed my mind"], "again.txt"));
+    await vi.waitFor(() => expect(phone.client.get(again)).toBeDefined(), slow);
+    finish();
+    await vi.waitFor(() => expect(contentOn(phone, again)?.state).toBe("done"), slow);
+    expect(await isStored(hashOf("Changed my mind"))).toBe(true);
+  }, 20_000);
+
+  it("only erases what is in the trash, and tries again if the bucket is away", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { id } = await addAndRead("stays.txt", "Stubborn");
+    await laptop.client.erase("file", id);
+    await vi.waitFor(() => expect(laptop.client.rejected).toHaveLength(1), slow);
+    expect(laptop.client.get(id)).toBeDefined();
+    await laptop.client.dismissRejected(laptop.client.rejected[0]?.mutation.id ?? "");
+
+    const storage = workspace.app.get(StorageService);
+    vi.spyOn(storage, "delete").mockRejectedValueOnce(new Error("S3 is down"));
+    await laptop.client.delete("file", id);
+    await laptop.client.erase("file", id);
+    await isGone(hashOf("Stubborn"));
+  });
+
+  it("removes uploads that never got an entry", async () => {
+    const hash = hashOf("Orphan");
+    await request(`blobs/${hash}`, {
+      method: "PUT",
+      headers: { "content-type": "application/octet-stream" },
+      body: "Orphan",
+    });
+    clean();
+    await new Promise((done) => setTimeout(done, 300));
+    expect(await isStored(hash)).toBe(true);
+    await workspace.sql.query(
+      "update blob set uploaded_at = now() - interval '2 days' where hash = $1",
+      [hash],
+    );
+    await isGone(hash);
+  });
 });

@@ -36,9 +36,10 @@ export class SyncController {
 
   @Get("sync/pull")
   pull(
+    @CurrentActor() actor: Actor,
     @Query({ schema: pullQuerySchema }) query: z.infer<typeof pullQuerySchema>,
   ): Promise<PullResponse> {
-    return this.sync.pull(query.cursor, query.epoch);
+    return this.sync.pull(actor, query.cursor, query.epoch);
   }
 
   @Get("entities/:id/history")

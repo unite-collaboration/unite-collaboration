@@ -23,6 +23,8 @@ The text of a document is different: there, nobody overwrites anybody. Several p
 same paragraph, online or offline, and everything they wrote is kept. Writing in a document that was
 deleted meanwhile brings it back.
 
+A field that is a choice of another record becomes empty if that record was deleted for good meanwhile.
+
 Any other change to something that was deleted meanwhile is refused. unite shows it with the reason and its
 content until you dismiss it, so that no work disappears silently.
 
