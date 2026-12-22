@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import type { EntityVersion } from "@unite/contracts";
+import type pg from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ActorsService } from "../src/actors/actors.service.js";
+import { connect } from "../src/database/database.js";
 import { LiveGateway } from "../src/live/live.gateway.js";
 import { Device, type Member, startWorkspace } from "./workspace.js";
 
@@ -346,6 +348,26 @@ describe("server", () => {
     expect(a.client.rejected).toEqual([]);
     for (const id of ids) expect(await history(id)).toHaveLength(1);
   }, 40_000);
+
+  it("does not run out of connections when they break", async () => {
+    const db = connect(process.env.DATABASE_URL as string);
+    const take = db.$client.connect.bind(db.$client) as () => Promise<pg.PoolClient>;
+    const broken = vi.spyOn(db.$client, "connect").mockImplementation(async () => {
+      const client = await take();
+      const { processID } = client as unknown as { processID: number };
+      await workspace.admin.query("select pg_terminate_backend($1)", [processID]);
+      return client;
+    });
+    // More often than there are connections.
+    for (let count = 0; count < 12; count++) {
+      await expect(db.transaction((tx) => tx.execute("select 1"))).rejects.toThrow();
+    }
+    broken.mockRestore();
+    expect((await db.transaction((tx) => tx.execute("select 1 as one"))).rows).toEqual([
+      { one: 1 },
+    ]);
+    await db.$client.end();
+  }, 10_000);
 
   it("takes away access at once, also from an open connection and the person's agent", async () => {
     const actors = workspace.app.get(ActorsService);

@@ -2,7 +2,6 @@ import { fileURLToPath } from "node:url";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
-import * as schema from "./schema.js";
 
 const migrationsFolder = fileURLToPath(new URL("../../migrations", import.meta.url));
 
@@ -15,7 +14,22 @@ export function connect(connectionString: string) {
   pool.on("error", (error) => console.error("Idle database connection failed:", error.message));
   // The same for one that drops while it is in use. The query fails as well, and that is handled.
   pool.on("connect", (client) => client.on("error", () => {}));
-  return drizzle({ client: pool, schema });
+  const db = drizzle({ client: pool });
+  // Drizzle never gives a connection back if it breaks before the transaction has begun. After a few
+  // of those, everything would wait for ever, so taking and giving back is done here.
+  db.transaction = async (run, config) => {
+    const client = await pool.connect();
+    let failed = true;
+    try {
+      const result = await drizzle({ client }).transaction(run, config);
+      failed = false;
+      return result;
+    } finally {
+      // It may be broken without anyone having noticed yet, so the next one gets a new connection.
+      client.release(failed);
+    }
+  };
+  return db;
 }
 
 export type Database = ReturnType<typeof connect>;
@@ -26,7 +40,7 @@ export async function migrateDatabase(connectionString: string) {
   await client.connect();
   try {
     await client.query("select pg_advisory_lock($1)", [MIGRATION_LOCK]);
-    const db = drizzle({ client, schema });
+    const db = drizzle({ client });
     await migrate(db, { migrationsFolder });
     await client.query(
       "insert into feed_state select gen_random_uuid() where not exists (select from feed_state)",
