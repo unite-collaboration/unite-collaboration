@@ -13,7 +13,7 @@ import {
 } from "@nestjs/common";
 import { type Actor, MAX_FILE_BYTES } from "@unite/contracts";
 import { and, asc, eq, isNull, lt, ne, sql } from "drizzle-orm";
-import { Helper, HelperCrashedError } from "../background/helper.js";
+import { Helper, HelperCrashedError, HelperStoppedError } from "../background/helper.js";
 import { Loop } from "../background/loop.js";
 import type { Database } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
@@ -195,6 +195,8 @@ export class FilesService implements OnApplicationBootstrap, OnApplicationShutdo
       try {
         result = await this.reader.call({ path, previewPath }, { timeout: READ_TIMEOUT_MS });
       } catch (error) {
+        // Otherwise a few restarts at a bad moment would make a good file count as unreadable.
+        if (error instanceof HelperStoppedError) return save({ attempts: next.attempts });
         if (error instanceof HelperCrashedError && attempts < MAX_ATTEMPTS) return;
         console.error(`File ${next.hash.slice(0, 8)} could not be read:`, error);
         await save({ state: "failed" });

@@ -5,6 +5,13 @@ import { fileURLToPath } from "node:url";
 /** The helper process ended or took too long. Trying again may work. */
 export class HelperCrashedError extends Error {}
 
+/** The server is stopping, which says nothing about the job. It has to be done after the restart. */
+export class HelperStoppedError extends Error {
+  constructor() {
+    super("The server is stopping");
+  }
+}
+
 interface Job {
   message: unknown;
   timeout: number;
@@ -46,6 +53,8 @@ export class Helper {
 
   call<T>(message: unknown, options: { timeout: number; urgent?: boolean }): Promise<T> {
     return new Promise<T>((resolve, reject) => {
+      // Nobody would ever answer, and the server would wait for it instead of ending.
+      if (this.stopped) return reject(new HelperStoppedError());
       const job = { message, timeout: options.timeout, resolve: resolve as Job["resolve"], reject };
       if (options.urgent) this.waiting.unshift(job);
       else this.waiting.push(job);
@@ -55,8 +64,8 @@ export class Helper {
 
   stop() {
     this.stopped = true;
-    this.end("The server is stopping");
-    for (const job of this.waiting.splice(0)) job.reject(new HelperCrashedError("Stopped"));
+    this.end(new HelperStoppedError());
+    for (const job of this.waiting.splice(0)) job.reject(new HelperStoppedError());
   }
 
   private next() {
@@ -65,13 +74,19 @@ export class Helper {
     this.current = this.waiting.shift();
     if (!this.current) {
       if (this.idleTimeout && this.child) {
-        this.timer = setTimeout(() => this.end("Idle"), this.idleTimeout).unref();
+        this.timer = setTimeout(
+          () => this.end(new HelperCrashedError("Idle")),
+          this.idleTimeout,
+        ).unref();
       }
       return;
     }
     this.child ??= this.start();
     this.child.send(this.current.message as object);
-    this.timer = setTimeout(() => this.end("Took too long"), this.current.timeout);
+    this.timer = setTimeout(
+      () => this.end(new HelperCrashedError("Took too long")),
+      this.current.timeout,
+    );
   }
 
   private start() {
@@ -96,20 +111,20 @@ export class Helper {
       this.next();
     });
     const lost = () => {
-      if (child === this.child) this.end("Crashed");
+      if (child === this.child) this.end(new HelperCrashedError("Crashed"));
     };
     child.on("exit", lost);
     child.on("error", lost);
     return child;
   }
 
-  private end(reason: string) {
+  private end(reason: Error) {
     clearTimeout(this.timer);
     const { child, current } = this;
     this.child = undefined;
     this.current = undefined;
     child?.kill("SIGKILL");
-    current?.reject(new HelperCrashedError(reason));
+    current?.reject(reason);
     this.next();
   }
 }

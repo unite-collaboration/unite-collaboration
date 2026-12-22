@@ -6,7 +6,7 @@ import {
 import { cleanText, describeData, type EntityType, hasBody, isSearchable } from "@unite/contracts";
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import type { Subscription } from "rxjs";
-import { HelperCrashedError } from "../background/helper.js";
+import { HelperCrashedError, HelperStoppedError } from "../background/helper.js";
 import { Loop } from "../background/loop.js";
 import type { Database, Transaction } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
@@ -171,6 +171,7 @@ export class SearchIndexService implements OnApplicationBootstrap, OnApplication
         await save({ meaning });
       }
     } catch (error) {
+      if (error instanceof HelperStoppedError) throw error;
       const key = `${entityId}:${part}`;
       const crashes = (this.crashes.get(key) ?? 0) + 1;
       this.crashes.set(key, crashes);
