@@ -138,6 +138,8 @@ Einstellungen und das Verschieben noch.
 - **Eine Sitzung pro Gerät.** Geräte lassen sich einzeln abmelden und leeren dabei ihre Kopie. Ein neues
   Passwort meldet alle anderen ab, lässt ihnen aber die Kopie, damit nichts Ungesendetes verloren geht. Sie
   bleiben in der Liste und lassen sich dort noch leeren.
+- **Jedes Konto hat eine E-Mail-Adresse,** auch mit Passkey. Sie kommt aus der Einladung und lässt sich ändern,
+  aber nicht entfernen.
 - **Passkey vor Passwort.** Ein Passkey genügt allein, ein Passwort ist freiwillig. Einer von beiden muss
   immer übrig bleiben. Wer etwas daran ändert, weist sich noch einmal aus.
 - **Wer nicht mehr hineinkommt, fängt per E-Mail von vorn an.** Danach gilt nur noch das Neue: Das alte

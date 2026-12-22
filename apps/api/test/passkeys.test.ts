@@ -96,6 +96,31 @@ describe("joining with a passkey", () => {
     expect((await signIn(email, "")).status).toBe(400);
   });
 
+  it("still needs an email address, which nobody can leave out or lose", async () => {
+    for (const input of [
+      { name: "Mira" },
+      { name: "Mira", email: "" },
+      { name: "Mira", email: null },
+    ]) {
+      expect((await host.call("POST", "invitations", input)).status).toBe(400);
+    }
+    // It is the one from the invitation, whatever else somebody sends.
+    const email = newAddress();
+    const { token } = await invite(email);
+    const visitor = new Browser();
+    const asked = { token, name: "Mira" };
+    const passkey = new Authenticator().create(await ask(visitor, "invitations/passkey", asked));
+    const other = { ...asked, passkey, email: newAddress() };
+    expect((await visitor.call("POST", "session/invited", other)).status).toBe(400);
+    expect((await visitor.call("POST", "session/invited", { ...asked, passkey })).status).toBe(200);
+    expect((await accountOf(visitor)).email).toBe(email);
+    const { id } = (await visitor.call("GET", "session")).body;
+    for (const value of ["null", "''"]) {
+      const change = query(`update account set email = ${value} where actor_id = $1`, [id]);
+      await expect(change).rejects.toThrow();
+    }
+  });
+
   it("works once, only for this invitation, and only for what an honest device says", async () => {
     const [mine, other] = [await invite(newAddress()), await invite(newAddress())];
     const visitor = new Browser();
