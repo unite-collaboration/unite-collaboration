@@ -1,0 +1,82 @@
+import {
+  compareTasks,
+  matchesTask,
+  type TaskFilter,
+  type TaskStatus,
+  taskFor,
+} from "@unite/contracts";
+import { useMemo } from "react";
+import { useAddress } from "./route";
+import { rememberedActor } from "./session";
+import { useClient, useList } from "./use-sync";
+import { useToday } from "./use-today";
+
+/** The tasks somebody wants to see, in order, and how to add one that belongs there. */
+export function useTasks({ assigneeId, projectId, dueWithin }: TaskFilter) {
+  const client = useClient();
+  const all = useList("task");
+  const today = useToday();
+  const filter = useMemo(
+    () => ({ assigneeId, projectId, dueWithin }),
+    [assigneeId, projectId, dueWithin],
+  );
+  const tasks = useMemo(
+    () => all.filter((task) => matchesTask(task, filter, today)).sort(compareTasks),
+    [all, filter, today],
+  );
+  return {
+    tasks,
+    add: (title: string, status: TaskStatus = "inbox") =>
+      client.create("task", { title, status, ...taskFor(filter, today) }),
+  };
+}
+
+/** What the filters can be set to. A person can also be chosen by id. */
+export interface TaskView {
+  view: "board" | "table";
+  who: string;
+  when: "" | "today" | "week";
+  project: string;
+}
+
+const days = { "": undefined, today: 0, week: 7 };
+
+/** The filters are in the address, so that they can be kept as a bookmark or sent to others. */
+export function useTaskView() {
+  const { id, query } = useAddress();
+  const params = new URLSearchParams(query);
+  const when = params.get("when");
+  const current: TaskView = {
+    view: params.get("view") === "table" ? "table" : "board",
+    who: params.get("who") ?? "",
+    when: when === "today" || when === "week" ? when : "",
+    project: params.get("project") ?? "",
+  };
+  const people: Record<string, string | null | undefined> = {
+    "": undefined,
+    me: rememberedActor()?.id,
+    nobody: null,
+  };
+  const filter: TaskFilter = {
+    assigneeId: current.who in people ? people[current.who] : current.who,
+    projectId: current.project || undefined,
+    dueWithin: days[current.when],
+  };
+  return {
+    current,
+    filter,
+    openId: id,
+    /** Belongs at the end of every link that should keep the filters. */
+    search: query && `?${query}`,
+    change: (changes: Partial<TaskView>) => {
+      location.hash = `#/tasks${id ? `/${id}` : ""}${searchOf({ ...current, ...changes })}`;
+    },
+  };
+}
+
+export function searchOf({ view, ...filters }: Partial<TaskView>) {
+  const params = new URLSearchParams();
+  if (view === "table") params.set("view", view);
+  for (const [name, value] of Object.entries(filters)) if (value) params.set(name, value);
+  return params.size ? `?${params}` : "";
+}

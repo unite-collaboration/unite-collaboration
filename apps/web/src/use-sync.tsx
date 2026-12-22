@@ -59,11 +59,22 @@ export const usePresence = (entityId: string, field?: string): readonly Presence
 
 export const useActors = () => useTopic("status", (client) => client.actors);
 
+/** What this person has open. There is only one page at a time. */
+let opened: string | null = null;
+
 /** Shows others that this person has the entity open. */
 export function useViewing({ id }: Pick<Entity, "id">) {
   const client = useClient();
   useEffect(() => {
-    client.setFocus({ entityId: id, field: null, activity: "viewing" });
-    return () => client.setFocus(null);
+    opened = id;
+    leaveField(client);
+    return () => {
+      opened = null;
+      leaveField(client);
+    };
   }, [client, id]);
 }
+
+/** After editing something, also in a table, this person is back at what they have open. */
+export const leaveField = (client: SyncClient) =>
+  client.setFocus(opened ? { entityId: opened, field: null, activity: "viewing" } : null);

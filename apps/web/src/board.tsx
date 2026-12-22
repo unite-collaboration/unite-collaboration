@@ -1,14 +1,17 @@
 import { type TaskStatus, taskStatuses } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
-import { type DragEvent, type FormEvent, memo } from "react";
+import { type DragEvent, type FormEvent, memo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Fields } from "./field";
-import { describeValue, fieldOf } from "./fields";
+import { fieldOf } from "./fields";
 import { hrefOf } from "./links";
 import { Live, useOutline, Visitors } from "./presence";
-import { About } from "./record-page";
-import { useClient, useEntity, useList, useViewing } from "./use-sync";
+import { useClient } from "./use-sync";
+import type { useTasks } from "./use-tasks";
+import { Value } from "./value";
+
+/** Cards per column, until somebody asks for more. */
+const STEP = 50;
 
 const columnNames: Record<TaskStatus, string> = {
   inbox: "Inbox",
@@ -18,22 +21,20 @@ const columnNames: Record<TaskStatus, string> = {
   done: "Done",
 };
 
-export function Board({ openId }: { openId: string | undefined }) {
-  const open = useEntity(openId, "task");
-  const tasks = useList("task").toSorted((a, b) => a.createdAt.localeCompare(b.createdAt));
+type Tasks = ReturnType<typeof useTasks>;
 
+export function Board({ tasks, add, search }: Tasks & { search: string }) {
   return (
-    <div className="flex flex-1 flex-col md:flex-row">
-      <main className="grid flex-1 auto-cols-[minmax(15rem,1fr)] grid-flow-col gap-3 overflow-x-auto p-4">
-        {taskStatuses.map((status) => (
-          <Column
-            key={status}
-            status={status}
-            tasks={tasks.filter(({ data }) => data.status === status)}
-          />
-        ))}
-      </main>
-      {open && <TaskPanel key={open.id} task={open} />}
+    <div className="grid flex-1 auto-cols-[minmax(15rem,1fr)] grid-flow-col gap-3 overflow-x-auto">
+      {taskStatuses.map((status) => (
+        <Column
+          key={status}
+          status={status}
+          tasks={tasks.filter(({ data }) => data.status === status)}
+          onAdd={(title) => void add(title, status)}
+          search={search}
+        />
+      ))}
     </div>
   );
 }
@@ -41,9 +42,12 @@ export function Board({ openId }: { openId: string | undefined }) {
 interface ColumnProps {
   status: TaskStatus;
   tasks: LocalEntity<"task">[];
+  onAdd: (title: string) => void;
+  search: string;
 }
 
-function Column({ status, tasks }: ColumnProps) {
+function Column({ status, tasks, onAdd, search }: ColumnProps) {
+  const [count, setCount] = useState(STEP);
   const client = useClient();
 
   function drop(event: DragEvent) {
@@ -56,7 +60,7 @@ function Column({ status, tasks }: ColumnProps) {
     event.preventDefault();
     const form = event.currentTarget;
     const title = String(new FormData(form).get("title")).trim();
-    if (title) void client.create("task", { title, status });
+    if (title) onAdd(title);
     form.reset();
   }
 
@@ -70,9 +74,14 @@ function Column({ status, tasks }: ColumnProps) {
       <h2 className="px-2 pt-1 font-medium text-sm">
         {columnNames[status]} <span className="text-muted-foreground">{tasks.length}</span>
       </h2>
-      {tasks.map((task) => (
-        <Card key={task.id} task={task} />
+      {tasks.slice(0, count).map((task) => (
+        <Card key={task.id} task={task} search={search} />
       ))}
+      {tasks.length > count && (
+        <Button variant="ghost" size="sm" onClick={() => setCount(count + STEP)}>
+          Show more ({tasks.length - count})
+        </Button>
+      )}
       <form onSubmit={add}>
         <Input
           name="title"
@@ -86,21 +95,22 @@ function Column({ status, tasks }: ColumnProps) {
   );
 }
 
-const Card = memo(function Card({ task }: { task: LocalEntity<"task"> }) {
-  const client = useClient();
+const details = ["dueOn", "assigneeId", "projectId"].flatMap((name) => fieldOf("task", name) ?? []);
+
+interface CardProps {
+  task: LocalEntity<"task">;
+  search: string;
+}
+
+const Card = memo(function Card({ task, search }: CardProps) {
   const { id, data } = task;
-  const style = useOutline(id);
-  const details = ["dueOn", "assigneeId", "projectId"].flatMap((name) => {
-    const text = describeValue(client, fieldOf("task", name), data[name as keyof typeof data]);
-    return text ? [{ name, text }] : [];
-  });
   return (
     <a
-      href={hrefOf(task)}
+      href={hrefOf(task) + search}
       draggable
       onDragStart={(event) => event.dataTransfer.setData("text/plain", id)}
       className="grid gap-1 rounded-xl bg-card p-3 text-left text-sm ring-1 ring-foreground/10"
-      style={style}
+      style={useOutline(id)}
     >
       <span className="break-words">
         <Live id={id} field="title">
@@ -108,10 +118,8 @@ const Card = memo(function Card({ task }: { task: LocalEntity<"task"> }) {
         </Live>
       </span>
       <span className="flex flex-wrap gap-x-3 text-muted-foreground text-xs empty:hidden">
-        {details.map(({ name, text }) => (
-          <Live key={name} id={id} field={name}>
-            {text}
-          </Live>
+        {details.map((field) => (
+          <Value key={field.name} entity={task} field={field} />
         ))}
       </span>
       <span className="flex flex-wrap gap-1 empty:hidden">
@@ -120,20 +128,3 @@ const Card = memo(function Card({ task }: { task: LocalEntity<"task"> }) {
     </a>
   );
 });
-
-function TaskPanel({ task }: { task: LocalEntity<"task"> }) {
-  useViewing(task);
-  return (
-    <aside aria-label="Task" className="grid w-full content-start gap-4 border-l p-4 md:w-96">
-      <Button
-        variant="ghost"
-        size="sm"
-        className="justify-self-end"
-        render={<a href="#/tasks">Close</a>}
-        nativeButton={false}
-      />
-      <Fields entity={task} />
-      <About entity={task} />
-    </aside>
-  );
-}

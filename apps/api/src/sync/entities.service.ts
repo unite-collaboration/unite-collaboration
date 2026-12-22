@@ -6,7 +6,7 @@ import {
   type EntityType,
   entityDefinitions,
 } from "@unite/contracts";
-import { and, desc, eq, ilike, isNotNull, isNull, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, isNotNull, isNull, lte, ne, or, type SQL, sql } from "drizzle-orm";
 import type { Database } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
 import { comment, entity, notification } from "../database/schema.js";
@@ -20,6 +20,8 @@ export interface EntityFilter {
   linkedTo?: string | undefined;
   /** Actor responsible for it. */
   responsibleId?: string | undefined;
+  /** Due on this day or earlier. */
+  dueUntil?: string | undefined;
   /** Only what was deleted and can still be restored. */
   trash?: boolean | undefined;
 }
@@ -27,6 +29,7 @@ export interface EntityFilter {
 const LIMIT = 100;
 const TEXT_FIELDS = ["title", "name", "notes", "description", "email", "body"];
 const STATUS_FIELDS = ["status", "stage", "kind", "direction"];
+const DUE_FIELDS = ["dueOn"];
 const RESPONSIBLE_FIELDS = ["assigneeId", "ownerId", "actorId"];
 
 /** Server-side reads. Browsers do not need them: they query their own synced copy. */
@@ -47,7 +50,15 @@ export class EntitiesService {
   }
 
   /** Most recently changed first. */
-  find({ type, text, status, linkedTo, responsibleId, trash }: EntityFilter): Promise<Entity[]> {
+  find({
+    type,
+    text,
+    status,
+    linkedTo,
+    responsibleId,
+    dueUntil,
+    trash,
+  }: EntityFilter): Promise<Entity[]> {
     const links = allRelations.filter((relation) => relation.type === type);
     return this.select(
       type,
@@ -57,6 +68,9 @@ export class EntitiesService {
         responsibleId === undefined
           ? undefined
           : any(type, RESPONSIBLE_FIELDS, (column) => eq(column, responsibleId)),
+        dueUntil === undefined
+          ? undefined
+          : any(type, DUE_FIELDS, (column) => lte(column, dueUntil)),
         linkedTo === undefined
           ? undefined
           : any(

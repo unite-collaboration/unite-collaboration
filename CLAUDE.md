@@ -31,6 +31,7 @@ marked open there is not decided.
 - `delete` puts something in the trash, `erase` removes it for good. Both take the parts along.
 - Presence belongs to an entity and a field, never to a view. Every view shows it with `Live` and
   `Visitors`, and every input goes through `useField`.
+- Show values in overviews with `Value`, and records in tables with `RecordTable`. Filters belong in the address.
 - In `apps/web`, logic is in hooks (`use-*.ts`) and looks are in components, so that pages can be put
   together anew. In anything shown many times, use `useEntity`, `useList` and `usePresence`, not `useSync`.
 - One entry in the history is one stretch of work, see `joins` in `apps/api/src/sync/history.ts`.

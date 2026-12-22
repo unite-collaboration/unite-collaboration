@@ -1,7 +1,6 @@
 import type { Actor } from "@unite/contracts";
 import { InboxIcon, UserIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Board } from "./board";
 import { FileList } from "./file-list";
 import { FilePage } from "./file-page";
 import { Forecast } from "./forecast";
@@ -11,9 +10,10 @@ import { Badge } from "./presence";
 import { Profile } from "./profile";
 import { RecordList } from "./record-list";
 import { RecordPage } from "./record-page";
-import { useRoute } from "./route";
+import { useAddress, useRoute } from "./route";
 import { Search } from "./search-dialog";
 import { SignIn } from "./sign-in";
+import { TasksPage } from "./tasks-page";
 import { Trash } from "./trash";
 import { useInbox } from "./use-inbox";
 import { useSync } from "./use-sync";
@@ -45,7 +45,7 @@ export function Shell({ onSignIn }: { onSignIn: (actor: Actor) => void }) {
 }
 
 function Page() {
-  const [, section, id] = useRoute().split("/");
+  const { section, id } = useAddress();
   switch (section) {
     case "inbox":
       return <Inbox />;
@@ -65,7 +65,7 @@ function Page() {
       );
   }
   const type = section && section in sections && sections[section as keyof typeof sections];
-  if (!type || type === "task") return <Board openId={id} />;
+  if (!type || type === "task") return <TasksPage />;
   return id ? <RecordPage key={id} id={id} type={type} /> : <RecordList key={type} type={type} />;
 }
 

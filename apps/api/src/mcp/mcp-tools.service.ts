@@ -100,6 +100,10 @@ export class McpToolsService {
           status: z.string().optional().describe("Status, stage, kind or direction"),
           linkedTo: id.optional().describe("Only what points to this record"),
           responsibleId: id.optional().describe("Actor it is assigned to"),
+          dueUntil: z.iso
+            .date()
+            .optional()
+            .describe("Tasks, projects or payments due on this day or earlier"),
           trash: z.boolean().optional().describe("Only what was deleted and can be restored"),
         },
         annotations: { readOnlyHint: true },

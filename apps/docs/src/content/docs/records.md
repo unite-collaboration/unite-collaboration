@@ -12,6 +12,18 @@ changes while she types. Agents look the same.
 
 Someone who has not typed for a minute counts as looking, no longer as editing.
 
+## Find and edit tasks
+
+Tasks are shown as a board or as a table. Both can be limited to a person, a project, and what is due today
+or in the next 7 days, including everything overdue. A task you add there gets the same person, project
+and day. What you finish today stays in sight until tomorrow.
+
+The filters are part of the address, so you can bookmark "My tasks, today" or send a view to someone. "My
+tasks" always means the person looking.
+
+In any table, click a value to change it, or use Tab and Enter. The pencil beside a title renames it.
+Nothing changes its place while you are editing.
+
 ## Mention people
 
 Type `@` in a comment to choose a person, or Claude. To comment on one paragraph of a document, meeting

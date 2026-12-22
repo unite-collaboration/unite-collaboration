@@ -11,6 +11,7 @@ import { History } from "./history";
 import { hrefOf, titleOf, typeNames } from "./links";
 import { Attendees, LineItems } from "./parts";
 import { Visitors } from "./presence";
+import { ProjectTasks } from "./project-tasks";
 import { useClient, useEntity, useSync, useViewing } from "./use-sync";
 
 /** The page of any record. A scaffold: what it is made of can be put together differently. */
@@ -40,6 +41,7 @@ function Page({ entity }: { entity: LocalEntity }) {
           </div>
         )}
         {type === "proposal" && <LineItems proposalId={id} />}
+        {type === "project" && <ProjectTasks projectId={id} />}
         {type === "meeting" && <Attendees meetingId={id} />}
         <Linked entity={entity} />
       </main>
@@ -91,10 +93,9 @@ export function About({ entity, draft, onDraftDone }: AboutProps) {
 /** Other records that point to this one. */
 function Linked({ entity: { id, type } }: { entity: LocalEntity }) {
   const client = useSync();
-  // Files, comments and other parts have a place of their own on the page.
+  // Files, comments, tasks of a project and all parts have a place of their own on the page.
   const relations = allRelations.filter(
-    (relation) =>
-      relation.kind !== "part" && relation.type !== "file" && relation.to.includes(type),
+    (relation) => relation.kind === "link" && relation.to.includes(type),
   );
   const groups = [...new Set(relations.map((relation) => relation.type))].map((other) => ({
     type: other,

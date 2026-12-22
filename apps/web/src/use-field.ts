@@ -2,7 +2,7 @@ import type { EntityDataByType, EntityType } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Field, fromInput, toInput } from "./fields";
-import { useClient } from "./use-sync";
+import { leaveField, useClient } from "./use-sync";
 
 /** While somebody types, others see it this often. */
 const SAVE_MS = 400;
@@ -41,22 +41,21 @@ export function useField(entity: LocalEntity, field: Field) {
   // What was typed last must not get lost when the page changes.
   useEffect(() => () => void save(), [save]);
 
-  const focus = (activity: "editing" | "viewing") =>
-    client.setFocus({ entityId: id, field: activity === "editing" ? name : null, activity });
+  const focus = () => client.setFocus({ entityId: id, field: name, activity: "editing" });
 
   return {
     value: draft ?? stored,
     isValid,
-    onFocus: () => focus("editing"),
+    onFocus: focus,
     onBlur: () => {
       void save().then(() => setDraft(undefined));
-      focus("viewing");
+      leaveField(client);
     },
     onChange: (event: { target: { value: string } }) => {
       setDraft(event.target.value);
       unsaved.current = event.target.value;
       timer.current ??= setTimeout(() => void save(), SAVE_MS);
-      focus("editing");
+      focus();
     },
   };
 }

@@ -4,18 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatMoney } from "./fields";
 import { useClient, useList } from "./use-sync";
+import { today, useToday } from "./use-today";
 
 /** The next weeks of the bank account. */
 export function useForecast(weeks = 13) {
   const balances = useList("balance").map(({ data }) => data);
   const payments = useList("payment").map(({ data }) => data);
-  return forecast(balances, payments, today(), weeks);
-}
-
-/** Of this device, not of Greenwich. */
-function today() {
-  const now = new Date();
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+  return forecast(balances, payments, useToday(), weeks);
 }
 
 export function Forecast() {

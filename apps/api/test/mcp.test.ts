@@ -81,7 +81,10 @@ it("lets an agent find, inspect and undo changes", async () => {
   expect(await call("find", { type: "task", text: "0% s", status: "next" })).toMatchObject([
     { id: created.id },
   ]);
-  await call("update_task", { id: created.id, status: "done" });
+  await call("update_task", { id: created.id, status: "done", dueOn: "2026-03-10" });
+  const due = (dueUntil: string) => call("find", { type: "task", text: "100%", dueUntil });
+  expect(await due("2026-03-10")).toHaveLength(1);
+  expect(await due("2026-03-09")).toEqual([]);
   await call("delete", { type: "task", id: created.id });
   expect(await call("find", { type: "task", text: "100%" })).toEqual([]);
   const versions = await call<EntityVersion[]>("history", { id: created.id });

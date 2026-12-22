@@ -109,6 +109,8 @@ export function fromInput(field: Field, text: string): unknown {
     if (!Number.isFinite(number)) return undefined;
     return kind === "money" ? Math.round(number * 100) : number;
   }
+  // Somebody is still typing the year: "0002" on the way to "2027".
+  if ((kind === "day" || kind === "moment") && text < "1900") return undefined;
   return kind === "moment" ? new Date(text).toISOString() : text;
 }
 
