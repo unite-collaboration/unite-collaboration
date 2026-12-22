@@ -418,6 +418,30 @@ describe("server", () => {
     expect(await device.databases()).toEqual([]);
   });
 
+  it("stays erased when two tabs remove the copy at once", async () => {
+    const eva = await workspace.addMember("human", "Eva");
+    const device = await Device.start(workspace.url, eva);
+    const first = device.client;
+    await device.start();
+    const storeOf = (client: typeof first) =>
+      (client as unknown as { store: { erase(): Promise<void> } }).store;
+    // Both have started. The other tab is faster, and this one fails after it has heard of it.
+    const slower = vi.spyOn(storeOf(first), "erase").mockImplementation(async () => {
+      await eventually(() => expect(first.status).toBe("erased"));
+      throw new Error("The database is gone");
+    });
+    const erase = storeOf(device.client).erase.bind(storeOf(device.client));
+    vi.spyOn(storeOf(device.client), "erase").mockImplementation(async () => {
+      await eventually(() => expect(slower).toHaveBeenCalled());
+      await erase();
+    });
+    await workspace.app.get(AccountsService).disable(eva.actor.id);
+    await eventually(() => expect(first.status).toBe("erased"));
+    await new Promise((done) => setTimeout(done, 100));
+    expect(first.status).toBe("erased");
+    expect(await device.databases()).toEqual([]);
+  });
+
   it("keeps the copy when the session is only too old", async () => {
     const eva = await workspace.addMember("human", "Eva");
     const device = await Device.start(workspace.url, eva);

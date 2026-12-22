@@ -684,7 +684,8 @@ export class SyncClient {
   }
 
   private setStatus(status: SyncStatus) {
-    if (this.currentStatus === status) return;
+    // Final: two tabs may remove the copy at once, and the slower one then fails to.
+    if (this.currentStatus === status || this.currentStatus === "erased") return;
     this.currentStatus = status;
     this.topics.touch("status");
     this.notify();
