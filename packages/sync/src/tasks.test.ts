@@ -10,8 +10,9 @@ import { expect, it } from "vitest";
 
 const today = "2026-03-10";
 const at = (day: string) => new Date(`${day}T12:00:00`).toISOString();
+let count = 0;
 const task = (title: string, data: Partial<EntityDataByType["task"]> = {}, day?: string) => ({
-  createdAt: at("2026-03-01"),
+  id: title,
   data: {
     title,
     status: "next" as const,
@@ -21,6 +22,7 @@ const task = (title: string, data: Partial<EntityDataByType["task"]> = {}, day?:
     dueOn: null,
     closedAt: day ? at(day) : null,
     notes: "",
+    position: `a${count++}`,
     ...data,
   },
 });
@@ -50,13 +52,13 @@ it("shows a new task where it was added", () => {
   }
 });
 
-it("puts what is due first, and what is done last", () => {
+it("keeps the order people chose, and puts what is done last", () => {
   expect(tasks.toSorted(compareTasks).map(({ data }) => data.title)).toEqual([
+    "no date",
     "late",
     "today",
     "soon",
     "later",
-    "no date",
     "done today",
     "done long ago",
   ]);

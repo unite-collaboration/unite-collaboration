@@ -168,6 +168,26 @@ it("finds what is about the same thing, and gives up on what crashes the model",
   expect(await titles("Crashes")).toEqual(["Crashes the model"]);
 }, 60_000);
 
+it("finds what is said in private only for those who are there", async () => {
+  const ben = await workspace.addMember("human", "Ben");
+  const conversationId = await device.client.create("conversation", { name: "Dachziegel" });
+  await device.client.create("message", { conversationId, body: "Das Gerüst steht geheim" });
+  await indexed();
+  const meanings = workspace.app.get(SearchIndexService).meanings;
+  await workspace.sql.query("update entity set updated_at = now() - interval '1 minute'");
+  meanings.wake();
+  const path = `/related?${new URLSearchParams({ text: "Ziegel" })}`;
+  const related = async () => JSON.stringify((await ask<RelatedResult>(path)).related);
+  await vi.waitFor(async () => expect(await related()).toContain("geheim"), { timeout: 10_000 });
+  expect(await search("geheim")).toHaveLength(1);
+  const own = token;
+  token = ben.token;
+  expect((await ask<RelatedResult>(path)).available).toBe(true);
+  expect(await related()).not.toMatch(/geheim|Dachziegel/);
+  expect(await search("geheim")).toEqual([]);
+  token = own;
+});
+
 it("cuts texts without losing anything", () => {
   const words = Array.from({ length: 5_000 }, (_, index) => `w${index}`);
   for (const separator of [" ", "\n", "\n\n", ". "]) {

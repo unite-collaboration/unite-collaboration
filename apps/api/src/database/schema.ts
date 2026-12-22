@@ -4,12 +4,14 @@ import {
   type EntityData,
   type EntityVersion,
   entityTypes,
+  type Mention,
   notificationReasons,
   opportunityStages,
   paymentDirections,
   paymentRhythms,
   projectStatuses,
   proposalStatuses,
+  SETTINGS_ID,
   taskStatuses,
 } from "@unite/contracts";
 import { sql } from "drizzle-orm";
@@ -21,6 +23,7 @@ import {
   customType,
   date,
   doublePrecision,
+  foreignKey,
   halfvec,
   index,
   integer,
@@ -31,6 +34,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -75,8 +79,22 @@ export const entity = pgTable(
     deletedAt: moment("deleted_at"),
     /** Went into the trash because this other entity did. See `relations.ts` in the contracts. */
     deletedWith: uuid("deleted_with").references((): AnyPgColumn => entity.id),
+    /**
+     * Who can see it: everyone if this is null, otherwise those who take part in the conversation with
+     * this id, or for a notification the person with this id. Never changes. See `visibility.ts`.
+     */
+    audience: uuid(),
   },
   (table) => [
+    check(
+      "entity_private",
+      sql`case
+        when ${table.type} in ('conversation', 'participant', 'message', 'notification')
+          then ${table.audience} is not null
+        when ${table.type} in ('file', 'comment') then true
+        else ${table.audience} is null end`,
+    ),
+    index("entity_audience").on(table.audience).where(sql`${table.audience} is not null`),
     check("entity_trash", sql`${table.deletedWith} is null or ${table.deletedAt} is not null`),
     index("entity_seq").on(table.seq),
     index("entity_deleted").on(table.deletedAt).where(sql`${table.deletedAt} is not null`),
@@ -89,6 +107,27 @@ export const erased = pgTable(
   "erased",
   { id: uuid().primaryKey(), seq: bigint({ mode: "number" }).notNull() },
   (table) => [index("erased_seq").on(table.seq)],
+);
+
+/**
+ * Who left which conversation. For their devices it is as if everything in it had been erased. Goes
+ * away when they come back.
+ */
+export const withdrawn = pgTable(
+  "withdrawn",
+  {
+    conversationId: uuid("conversation_id")
+      .notNull()
+      .references(() => entity.id, { onDelete: "cascade" }),
+    actorId: uuid("actor_id")
+      .notNull()
+      .references(() => actor.id),
+    seq: bigint({ mode: "number" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.conversationId, table.actorId] }),
+    index("withdrawn_seq").on(table.seq),
+  ],
 );
 
 /*
@@ -116,6 +155,9 @@ const isoMoment = customType<{ data: string; driverData: string }>({
   fromDriver: (value) => new Date(value).toISOString(),
 });
 const closedAt = () => isoMoment("closed_at");
+/** Letters in the order of their codes, as in `order.ts` in the contracts, whatever the language. */
+const position = customType<{ data: string }>({ dataType: () => 'text COLLATE "C"' });
+const mentions = () => jsonb().$type<Mention[]>().notNull().default([]);
 /** The same rule as in `closing.ts` in the contracts. */
 const closes = (name: string, state: AnyPgColumn, at: AnyPgColumn, closed: readonly string[]) =>
   check(
@@ -210,8 +252,10 @@ export const task = pgTable(
     dueOn: day("due_on"),
     notes: text().notNull(),
     closedAt: closedAt(),
+    position: position().notNull(),
   },
   (table) => [
+    index("task_position").on(table.position),
     closes("task", table.status, table.closedAt, closedStates.task),
     index("task_project").on(table.projectId),
     index("task_about").on(table.aboutId),
@@ -221,8 +265,11 @@ export const task = pgTable(
 /** The title. The text itself is in `bodyUpdate`, like that of meetings and proposals. */
 export const document = pgTable(
   "document",
-  { id: entityId(), title: text().notNull(), projectId: projectId() },
-  (table) => [index("document_project").on(table.projectId)],
+  { id: entityId(), title: text().notNull(), companyId: companyId(), projectId: projectId() },
+  (table) => [
+    index("document_company").on(table.companyId),
+    index("document_project").on(table.projectId),
+  ],
 );
 
 export const meeting = pgTable(
@@ -234,9 +281,11 @@ export const meeting = pgTable(
     endsAt: isoMoment("ends_at"),
     location: text().notNull(),
     companyId: companyId(),
+    opportunityId: uuid("opportunity_id").references(() => opportunity.id, setNull),
     projectId: projectId(),
   },
   (table) => [
+    index("meeting_opportunity").on(table.opportunityId),
     index("meeting_company").on(table.companyId),
     index("meeting_project").on(table.projectId),
   ],
@@ -265,6 +314,7 @@ export const proposal = pgTable(
   {
     id: entityId(),
     title: text().notNull(),
+    number: integer().unique(),
     status: proposalStatus().notNull(),
     opportunityId: uuid("opportunity_id").references(() => opportunity.id, setNull),
     companyId: companyId(),
@@ -272,9 +322,11 @@ export const proposal = pgTable(
     projectId: projectId(),
     sentOn: day("sent_on"),
     validUntil: day("valid_until"),
+    discount: doublePrecision().notNull().default(0),
     closedAt: closedAt(),
   },
   (table) => [
+    isPercent("proposal", table.discount),
     closes("proposal", table.status, table.closedAt, closedStates.proposal),
     index("proposal_opportunity").on(table.opportunityId),
     index("proposal_company").on(table.companyId),
@@ -292,7 +344,7 @@ export const lineItem = pgTable(
       .references(() => proposal.id),
     title: text().notNull(),
     description: text().notNull(),
-    position: doublePrecision().notNull(),
+    position: position().notNull(),
     quantity: doublePrecision().notNull(),
     unit: text().notNull(),
     unitPrice: cents("unit_price").notNull(),
@@ -306,6 +358,33 @@ export const lineItem = pgTable(
 
 export const paymentDirection = pgEnum("payment_direction", paymentDirections);
 export const paymentRhythm = pgEnum("payment_rhythm", paymentRhythms);
+const proposalId = () => uuid("proposal_id").references(() => proposal.id, setNull);
+export const recurringPayment = pgTable(
+  "recurring_payment",
+  {
+    id: entityId(),
+    title: text().notNull(),
+    direction: paymentDirection().notNull(),
+    amount: cents("amount").notNull(),
+    rhythm: paymentRhythm().notNull(),
+    startsOn: day("starts_on").notNull(),
+    endsOn: day("ends_on"),
+    settledUntil: day("settled_until"),
+    probability: integer().notNull(),
+    companyId: companyId(),
+    projectId: projectId(),
+    proposalId: proposalId(),
+    notes: text().notNull(),
+  },
+  (table) => [
+    isPercent("recurring_payment", table.probability),
+    check("recurring_payment_positive", sql`${table.amount} >= 0`),
+    index("recurring_payment_company").on(table.companyId),
+    index("recurring_payment_project").on(table.projectId),
+    index("recurring_payment_proposal").on(table.proposalId),
+  ],
+);
+
 export const payment = pgTable(
   "payment",
   {
@@ -315,16 +394,18 @@ export const payment = pgTable(
     amount: cents("amount").notNull(),
     dueOn: day("due_on").notNull(),
     paidOn: day("paid_on"),
-    rhythm: paymentRhythm().notNull(),
-    repeatsUntil: day("repeats_until"),
+    recurringId: uuid("recurring_id").references(() => recurringPayment.id, setNull),
+    recurringOn: day("recurring_on"),
     probability: integer().notNull(),
     companyId: companyId(),
     projectId: projectId(),
-    proposalId: uuid("proposal_id").references(() => proposal.id, setNull),
+    proposalId: proposalId(),
     notes: text().notNull(),
   },
   (table) => [
     isPercent("payment", table.probability),
+    check("payment_date", sql`${table.recurringId} is null or ${table.recurringOn} is not null`),
+    index("payment_recurring").on(table.recurringId, table.recurringOn),
     check("payment_positive", sql`${table.amount} >= 0`),
     index("payment_company").on(table.companyId),
     index("payment_project").on(table.projectId),
@@ -337,6 +418,58 @@ export const balance = pgTable("balance", {
   on: day("on").notNull(),
   amount: cents("amount").notNull(),
 });
+
+/** Applies everywhere. One row, see `SETTINGS_ID` in the contracts. */
+export const settings = pgTable(
+  "settings",
+  {
+    id: entityId(),
+    currency: text().notNull(),
+    taxRate: doublePrecision("tax_rate").notNull(),
+    nextProposalNumber: integer("next_proposal_number").notNull(),
+  },
+  (table) => [
+    check("settings_single", sql`${table.id} = '${sql.raw(SETTINGS_ID)}'`),
+    isPercent("settings", table.taxRate),
+  ],
+);
+
+export const conversation = pgTable("conversation", { id: entityId(), name: text().notNull() });
+
+export const participant = pgTable(
+  "participant",
+  {
+    id: entityId(),
+    conversationId: uuid("conversation_id")
+      .notNull()
+      .references(() => conversation.id),
+    actorId: uuid("actor_id")
+      .notNull()
+      .references(() => actor.id),
+    readAt: isoMoment("read_at"),
+  },
+  (table) => [
+    index("participant_conversation").on(table.conversationId),
+    index("participant_actor").on(table.actorId),
+  ],
+);
+
+export const message = pgTable(
+  "message",
+  {
+    id: entityId(),
+    conversationId: uuid("conversation_id")
+      .notNull()
+      .references(() => conversation.id),
+    body: text().notNull(),
+    mentions: mentions(),
+    replyToId: uuid("reply_to_id").references((): AnyPgColumn => message.id, setNull),
+  },
+  (table) => [
+    index("message_conversation").on(table.conversationId),
+    index("message_reply_to").on(table.replyToId),
+  ],
+);
 
 /** What people say about a file. The file itself is in S3, and what is known about it in `blob`. */
 export const file = pgTable(
@@ -374,11 +507,25 @@ export const comment = pgTable(
     targetId: uuid("target_id")
       .notNull()
       .references(() => entity.id),
+    /** First comment of the thread. Always about the same as that one. */
+    parentId: uuid("parent_id"),
     body: text().notNull(),
+    mentions: mentions(),
+    resolvedAt: isoMoment("resolved_at"),
     blockId: text("block_id"),
     quote: text().notNull().default(""),
   },
-  (table) => [index("comment_target").on(table.targetId)],
+  (table) => [
+    unique("comment_place").on(table.id, table.targetId),
+    foreignKey({
+      name: "comment_thread",
+      columns: [table.parentId, table.targetId],
+      foreignColumns: [table.id, table.targetId],
+    }),
+    check("comment_resolved", sql`${table.parentId} is null or ${table.resolvedAt} is null`),
+    index("comment_target").on(table.targetId),
+    index("comment_parent").on(table.parentId),
+  ],
 );
 
 export const notificationReason = pgEnum("notification_reason", notificationReasons);
@@ -393,7 +540,7 @@ export const notification = pgTable(
     aboutId: uuid("about_id")
       .notNull()
       .references(() => entity.id),
-    commentId: uuid("comment_id").references(() => comment.id),
+    commentId: uuid("comment_id").references(() => entity.id),
     byId: uuid("by_id")
       .notNull()
       .references(() => actor.id),

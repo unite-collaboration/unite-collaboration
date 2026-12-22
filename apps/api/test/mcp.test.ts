@@ -1,6 +1,6 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { BODY_FRAGMENT, type Entity, type EntityVersion } from "@unite/contracts";
+import { BODY_FRAGMENT, comparePositions, type Entity, type EntityVersion } from "@unite/contracts";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import { Device, type Member, startWorkspace } from "./workspace.js";
@@ -207,9 +207,50 @@ it("works through the whole chain from a contact to the money", async () => {
   await call("create_balance", { on: today, amount: 500 });
   await call("create_payment", { title: "Half", direction: "in", amount: 250, dueOn: today });
   expect(await call("forecast", { weeks: 1 })).toMatchObject([{ in: 250, balance: 750 }]);
+  const { id: recurringId } = await call<Made>("create_recurring_payment", {
+    title: "Rent",
+    direction: "out",
+    amount: 100,
+    rhythm: "monthly",
+    startsOn: today,
+  });
+  expect(await call("forecast", { weeks: 1 })).toMatchObject([{ out: 100, balance: 650 }]);
+  await call("create_payment", {
+    title: "Rent, with heating",
+    direction: "out",
+    amount: 130,
+    dueOn: today,
+    recurringId,
+    recurringOn: today,
+  });
+  expect(await call("forecast", { weeks: 1 })).toMatchObject([{ out: 130, balance: 620 }]);
 
   await call("delete", { type: "proposal", id: proposalId });
   expect(await call("find", { type: "line_item", linkedTo: proposalId })).toEqual([]);
   await call("erase", { type: "proposal", id: proposalId });
   await expect(call("get", { id: proposalId })).rejects.toThrow("does not exist");
+});
+
+it("puts things in order, and starts with what the settings say", async () => {
+  type Item = Entity<"line_item">;
+  const [settings] = await call<Entity<"settings">[]>("find", { type: "settings" });
+  await call("update_settings", { id: settings?.id, taxRate: 10 });
+  const { id: proposalId } = await call<Item>("create_proposal", { title: "Offer" });
+  const add = (title: string) => call<Item>("create_line_item", { proposalId, title });
+  const items = [await add("one"), await add("two"), await add("three")];
+  expect(items.map(({ data }) => data.taxRate)).toEqual([10, 10, 10]);
+  const move = (index: number, afterId: string | null) =>
+    call("move", { type: "line_item", id: items[index]?.id, afterId });
+  await move(2, null);
+  await move(0, items[1]?.id ?? "");
+  const found = await call<Item[]>("find", { type: "line_item", linkedTo: proposalId });
+  expect(found.toSorted(comparePositions).map(({ data }) => data.title)).toEqual([
+    "three",
+    "two",
+    "one",
+  ]);
+  await expect(move(0, proposalId)).rejects.toThrow("same list");
+  await expect(call("delete", { type: "settings", id: settings?.id })).rejects.toThrow(
+    "cannot be deleted",
+  );
 });

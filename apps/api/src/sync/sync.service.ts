@@ -3,12 +3,16 @@ import { Injectable } from "@nestjs/common";
 import {
   type Actor,
   BODY_FIELD,
+  combine,
   type EditMutation,
   type Entity,
   type EntityData,
+  type EntityDataByType,
   type EntityVersion,
   entityDefinitions,
   hasBody,
+  isQuiet,
+  keepProgress,
   type Mutation,
   type MutationResult,
   modernize,
@@ -27,13 +31,13 @@ import { noteRequest } from "../agents/note-request.js";
 import type { Database, Transaction } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
 import {
-  actor,
   entity,
   entityVersion,
   erased,
   feedState,
   mutation,
   notification,
+  withdrawn,
 } from "../database/schema.js";
 import { isValidUpdate, loadBody } from "../documents/body.js";
 import { replaceBlocks, toBlocks } from "../documents/body-editor.js";
@@ -46,6 +50,8 @@ import {
   toEdits,
   updatesAfter,
 } from "./bodies.js";
+import { complete, tidy } from "./completion.js";
+import * as conversations from "./conversations.js";
 import {
   checkLinks,
   eraseTree,
@@ -60,6 +66,7 @@ import { lockFeed, nextSeq } from "./feed.js";
 import { addChange, compareVersions, joins, type VersionRow } from "./history.js";
 import { insertEntity } from "./insert.js";
 import { Rejection } from "./rejection.js";
+import { audienceOf, isVisibleTo, withdrawnFrom } from "./visibility.js";
 
 const PAGE_SIZE = 1_000;
 const PAGE_TEXT_LENGTH = 4_000_000;
@@ -81,8 +88,10 @@ export class SyncService {
   /** The only way anything is written, whether it comes from a browser or an agent. */
   async push(actorId: string, mutations: { id: string }[]): Promise<MutationResult[]> {
     const results: MutationResult[] = [];
+    const author = await this.actors.find(actorId);
+    if (!author) throw new Error(`There is no actor ${actorId}`);
     try {
-      for (const input of mutations) results.push(await this.apply(actorId, input));
+      for (const input of mutations) results.push(await this.apply(author, input));
     } finally {
       if (results.length) this.changed.next();
     }
@@ -157,7 +166,8 @@ export class SyncService {
             epoch: feedState.epoch,
             head: sql<number>`greatest(
               (select coalesce(max(${entity.seq}), 0) from ${entity}),
-              (select coalesce(max(${erased.seq}), 0) from ${erased})
+              (select coalesce(max(${erased.seq}), 0) from ${erased}),
+              (select coalesce(max(${withdrawn.seq}), 0) from ${withdrawn})
             )`.mapWith(Number),
           })
           .from(feedState);
@@ -192,7 +202,10 @@ export class SyncService {
           cursor: end,
           more: end < state.head,
           entities: entities.filter((_, index) => (rows[index] as EntityRow).seq <= end),
-          erased: gone.map(({ id }) => id),
+          erased: [
+            ...gone.map(({ id }) => id),
+            ...(from ? await withdrawnFrom(tx, reader, from, end) : []),
+          ],
           edits: toEdits(updates.rows.filter(({ seq }) => seq <= end)),
           actors,
         };
@@ -201,13 +214,12 @@ export class SyncService {
     );
   }
 
-  async history(entityId: string): Promise<EntityVersion[]> {
+  async history(reader: Actor, entityId: string): Promise<EntityVersion[]> {
     const rows = await this.db
       .select()
       .from(entityVersion)
       .innerJoin(entity, eq(entity.id, entityVersion.entityId))
-      // Notifications are private.
-      .where(and(eq(entityVersion.entityId, entityId), ne(entity.type, "notification")))
+      .where(this.readable(reader, entityId))
       .orderBy(desc(entityVersion.version));
     const versions = rows.map((row) => row.entity_version);
     return versions.map(({ version, operation, changes, startedAt, endedAt, data }) => ({
@@ -221,18 +233,24 @@ export class SyncService {
   }
 
   /** What a version changed compared to the one before. */
-  async changesIn(entityId: string, version: number): Promise<VersionChanges | undefined> {
+  async changesIn(
+    reader: Actor,
+    entityId: string,
+    version: number,
+  ): Promise<VersionChanges | undefined> {
     return this.db.transaction(
       async (tx) => {
-        const rows = await tx
+        const found = await tx
           .select()
           .from(entityVersion)
+          .innerJoin(entity, eq(entity.id, entityVersion.entityId))
           .where(
             and(
-              eq(entityVersion.entityId, entityId),
+              this.readable(reader, entityId),
               inArray(entityVersion.version, [version - 1, version]),
             ),
           );
+        const rows = found.map((row) => row.entity_version);
         const state = async (row: VersionRow) => ({
           data: row.data,
           body: await this.bodyAt(tx, row),
@@ -250,16 +268,25 @@ export class SyncService {
     );
   }
 
-  private apply(actorId: string, input: { id: string }): Promise<MutationResult> {
+  /** Notifications have no history: nothing in them is worth going back to. */
+  private readable(reader: Actor, entityId: string) {
+    return and(
+      eq(entityVersion.entityId, entityId),
+      ne(entity.type, "notification"),
+      isVisibleTo(reader),
+    );
+  }
+
+  private apply(author: Actor, input: { id: string }): Promise<MutationResult> {
     return this.db.transaction(async (tx) => {
       await lockFeed(tx);
 
       const [handled] = await tx.select().from(mutation).where(eq(mutation.id, input.id));
-      const rejection = handled ? handled.rejection : await this.attempt(tx, actorId, input);
+      const rejection = handled ? handled.rejection : await this.attempt(tx, author, input);
       // Edits come by the thousand and are recognized by their content instead.
       const isEdit = "op" in input && input.op === "edit";
       if (!handled && !isEdit)
-        await tx.insert(mutation).values({ id: input.id, actorId, rejection });
+        await tx.insert(mutation).values({ id: input.id, actorId: author.id, rejection });
 
       return rejection === null
         ? { id: input.id, status: "applied" }
@@ -268,11 +295,11 @@ export class SyncService {
   }
 
   /** Returns why the mutation was rejected, or null. Other errors are temporary and propagate. */
-  private async attempt(tx: Transaction, actorId: string, input: unknown): Promise<string | null> {
+  private async attempt(tx: Transaction, author: Actor, input: unknown): Promise<string | null> {
     try {
       const parsed = parseMutation(input);
       // A savepoint, so that a rejected mutation leaves nothing behind.
-      await tx.transaction((savepoint) => this.execute(savepoint, actorId, parsed));
+      await tx.transaction((savepoint) => this.execute(savepoint, author, parsed));
       return null;
     } catch (error) {
       if (error instanceof Rejection) return error.message;
@@ -288,10 +315,14 @@ export class SyncService {
     }
   }
 
-  private async execute(tx: Transaction, actorId: string, change: Mutation) {
-    if (change.op === "create") return this.create(tx, actorId, change);
+  private async execute(tx: Transaction, author: Actor, change: Mutation) {
+    if (change.op === "create") return this.create(tx, author, change);
+    const actorId = author.id;
 
-    const [current] = await tx.select().from(entity).where(eq(entity.id, change.entityId));
+    const [current] = await tx
+      .select()
+      .from(entity)
+      .where(and(eq(entity.id, change.entityId), isVisibleTo(author)));
     if (!current) {
       const [gone] = await tx.select().from(erased).where(eq(erased.id, change.entityId));
       if (!gone) throw new Rejection("The record does not exist");
@@ -300,25 +331,41 @@ export class SyncService {
     }
     const before = (await readData(tx, current.type, [current.id])).get(current.id);
     if (current.type !== change.type || !before) throw new Rejection("The record does not exist");
-    if ("recipientId" in before) await this.checkRecipient(tx, actorId, before.recipientId, change);
+    if (current.type === "notification" && change.op !== "update") {
+      throw new Rejection("The inbox can only be ticked off");
+    }
+    if (current.type === "settings" && (change.op === "delete" || change.op === "erase")) {
+      throw new Rejection("The settings cannot be deleted");
+    }
 
     if (change.op === "erase") {
       if (!current.deletedAt) throw new Rejection("Only what is in the trash can be erased");
-      return eraseTree(tx, current);
+      await eraseTree(tx, current);
+      // Until now, they would have come back together with the conversation.
+      if (isParticipation(current, before) && current.deletedWith) {
+        await conversations.left(tx, before);
+      }
+      return;
     }
     if (change.op === "edit") return this.edit(tx, actorId, current, before, change);
     if (change.op === "restore") {
-      return this.restore(tx, actorId, current, before, change.version);
+      return this.restore(tx, author, current, before, change.version);
     }
     if (change.op === "delete") {
       if (current.deletedAt) return;
       await trashTree(tx, current.id);
-      return this.record(tx, actorId, current, { operation: "delete", data: before, fields: [] });
+      await this.record(tx, actorId, current, { operation: "delete", data: before, fields: [] });
+      if (isParticipation(current, before)) await conversations.left(tx, before);
+      return;
     }
 
     if (current.deletedAt) throw new Rejection("The record was deleted");
-    const checked = await checkLinks(tx, change.type, change.data as EntityData);
-    const data = withClosing(change.type, { ...before, ...checked } as EntityData, isoNow());
+    if (isParticipation(current, before)) await conversations.checkReader(tx, actorId, before);
+    if (current.type === "message") await conversations.checkAuthor(tx, actorId, current);
+    const checked = await checkLinks(tx, author, change.type, change.data as EntityData);
+    const combined = combine(change.type, before, checked, isoNow());
+    const data = await tidy(tx, combined, before);
+    await this.checkAudience(tx, current, data);
     const fields = changedFields(before, data);
     if (!fields.length) return;
     await updateData(tx, change.type, change.entityId, data);
@@ -326,16 +373,14 @@ export class SyncService {
     await this.tellOthers(tx, actorId, change, data, before);
   }
 
-  /** People deal with their own inbox, and so may their agent. */
-  private async checkRecipient(
-    tx: Transaction,
-    actorId: string,
-    recipientId: string,
-    change: Mutation,
-  ) {
-    const [person] = await tx.select().from(actor).where(eq(actor.id, actorId));
-    const isOwn = actorId === recipientId || person?.ownerId === recipientId;
-    if (!isOwn || change.op !== "update") throw new Rejection("The record does not exist");
+  /** What was said in private must not get out by hanging it on something else, nor the reverse. */
+  private async checkAudience(tx: Transaction, current: EntityRow, data: EntityData) {
+    if (current.type !== "file") return;
+    const audience = await audienceOf(tx, current.type, current.id, data);
+    const isAlone = "targetId" in data && data.targetId === null;
+    if (!isAlone && audience !== current.audience) {
+      throw new Rejection("A file cannot move in or out of a conversation. Add it again there");
+    }
   }
 
   private async tellOthers(
@@ -367,11 +412,12 @@ export class SyncService {
 
   private async restore(
     tx: Transaction,
-    actorId: string,
+    author: Actor,
     current: EntityRow,
     before: EntityData,
     version: number,
   ) {
+    const actorId = author.id;
     const [target] = await tx
       .select()
       .from(entityVersion)
@@ -379,9 +425,14 @@ export class SyncService {
     if (!target) throw new Rejection("This version does not exist");
 
     // It may have pointed to something back then that is gone now.
-    const then = await checkLinks(tx, current.type, modernize(current.type, target.data, before));
-    const data = withClosing(current.type, then, isoNow());
+    const old = keepProgress(modernize(current.type, target.data, before), before);
+    const then = await checkLinks(tx, author, current.type, old);
+    const data = await tidy(tx, withClosing(current.type, then, isoNow()), before);
+    await this.checkAudience(tx, current, data);
     const fields = changedFields(before, data);
+    if (current.type === "message" && fields.length) {
+      await conversations.checkAuthor(tx, actorId, current);
+    }
     let body: Buffer | undefined;
     if (hasBody(current.type) && version !== current.version) {
       const blocks = toBlocks(await this.bodyAt(tx, target));
@@ -393,9 +444,14 @@ export class SyncService {
       }
     }
     if (!fields.length && !current.deletedAt) return;
+    const isBack = current.deletedAt && isParticipation(current, data);
+    if (isBack && (await conversations.isIn(tx, data, current.id))) {
+      throw new Rejection("They take part already");
+    }
     if (current.deletedAt) await this.bringBack(tx, actorId, current);
     await updateData(tx, current.type, current.id, data);
     await this.record(tx, actorId, current, { operation: "restore", data, fields, body });
+    if (isBack) await conversations.joined(tx, data);
   }
 
   /** Takes out of the trash what an entity needs, and what went there with it. */
@@ -413,21 +469,30 @@ export class SyncService {
 
   private async create(
     tx: Transaction,
-    actorId: string,
+    author: Actor,
     change: Extract<Mutation, { op: "create" }>,
   ) {
     const { type, entityId: id } = change;
-    if (type === "notification") throw new Rejection("Only the server creates these");
+    const actorId = author.id;
+    if (type === "notification" || type === "settings")
+      throw new Rejection("Only the server creates these");
     const [gone] = await tx.select().from(erased).where(eq(erased.id, id));
     if (gone) throw new Rejection("The record was deleted for good");
-    const complete = { ...entityDefinitions[type].defaults, ...change.data } as EntityData;
-    const data = await checkLinks(tx, type, withClosing(type, complete, isoNow()));
-    const isNew = await insertEntity(tx, actorId, type, id, data);
+    const given = { ...entityDefinitions[type].defaults, ...change.data } as EntityData;
+    const linked = await checkLinks(tx, author, type, withClosing(type, given, isoNow()));
+    const tidied = await tidy(tx, linked);
+    if (type === "participant" && !(await conversations.mayJoin(tx, id, tidied as Participation)))
+      return;
+    const data = await complete(tx, type, change.data, tidied);
+    const audience = await audienceOf(tx, type, id, data);
+    const isNew = await insertEntity(tx, actorId, type, id, data, audience);
     if (!isNew) throw new Rejection("A record with this id already exists");
     // Whoever wrote this did not know yet. It is kept, and comes back together with the other one.
     const whole = await trashedWholeOf(tx, { id, type });
     if (whole) await trashWith(tx, id, whole);
     else await this.tellOthers(tx, actorId, change, data);
+    if (type === "conversation") await conversations.open(tx, author, id);
+    if (type === "participant") await conversations.joined(tx, data as Participation);
   }
 
   /** Notes a change in the feed and in the history, in the newest entry if it belongs there. */
@@ -440,6 +505,12 @@ export class SyncService {
     );
     const [entry] = await tx.select().from(entityVersion).where(latest);
     if (!entry) throw new Error(`Entity ${current.id} has no version ${current.version}`);
+
+    if (operation === "update" && isQuiet(current.type, fields)) {
+      await tx.update(entityVersion).set({ data }).where(latest);
+      await tx.update(entity).set({ seq: nextSeq }).where(eq(entity.id, current.id));
+      return;
+    }
 
     const joined = operation === "update" && joins(entry, actorId, fields, now);
     const version = joined ? current.version : current.version + 1;
@@ -493,11 +564,9 @@ interface Change {
   body?: Buffer | undefined;
 }
 
-/** Everyone sees everything, except the inbox of others. */
-const isVisibleTo = ({ id, ownerId }: Actor) =>
-  sql`(${entity.type} <> 'notification' or exists (
-    select from ${notification} where ${notification.id} = ${entity.id}
-      and ${notification.recipientId} in (${id}, ${ownerId ?? id})))`;
+type Participation = EntityDataByType["participant"];
+const isParticipation = ({ type }: EntityRow, _data: EntityData): _data is Participation =>
+  type === "participant";
 
 /** How many of the entities fit into one answer, but at least one. */
 function countFitting(entities: Entity[]) {
@@ -512,7 +581,7 @@ function countFitting(entities: Entity[]) {
 function changedFields(before: EntityData, after: EntityData) {
   const old = new Map(Object.entries(before));
   return Object.entries(after)
-    .filter(([field, value]) => old.get(field) !== value)
+    .filter(([field, value]) => !isDeepStrictEqual(old.get(field), value))
     .map(([field]) => field);
 }
 

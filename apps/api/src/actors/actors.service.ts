@@ -5,6 +5,7 @@ import { asc, eq, sql } from "drizzle-orm";
 import type { Database } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
 import { actor } from "../database/schema.js";
+import { ensureSettings } from "../sync/completion.js";
 
 // Tokens are random and long, so a fast hash is enough to protect them at rest.
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
@@ -31,7 +32,13 @@ export class ActorsService {
     const token = newToken();
     const created = { id: randomUUID(), kind, name, ownerId };
     await this.db.insert(actor).values({ ...created, tokenHash: hash(token) });
+    await ensureSettings(this.db, created.id);
     return { actor: { ...created, disabled: false } satisfies Actor, token };
+  }
+
+  async find(id: string): Promise<Actor | undefined> {
+    const [found] = await this.db.select(publicColumns).from(actor).where(eq(actor.id, id));
+    return found;
   }
 
   /** The old token stops working. */

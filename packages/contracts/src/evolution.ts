@@ -24,7 +24,9 @@ export function modernize<T extends EntityData>(type: EntityType, old: object, c
  * to existing entities in an update is in no change feed.
  */
 export const dataShape = entityTypes
-  .map(
-    (type) => `${type}(${Object.keys((entityDefinitions[type].create as unknown as Shape).shape)})`,
-  )
+  .map((type) => {
+    const { create, defaults } = entityDefinitions[type];
+    const { shape } = create as unknown as Shape;
+    return `${type}(${[...new Set([...Object.keys(shape), ...Object.keys(defaults)])]})`;
+  })
   .join();

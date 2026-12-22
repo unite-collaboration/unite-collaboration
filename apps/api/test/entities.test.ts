@@ -9,7 +9,7 @@ import {
 } from "@unite/contracts";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { SyncService } from "../src/sync/sync.service.js";
-import { Device, type Member, startWorkspace } from "./workspace.js";
+import { Device, eventually, haveSettled, type Member, startWorkspace } from "./workspace.js";
 
 let workspace: Awaited<ReturnType<typeof startWorkspace>>;
 let anna: Member;
@@ -31,28 +31,7 @@ afterAll(async () => {
   await workspace.stop();
 });
 
-const eventually = (check: () => unknown, timeout = 10_000) =>
-  vi.waitFor(check, { timeout, interval: 20 });
-
-/** Until both devices have sent everything and seen everything. */
-const settle = (...devices: Device[]) =>
-  eventually(async () => {
-    const { rows } = await workspace.sql.query("select last_value::int as head from feed");
-    for (const { client } of devices.length ? devices : [a, b]) {
-      expect(client.rejected).toEqual([]);
-      expect(client.pendingCount).toBe(0);
-      const seen = await (
-        client as unknown as { store: { progress(): Promise<{ cursor: number }> } }
-      ).store.progress();
-      expect(seen.cursor).toBeGreaterThanOrEqual(Math.min(rows[0].head, await head()));
-    }
-  });
-async function head() {
-  const { rows } = await workspace.sql.query(
-    "select greatest((select max(seq) from entity), (select coalesce(max(seq), 0) from erased))::int as head",
-  );
-  return rows[0].head as number;
-}
+const settle = (...devices: Device[]) => haveSettled(workspace, devices.length ? devices : [a, b]);
 
 /** What must be true in the database at any time. */
 async function checkIntegrity() {
@@ -65,6 +44,16 @@ async function checkIntegrity() {
       where whole.type::text <> all($1)
         or ($2 and part.deleted_at is null and whole.deleted_at is not null)`,
       [to, kind === "part"],
+    );
+    expect(rows, `${type}.${field}`).toEqual([]);
+  }
+  // What hangs on something private is just as private.
+  for (const { type, field } of allRelations.filter(({ kind }) => kind !== "link")) {
+    if (type === "notification") continue;
+    const column = field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+    const { rows } = await workspace.sql.query(
+      `select part.id from "${type}" t join entity part on part.id = t.id
+        join entity whole on whole.id = t.${column} where part.audience is distinct from whole.audience`,
     );
     expect(rows, `${type}.${field}`).toEqual([]);
   }
@@ -102,12 +91,13 @@ describe("every type", () => {
     });
     const projectId = await make("project", { name: "Website", companyId, dueOn: "2026-06-30" });
     await make("task", { title: "Call", projectId, aboutId: contactId, dueOn: "2026-02-01" });
-    await make("document", { title: "Notes", projectId });
+    await make("document", { title: "Notes", companyId, projectId });
     const meetingId = await make("meeting", {
       title: "Kick-off",
       startsAt: "2026-02-03T10:00:00+01:00",
       endsAt: "2026-02-03T10:00:00.000Z",
       companyId,
+      opportunityId,
       projectId,
     });
     await make("attendee", { meetingId, contactId });
@@ -126,7 +116,26 @@ describe("every type", () => {
       quantity: 2.5,
       unitPrice: 12_000,
       taxRate: 20,
-      position: 1.5,
+      position: "a1",
+    });
+    const recurringId = await make("recurring_payment", {
+      title: "Hosting",
+      direction: "out",
+      amount: 1_900,
+      rhythm: "monthly",
+      startsOn: "2026-01-31",
+      endsOn: "2026-12-31",
+      companyId,
+      projectId,
+      proposalId,
+    });
+    await make("payment", {
+      title: "Hosting, with more storage",
+      direction: "out",
+      amount: 2_500,
+      dueOn: "2026-02-28",
+      recurringId,
+      recurringOn: "2026-02-28",
     });
     await make("payment", {
       title: "First half",
@@ -138,8 +147,20 @@ describe("every type", () => {
       companyId,
     });
     await make("balance", { on: "2026-01-01", amount: -4_200 });
-    await make("comment", { targetId: opportunityId, body: "Looks good" });
-    const local = ids.map((id) => client.get(id)?.data);
+    const parentId = await make("comment", {
+      targetId: opportunityId,
+      body: "@Ben, looks good?",
+      resolvedAt: "2026-02-03T10:00:00.000Z",
+    });
+    await make("comment", { targetId: opportunityId, parentId, body: "Yes" });
+    const conversationId = await make("conversation", { name: "Website" });
+    await make("participant", { conversationId, actorId: ben.actor.id });
+    const replyToId = await make("message", { conversationId, body: "Hello @Ben" });
+    await make("message", { conversationId, body: "Are you there?", replyToId });
+    // Only the server can count.
+    const local = ids.map((id) =>
+      id === proposalId ? { ...client.get(id)?.data, number: 1 } : client.get(id)?.data,
+    );
     a.goOnline();
     await settle();
     // What was shown offline is exactly what the server stored.

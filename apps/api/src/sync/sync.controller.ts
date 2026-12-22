@@ -43,16 +43,20 @@ export class SyncController {
   }
 
   @Get("entities/:id/history")
-  history(@Param("id", { schema: z.uuid() }) id: string): Promise<EntityVersion[]> {
-    return this.sync.history(id);
+  history(
+    @CurrentActor() actor: Actor,
+    @Param("id", { schema: z.uuid() }) id: string,
+  ): Promise<EntityVersion[]> {
+    return this.sync.history(actor, id);
   }
 
   @Get("entities/:id/history/:version")
   async changes(
+    @CurrentActor() actor: Actor,
     @Param("id", { schema: z.uuid() }) id: string,
     @Param("version", { schema: z.coerce.number().int().positive() }) version: number,
   ): Promise<VersionChanges> {
-    const changes = await this.sync.changesIn(id, version);
+    const changes = await this.sync.changesIn(actor, id, version);
     if (!changes) throw new NotFoundException();
     return changes;
   }

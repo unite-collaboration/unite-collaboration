@@ -148,8 +148,9 @@ it("knows which paragraph a comment is about, and answers in the same place", as
   });
   await reaches(id, "called");
   expect(await use("get_requests")).toMatchObject([{ commentId: id, ...place }]);
+  // In the thread, and that is about this place.
   expect(await use("answer_request", { commentId: id, answer: "Done" })).toMatchObject({
-    data: { targetId: documentId, body: "Done", ...place },
+    data: { targetId: documentId, parentId: id, body: "Done" },
   });
   // Commenting is not writing: the text has no new entry in its history.
   expect(await use<object[]>("history", { id: documentId })).toEqual(before);
@@ -171,6 +172,23 @@ it("looks after the inbox of the person it works for", async () => {
   await use("create_comment", { targetId, body: "@Anna look" });
   expect(await entries()).toMatchObject([{ data: { reason: "mentioned" } }]);
   other.crash();
+});
+
+it("hears nothing more about what its person has left", async () => {
+  const conversationId = await screen.client.create("conversation", {});
+  await screen.client.create("participant", { conversationId, actorId: ben.actor.id });
+  const messageId = await screen.client.create("message", { conversationId, body: "See file" });
+  const targetId = await screen.client.addFile(new File(["x"], "x.txt"), messageId);
+  const body = "@claude what is in here?";
+  const id = await screen.client.create("comment", { targetId, body });
+  await reaches(id, "called");
+  const own = screen.client
+    .list("participant")
+    .find(({ data }) => data.conversationId === conversationId && data.actorId === anna.actor.id);
+  await screen.client.delete("participant", own?.id ?? "");
+  await vi.waitFor(() => expect(screen.client.get(id)).toBeUndefined(), slow);
+  expect(await use("get_requests")).toEqual([]);
+  await expect(use("answer_request", { commentId: id, answer: "Hm" })).rejects.toThrow();
 });
 
 it("only reacts to people who have connected an agent, and to real mentions", async () => {

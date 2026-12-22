@@ -21,6 +21,9 @@ and day. What you finish today stays in sight until tomorrow.
 The filters are part of the address, so you can bookmark "My tasks, today" or send a view to someone. "My
 tasks" always means the person looking.
 
+Within a list, tasks keep the order people give them, and new ones go to the end. The order is the same for
+everyone. Agents can already change it, the interface cannot yet.
+
 In any table, click a value to change it, or use Tab and Enter. The pencil beside a title renames it.
 Nothing changes its place while you are editing.
 
@@ -36,19 +39,48 @@ Your inbox shows when somebody mentions you, assigns something to you, or commen
 responsible for or have commented on. Opening an entry clears it. Only you, and your own agent, can see
 your inbox.
 
+A mention stays with the person, also when they get another name later.
+
+## Money
+
+- **Settings** hold the currency, the tax rate of new line items, and the next proposal number.
+- **Proposals** get their number from the server, one after the other. One made offline has no number until
+  the device is connected. Numbers of deleted proposals are not used again. A discount is taken off all line
+  items before tax.
+- **Recurring payments** are one record for all their dates. If one date turns out differently, add a payment
+  for that date only. The forecast then counts it instead, and an amount of 0 skips the date.
+
+## Private conversations
+
+Everything in unite is visible to everybody, except conversations and your inbox. Only those who take part
+in a conversation see it, with its messages, files and the comments on them. Others cannot find it either,
+and do not see who is looking at it.
+
+- Whoever is added sees everything that was said before.
+- When somebody leaves, the conversation disappears from their devices.
+- Your own agent sees what you see. Nobody else's does.
+- Only you can change your messages. Anyone taking part can delete them.
+- When the last person leaves, the conversation goes to the trash and is gone after 30 days.
+
+Whoever runs the server can read its database, and with it all conversations.
+
+Conversations work for agents and in the API. The interface does not show them yet.
+
 ## Delete and restore
 
 Everything can be deleted at any time. It goes to the trash for 30 days, and can be restored from there
 or deleted for good.
 
-| If you delete | This goes with it                          | This stays                               |
-| ------------- | ------------------------------------------ | ---------------------------------------- |
-| a project     | its tasks                                  | documents, meetings, proposals, payments |
-| a company     |                                            | contacts, projects and all the rest      |
-| a contact     | their attendance at meetings               | opportunities, proposals                 |
-| a proposal    | its line items                             | payments, tasks about it                 |
-| a meeting     | its attendees                              | tasks about it                           |
-| any of these  | comments, notifications and attached files | everything that only points to it        |
+| If you delete  | This goes with it                          | This stays                               |
+| -------------- | ------------------------------------------ | ---------------------------------------- |
+| a project      | its tasks                                  | documents, meetings, proposals, payments |
+| a company      |                                            | contacts, projects and all the rest      |
+| a contact      | their attendance at meetings               | opportunities, proposals                 |
+| a proposal     | its line items                             | payments, tasks about it                 |
+| a meeting      | its attendees                              | tasks about it                           |
+| a comment      | its answers                                |                                          |
+| a conversation | everything in it                           |                                          |
+| any of these   | comments, notifications and attached files | everything that only points to it        |
 
 - **Restoring** brings back what went along. What had been deleted before stays in the trash.
 - A task or a file can be restored without its project. A comment or a line item cannot: what it belongs

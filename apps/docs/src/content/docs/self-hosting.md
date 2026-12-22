@@ -53,7 +53,7 @@ docker compose -f deploy/compose.yaml exec app node dist/cli.js add-human "Anna"
 ```
 
 The command prints an access token once. Anna signs in with it. Everyone you add can see and change
-everything: there are no permissions yet.
+everything except private conversations: there are no permissions yet.
 
 The same way, `list` shows everyone, `new-token "Anna"` replaces a token that was lost, and
 `disable "Anna"` takes away the access of Anna and their agent. Open windows are signed out within

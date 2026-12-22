@@ -1,11 +1,12 @@
-import { totalOf } from "@unite/contracts";
+import { comparePositions, totalOf } from "@unite/contracts";
+import type { LocalEntity } from "@unite/sync";
 import { XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { ActorOptions, FieldInput, LinkOptions } from "./field";
 import { fieldOf, formatMoney } from "./fields";
 import { titleOf } from "./links";
-import { useClient, useList, useSync } from "./use-sync";
+import { useClient, useEntity, useList, useSync } from "./use-sync";
 
 const columns = ["title", "quantity", "unit", "unitPrice", "taxRate"];
 
@@ -14,12 +15,13 @@ export function LineItems({ proposalId }: { proposalId: string }) {
   const client = useClient();
   const items = useList("line_item")
     .filter(({ data }) => data.proposalId === proposalId)
-    .sort((a, b) => a.data.position - b.data.position || a.id.localeCompare(b.id));
-  const { net, tax, gross } = totalOf(items.map(({ data }) => data));
-  const add = () => {
-    const position = (items.at(-1)?.data.position ?? 0) + 1;
-    void client.create("line_item", { proposalId, title: "New item", position });
-  };
+    .sort(comparePositions);
+  const discount = (useEntity(proposalId) as LocalEntity<"proposal"> | undefined)?.data.discount;
+  const { net, tax, gross } = totalOf(
+    items.map(({ data }) => data),
+    discount,
+  );
+  const add = () => void client.create("line_item", { proposalId, title: "New item" });
 
   return (
     <section aria-label="Line items" className="grid gap-2 overflow-x-auto text-sm">

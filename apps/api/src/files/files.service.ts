@@ -11,14 +11,15 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from "@nestjs/common";
-import { MAX_FILE_BYTES } from "@unite/contracts";
+import { type Actor, MAX_FILE_BYTES } from "@unite/contracts";
 import { and, asc, eq, isNull, lt, ne, sql } from "drizzle-orm";
 import { Helper, HelperCrashedError } from "../background/helper.js";
 import { Loop } from "../background/loop.js";
 import type { Database } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
-import { blob, file } from "../database/schema.js";
+import { blob, entity, file } from "../database/schema.js";
 import { SyncService } from "../sync/sync.service.js";
+import { isVisibleTo } from "../sync/visibility.js";
 import { StorageService } from "./storage.service.js";
 
 const READ_TIMEOUT_MS = 5 * 60_000;
@@ -98,14 +99,14 @@ export class FilesService implements OnApplicationBootstrap, OnApplicationShutdo
     this.loop.wake();
   }
 
-  async open(id: string, range?: string) {
-    const found = await this.find(id);
+  async open(reader: Actor, id: string, range?: string) {
+    const found = await this.find(reader, id);
     const content = found && (await this.storage.get(contentKey(found.hash), range));
     return content && { ...content, file: found };
   }
 
-  async openPreview(id: string) {
-    const found = await this.find(id);
+  async openPreview(reader: Actor, id: string) {
+    const found = await this.find(reader, id);
     return found && this.storage.get(previewKey(found.hash));
   }
 
@@ -120,9 +121,13 @@ export class FilesService implements OnApplicationBootstrap, OnApplicationShutdo
     return found && Buffer.concat(await found.stream.toArray());
   }
 
-  private async find(id: string) {
-    const [found] = await this.db.select().from(file).where(eq(file.id, id));
-    return found;
+  private async find(reader: Actor, id: string) {
+    const [found] = await this.db
+      .select({ file })
+      .from(file)
+      .innerJoin(entity, eq(entity.id, file.id))
+      .where(and(eq(file.id, id), isVisibleTo(reader)));
+    return found?.file;
   }
 
   /** What is known about the content. If it is just being removed, waits until that is done. */

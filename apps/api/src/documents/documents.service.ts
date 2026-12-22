@@ -1,7 +1,13 @@
 import { createHash, randomUUID } from "node:crypto";
 import { setTimeout as pause } from "node:timers/promises";
 import { Injectable } from "@nestjs/common";
-import { BODY_FIELD, type Focus, type Mutation, type TypeWithBody } from "@unite/contracts";
+import {
+  type Actor,
+  BODY_FIELD,
+  type Focus,
+  type Mutation,
+  type TypeWithBody,
+} from "@unite/contracts";
 import { z } from "zod";
 import type { Database } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
@@ -59,7 +65,7 @@ export class DocumentsService {
   }
 
   /** Makes all changes, or none if the agent's idea of the document is outdated. */
-  async change(actorId: string, type: TypeWithBody, documentId: string, changes: BodyChange[]) {
+  async change(actor: Actor, type: TypeWithBody, documentId: string, changes: BodyChange[]) {
     // All steps build on the document as it is now. Whatever people write in the meantime merges
     // with them, whereas reading again before each step would mean overwriting it.
     const doc = await this.load(documentId);
@@ -83,10 +89,10 @@ export class DocumentsService {
         entityId: documentId,
         update: Buffer.from(update).toString("base64"),
       };
-      const [result] = await this.sync.push(actorId, [edit]);
+      const [result] = await this.sync.push(actor.id, [edit]);
       if (result?.status === "rejected") throw new Error(result.reason);
       const focus: Focus = { entityId: documentId, field: BODY_FIELD, activity: "editing" };
-      this.presence.touchAgent(actorId, cursor ? { ...focus, cursor } : focus);
+      this.presence.touchAgent(actor, cursor ? { ...focus, cursor } : focus);
     }
   }
 

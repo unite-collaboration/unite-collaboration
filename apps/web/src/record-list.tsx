@@ -9,6 +9,13 @@ import { RecordTable } from "./record-table";
 import { useClient, useList } from "./use-sync";
 import { today } from "./use-today";
 
+/** What cannot be left out besides the title. */
+function requiredFor(type: EntityType) {
+  if (type === "payment") return { direction: "in", amount: 0, dueOn: today() };
+  if (type !== "recurring_payment") return {};
+  return { direction: "out", amount: 0, rhythm: "monthly", startsOn: today() };
+}
+
 /** All records of a type, newest first. */
 export function RecordList({ type }: { type: EntityType }) {
   const client = useClient();
@@ -22,8 +29,7 @@ export function RecordList({ type }: { type: EntityType }) {
     event.preventDefault();
     const text = String(new FormData(event.currentTarget).get("title")).trim();
     if (!text || !title) return;
-    const required = type === "payment" ? { direction: "in", amount: 0, dueOn: today() } : {};
-    const data = { [title.name]: text, ...required } as unknown as CreateData<EntityType>;
+    const data = { [title.name]: text, ...requiredFor(type) } as unknown as CreateData<EntityType>;
     location.hash = hrefOf({ type, id: await client.create(type, data) });
   }
 

@@ -12,9 +12,10 @@ import {
   Req,
   Res,
 } from "@nestjs/common";
-import { hashSchema } from "@unite/contracts";
+import { type Actor, hashSchema } from "@unite/contracts";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
+import { CurrentActor } from "../actors/auth.guard.js";
 import { FilesService, StorageError, UploadError } from "./files.service.js";
 import type { StoredObject } from "./storage.service.js";
 
@@ -46,11 +47,13 @@ export class FilesController {
 
   @Get("files/:id/content")
   async content(
+    @CurrentActor() actor: Actor,
     @Param("id", { schema: z.uuid() }) id: string,
     @Headers("range") range: string | undefined,
     @Res() reply: FastifyReply,
   ) {
     const found = await this.files.open(
+      actor,
       id,
       /^bytes=\d*-\d*$/.test(range ?? "") ? range : undefined,
     );
@@ -65,8 +68,12 @@ export class FilesController {
   }
 
   @Get("files/:id/preview")
-  async preview(@Param("id", { schema: z.uuid() }) id: string, @Res() reply: FastifyReply) {
-    const found = await this.files.openPreview(id);
+  async preview(
+    @CurrentActor() actor: Actor,
+    @Param("id", { schema: z.uuid() }) id: string,
+    @Res() reply: FastifyReply,
+  ) {
+    const found = await this.files.openPreview(actor, id);
     if (!found) throw new NotFoundException();
     return send(reply, found, "image/webp").send(found.stream);
   }

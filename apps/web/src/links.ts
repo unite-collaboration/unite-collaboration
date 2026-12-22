@@ -18,6 +18,7 @@ export const sections = {
   meetings: "meeting",
   documents: "document",
   payments: "payment",
+  "recurring-payments": "recurring_payment",
   files: "file",
 } as const satisfies Record<string, EntityType>;
 
@@ -55,8 +56,13 @@ export const typeNames: Record<EntityType, string> = {
   attendee: "Attendee",
   proposal: "Proposal",
   line_item: "Line item",
+  recurring_payment: "Recurring payment",
   payment: "Payment",
   balance: "Bank balance",
+  settings: "Settings",
+  conversation: "Conversation",
+  participant: "Participant",
+  message: "Message",
   file: "File",
   comment: "Comment",
   notification: "Notification",

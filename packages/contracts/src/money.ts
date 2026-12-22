@@ -1,13 +1,14 @@
 import type { EntityDataByType } from "./entities.js";
 
 type Payment = EntityDataByType["payment"];
+type RecurringPayment = EntityDataByType["recurring_payment"];
 type Balance = EntityDataByType["balance"];
 type LineItem = EntityDataByType["line_item"];
 
 /** Fields that hold an amount in cents. */
 export const moneyFields: readonly string[] = ["amount", "unitPrice"];
 
-const MONTHS = { once: 0, monthly: 1, quarterly: 3, yearly: 12 } as const;
+const MONTHS = { monthly: 1, quarterly: 3, yearly: 12 } as const;
 
 /** Days are plain dates without a time zone, so all calculations happen in UTC. */
 const toTime = (day: string) => Date.parse(`${day}T00:00:00Z`);
@@ -21,18 +22,25 @@ export function addMonths(day: string, months: number) {
   return toDay(Date.UTC(year, month - 1 + months, Math.min(date, last)));
 }
 
-/** Net, tax and gross in cents. Tax is rounded once per rate, the way invoices do it. */
-export function totalOf(items: readonly LineItem[]) {
+/**
+ * Net, tax and gross in cents, after the discount in percent. Tax is rounded once per rate, the way
+ * invoices do it.
+ */
+export function totalOf(items: readonly LineItem[], discountRate = 0) {
   const byRate = new Map<number, number>();
+  let sum = 0;
   for (const { quantity, unitPrice, taxRate } of items) {
-    byRate.set(taxRate, (byRate.get(taxRate) ?? 0) + Math.round(quantity * unitPrice));
+    const price = Math.round(quantity * unitPrice);
+    sum += price;
+    byRate.set(taxRate, (byRate.get(taxRate) ?? 0) + price);
   }
   let [net, tax] = [0, 0];
-  for (const [rate, sum] of byRate) {
-    net += sum;
-    tax += Math.round((sum * rate) / 100);
+  for (const [rate, full] of byRate) {
+    const reduced = full - Math.round((full * discountRate) / 100);
+    net += reduced;
+    tax += Math.round((reduced * rate) / 100);
   }
-  return { net, tax, gross: net + tax };
+  return { discount: sum - net, net, tax, gross: net + tax };
 }
 
 export interface ForecastWeek {
@@ -52,6 +60,7 @@ export interface ForecastWeek {
 export function forecast(
   balances: readonly Balance[],
   payments: readonly Payment[],
+  recurring: readonly { id: string; data: RecurringPayment }[],
   today: string,
   weeks = 13,
 ): ForecastWeek[] {
@@ -68,21 +77,29 @@ export function forecast(
     out: 0,
     balance: 0,
   }));
-  const end = addDays(today, weeks * 7);
 
+  const count = (payment: Payment | RecurringPayment, on: string, isPaid: boolean) => {
+    const { direction, amount, probability } = payment;
+    if (isPaid && on <= today) {
+      // Already part of a balance noted on that day or later.
+      if (start && on > start.on) balance += direction === "in" ? amount : -amount;
+      return;
+    }
+    const index = Math.max(0, Math.floor((toTime(on) - toTime(today)) / (7 * 86_400_000)));
+    const week = result[index];
+    if (week) week[direction] += isPaid ? amount : Math.round((amount * probability) / 100);
+  };
+  const replaced = new Set<string>();
   for (const payment of payments) {
-    const { direction, amount, paidOn, probability } = payment;
-    const expected = Math.round((amount * probability) / 100);
-    for (const { on, paid } of datesOf(payment, end)) {
-      if (paid) {
-        // Already part of a balance noted on that day or later.
-        const isNew = start ? on > start.on : false;
-        if (isNew && on <= today) balance += direction === "in" ? amount : -amount;
-        if (on <= today || paidOn === null) continue;
-      }
-      const index = Math.max(0, Math.floor((toTime(on) - toTime(today)) / (7 * 86_400_000)));
-      const week = result[index];
-      if (week) week[direction] += paid ? amount : expected;
+    const { dueOn, paidOn, recurringId, recurringOn } = payment;
+    count(payment, paidOn ?? dueOn, paidOn !== null);
+    if (recurringId) replaced.add(`${recurringId} ${recurringOn}`);
+  }
+  const end = addDays(today, weeks * 7 - 1);
+  for (const { id, data } of recurring) {
+    for (const on of datesOf(data, end)) {
+      if (replaced.has(`${id} ${on}`)) continue;
+      count(data, on, data.settledUntil !== null && on <= data.settledUntil);
     }
   }
   for (const week of result) {
@@ -92,18 +109,17 @@ export function forecast(
   return result;
 }
 
-/** A repeating payment is one entry. `paidOn` then says up to when it has been paid. */
-function* datesOf({ dueOn, paidOn, rhythm, repeatsUntil }: Payment, end: string) {
-  const step = MONTHS[rhythm];
-  if (!step) {
-    if (paidOn) yield { on: paidOn, paid: true };
-    else if (dueOn < end) yield { on: dueOn, paid: false };
-    return;
-  }
-  const last = repeatsUntil && repeatsUntil < end ? repeatsUntil : end;
+/** On which days a recurring payment is due, up to and including `until`. */
+export function datesOf(
+  { startsOn, endsOn, rhythm }: Pick<RecurringPayment, "startsOn" | "endsOn" | "rhythm">,
+  until: string,
+): string[] {
+  const last = endsOn && endsOn < until ? endsOn : until;
+  const dates: string[] = [];
   for (let count = 0; count < 1_200; count++) {
-    const on = addMonths(dueOn, count * step);
-    if (on > last || on === end) return;
-    yield { on, paid: paidOn !== null && on <= paidOn };
+    const on = addMonths(startsOn, count * MONTHS[rhythm]);
+    if (on > last) break;
+    dates.push(on);
   }
+  return dates;
 }

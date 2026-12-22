@@ -60,6 +60,11 @@ function Page() {
       return (
         <>
           <Forecast />
+          <p className="mx-auto w-full max-w-5xl px-4 pt-4 text-sm">
+            <a href="#/recurring-payments" className="underline">
+              Recurring payments
+            </a>
+          </p>
           <RecordList type="payment" />
         </>
       );

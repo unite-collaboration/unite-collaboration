@@ -29,7 +29,7 @@ const TRY_AGAIN = 1013;
 export class LiveGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect, OnApplicationShutdown
 {
-  private readonly sessions = new Map<WebSocket, { id: string; actorId: string; alive: boolean }>();
+  private readonly sessions = new Map<WebSocket, { id: string; actor: Actor; alive: boolean }>();
   private readonly subscriptions = new Subscription();
   private heartbeat: NodeJS.Timeout | undefined;
 
@@ -41,7 +41,7 @@ export class LiveGateway
 
   afterInit() {
     this.subscriptions.add(
-      this.sync.changes.subscribe(() => this.broadcast({ event: "changed", data: null })),
+      this.sync.changes.subscribe(() => this.broadcast(() => ({ event: "changed", data: null }))),
     );
     this.subscriptions.add(this.presence.changes.subscribe((message) => this.broadcast(message)));
     this.heartbeat = setInterval(() => {
@@ -63,14 +63,14 @@ export class LiveGateway
     if (!actor) return socket.close(UNAUTHORIZED);
     if (socket.readyState !== WebSocket.OPEN) return;
 
-    const session = { id: randomUUID(), actorId: actor.id, alive: true };
+    const session = { id: randomUUID(), actor, alive: true };
     this.sessions.set(socket, session);
     socket.on("pong", () => {
       session.alive = true;
     });
     send(socket, { event: "welcome", data: { sessionId: session.id, actorId: actor.id } });
-    this.presence.enter(session.id, actor.id);
-    send(socket, { event: "presence", data: this.presence.list() });
+    this.presence.enter(session.id, actor);
+    send(socket, { event: "presence", data: this.presence.list(actor) });
   }
 
   handleDisconnect(socket: WebSocket) {
@@ -80,10 +80,12 @@ export class LiveGateway
   }
 
   @SubscribeMessage("focus")
-  focus(@ConnectedSocket() socket: WebSocket, @MessageBody() body: unknown) {
+  async focus(@ConnectedSocket() socket: WebSocket, @MessageBody() body: unknown) {
     const session = this.sessions.get(socket);
     const focus = focusSchema.nullable().safeParse(body ?? null);
-    if (session && focus.success) this.presence.focus(session.id, focus.data);
+    if (session && focus.success) {
+      await this.presence.focus(session.id, session.actor, focus.data);
+    }
   }
 
   onApplicationShutdown() {
@@ -91,12 +93,11 @@ export class LiveGateway
     this.subscriptions.unsubscribe();
   }
 
-  private broadcast(message: LiveMessage) {
-    const text = JSON.stringify(message);
-    for (const socket of this.sessions.keys()) {
+  private broadcast(messageFor: (reader: Actor) => LiveMessage) {
+    for (const [socket, { actor }] of this.sessions) {
       // A connection that cannot keep up would pile up memory. It comes back and starts afresh.
       if (socket.bufferedAmount > MAX_BACKLOG_BYTES) socket.terminate();
-      else if (socket.readyState === WebSocket.OPEN) socket.send(text);
+      else if (socket.readyState === WebSocket.OPEN) send(socket, messageFor(actor));
     }
   }
 
@@ -117,8 +118,8 @@ export class LiveGateway
     const disabled = new Set(
       (await this.actors.list()).filter((actor) => actor.disabled).map(({ id }) => id),
     );
-    for (const [socket, { actorId }] of this.sessions) {
-      if (disabled.has(actorId)) socket.close(UNAUTHORIZED);
+    for (const [socket, { actor }] of this.sessions) {
+      if (disabled.has(actor.id)) socket.close(UNAUTHORIZED);
     }
   }
 }

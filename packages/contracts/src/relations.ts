@@ -1,5 +1,4 @@
 import {
-  type Actor,
   type Entity,
   type EntityData,
   type EntityDataByType,
@@ -44,6 +43,7 @@ export const subjects = [
   "document",
   "meeting",
   "proposal",
+  "recurring_payment",
   "payment",
 ] as const satisfies EntityType[];
 
@@ -57,8 +57,12 @@ export const relations: Relations = {
     projectId: member("project"),
     aboutId: link("company", "contact", "opportunity", "proposal", "meeting", "document"),
   },
-  document: { projectId: link("project") },
-  meeting: { companyId: link("company"), projectId: link("project") },
+  document: { companyId: link("company"), projectId: link("project") },
+  meeting: {
+    companyId: link("company"),
+    opportunityId: link("opportunity"),
+    projectId: link("project"),
+  },
   attendee: { meetingId: part("meeting"), contactId: part("contact") },
   proposal: {
     opportunityId: link("opportunity"),
@@ -67,15 +71,29 @@ export const relations: Relations = {
     projectId: link("project"),
   },
   line_item: { proposalId: part("proposal") },
+  recurring_payment: {
+    companyId: link("company"),
+    projectId: link("project"),
+    proposalId: link("proposal"),
+  },
   payment: {
+    // What was really paid stays true without the plan.
+    recurringId: link("recurring_payment"),
     companyId: link("company"),
     projectId: link("project"),
     proposalId: link("proposal"),
   },
   balance: {},
-  file: { targetId: member(...subjects) },
-  comment: { targetId: part(...subjects, "file") },
-  notification: { aboutId: part(...subjects, "file"), commentId: part("comment") },
+  settings: {},
+  conversation: {},
+  participant: { conversationId: part("conversation") },
+  message: { conversationId: part("conversation"), replyToId: link("message") },
+  file: { targetId: member(...subjects, "message") },
+  comment: { targetId: part(...subjects, "file"), parentId: part("comment") },
+  notification: {
+    aboutId: part(...subjects, "file", "conversation"),
+    commentId: part("comment", "message"),
+  },
 };
 
 export interface NamedRelation extends Relation {
@@ -97,7 +115,13 @@ export function linksOf({ type, data }: Pick<Entity, "type" | "data">) {
 }
 
 /** Types that make sense only as a part of something else, so they are not searched or listed. */
-const HIDDEN: readonly EntityType[] = ["attendee", "notification", "balance"];
+const HIDDEN: readonly EntityType[] = [
+  "attendee",
+  "participant",
+  "notification",
+  "balance",
+  "settings",
+];
 export const isSearchable = (type: EntityType) => !HIDDEN.includes(type);
 
 /** What an entity is called and what it says, for lists and the search. */
@@ -111,32 +135,4 @@ export function describeData(data: EntityData): { title: string; text: string } 
     .filter((value) => typeof value === "string" && value)
     .join("\n");
   return { title, text };
-}
-
-/** Members whose name appears after an @, such as "@Anna". Agents are called with @claude instead. */
-export function mentionedIn(text: string, actors: readonly Actor[]): Actor[] {
-  return findMentions(text, actors).map(({ actor }) => actor);
-}
-
-/**
- * Who can be mentioned by name. Agents of people are called as @claude, each by their own person, so
- * nobody else can have that name here.
- */
-export const canBeMentioned = ({ name, ownerId, disabled }: Actor) =>
-  !ownerId && !disabled && name.toLowerCase() !== "claude";
-
-/** Where in a text members are mentioned. The longest name wins, so "@Anna Maria" is not Anna. */
-export function findMentions(text: string, actors: readonly Actor[]) {
-  const named = actors.filter(canBeMentioned).sort((a, b) => b.name.length - a.name.length);
-  const found: { start: number; end: number; actor: Actor }[] = [];
-  for (const { index } of text.matchAll(/(?<![\p{L}\p{N}_@.])@/gu)) {
-    const rest = text.slice(index + 1);
-    const actor = named.find(
-      ({ name }) =>
-        rest.slice(0, name.length).toLowerCase() === name.toLowerCase() &&
-        !/^[\p{L}\p{N}_]/u.test(rest.slice(name.length)),
-    );
-    if (actor) found.push({ start: index, end: index + 1 + actor.name.length, actor });
-  }
-  return found;
 }

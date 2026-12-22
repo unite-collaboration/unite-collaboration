@@ -26,6 +26,7 @@ function page(cursor: number, title: string): PullResponse {
       assigneeId: null,
       dueOn: null,
       notes: "",
+      position: "a0",
     },
   };
   return {

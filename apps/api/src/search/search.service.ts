@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import {
+  type Actor,
   cutSnippet,
   type RelatedResult,
   type SearchHit,
@@ -10,6 +11,7 @@ import { type SQL, sql } from "drizzle-orm";
 import type { Database } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
 import { VECTOR_SIZE } from "../database/schema.js";
+import { isVisibleTo } from "../sync/visibility.js";
 import { ModelService } from "./model.service.js";
 import { PICTURE_PART } from "./search-index.service.js";
 
@@ -46,19 +48,19 @@ export class SearchService {
   ) {}
 
   /** Every word has to appear, in any form and also inside of longer words. */
-  async search({ text: input, type, limit }: SearchQuery): Promise<SearchResult> {
+  async search(reader: Actor, { text: input, type, limit }: SearchQuery): Promise<SearchResult> {
     // Postgres does not take the character 0.
     const text = input.replaceAll("\0", "").trim();
     if (!text) return { matches: [] };
     const words = await this.meaningfulWords(text);
-    const exact = await this.findWords(words, text, type, limit, (word) => {
+    const exact = await this.findWords(reader, words, text, type, limit, (word) => {
       const inside = `%${word.replace(/[\\%_]/g, "\\$&")}%`;
       return sql`(passage.words @@ (plainto_tsquery('german', ${word}) || plainto_tsquery('english', ${word}))
         or passage.title ilike ${inside} or passage.text ilike ${inside})`;
     });
     if (exact.length) return { matches: exact };
     // Only now, because words that merely look alike would get in the way of proper matches.
-    const matches = await this.findWords(words, text, type, limit, (word) =>
+    const matches = await this.findWords(reader, words, text, type, limit, (word) =>
       word.length < MIN_GUESS_LENGTH
         ? sql`(passage.title ilike ${`%${word.replace(/[\\%_]/g, "\\$&")}%`})`
         : sql`(${word} <% passage.title or ${word} <% passage.text)`,
@@ -66,7 +68,7 @@ export class SearchService {
     return { matches };
   }
 
-  async related({ text, type }: SearchQuery): Promise<RelatedResult> {
+  async related(reader: Actor, { text, type }: SearchQuery): Promise<RelatedResult> {
     const meaning = await this.model.ofQuery(text).catch((error: Error) => {
       console.error("Language model:", error.message);
       return undefined;
@@ -78,7 +80,7 @@ export class SearchService {
         select distinct on (passage.entity_id) passage.entity_id as id, passage.title, passage.text,
           passage.meaning <=> ${query} as distance
         from passage join entity on entity.id = passage.entity_id and entity.deleted_at is null
-        where passage.meaning is not null and ${condition}
+        where passage.meaning is not null and ${condition} and ${isVisibleTo(reader)}
           and ${type ? sql`entity.type = ${type}` : sql`true`}
         order by passage.entity_id, distance
       ) nearest order by distance limit ${limit})`;
@@ -119,6 +121,7 @@ export class SearchService {
   }
 
   private async findWords(
+    reader: Actor,
     words: string[],
     text: string,
     type: SearchQuery["type"],
@@ -145,7 +148,7 @@ export class SearchService {
           )}
           + ts_rank(passage.words, plainto_tsquery('german', ${words.join(" ")})) as score
         from passage join entity on entity.id = passage.entity_id
-        where (${sql.join(conditions, sql` or `)})
+        where (${sql.join(conditions, sql` or `)}) and ${isVisibleTo(reader)}
           and ${type ? sql`entity.type = ${type}` : sql`true`}
       ), best as (
         select entity_id as id, max(score) as score,

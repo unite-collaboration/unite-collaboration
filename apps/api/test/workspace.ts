@@ -6,6 +6,7 @@ import type { Actor } from "@unite/contracts";
 import { SyncClient } from "@unite/sync";
 import { IDBFactory } from "fake-indexeddb";
 import pg from "pg";
+import { expect, vi } from "vitest";
 import { WebSocket as NodeWebSocket } from "ws";
 import { ActorsService } from "../src/actors/actors.service.js";
 import { createApp } from "../src/app.js";
@@ -55,6 +56,24 @@ export async function startWorkspace() {
     },
   };
 }
+
+type Workspace = Awaited<ReturnType<typeof startWorkspace>>;
+
+export const eventually = (check: () => unknown, timeout = 10_000) =>
+  vi.waitFor(check, { timeout, interval: 20 });
+
+/** Until the devices have sent everything and seen everything. */
+export const haveSettled = ({ sql }: Workspace, devices: Device[]) =>
+  eventually(async () => {
+    const { rows } = await sql.query(`select greatest((select max(seq) from entity),
+      (select max(seq) from erased), (select max(seq) from withdrawn))::int as head`);
+    for (const { client } of devices) {
+      expect(client.rejected).toEqual([]);
+      expect(client.pendingCount).toBe(0);
+      const { store } = client as unknown as { store: { progress(): Promise<{ cursor: number }> } };
+      expect((await store.progress()).cursor).toBeGreaterThanOrEqual(rows[0].head);
+    }
+  });
 
 /** A device whose network can fail in every way that matters, and which can crash. */
 export class Device {

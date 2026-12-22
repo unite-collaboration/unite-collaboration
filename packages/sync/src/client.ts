@@ -1,8 +1,10 @@
 import {
   type Actor,
   type CreateData,
+  combine,
   type Entity,
   type EntityData,
+  type EntityDataByType,
   type EntityType,
   entityDefinitions,
   type Focus,
@@ -10,15 +12,19 @@ import {
   hasBody,
   isSearchable,
   type LiveMessage,
+  lastPosition,
   linksOf,
   MAX_FILE_BYTES,
   type Mutation,
+  mentionsIn,
   type Presence,
   type PullResponse,
   type PushResponse,
   parseMutation,
+  positionAfter,
   previewUrl,
   type RelatedResult,
+  SETTINGS_ID,
   type SearchHit,
   type SearchResult,
   type TypeWithBody,
@@ -190,6 +196,12 @@ export class SyncClient {
     });
   }
 
+  /** What applies everywhere, such as the currency. */
+  get settings(): EntityDataByType["settings"] {
+    const found = this.view.get(SETTINGS_ID) as LocalEntity<"settings"> | undefined;
+    return found?.data ?? entityDefinitions.settings.defaults;
+  }
+
   get status() {
     return this.currentStatus;
   }
@@ -248,8 +260,9 @@ export class SyncClient {
 
   async create<T extends EntityType>(type: T, data: CreateData<T>): Promise<string> {
     const entityId = crypto.randomUUID();
-    const complete = { ...entityDefinitions[type].defaults, ...data } as EntityData;
-    const change = { ...data, ...closingOf(type, complete) };
+    const known = { ...this.suggest(type, data), ...data };
+    const complete = { ...entityDefinitions[type].defaults, ...known } as EntityData;
+    const change = { ...known, ...closingOf(type, complete), ...this.mentionsOf(complete) };
     await this.mutate({
       id: crypto.randomUUID(),
       op: "create",
@@ -258,6 +271,40 @@ export class SyncClient {
       data: change,
     } as Mutation);
     return entityId;
+  }
+
+  /** What somebody would expect in something new, as far as they left it open. */
+  private suggest(type: EntityType, data: object): object {
+    if (type === "task") {
+      return { position: lastPosition(this.list("task").map((task) => task.data.position)) };
+    }
+    if (type !== "line_item" || !("proposalId" in data)) return {};
+    const others = this.list("line_item").filter(
+      (item) => item.data.proposalId === data.proposalId,
+    );
+    const position = lastPosition(others.map((item) => item.data.position));
+    return { position, taxRate: this.settings.taxRate };
+  }
+
+  /** Who is meant by the names in a text is settled when it is written, and not when it is sent. */
+  private mentionsOf(data: EntityData, before?: EntityData) {
+    if (!("mentions" in data)) return {};
+    const known = before && "mentions" in before ? before.mentions : [];
+    return { mentions: mentionsIn(data.body, this.actorList, [...data.mentions, ...known]) };
+  }
+
+  /**
+   * Puts something right after another one in a list that people put in order, or at the top. `siblings`
+   * is the whole list, also what a filter hides.
+   */
+  move(
+    type: "task" | "line_item",
+    entityId: string,
+    afterId: string | null,
+    siblings: readonly LocalEntity<"task" | "line_item">[],
+  ): Promise<void> {
+    const others = siblings.filter(({ id }) => id !== entityId);
+    return this.update(type, entityId, { position: positionAfter(others, afterId) });
   }
 
   /** Keeps the file on this device and uploads it as soon as there is a connection. */
@@ -324,8 +371,13 @@ export class SyncClient {
 
   update<T extends EntityType>(type: T, entityId: string, data: UpdateData<T>): Promise<void> {
     const before = this.view.get(entityId)?.data;
-    const change = before
-      ? { ...data, ...closingOf(type, { ...before, ...data } as EntityData) }
+    const after = before && ({ ...before, ...data } as EntityData);
+    const change = after
+      ? {
+          ...data,
+          ...closingOf(type, after),
+          ...("body" in data && this.mentionsOf(after, before)),
+        }
       : data;
     return this.mutate({
       id: crypto.randomUUID(),
@@ -496,6 +548,11 @@ export class SyncClient {
     this.topics.touch("status");
     for (const id of new Set(batch.map(({ mutation }) => mutation.entityId))) this.project(id);
     this.notify();
+    // The server did not know yet what others may see of the place somebody is at.
+    const isKnownNow = batch.some(
+      ({ mutation }) => mutation.op === "create" && mutation.entityId === this.focus?.entityId,
+    );
+    if (isKnownNow) this.sendFocus();
   }
 
   private projectAll() {
@@ -804,8 +861,7 @@ function applyLocally(
   if (!entity) return undefined;
   switch (mutation.op) {
     case "update": {
-      const data = { ...entity.data, ...mutation.data } as EntityData;
-      return { ...entity, data: withClosing(entity.type, data, now) };
+      return { ...entity, data: combine(entity.type, entity.data, mutation.data, now) };
     }
     case "delete":
       if (entity.deleted) return entity;

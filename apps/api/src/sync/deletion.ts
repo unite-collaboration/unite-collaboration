@@ -1,4 +1,5 @@
 import {
+  type Actor,
   allRelations,
   type EntityData,
   type EntityType,
@@ -12,6 +13,7 @@ import { blob, entity, erased, file } from "../database/schema.js";
 import { columnOf, type EntityRow, readData, tableOf } from "./entity-tables.js";
 import { nextSeq } from "./feed.js";
 import { Rejection } from "./rejection.js";
+import { isVisibleTo } from "./visibility.js";
 
 /*
  * What happens to everything else when an entity is deleted, restored or erased. The rules are in
@@ -25,7 +27,10 @@ interface Referrer extends Record<string, unknown> {
   deleted_with: string | null;
 }
 
-/** Everything that points to one of the entities. */
+/**
+ * Everything that points to one of the entities. All that was said in a conversation is part of it, also
+ * a file whose message is gone: without the conversation, nobody could ever see it again.
+ */
 async function referrersOf(tx: Transaction, ids: string[]): Promise<Referrer[]> {
   if (!ids.length) return [];
   const list = sql`${sql.param(ids)}::uuid[]`;
@@ -33,6 +38,9 @@ async function referrersOf(tx: Transaction, ids: string[]): Promise<Referrer[]> 
     ({ type, field, kind }) =>
       sql`select ${tableOf(type).id} as id, ${kind}::text as kind from ${tableOf(type)}
         where ${columnOf(type, field)} = any(${list})`,
+  );
+  links.push(
+    sql`select id, 'part' as kind from entity where audience = any(${list}) and id <> audience`,
   );
   const { rows } = await tx.execute<Referrer>(sql`
     select link.id, link.kind, entity.deleted_at is not null as deleted, entity.deleted_with
@@ -94,20 +102,15 @@ export async function trashedWholeOf(
   { id, type }: Pick<EntityRow, "id" | "type">,
 ): Promise<EntityRow | undefined> {
   const data = (await readData(tx, type, [id])).get(id);
+  const [row] = await tx.select().from(entity).where(eq(entity.id, id));
   const wholes = data ? linksOf({ type, data }).filter(({ kind }) => kind === "part") : [];
-  if (!wholes.length) return undefined;
+  const ids = wholes.map((whole) => whole.id);
+  if (row?.audience && row.audience !== id) ids.push(row.audience);
+  if (!ids.length) return undefined;
   const [found] = await tx
     .select()
     .from(entity)
-    .where(
-      and(
-        inArray(
-          entity.id,
-          wholes.map((whole) => whole.id),
-        ),
-        sql`${entity.deletedAt} is not null`,
-      ),
-    )
+    .where(and(inArray(entity.id, ids), sql`${entity.deletedAt} is not null`))
     .limit(1);
   return found;
 }
@@ -161,10 +164,11 @@ export async function releaseContent(tx: Transaction, hash: string) {
 
 /**
  * Checks what an entity is about to point to. A link to something that was erased meanwhile is simply
- * left out: whoever made it could not know.
+ * left out: whoever made it could not know. What they cannot see does not exist for them.
  */
 export async function checkLinks<T extends EntityData>(
   tx: Transaction,
+  author: Actor,
   type: EntityType,
   data: T,
 ): Promise<T> {
@@ -172,9 +176,9 @@ export async function checkLinks<T extends EntityData>(
   if (!links.length) return data;
   const ids = links.map(({ id }) => id);
   const known = await tx
-    .select({ id: entity.id, type: entity.type })
+    .select({ id: entity.id, type: entity.type, audience: entity.audience })
     .from(entity)
-    .where(inArray(entity.id, ids));
+    .where(and(inArray(entity.id, ids), isVisibleTo(author)));
   const typeById = new Map(known.map((row) => [row.id, row.type]));
   const gone = new Set(
     known.length < new Set(ids).size
@@ -189,6 +193,9 @@ export async function checkLinks<T extends EntityData>(
     } else if (!gone.has(id)) throw new Rejection("A linked record does not exist");
     else if (kind === "part") throw new Rejection("What this belongs to was deleted for good");
     else Object.assign(checked, { [field]: null });
+  }
+  if (new Set(known.map(({ audience }) => audience)).size > 1) {
+    throw new Rejection("These belong to different conversations");
   }
   return checked;
 }

@@ -31,6 +31,7 @@ To let people call their own Claude with @claude, see [Bring your own Claude](/c
 | `read_file`                      | Read the text of a file, and see a picture of it          |
 | `edit_text`                      | Write in a document, meeting or proposal, block by block  |
 | `create_…`, `update_…`           | Change records and comments, also on a single paragraph   |
+| `move`                           | Change the order of tasks and line items                  |
 | `delete`, `restore`, `erase`     | Use the trash                                             |
 | `history`, `compare`, `restore`  | See who changed what, and bring a version back            |
 | `forecast`                       | See the bank balance of the coming weeks                  |
@@ -41,6 +42,9 @@ To let people call their own Claude with @claude, see [Bring your own Claude](/c
 
 Reading and changing something moves the agent's focus there automatically. An agent that has been
 quiet for two minutes no longer counts as present.
+
+An agent that belongs to a person sees the private conversations of that person. Any other agent sees only
+those it was added to.
 
 ## Writing in documents
 

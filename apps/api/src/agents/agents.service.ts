@@ -5,6 +5,7 @@ import {
   type OnApplicationShutdown,
 } from "@nestjs/common";
 import type {
+  Actor,
   AgentConnection,
   AgentConnectionCreated,
   AgentRequest,
@@ -18,6 +19,7 @@ import type { Database } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
 import { actor, agentConnection, agentRequest, comment, entity } from "../database/schema.js";
 import { SyncService } from "../sync/sync.service.js";
+import { isVisibleTo } from "../sync/visibility.js";
 import { callWebhook, type Outcome } from "./webhook.js";
 
 const NAME = "Claude";
@@ -137,12 +139,12 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
   // The agent's side
 
   /** Hands out what is waiting. Each comment goes to one session only. */
-  async takeRequests(agentId: string) {
+  async takeRequests(agent: Actor) {
     const taken = await this.db
       .update(agentRequest)
       .set({ state: "working", problem: null, dueAt: minutesFromNow(WORK_MINUTES) })
       .where(
-        and(eq(agentRequest.agentId, agentId), inArray(agentRequest.state, ["waiting", "called"])),
+        and(eq(agentRequest.agentId, agent.id), inArray(agentRequest.state, ["waiting", "called"])),
       )
       .returning({ id: agentRequest.commentId });
     const ids = taken.map(({ id }) => id);
@@ -155,13 +157,14 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
         by: actor.name,
         at: entity.createdAt,
         targetId: comment.targetId,
+        parentId: comment.parentId,
         blockId: comment.blockId,
         quote: comment.quote,
       })
       .from(comment)
       .innerJoin(entity, eq(entity.id, comment.id))
       .innerJoin(actor, eq(actor.id, entity.createdBy))
-      .where(inArray(comment.id, ids))
+      .where(and(inArray(comment.id, ids), isVisibleTo(agent)))
       .orderBy(asc(entity.createdAt));
   }
 
@@ -170,7 +173,9 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
     const [found] = await this.db
       .select({
         state: agentRequest.state,
-        about: { targetId: comment.targetId, blockId: comment.blockId, quote: comment.quote },
+        targetId: comment.targetId,
+        /** First comment of the thread. */
+        threadId: sql<string>`coalesce(${comment.parentId}, ${comment.id})`,
       })
       .from(agentRequest)
       .innerJoin(comment, eq(comment.id, agentRequest.commentId))

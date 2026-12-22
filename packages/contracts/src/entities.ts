@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FIRST_POSITION, isPosition } from "./order.js";
 
 /**
  * Takes out what no database can store: zero bytes, and halves of an emoji that was cut in two. They
@@ -22,6 +23,23 @@ const moment = z.iso
   .refine(isPlausible, "This year cannot be right");
 const amount = z.int().min(-1e13).max(1e13).describe("In cents");
 const percent = z.int().min(0).max(100);
+const rate = z.number().min(0).max(100).describe("In percent");
+/** Where something is in a list that people put in order themselves, see `order.ts`. */
+const position = z
+  .string()
+  .max(1_000)
+  .refine(isPosition, "Not a position")
+  .describe("Place in the list. Left out, it goes to the end. Do not make one up.");
+
+/**
+ * Who is mentioned in a text. `name` is what the text says after the @. The person stays the same when
+ * they get another name, or when somebody else has the same one.
+ */
+const mentions = z
+  .array(z.strictObject({ actorId: id, name: text(200).min(1) }))
+  .max(100)
+  .describe("Members mentioned with @ in the text. Left out, they are found by their names.");
+export type Mention = z.infer<typeof mentions>[number];
 
 export const taskStatuses = ["inbox", "next", "waiting", "someday", "done"] as const;
 export type TaskStatus = (typeof taskStatuses)[number];
@@ -37,7 +55,7 @@ export const opportunityStages = [
 ] as const;
 export const proposalStatuses = ["draft", "sent", "accepted", "declined"] as const;
 export const paymentDirections = ["in", "out"] as const;
-export const paymentRhythms = ["once", "monthly", "quarterly", "yearly"] as const;
+export const paymentRhythms = ["monthly", "quarterly", "yearly"] as const;
 export const notificationReasons = ["mentioned", "assigned", "commented"] as const;
 
 /** Files are named after what is in them, so the same file is stored only once. */
@@ -108,9 +126,14 @@ const taskFields = z.strictObject({
   dueOn: day.nullable(),
   notes: longText,
   closedAt,
+  position,
 });
 
-const documentFields = z.strictObject({ title: line, projectId: id.nullable() });
+const documentFields = z.strictObject({
+  title: line,
+  companyId: id.nullable(),
+  projectId: id.nullable(),
+});
 
 const meetingFields = z.strictObject({
   title: line,
@@ -118,6 +141,7 @@ const meetingFields = z.strictObject({
   endsAt: moment.nullable(),
   location: shortText,
   companyId: id.nullable(),
+  opportunityId: id.nullable(),
   projectId: id.nullable(),
 });
 
@@ -129,6 +153,11 @@ const attendeeFields = z.strictObject({
 
 const proposalFields = z.strictObject({
   title: line,
+  number: z
+    .int()
+    .positive()
+    .nullable()
+    .describe("Given by the server, one after the other. Null until it knows about the proposal."),
   status: z.enum(proposalStatuses),
   opportunityId: id.nullable(),
   companyId: id.nullable(),
@@ -136,6 +165,7 @@ const proposalFields = z.strictObject({
   projectId: id.nullable().describe("Project that came out of it"),
   sentOn: day.nullable(),
   validUntil: day.nullable(),
+  discount: rate.describe("Taken off all line items, in percent"),
   closedAt,
 });
 
@@ -143,27 +173,69 @@ const lineItemFields = z.strictObject({
   proposalId: id,
   title: line,
   description: longText,
-  /** Fractional, so that an item can move between two others without touching them. */
-  position: z.number().finite(),
+  position,
   quantity: z.number().finite().min(-1e9).max(1e9),
   unit: shortText.describe("Such as hours or pieces"),
   unitPrice: amount.describe("Net price of one unit, in cents"),
-  taxRate: z.number().min(0).max(100).describe("In percent"),
+  taxRate: rate.describe("In percent. Left out, it is the one in the settings."),
 });
 
-const paymentFields = z.strictObject({
+const paidAmount = z
+  .int()
+  .min(0)
+  .max(1e13)
+  .describe("Gross, in cents, never negative: see direction");
+
+/**
+ * Something that is paid again and again. Its dates are calculated and not stored. Only a date that
+ * turns out differently gets a payment of its own, with `recurringId` and `recurringOn`.
+ */
+const recurringPaymentFields = z.strictObject({
   title: line,
   direction: z.enum(paymentDirections),
-  amount: z.int().min(0).max(1e13).describe("Gross, in cents, never negative: see direction"),
-  dueOn: day,
-  paidOn: day.nullable().describe("When it really happened. Ends the forecast for it."),
+  amount: paidAmount,
   rhythm: z.enum(paymentRhythms),
-  repeatsUntil: day.nullable(),
+  startsOn: day.describe("First time it is due"),
+  endsOn: day.nullable().describe("Last day on which it can still be due"),
+  settledUntil: day
+    .nullable()
+    .describe("Up to this day, everything was paid as planned, or has a payment of its own"),
   probability: percent,
   companyId: id.nullable(),
   projectId: id.nullable(),
   proposalId: id.nullable(),
   notes: longText,
+});
+
+const paymentFields = z.strictObject({
+  title: line,
+  direction: z.enum(paymentDirections),
+  amount: paidAmount,
+  dueOn: day,
+  paidOn: day.nullable().describe("When it really happened. Ends the forecast for it."),
+  recurringId: id
+    .nullable()
+    .describe("Recurring payment of which this is one date, because it turned out differently"),
+  recurringOn: day
+    .nullable()
+    .describe("The date of the recurring payment that this one replaces. Amount 0 skips it."),
+  probability: percent,
+  companyId: id.nullable(),
+  projectId: id.nullable(),
+  proposalId: id.nullable(),
+  notes: longText,
+});
+
+/**
+ * What applies everywhere. There is exactly one, with the id `SETTINGS_ID`, and it cannot be deleted.
+ */
+const settingsFields = z.strictObject({
+  currency: z
+    .string()
+    .regex(/^[A-Z]{3}$/, "Must be a code such as EUR")
+    .describe("Currency of all amounts, as a code such as EUR"),
+  taxRate: rate.describe("What new line items start with, in percent"),
+  nextProposalNumber: z.int().min(1).max(1_000_000_000),
 });
 
 /** What was really in the bank on a day. The forecast starts from the newest one. */
@@ -178,9 +250,40 @@ const fileFields = z.strictObject({
   mimeType: text(200),
 });
 
+/**
+ * Something only those who take part can see: itself, its messages and their files. That is decided when
+ * something is created and never changes, see `audience` in the database.
+ */
+const conversationFields = z.strictObject({
+  name: shortText.describe("May be empty. Then it is called by who takes part."),
+});
+
+/** Takes part in a conversation. Whoever starts one is added by the server. */
+const participantFields = z.strictObject({
+  conversationId: id,
+  actorId: id,
+  readAt: moment
+    .nullable()
+    .describe("`createdAt` of the last message this person has seen. Never moves back."),
+});
+
+const messageFields = z.strictObject({
+  conversationId: id,
+  body: longText.describe("May be empty if files are attached"),
+  mentions,
+  replyToId: id.nullable().describe("Message in the same conversation that this one answers"),
+});
+
 const commentFields = z.strictObject({
   targetId: id.describe("Record the comment is about"),
+  parentId: id
+    .nullable()
+    .describe("First comment of the thread this one answers. There are no answers to answers."),
   body: longText.regex(/\S/, "Must not be empty"),
+  mentions,
+  resolvedAt: moment
+    .nullable()
+    .describe("When the thread was settled. Only the first comment of a thread has it."),
   blockId: text(100)
     .min(1)
     .nullable()
@@ -195,7 +298,7 @@ const notificationFields = z.strictObject({
   recipientId: id,
   reason: z.enum(notificationReasons),
   aboutId: id.describe("Record to open"),
-  commentId: id.nullable(),
+  commentId: id.nullable().describe("Comment or message that caused it"),
   byId: id.describe("Actor who caused it"),
   done: z.boolean().describe("Dealt with, no longer in the inbox"),
 });
@@ -211,8 +314,13 @@ export interface EntityDataByType {
   attendee: z.infer<typeof attendeeFields>;
   proposal: z.infer<typeof proposalFields>;
   line_item: z.infer<typeof lineItemFields>;
+  recurring_payment: z.infer<typeof recurringPaymentFields>;
   payment: z.infer<typeof paymentFields>;
   balance: z.infer<typeof balanceFields>;
+  settings: z.infer<typeof settingsFields>;
+  conversation: z.infer<typeof conversationFields>;
+  participant: z.infer<typeof participantFields>;
+  message: z.infer<typeof messageFields>;
   file: z.infer<typeof fileFields>;
   comment: z.infer<typeof commentFields>;
   notification: z.infer<typeof notificationFields>;
@@ -281,17 +389,25 @@ export const entityDefinitions = {
       assigneeId: null,
       dueOn: null,
       notes: "",
+      position: FIRST_POSITION,
     },
   },
   document: {
     create: documentFields.partial().required({ title: true }),
     update: documentFields.partial(),
-    defaults: { projectId: null },
+    defaults: { companyId: null, projectId: null },
   },
   meeting: {
     create: meetingFields.partial().required({ title: true }),
     update: meetingFields.partial(),
-    defaults: { startsAt: null, endsAt: null, location: "", companyId: null, projectId: null },
+    defaults: {
+      startsAt: null,
+      endsAt: null,
+      location: "",
+      companyId: null,
+      opportunityId: null,
+      projectId: null,
+    },
   },
   attendee: {
     create: attendeeFields
@@ -304,9 +420,11 @@ export const entityDefinitions = {
     defaults: { actorId: null, contactId: null },
   },
   proposal: {
-    create: proposalFields.partial().required({ title: true }),
-    update: proposalFields.partial(),
+    create: proposalFields.omit({ number: true }).partial().required({ title: true }),
+    update: proposalFields.omit({ number: true }).partial(),
     defaults: {
+      number: null,
+      discount: 0,
       closedAt: null,
       status: "draft",
       opportunityId: null,
@@ -320,7 +438,33 @@ export const entityDefinitions = {
   line_item: {
     create: lineItemFields.partial().required({ proposalId: true, title: true }),
     update: lineItemFields.omit({ proposalId: true }).partial(),
-    defaults: { description: "", position: 0, quantity: 1, unit: "", unitPrice: 0, taxRate: 20 },
+    defaults: {
+      description: "",
+      position: FIRST_POSITION,
+      quantity: 1,
+      unit: "",
+      unitPrice: 0,
+      taxRate: 20,
+    },
+  },
+  recurring_payment: {
+    create: recurringPaymentFields.partial().required({
+      title: true,
+      direction: true,
+      amount: true,
+      rhythm: true,
+      startsOn: true,
+    }),
+    update: recurringPaymentFields.partial(),
+    defaults: {
+      endsOn: null,
+      settledUntil: null,
+      probability: 100,
+      companyId: null,
+      projectId: null,
+      proposalId: null,
+      notes: "",
+    },
   },
   payment: {
     create: paymentFields.partial().required({
@@ -332,8 +476,8 @@ export const entityDefinitions = {
     update: paymentFields.partial(),
     defaults: {
       paidOn: null,
-      rhythm: "once",
-      repeatsUntil: null,
+      recurringId: null,
+      recurringOn: null,
       probability: 100,
       companyId: null,
       projectId: null,
@@ -342,6 +486,27 @@ export const entityDefinitions = {
     },
   },
   balance: { create: balanceFields, update: balanceFields.partial(), defaults: {} },
+  settings: {
+    // Only the server creates it.
+    create: settingsFields,
+    update: settingsFields.partial(),
+    defaults: { currency: "EUR", taxRate: 20, nextProposalNumber: 1 },
+  },
+  conversation: {
+    create: conversationFields.partial(),
+    update: conversationFields.partial(),
+    defaults: { name: "" },
+  },
+  participant: {
+    create: participantFields.partial({ readAt: true }),
+    update: participantFields.pick({ readAt: true }).partial(),
+    defaults: { readAt: null },
+  },
+  message: {
+    create: messageFields.partial({ mentions: true, replyToId: true, body: true }),
+    update: messageFields.pick({ body: true, mentions: true }).partial(),
+    defaults: { body: "", mentions: [] as Mention[], replyToId: null },
+  },
   file: {
     create: fileFields.partial({ description: true, targetId: true }),
     // Other content is another file. That way every version of the history can still be opened.
@@ -349,9 +514,21 @@ export const entityDefinitions = {
     defaults: { description: "", targetId: null },
   },
   comment: {
-    create: commentFields.partial({ blockId: true, quote: true }),
-    update: commentFields.pick({ body: true }).partial(),
-    defaults: { blockId: null, quote: "" },
+    create: commentFields.partial({
+      parentId: true,
+      mentions: true,
+      resolvedAt: true,
+      blockId: true,
+      quote: true,
+    }),
+    update: commentFields.pick({ body: true, mentions: true, resolvedAt: true }).partial(),
+    defaults: {
+      parentId: null,
+      mentions: [] as Mention[],
+      resolvedAt: null,
+      blockId: null,
+      quote: "",
+    },
   },
   notification: {
     create: notificationFields.partial({ commentId: true, done: true }),
@@ -359,6 +536,9 @@ export const entityDefinitions = {
     defaults: { commentId: null, done: false },
   },
 } as const;
+
+/** The one entity of the type `settings`. */
+export const SETTINGS_ID = "00000000-0000-4000-8000-000000000001";
 
 export type EntityType = keyof EntityDataByType;
 export const entityTypes = Object.keys(entityDefinitions) as [EntityType, ...EntityType[]];

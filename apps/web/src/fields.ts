@@ -29,13 +29,16 @@ const labels: Record<string, string> = {
   sentOn: "Sent",
   startsOn: "Starts",
   startsAt: "Starts",
+  endsOn: "Ends",
+  recurringId: "Date of",
+  recurringOn: "Instead of",
   endsAt: "Ends",
   on: "Day",
   body: "Text",
   closedAt: "Closed",
 };
 
-/** "repeatsUntil" becomes "Repeats until", and "companyId" becomes "Company". */
+/** "settledUntil" becomes "Settled until", and "companyId" becomes "Company". */
 export function labelOf(field: string) {
   const words = field.replace(/Id$/, "").replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`);
   return labels[field] ?? words.charAt(0).toUpperCase() + words.slice(1);
@@ -75,6 +78,8 @@ function describeField(type: EntityType, name: string, optional: unknown): Field
   };
 }
 
+/** Follow from what people do elsewhere: they drag something, or write a name. */
+const internal = ["position", "mentions"];
 const known = new Map<EntityType, Field[]>();
 
 /** The fields of a type that can be edited, in the order of the contracts. */
@@ -82,7 +87,9 @@ export function fieldsOf(type: EntityType): Field[] {
   let fields = known.get(type);
   if (!fields) {
     const shape: Record<string, unknown> = entityDefinitions[type].update.shape;
-    fields = Object.entries(shape).map(([name, schema]) => describeField(type, name, schema));
+    fields = Object.entries(shape)
+      .filter(([name]) => !internal.includes(name))
+      .map(([name, schema]) => describeField(type, name, schema));
     known.set(type, fields);
   }
   return fields;

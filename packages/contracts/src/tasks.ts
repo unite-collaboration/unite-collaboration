@@ -1,7 +1,8 @@
 import { type Entity, type EntityDataByType, taskStatuses } from "./entities.js";
 import { addDays } from "./money.js";
+import { comparePositions } from "./order.js";
 
-type Task = Pick<Entity<"task">, "data" | "createdAt">;
+type Task = Pick<Entity<"task">, "id" | "data">;
 
 /** Which tasks somebody wants to see. What is left out does not matter. */
 export interface TaskFilter {
@@ -35,13 +36,15 @@ export const taskFor = ({ assigneeId, projectId, dueWithin }: TaskFilter, today:
   ...(dueWithin !== undefined && { dueOn: today }),
 });
 
-/** By list, then what is due first. What is done comes last, with the latest at the top. */
+/**
+ * By list, then in the order people gave it. What is done comes last, with the latest at the top. A task
+ * that is due does not jump the queue: for that, there is `dueWithin`.
+ */
 export function compareTasks(a: Task, b: Task): number {
   const byStatus = taskStatuses.indexOf(a.data.status) - taskStatuses.indexOf(b.data.status);
   if (byStatus) return byStatus;
   if (a.data.status === "done") {
     return (b.data.closedAt ?? "").localeCompare(a.data.closedAt ?? "");
   }
-  const byDay = (a.data.dueOn ?? "9999").localeCompare(b.data.dueOn ?? "9999");
-  return byDay || a.createdAt.localeCompare(b.createdAt);
+  return comparePositions(a, b);
 }

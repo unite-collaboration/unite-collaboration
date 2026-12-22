@@ -1,4 +1,4 @@
-import { type AgentRequest, callsAgent, findMentions } from "@unite/contracts";
+import { type AgentRequest, callsAgent, findMentions, type Mention } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { BotIcon, UserIcon, XIcon } from "lucide-react";
 import { type FormEvent, Fragment, type ReactNode, useEffect, useRef, useState } from "react";
@@ -121,8 +121,8 @@ function Suggestions({ mentions }: { mentions: ReturnType<typeof useMentions> })
 }
 
 /** The text with the names in it highlighted. */
-function WithMentions({ text }: { text: string }) {
-  const found = findMentions(text, useActors());
+function WithMentions({ text, known }: { text: string; known: readonly Mention[] }) {
+  const found = findMentions(text, useActors(), known);
   let end = 0;
   const parts = found.map((mention) => {
     const before = text.slice(end, mention.start);
@@ -170,7 +170,7 @@ function Comment({ comment, onShowPlace }: CommentProps) {
         </button>
       )}
       <p className="whitespace-pre-wrap break-words">
-        <WithMentions text={comment.data.body} />
+        <WithMentions text={comment.data.body} known={comment.data.mentions} />
       </p>
       <CallStatus comment={comment} />
     </div>

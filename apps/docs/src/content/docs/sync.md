@@ -31,6 +31,9 @@ content until you dismiss it, so that no work disappears silently.
 A change the server cannot accept is shown the same way, and what comes after it is sent regardless.
 Characters that cannot be stored, such as half an emoji, are taken out.
 
+What you can no longer see, because you left a conversation, is removed from your devices at the next
+connection. A message you wrote there offline after that is refused.
+
 ## Updates
 
 After an update of unite, each device loads its copy anew. Until that is done, also without a

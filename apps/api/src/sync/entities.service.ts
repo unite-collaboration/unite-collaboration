@@ -11,6 +11,7 @@ import type { Database } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
 import { comment, entity, notification } from "../database/schema.js";
 import { columnOf, tableOf, toEntities } from "./entity-tables.js";
+import { isVisibleTo } from "./visibility.js";
 
 export interface EntityFilter {
   type: EntityType;
@@ -32,35 +33,29 @@ const STATUS_FIELDS = ["status", "stage", "kind", "direction"];
 const DUE_FIELDS = ["dueOn"];
 const RESPONSIBLE_FIELDS = ["assigneeId", "ownerId", "actorId"];
 
-/** Server-side reads. Browsers do not need them: they query their own synced copy. */
+/** Server-side reads, each as somebody in particular. Browsers do not need them: they query their own synced copy. */
 @Injectable()
 export class EntitiesService {
   constructor(@InjectDatabase() private readonly db: Database) {}
 
   /** Finds deleted entities too, so that they can be inspected and restored. */
-  async get(id: string): Promise<Entity | undefined> {
+  async get(reader: Actor, id: string): Promise<Entity | undefined> {
     return this.db.transaction(async (tx) => {
       const rows = await tx
         .select()
         .from(entity)
-        .where(and(eq(entity.id, id), ne(entity.type, "notification")));
+        .where(and(eq(entity.id, id), ne(entity.type, "notification"), isVisibleTo(reader)));
       const [found] = await toEntities(tx, rows);
       return found;
     });
   }
 
   /** Most recently changed first. */
-  find({
-    type,
-    text,
-    status,
-    linkedTo,
-    responsibleId,
-    dueUntil,
-    trash,
-  }: EntityFilter): Promise<Entity[]> {
+  find(reader: Actor, filter: EntityFilter): Promise<Entity[]> {
+    const { type, text, status, linkedTo, responsibleId, dueUntil, trash } = filter;
     const links = allRelations.filter((relation) => relation.type === type);
     return this.select(
+      reader,
       type,
       and(
         text === undefined ? undefined : any(type, TEXT_FIELDS, (column) => contains(column, text)),
@@ -83,27 +78,39 @@ export class EntitiesService {
     );
   }
 
-  comments(targetId: string) {
-    return this.select("comment", eq(comment.targetId, targetId));
+  comments(reader: Actor, targetId: string) {
+    return this.select(reader, "comment", eq(comment.targetId, targetId));
   }
 
   /** What an actor has not dealt with yet. An agent looks after the inbox of its owner. */
-  inbox({ id, ownerId }: Actor) {
-    const recipient = eq(notification.recipientId, ownerId ?? id);
-    return this.select("notification", and(recipient, eq(notification.done, false)));
+  inbox(reader: Actor) {
+    const recipient = eq(notification.recipientId, reader.ownerId ?? reader.id);
+    return this.select(reader, "notification", and(recipient, eq(notification.done, false)));
   }
 
-  all(type: EntityType) {
-    return this.select(type, undefined, false, 100_000);
+  all(reader: Actor, type: EntityType) {
+    return this.select(reader, type, undefined, false, 100_000);
   }
 
-  private select(type: EntityType, condition: SQL | undefined, trash = false, limit = LIMIT) {
+  private select(
+    reader: Actor,
+    type: EntityType,
+    condition: SQL | undefined,
+    trash = false,
+    limit = LIMIT,
+  ) {
     return this.db.transaction(async (tx) => {
       const rows = await tx
         .select({ entity })
         .from(entity)
         .innerJoin(tableOf(type), eq(tableOf(type).id, entity.id))
-        .where(and(trash ? isNotNull(entity.deletedAt) : isNull(entity.deletedAt), condition))
+        .where(
+          and(
+            trash ? isNotNull(entity.deletedAt) : isNull(entity.deletedAt),
+            condition,
+            isVisibleTo(reader),
+          ),
+        )
         .orderBy(desc(entity.seq))
         .limit(limit);
       return toEntities(

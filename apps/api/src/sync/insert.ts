@@ -11,6 +11,7 @@ export async function insertEntity(
   type: EntityType,
   id: string,
   data: EntityData,
+  audience: string | null = null,
 ): Promise<boolean> {
   const now = new Date();
   const inserted = await tx
@@ -24,6 +25,7 @@ export async function insertEntity(
       createdAt: now,
       updatedBy: actorId,
       updatedAt: now,
+      audience,
     })
     .onConflictDoNothing()
     .returning({ id: entity.id });

@@ -28,6 +28,13 @@ marked open there is not decided.
 - How entities depend on each other when something is deleted is decided only in
   `packages/contracts/src/relations.ts`. A new field with an id needs an entry there and a matching foreign
   key. Nothing may ever be impossible to delete because something else points to it.
+- Who can see something is decided only in `apps/api/src/sync/visibility.ts`. Everything that reads or writes
+  entities takes a reader and uses `isVisibleTo`, and gets a check in `apps/api/test/conversations.test.ts`.
+  An `audience` is set when something is created and never changes.
+- What the server fills in (`complete`) or keeps consistent (`tidy`) is in `apps/api/src/sync/completion.ts`. What
+  a change means is in `combine` in the contracts, used by the server and the devices.
+- Lists people put in order have a `position`: compare with `comparePositions`, never `localeCompare`, and get
+  new ones from `positionAfter`.
 - `delete` puts something in the trash, `erase` removes it for good. Both take the parts along.
 - The database checks what the contracts promise. A new type, or a link to several types, needs a
   `check_types` trigger in its migration (see `0004`), and limits of a number need a `check` in the schema.

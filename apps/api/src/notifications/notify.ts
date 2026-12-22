@@ -1,23 +1,19 @@
 import { randomUUID } from "node:crypto";
-import {
-  type Actor,
-  type EntityData,
-  type EntityDataByType,
-  type EntityType,
-  mentionedIn,
-} from "@unite/contracts";
+import { type EntityData, type EntityDataByType, type EntityType } from "@unite/contracts";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { Transaction } from "../database/database.js";
 import { actor, comment, entity, notification } from "../database/schema.js";
 import { readData } from "../sync/entity-tables.js";
 import { nextSeq } from "../sync/feed.js";
 import { insertEntity } from "../sync/insert.js";
+import { viewersOf } from "../sync/visibility.js";
 
 type News = Omit<EntityDataByType["notification"], "recipientId" | "byId" | "done">;
 
 /**
  * Tells people about a change that concerns them, in the same transaction as the change. Nobody hears
- * about what they did themselves, but they do hear about what their agent did.
+ * about what they did themselves, but they do hear about what their agent did. Of a conversation, only
+ * mentions are news for the inbox: what else is unread follows from `readAt`.
  */
 export async function notify(
   tx: Transaction,
@@ -27,27 +23,33 @@ export async function notify(
   data: EntityData,
   before?: EntityData,
 ) {
-  const people = (await tx.select().from(actor).where(isNull(actor.disabledAt))).map(
-    ({ id, kind, name, ownerId }): Actor => ({ id, kind, name, ownerId, disabled: false }),
-  );
-  const known = new Set(people.map((person) => person.id));
   const tell = async (recipients: Iterable<string | null | undefined>, news: News) => {
-    for (const recipientId of new Set(recipients)) {
-      if (!recipientId || recipientId === actorId || !known.has(recipientId)) continue;
+    const wanted = [...new Set(recipients)].filter((each) => typeof each === "string");
+    const recipientIds = wanted.filter((each) => each !== actorId);
+    if (!recipientIds.length) return;
+    const people = await tx
+      .select({ id: actor.id })
+      .from(actor)
+      .where(and(inArray(actor.id, recipientIds), isNull(actor.disabledAt)));
+    const [about] = await tx.select().from(entity).where(eq(entity.id, news.aboutId));
+    const viewers = await viewersOf(tx, about?.audience ?? null);
+    const reached = new Set(people.map((person) => person.id));
+    for (const recipientId of recipientIds) {
+      // Nobody hears of a conversation they are not part of.
+      if (!reached.has(recipientId) || (viewers && !viewers.has(recipientId))) continue;
       await deliver(tx, { ...news, recipientId, byId: actorId, done: false });
     }
   };
 
-  if ("body" in data) {
-    const { targetId, body } = data;
-    const old = before && "body" in before ? mentionedIn(before.body, people) : [];
-    const mentioned = mentionedIn(body, people)
-      .map((person) => person.id)
-      .filter((person) => !old.some((each) => each.id === person));
-    await tell(mentioned, { reason: "mentioned", aboutId: targetId, commentId: id });
-    if (before) return;
-    const others = (await involvedIn(tx, targetId)).filter((person) => !mentioned.includes(person));
-    await tell(others, { reason: "commented", aboutId: targetId, commentId: id });
+  if ("mentions" in data) {
+    const aboutId = "targetId" in data ? data.targetId : data.conversationId;
+    const old = before && "mentions" in before ? before.mentions : [];
+    const mentioned = data.mentions.map((mention) => mention.actorId);
+    const added = mentioned.filter((person) => !old.some((each) => each.actorId === person));
+    await tell(added, { reason: "mentioned", aboutId, commentId: id });
+    if (before || type !== "comment") return;
+    const others = (await involvedIn(tx, aboutId)).filter((person) => !mentioned.includes(person));
+    await tell(others, { reason: "commented", aboutId, commentId: id });
     return;
   }
   const responsible = responsibleFor(data);
@@ -100,7 +102,7 @@ async function deliver(tx: Transaction, news: EntityDataByType["notification"]) 
     )
     .limit(1);
   if (!open) {
-    await insertEntity(tx, news.byId, "notification", randomUUID(), news);
+    await insertEntity(tx, news.byId, "notification", randomUUID(), news, news.recipientId);
     return;
   }
   const { byId, commentId } = news;

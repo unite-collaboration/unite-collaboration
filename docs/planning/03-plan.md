@@ -32,10 +32,13 @@ Spalten:
 
 ```
 actor            Mensch oder Agent
-entity           id, Typ, Version, Feed-Nummer, wer und wann, gelöscht
+entity           id, Typ, Version, Feed-Nummer, wer und wann, gelöscht, Publikum
  ├─ task, project, document, meeting + attendee, file, comment, notification
- └─ company, contact, opportunity, proposal + line_item, payment, balance
+ ├─ conversation + participant + message
+ ├─ company, contact, opportunity, proposal + line_item
+ └─ recurring_payment, payment, balance, settings
 erased           Nummern endgültig gelöschter Einträge, damit alle Geräte sie entfernen
+withdrawn        wer welche Unterhaltung verlassen hat, damit sie von seinen Geräten verschwindet
 entity_version   Verlauf: ein Eintrag je Arbeitssitzung, mit allen Beteiligten
 body_update      Text der Dokumente als Yjs-Änderungen, regelmäßig zusammengefasst
 body_author      wer hinter welchem Text steht
@@ -55,11 +58,11 @@ Nichts lässt sich „nicht löschen, weil anderes davon abhängt“. Jede Verkn
 Sie stehen an einer Stelle (`packages/contracts/src/relations.ts`), gelten in der Datenbank und auf den
 Geräten, auch offline:
 
-| Regel      | Beispiel                                  | Papierkorb          | Endgültig gelöscht                        |
-| ---------- | ----------------------------------------- | ------------------- | ----------------------------------------- |
-| **part**   | Position im Proposal, Kommentar           | geht mit, kommt mit | wird mitgelöscht                          |
-| **member** | Task im Projekt, Datei an einem Task      | geht mit, kommt mit | wird mitgelöscht, wenn gemeinsam gelöscht |
-| **link**   | Projekt einer Firma, Zahlung zum Proposal | bleibt              | Feld wird leer                            |
+| Regel      | Beispiel                                   | Papierkorb          | Endgültig gelöscht                        |
+| ---------- | ------------------------------------------ | ------------------- | ----------------------------------------- |
+| **part**   | Position im Proposal, Kommentar, Nachricht | geht mit, kommt mit | wird mitgelöscht                          |
+| **member** | Task im Projekt, Datei an einem Task       | geht mit, kommt mit | wird mitgelöscht, wenn gemeinsam gelöscht |
+| **link**   | Projekt einer Firma, Zahlung zum Proposal  | bleibt              | Feld wird leer                            |
 
 Im Zweifel gilt `link`: Lieber bleibt etwas übrig, als dass zu viel verschwindet. Nach 30 Tagen leert sich
 der Papierkorb selbst, mitsamt Verlauf und Dateiinhalt.
@@ -76,22 +79,37 @@ der Papierkorb selbst, mitsamt Verlauf und Dateiinhalt.
 - **Abschluss mit Zeitpunkt:** `closedAt` hält fest, wann etwas erledigt, gewonnen, verloren oder beantwortet
   wurde, auch offline.
 
-## Offene Fragen zum Datenmodell
+## Wer was sieht
 
-Noch nicht entschieden, jeweils mit Empfehlung:
+Alles ist für alle sichtbar, außer der Inbox und Unterhaltungen. Dafür gibt es eine einzige Regel
+(`apps/api/src/sync/visibility.ts`): Jeder Eintrag hat ein Publikum, das beim Anlegen feststeht. Ist es leer,
+sehen ihn alle, sonst nur die Teilnehmenden dieser Unterhaltung beziehungsweise diese eine Person. Was an
+etwas Privatem hängt, etwa eine Datei im Chat und die Kommentare dazu, hat dasselbe Publikum. Sync, Suche,
+Verlauf, Dateien, Anwesenheit, Benachrichtigungen und Agents fragen alle dort nach.
 
-1. **Nachrichten zwischen Personen** fehlen noch ganz. Empfehlung: Unterhaltungen, die nur Teilnehmende sehen.
-   Heute ist nur die Inbox privat, der Sync braucht dafür also eine allgemeine Regel, wer was sieht.
-2. **Kommentare:** Antworten und „erledigt“ fehlen. Empfehlung: eine Ebene Antworten und „erledigt“ pro
-   Faden. Erwähnungen sollten die Person speichern statt nur ihren Namen im Text.
-3. **Verknüpfungen:** Dokumente hängen nur an Projekten, Meetings nicht an Opportunities. Empfehlung: beides
-   ergänzen.
-4. **Wiederkehrende Zahlungen** sind ein einziger Eintrag. Weicht ein Monat ab, lässt sich das nicht
-   festhalten. Empfehlung: die Regel vom einzelnen Zahlungstermin trennen.
-5. **Proposals:** Nummer und Rabatt fehlen, Währung und 20 % Steuer sind fest. Empfehlung: fortlaufende
-   Nummer vom Server sowie Währung und Steuersatz als Einstellung des Workspace.
-6. **Tasks:** Reihenfolge von Hand, Unteraufgaben und Wiederholungen fehlen. Empfehlung: zuerst die
-   Reihenfolge, der Rest bei Bedarf.
+- **Wer dazukommt,** bekommt alles bisher Gesagte. **Wer geht,** verliert es auf allen Geräten.
+- Ein Agent sieht, was seine Person sieht. Er nimmt nicht selbst teil.
+- Geht der Letzte, wandert die Unterhaltung in den Papierkorb.
+- Nichts Privates lässt sich nach außen hängen: Eine Datei wechselt nie zwischen Chat und Workspace.
+
+## Entschieden: Ergänzungen am Datenmodell
+
+- **Unterhaltungen:** `conversation`, `participant`, `message`. Gelesen ist, was älter ist als `readAt`. In die
+  Inbox kommen nur Erwähnungen. Eine Nachricht ändert nur, wer sie geschrieben hat. Claude wird weiterhin nur
+  in Kommentaren gerufen.
+- **Kommentare:** Eine Ebene Antworten, „erledigt“ gilt für den ganzen Faden. Erwähnungen speichern die Person
+  und bleiben richtig, wenn jemand umbenannt wird oder zwei gleich heißen.
+- **Verknüpfungen:** Dokument → Firma, Meeting → Opportunity.
+- **Zahlungen:** Die Regel (`recurring_payment`) speichert keine einzelnen Termine. Nur ein Termin, der anders
+  ausfällt, bekommt eine eigene Zahlung und ersetzt ihn im Forecast. Betrag 0 lässt ihn aus.
+- **Proposals:** Fortlaufende Nummer vom Server, Lücken werden nie gefüllt. Rabatt in Prozent auf alle
+  Positionen, vor der Steuer.
+- **Einstellungen:** Genau ein Eintrag mit Währung, Steuersatz für neue Positionen und nächster Nummer.
+- **Reihenfolge:** Tasks und Positionen haben einen Platz, der sich zwischen zwei andere schieben lässt, ohne
+  sie zu ändern. Im Board zählt nur noch diese Reihenfolge; was fällig ist, zeigt der Filter.
+
+Bei Bedarf später: Unteraufgaben und wiederkehrende Tasks. In der Oberfläche fehlen Unterhaltungen, Fäden,
+Einstellungen und das Verschieben noch.
 
 ## Live-Anwesenheit
 
@@ -118,20 +136,20 @@ Vergleich zum vorherigen, mit Farbe je Person.
 
 Jede Etappe endet mit etwas, das wir selbst täglich benutzen.
 
-|                         | Inhalt                                                             | Fertig, wenn                                   |
-| ----------------------- | ------------------------------------------------------------------ | ---------------------------------------------- |
-| **1 Kern** (steht)      | Datenmodell, Sync, Versionierung, MCP, Präsenz, einfaches Board    | Mensch und Agent arbeiten live zusammen        |
-| **2 Dokumente** (steht) | Editor, gemeinsames Schreiben, Textcursor auch für Agents, Verlauf | Protokolle entstehen hier, To-dos werden Tasks |
-| **3 Dateien** (steht)   | Dateien in S3, Texterkennung, Suche nach Wort und Sinn, @claude    | Wir finden alles wieder                        |
-| **4 Arbeiten** (steht)  | Projekte, Zuständige, Termine, @mentions, Inbox                    | Wir verwalten unsere Aufgaben hier             |
-| **5 CRM** (Kern)        | Firmen, Kontakte, Pipeline, Proposals                              | Wir führen unseren Vertrieb hier               |
-| **6 Finanzen** (Kern)   | Forecast, eingetragene Zahlungen, 13-Wochen-Sicht                  | Die Liquidität kommt ohne Tabelle aus          |
-| **7 Kommunikation**     | Nachrichten, Push                                                  | Interne Absprachen laufen hier                 |
-| **Phase 2**             | macOS- und iOS-Apps, lokale Transkription, E-Mail, Kalender        |                                                |
+|                            | Inhalt                                                             | Fertig, wenn                                   |
+| -------------------------- | ------------------------------------------------------------------ | ---------------------------------------------- |
+| **1 Kern** (steht)         | Datenmodell, Sync, Versionierung, MCP, Präsenz, einfaches Board    | Mensch und Agent arbeiten live zusammen        |
+| **2 Dokumente** (steht)    | Editor, gemeinsames Schreiben, Textcursor auch für Agents, Verlauf | Protokolle entstehen hier, To-dos werden Tasks |
+| **3 Dateien** (steht)      | Dateien in S3, Texterkennung, Suche nach Wort und Sinn, @claude    | Wir finden alles wieder                        |
+| **4 Arbeiten** (steht)     | Projekte, Zuständige, Termine, @mentions, Inbox                    | Wir verwalten unsere Aufgaben hier             |
+| **5 CRM** (Kern)           | Firmen, Kontakte, Pipeline, Proposals                              | Wir führen unseren Vertrieb hier               |
+| **6 Finanzen** (Kern)      | Forecast, eingetragene Zahlungen, 13-Wochen-Sicht                  | Die Liquidität kommt ohne Tabelle aus          |
+| **7 Kommunikation** (Kern) | Nachrichten, Push                                                  | Interne Absprachen laufen hier                 |
+| **Phase 2**                | macOS- und iOS-Apps, lokale Transkription, E-Mail, Kalender        |                                                |
 
 Etappe 4: Aufgaben lassen sich nach Person, Projekt und Fälligkeit filtern, als Board oder Tabelle, und jede
-Tabelle ist direkt bearbeitbar. Im Board steht oben, was zuerst fällig ist; eine Reihenfolge von Hand gibt
-es noch nicht.
+Tabelle ist direkt bearbeitbar. Im Board gilt die Reihenfolge von Hand; das Verschieben mit der Maus fehlt
+noch.
 
 Bei Etappe 5 und 6 stehen Datenmodell, Regeln, Agents und einfache Seiten. Es fehlen die eigentlichen
 Ansichten, etwa die Pipeline als Kanban oder ein Diagramm zur Liquidität.
@@ -144,11 +162,11 @@ Meeting-Notizen, Proposals und lange Beschreibungen darauf aufbauen.
 - **Notizen an Tasks werden als Ganzes gespeichert.** Schreiben zwei gleichzeitig dieselbe Notiz, gewinnt
   die spätere Fassung; die andere steht im Verlauf. Der Text von Dokumenten kann das besser und ließe
   sich auch dort verwenden.
-- **Erwähnt wird nur in Kommentaren.** Mit @ im Text entsteht ein Kommentar zu diesem Absatz.
+- **Erwähnt wird nur in Kommentaren und Nachrichten.** Mit @ im Text entsteht ein Kommentar zu diesem Absatz.
 - **Endgültig Gelöschtes** steht noch in älteren Backups, und im Bucket, falls der Anbieter alte Versionen
   aufbewahrt.
 - **Handschrift** erkennt die Texterkennung nicht zuverlässig. Claude kann solche Bilder auf Zuruf lesen.
-- **Keine Rechte:** Alle sehen und ändern alles. Zugänge lassen sich sperren und erneuern, vorerst nur
+- **Keine Rechte:** Alle sehen und ändern alles, außer Unterhaltungen und die Inbox anderer. Zugänge lassen sich sperren und erneuern, vorerst nur
   auf der Kommandozeile.
 - **Jedes Gerät lädt den ganzen Workspace.** Mit 10.000 Einträgen dauerte das im Test rund sechs
   Sekunden, danach startet die App aus dem lokalen Speicher. Für ein Team reicht das lange.

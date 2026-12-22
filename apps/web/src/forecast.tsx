@@ -10,7 +10,7 @@ import { today, useToday } from "./use-today";
 export function useForecast(weeks = 13) {
   const balances = useList("balance").map(({ data }) => data);
   const payments = useList("payment").map(({ data }) => data);
-  return forecast(balances, payments, useToday(), weeks);
+  return forecast(balances, payments, useList("recurring_payment"), useToday(), weeks);
 }
 
 export function Forecast() {
