@@ -38,7 +38,9 @@ it("loads documents that together are too large for one answer", async () => {
   await vi.waitFor(() => expect(writer.client.pendingCount).toBe(0), 15_000);
 
   const reader = await Device.start(workspace.url, member);
+  expect(reader.client.loading).toEqual({ received: 0, interrupted: false });
   await vi.waitFor(() => expect(reader.client.list("document")).toHaveLength(5), 15_000);
+  await vi.waitFor(() => expect(reader.client.loading).toBeUndefined(), 15_000);
   reader.goOffline();
   for (const id of ids) {
     const body = await reader.client.openBody("document", id);

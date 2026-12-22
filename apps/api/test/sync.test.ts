@@ -87,6 +87,17 @@ describe("offline work", () => {
     });
   });
 
+  it("opens without loading once the device has everything", async () => {
+    const [a, b] = [await device(anna), await device(ben)];
+    const known = await sharedTask(a, b);
+    await eventually(() => expect(b.client.loading).toBeUndefined());
+    b.goOffline();
+    b.crash();
+    await b.start();
+    expect(b.client.loading).toBeUndefined();
+    expect(task(b, known)).toBeDefined();
+  });
+
   it("is applied once when the server's answer gets lost", async () => {
     const [a, b] = [await device(anna), await device(ben)];
     const id = await sharedTask(a, b);

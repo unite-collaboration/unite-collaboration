@@ -93,6 +93,7 @@ export class SyncClient {
   private readonly unconfirmed = new Map<string, "delete" | "restore">();
   private resetCount = 0;
   private currentStatus: SyncStatus = "offline";
+  private isLoaded = false;
   /** Counts changes to the state above, to notice when a read from disk is already outdated. */
   private revision = 0;
 
@@ -206,6 +207,15 @@ export class SyncClient {
 
   get status() {
     return this.currentStatus;
+  }
+
+  /**
+   * How far the first loading of the workspace is, or undefined once everything is here. Also set when
+   * all of it has to be loaded anew. Until then lists are incomplete, and what is missing may exist.
+   */
+  get loading(): { received: number; interrupted: boolean } | undefined {
+    if (this.isLoaded) return undefined;
+    return { received: this.base.size, interrupted: this.syncFailures > 0 };
   }
 
   get pendingCount() {
@@ -511,6 +521,7 @@ export class SyncClient {
     this.queue = snapshot.queue;
     this.rejectedMutations = snapshot.rejected;
     this.actorList = snapshot.actors;
+    this.isLoaded = snapshot.loaded;
     this.projectAll();
     this.notify();
     for (const [body, entityId] of this.bodies) {
@@ -527,6 +538,7 @@ export class SyncClient {
       this.topics.touchAll();
     }
     this.topics.touch("status");
+    this.isLoaded = !page.more || (this.isLoaded && !page.reset);
     if (page.reset) {
       this.base.clear();
       this.resetCount++;
@@ -674,6 +686,11 @@ export class SyncClient {
       if (this.closed) return;
       this.setStatus(error instanceof SignedOutError ? "signed-out" : "offline");
       delay = backoff(this.syncFailures++);
+      if (this.loading) {
+        // The status may be the same as before, but now it is known that the server cannot be reached.
+        this.topics.touch("status");
+        this.notify();
+      }
     } finally {
       this.syncing = false;
       if (!this.closed) this.syncTimer = setTimeout(this.requestSync, delay);
@@ -764,6 +781,7 @@ export class SyncClient {
       const stored = await this.store.applyPull(from, page);
       more = page.more || !stored;
       const news =
+        !this.isLoaded ||
         page.reset ||
         page.entities.length ||
         page.erased.length ||

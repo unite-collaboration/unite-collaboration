@@ -56,7 +56,13 @@ interface Schema extends DBSchema {
   state: {
     key: "state";
     /** `shape` is what the app knew about entities when it stored them. */
-    value: { progress: Progress | null; actors: Actor[]; shape?: string };
+    value: {
+      progress: Progress | null;
+      actors: Actor[];
+      shape?: string;
+      /** Set while loading everything from the beginning has not come to its end. */
+      partial?: boolean;
+    };
   };
 }
 
@@ -65,6 +71,8 @@ export interface Snapshot {
   queue: QueuedMutation[];
   rejected: RejectedMutation[];
   actors: Actor[];
+  /** False until this device has received the whole workspace once. */
+  loaded: boolean;
 }
 
 const durable = { durability: "strict" } as const;
@@ -120,7 +128,8 @@ export class Store {
         entity.data = { ...defaults, ...entity.data } as EntityData;
       }
     }
-    return { entities, queue, rejected, actors: state?.actors ?? [] };
+    const loaded = state !== undefined && !state.partial;
+    return { entities, queue, rejected, actors: state?.actors ?? [], loaded };
   }
 
   async progress(): Promise<Progress | null> {
@@ -191,7 +200,11 @@ export class Store {
       void bodies.delete(id);
     }
     const progress = { epoch: page.epoch, cursor: page.cursor };
-    void tx.objectStore("state").put({ progress, actors: page.actors, shape: dataShape }, "state");
+    // Catching up on much at once is no reason to hide what is already here.
+    const partial = page.more && (page.reset || state.partial === true);
+    void tx
+      .objectStore("state")
+      .put({ progress, actors: page.actors, shape: dataShape, partial }, "state");
     await tx.done;
     return true;
   }

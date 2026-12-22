@@ -6,6 +6,7 @@ import { FilePage } from "./file-page";
 import { Forecast } from "./forecast";
 import { Inbox } from "./inbox";
 import { sections } from "./links";
+import { LoadingNote, LoadingPage } from "./loading";
 import { Badge } from "./presence";
 import { Profile } from "./profile";
 import { RecordList } from "./record-list";
@@ -16,6 +17,7 @@ import { SignIn } from "./sign-in";
 import { TasksPage } from "./tasks-page";
 import { Trash } from "./trash";
 import { useInbox } from "./use-inbox";
+import { useLoading } from "./use-loading";
 import { useSync } from "./use-sync";
 
 const pages = [...Object.keys(sections), "trash"].map((name) => ({
@@ -25,6 +27,7 @@ const pages = [...Object.keys(sections), "trash"].map((name) => ({
 
 export function Shell({ onSignIn }: { onSignIn: (actor: Actor) => void }) {
   const client = useSync();
+  const { loading, isFirst } = useLoading();
   if (client.status === "signed-out") {
     return (
       <SignIn
@@ -39,7 +42,8 @@ export function Shell({ onSignIn }: { onSignIn: (actor: Actor) => void }) {
     <div className="flex min-h-dvh flex-col">
       <Header />
       <Rejections />
-      <Page />
+      {loading && !isFirst && <LoadingNote {...loading} />}
+      {loading && isFirst ? <LoadingPage {...loading} /> : <Page />}
     </div>
   );
 }
@@ -76,7 +80,7 @@ function Page() {
 
 function Header() {
   const route = useRoute();
-  const { status, pendingCount, presence, actors, uploadProblem } = useSync();
+  const { status, loading, pendingCount, presence, actors, uploadProblem } = useSync();
   const news = useInbox().items.length;
   const present = actors.filter(({ id }) => presence.some(({ actorId }) => actorId === id));
   return (
@@ -101,7 +105,7 @@ function Header() {
         ))}
       </div>
       <p role="status" className="ml-auto text-muted-foreground text-sm">
-        {status === "online" ? "Online" : "Offline"}
+        {loading && !loading.interrupted ? "Loading" : status === "online" ? "Online" : "Offline"}
         {pendingCount > 0 && `, ${pendingCount} to sync`}
       </p>
       <a
