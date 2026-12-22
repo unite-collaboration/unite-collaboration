@@ -45,7 +45,7 @@ export async function hashPassword(password: string): Promise<string> {
 const NOBODY = format(Buffer.alloc(16), Buffer.alloc(LENGTH));
 
 /** Without a hash, it takes just as long, so that nobody can measure which accounts exist. */
-export async function verifyPassword(password: string, hash: string | undefined): Promise<boolean> {
+export async function verifyPassword(password: string, hash?: string | null): Promise<boolean> {
   const [, logN, r, p, salt = "", key = ""] = (hash ?? NOBODY).split("$");
   const derived = await derive(
     password,
@@ -54,5 +54,5 @@ export async function verifyPassword(password: string, hash: string | undefined)
     Number(r),
     Number(p),
   );
-  return timingSafeEqual(derived, Buffer.from(key, "base64")) && hash !== undefined;
+  return timingSafeEqual(derived, Buffer.from(key, "base64")) && !!hash;
 }

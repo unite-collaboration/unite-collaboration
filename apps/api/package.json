@@ -26,6 +26,7 @@
     "@nestjs/platform-fastify": "^12.7.0",
     "@nestjs/platform-ws": "^12.7.0",
     "@nestjs/websockets": "^12.7.0",
+    "@simplewebauthn/server": "^14.2.1",
     "@tesseract.js-data/deu": "^1.0.0",
     "@tesseract.js-data/eng": "^1.0.0",
     "@unite/contracts": "workspace:*",

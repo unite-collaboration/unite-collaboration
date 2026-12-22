@@ -93,10 +93,36 @@ export const account = pgTable(
       .primaryKey()
       .references(() => actor.id),
     email: text().notNull().unique(),
-    passwordHash: text("password_hash").notNull(),
+    /** Null for people who only use passkeys. */
+    passwordHash: text("password_hash"),
     emailAlerts: boolean("email_alerts").notNull().default(true),
   },
   (table) => [isEmail("account_email", table.email)],
+);
+
+/**
+ * A way to sign in without a password. Only the public half of the key is here: whoever reads this table
+ * cannot sign in with it.
+ */
+export const passkey = pgTable(
+  "passkey",
+  {
+    id: uuid().primaryKey(),
+    actorId: uuid("actor_id")
+      .notNull()
+      .references(() => account.actorId, cascade),
+    credentialId: text("credential_id").notNull().unique(),
+    publicKey: bytes("public_key").notNull(),
+    /** Goes up with every use, unless the passkey is on several devices. Shows that one was copied. */
+    counter: bigint({ mode: "number" }).notNull(),
+    /** How a browser can reach it, such as "internal" or "usb". */
+    transports: jsonb().$type<string[]>().notNull(),
+    userAgent: text("user_agent").notNull(),
+    synced: boolean().notNull(),
+    createdAt: moment("created_at").notNull().defaultNow(),
+    lastUsedAt: moment("last_used_at"),
+  },
+  (table) => [index("passkey_actor").on(table.actorId)],
 );
 
 /** One device where a person is signed in. */

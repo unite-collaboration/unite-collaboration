@@ -50,11 +50,70 @@ export function weaknessOf(password: string, about: readonly string[]): string |
     : undefined;
 }
 
+const encoded = (max: number) =>
+  z
+    .string()
+    .min(1)
+    .max(max)
+    .regex(/^[\w-]+$/);
+const credential = {
+  id: encoded(1_400),
+  rawId: encoded(1_400),
+  type: z.literal("public-key"),
+  // Nothing here depends on extensions.
+  clientExtensionResults: z.object({}),
+};
+/** What the browser returns when it has made a passkey. */
+export const newPasskeySchema = z.object({
+  ...credential,
+  response: z.object({
+    clientDataJSON: encoded(5_000),
+    attestationObject: encoded(20_000),
+    transports: z.array(z.string().max(30)).max(10).optional(),
+  }),
+});
+export type NewPasskey = z.infer<typeof newPasskeySchema>;
+/** What it returns when somebody has used one. */
+export const usedPasskeySchema = z.object({
+  ...credential,
+  response: z.object({
+    clientDataJSON: encoded(5_000),
+    authenticatorData: encoded(5_000),
+    signature: encoded(5_000),
+    userHandle: encoded(100).optional(),
+  }),
+});
+export type UsedPasskey = z.infer<typeof usedPasskeySchema>;
+
+const hasOne = ({ password, passkey }: { password?: unknown; passkey?: unknown }) =>
+  (password === undefined) !== (passkey === undefined);
+const ONE = "Either a password or a passkey";
+
+/** Shows that whoever is signed in here is there in person, before something important changes. */
+export const proofSchema = z
+  .strictObject({ password: givenPassword.optional(), passkey: usedPasskeySchema.optional() })
+  .refine(hasOne, ONE);
+export type Proof = z.infer<typeof proofSchema>;
+
+/** A passkey of somebody. The secret part never leaves their device or password manager. */
+export interface Passkey {
+  id: string;
+  /** The browser it was made with. */
+  userAgent: string;
+  /** Whether it is also on their other devices, such as through iCloud or a password manager. */
+  synced: boolean;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
 export const signInSchema = z.strictObject({ email: emailSchema, password: givenPassword });
 export type SignIn = z.infer<typeof signInSchema>;
 
 export interface Account {
   email: string;
+  /** Nobody needs one who has a passkey. */
+  hasPassword: boolean;
+  passkeys: Passkey[];
   /** The new address, as long as it has not been confirmed. */
   pendingEmail: string | null;
   /** Whether an email follows when something in the inbox stays unopened. */
@@ -67,19 +126,24 @@ export const accountSettingsSchema = z.strictObject({
 });
 export type AccountSettings = z.infer<typeof accountSettingsSchema>;
 
+export const passkeySignInSchema = z.strictObject({ passkey: usedPasskeySchema });
+export const addPasskeySchema = z.strictObject({ passkey: newPasskeySchema });
+export const proveSchema = z.strictObject({ proof: proofSchema });
 export const changePasswordSchema = z.strictObject({
-  currentPassword: givenPassword,
+  proof: proofSchema,
   newPassword: newPasswordSchema,
 });
 export const changeEmailSchema = z.strictObject({
-  currentPassword: givenPassword,
+  proof: proofSchema,
   email: emailSchema,
 });
 export const forgotPasswordSchema = z.strictObject({ email: emailSchema });
-export const resetPasswordSchema = z.strictObject({ token: secret, password: newPasswordSchema });
+const newWayIn = { password: newPasswordSchema.optional(), passkey: newPasskeySchema.optional() };
+export type NewWayIn = { password?: string | undefined; passkey?: NewPasskey | undefined };
+export const resetSchema = z.strictObject({ token: secret, ...newWayIn }).refine(hasOne, ONE);
 export const linkSchema = z.strictObject({ token: secret });
 
-/** One device where somebody is signed in, or was until the password changed. */
+/** One device where somebody is signed in, or was until they got a new password. */
 export interface DeviceSession {
   id: string;
   /** What the browser calls itself. */
@@ -119,11 +183,11 @@ export interface InvitationDetails {
   invitedBy: string | null;
 }
 
-export const acceptInvitationSchema = z.strictObject({
-  token: secret,
-  name: personNameSchema,
-  password: newPasswordSchema,
-});
+export const acceptInvitationSchema = z
+  .strictObject({ token: secret, name: personNameSchema, ...newWayIn })
+  .refine(hasOne, ONE);
+/** Before a passkey is made. The name is shown when it is used. */
+export const joinWithPasskeySchema = z.strictObject({ token: secret, name: personNameSchema });
 export type AcceptInvitation = z.infer<typeof acceptInvitationSchema>;
 
 /** Where the links in emails lead. After the `#`, so that no server on the way ever logs them. */

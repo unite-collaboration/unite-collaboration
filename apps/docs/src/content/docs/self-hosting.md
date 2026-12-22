@@ -48,7 +48,7 @@ Other proxies must pass WebSocket connections on `/api/live` and accept uploads 
 
 ## Send emails
 
-Invitations, forgotten passwords and every change of a password or address need an email. Any SMTP server
+Invitations, lost passkeys and passwords, and every change of a password or address need an email. Any SMTP server
 works: that of your mail provider, or a service for sending. Set in `deploy/.env`:
 
 ```bash
@@ -57,12 +57,12 @@ SMTP_URL=smtp://user:password@smtp.example.org:587
 MAIL_FROM=unite <unite@example.org>
 ```
 
-`PUBLIC_URL` is where people open unite. The links in emails lead there. Special characters in the password
+`PUBLIC_URL` is where people open unite. The links in emails lead there, and passkeys belong to it. Special characters in the password
 have to be written as in addresses, such as `%40` for `@`. Port 465 needs `smtps://`. Over the internet,
 unite only sends encrypted.
 
 Without `SMTP_URL`, everything else works. Whoever invites somebody then gets the link to hand over, and
-passwords are reset on the server.
+whoever cannot sign in gets a link from the server.
 
 ## Add people
 
@@ -72,23 +72,31 @@ Nobody can register: people join through an invitation. The first one is made on
 docker compose -f deploy/compose.yaml exec app node dist/cli.js invite anna@example.org "Anna"
 ```
 
-It prints a link with which Anna chooses a password. From then on, everyone can invite others in their
+It prints a link with which Anna joins. From then on, everyone can invite others in their
 profile. An invitation works once, for 7 days. Everyone can see and change everything except private
 conversations: there are no permissions yet.
 
-People change their name, email address and password in their profile. A new password counts after a click
-in an email, a new address after a click in an email to that address. The old address hears about it. A new
-password signs out all other devices.
+People sign in with a passkey, which is their face, their finger or the PIN of their device, or with a
+password. Both can be changed in the profile, always after showing who they are once more:
+
+- **Passkeys** can be added and removed. An email tells of it. Whoever has one can remove the password.
+- **A new password** counts after a click in an email, and signs out all other devices.
+- **A new email address** counts after a click in an email to that address. The old address hears about it.
+- **I cannot sign in** on the sign-in page sends a link to start over. It replaces the password and all
+  passkeys, and signs out all devices.
+
+Passkeys belong to the domain in `PUBLIC_URL`. If you move unite to another domain, all of them stop working,
+and everybody without a password needs _I cannot sign in_. They need HTTPS, except on `localhost`.
 
 On the server, you can help when somebody is locked out:
 
-| Command                            | Purpose                                         |
-| ---------------------------------- | ----------------------------------------------- |
-| `list`                             | Everyone, with their address and id             |
-| `reset-password "Anna"`            | Prints a link for a new password                |
-| `set-email new@example.org "Anna"` | For a lost mailbox. The password stays the same |
-| `disable "Anna"`                   | Takes away the access of Anna and their agent   |
-| `enable "Anna"`                    | Lets Anna in again, with the same password      |
+| Command                            | Purpose                                                    |
+| ---------------------------------- | ---------------------------------------------------------- |
+| `list`                             | Everyone, with their address and id                        |
+| `reset-password "Anna"`            | Prints a link to start over with a new passkey or password |
+| `set-email new@example.org "Anna"` | For a lost mailbox. Passkeys and password stay the same    |
+| `disable "Anna"`                   | Takes away the access of Anna and their agent              |
+| `enable "Anna"`                    | Lets Anna in again, as before                              |
 
 What somebody wrote stays when they are disabled. Open windows are signed out within half a minute.
 
@@ -130,7 +138,7 @@ Database changes are applied when the app starts.
 
 If you come from a version where people signed in with an access token, add `PUBLIC_URL` and the settings for
 emails from `deploy/.env.example` to your `deploy/.env`. Everybody stays signed in where they are. Give each
-of them an account with `set-email anna@example.org "Anna"`, which prints a link to choose a password. Do that
+of them an account with `set-email anna@example.org "Anna"`, which prints a link to choose a passkey or password. Do that
 soon: the old token no longer signs in anywhere else.
 
 If you come from a version without files, add the `S3_` settings from `deploy/.env.example` to your

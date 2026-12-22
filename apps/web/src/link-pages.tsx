@@ -3,11 +3,14 @@ import {
   type InvitationDetails,
   linkPages,
   MIN_PASSWORD_LENGTH,
+  type NewPasskey,
+  type NewWayIn,
 } from "@unite/contracts";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { accountApi } from "./account";
 import { LabeledInput, Message, onSubmit } from "./form";
+import { passkeyApi, passkeysWork } from "./passkeys";
 import { Entrance } from "./sign-in";
 import { useAction } from "./use-action";
 
@@ -18,7 +21,7 @@ interface LinkProps {
 
 const pages: Record<string, (props: LinkProps) => React.ReactNode> = {
   [linkPages.invitation]: Join,
-  [linkPages.resetPassword]: ResetPassword,
+  [linkPages.resetPassword]: StartOver,
   [linkPages.confirmPassword]: ({ token }) => (
     <Confirm
       title="Confirm your new password"
@@ -71,7 +74,6 @@ export function NewPassword({ label = "Password" }: { label?: string }) {
 function Join({ token, onSignIn }: LinkProps) {
   const [invitation, setInvitation] = useState<InvitationDetails>();
   const opening = useAction();
-  const action = useAction();
   const { run } = opening;
   useEffect(() => {
     void run(async () => setInvitation(await accountApi.openInvitation(token)));
@@ -85,15 +87,16 @@ function Join({ token, onSignIn }: LinkProps) {
           <p>
             {invitation.invitedBy
               ? `${invitation.invitedBy} invites you to work together.`
-              : "Choose a password to begin."}
+              : "You are invited to work together."}
           </p>
-          <form
-            className="grid gap-3"
-            onSubmit={onSubmit(action, async ({ name = "", newPassword = "" }) => {
-              const actor = await accountApi.join({ token, name, password: newPassword });
+          <ChooseWayIn
+            label="Join"
+            makePasskey={({ name = "" }) => passkeyApi.forInvitation(token, name)}
+            onChoose={async (wayIn, { name = "" }) => {
+              const actor = await accountApi.join({ token, name, ...wayIn });
               goOn();
               onSignIn(actor);
-            })}
+            }}
           >
             <LabeledInput
               label="Email address"
@@ -110,38 +113,80 @@ function Join({ token, onSignIn }: LinkProps) {
               maxLength={100}
               defaultValue={invitation.name}
             />
-            <NewPassword />
-            <Message message={action.message} />
-            <Button type="submit" disabled={action.busy}>
-              Join
-            </Button>
-          </form>
+          </ChooseWayIn>
         </>
       )}
     </Entrance>
   );
 }
 
-function ResetPassword({ token }: LinkProps) {
+function StartOver({ token }: LinkProps) {
   const [done, setDone] = useState(false);
-  const action = useAction();
-  if (done) return <Done text="Your new password counts from now on." />;
+  if (done) return <Done text="From now on you sign in with what you have just chosen." />;
   return (
-    <Entrance title="Set a new password">
-      <form
-        className="grid gap-3"
-        onSubmit={onSubmit(action, async ({ newPassword = "" }) => {
-          await accountApi.resetPassword(token, newPassword);
+    <Entrance title="Get back into unite">
+      <p>
+        Choose how you want to sign in. Your old password and passkeys then no longer work, and you
+        are signed out everywhere.
+      </p>
+      <ChooseWayIn
+        label="Continue"
+        makePasskey={() => passkeyApi.forReset(token)}
+        onChoose={async (wayIn) => {
+          await accountApi.startOver(token, wayIn);
           setDone(true);
-        })}
-      >
-        <NewPassword label="New password" />
-        <Message message={action.message} />
-        <Button type="submit" disabled={action.busy}>
-          Save
-        </Button>
-      </form>
+        }}
+      />
     </Entrance>
+  );
+}
+
+interface ChooseWayInProps {
+  label: string;
+  /** What else has to be filled in. */
+  children?: React.ReactNode;
+  makePasskey: (values: Record<string, string>) => Promise<NewPasskey>;
+  onChoose: (wayIn: NewWayIn, values: Record<string, string>) => Promise<void>;
+}
+
+/** A passkey, or a password for whoever prefers one or has no device for the other. */
+function ChooseWayIn({ label, children, makePasskey, onChoose }: ChooseWayInProps) {
+  const [withPassword, setWithPassword] = useState(!passkeysWork());
+  const action = useAction();
+  return (
+    <form
+      className="grid gap-3"
+      onSubmit={onSubmit(action, async (values) =>
+        onChoose(
+          withPassword ? { password: values.newPassword } : { passkey: await makePasskey(values) },
+          values,
+        ),
+      )}
+    >
+      {children}
+      {withPassword ? (
+        <NewPassword />
+      ) : (
+        <p className="text-muted-foreground text-xs">
+          With a passkey, you sign in with your face, your finger or the PIN of your device. There
+          is nothing to remember, and nothing that somebody could steal from this server.
+        </p>
+      )}
+      <Message message={action.message} />
+      <Button type="submit" disabled={action.busy}>
+        {label} with a {withPassword ? "password" : "passkey"}
+      </Button>
+      {passkeysWork() && (
+        <Button
+          type="button"
+          variant="link"
+          size="sm"
+          onClick={() => setWithPassword(!withPassword)}
+        >
+          Use a {withPassword ? "passkey" : "password"} instead
+        </Button>
+      )}
+    </form>
   );
 }
 

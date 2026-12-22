@@ -3,6 +3,7 @@ import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { accountApi } from "./account";
 import { LabeledInput, Message, onSubmit } from "./form";
+import { passkeyApi, passkeysWork } from "./passkeys";
 import { signIn, wasErased } from "./session";
 import { useAction } from "./use-action";
 
@@ -21,13 +22,24 @@ export function Entrance({ title, children }: { title: string; children: ReactNo
 export function SignIn({ onSignIn }: { onSignIn: (actor: Actor) => void }) {
   const [forgot, setForgot] = useState(false);
   const action = useAction();
-  if (forgot) return <ForgotPassword onBack={() => setForgot(false)} />;
+  if (forgot) return <GetBackIn onBack={() => setForgot(false)} />;
   return (
     <Entrance title="Sign in to unite">
       {wasErased() && (
         <p role="status" className="text-muted-foreground">
           You are signed out, and the copy of the workspace on this device was removed.
         </p>
+      )}
+      {passkeysWork() && (
+        <>
+          <Button
+            disabled={action.busy}
+            onClick={() => action.run(async () => onSignIn(await passkeyApi.signIn()))}
+          >
+            Sign in with a passkey
+          </Button>
+          <p className="text-center text-muted-foreground">or</p>
+        </>
       )}
       <form
         className="grid gap-3"
@@ -43,21 +55,25 @@ export function SignIn({ onSignIn }: { onSignIn: (actor: Actor) => void }) {
           autoComplete="current-password"
         />
         <Message message={action.message} />
-        <Button type="submit" disabled={action.busy}>
-          Sign in
+        <Button type="submit" variant="outline" disabled={action.busy}>
+          Sign in with a password
         </Button>
       </form>
       <Button variant="link" size="sm" onClick={() => setForgot(true)}>
-        Forgot password
+        I cannot sign in
       </Button>
     </Entrance>
   );
 }
 
-function ForgotPassword({ onBack }: { onBack: () => void }) {
+function GetBackIn({ onBack }: { onBack: () => void }) {
   const action = useAction();
   return (
-    <Entrance title="Forgot password">
+    <Entrance title="Get back in">
+      <p>
+        You get an email with a link, and choose a new passkey or password. What you signed in with
+        before then no longer works.
+      </p>
       <form
         className="grid gap-3"
         onSubmit={onSubmit(action, async ({ email = "" }) => {

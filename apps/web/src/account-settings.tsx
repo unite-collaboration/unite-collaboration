@@ -1,13 +1,14 @@
-import type { Account, DeviceSession, Invitation } from "@unite/contracts";
+import type { Account, Invitation } from "@unite/contracts";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { accountApi } from "./account";
+import { day, nameOf } from "./devices";
 import { LabeledInput, Message, onSubmit } from "./form";
-import { NewPassword } from "./link-pages";
 import { rememberedActor } from "./session";
 import { type Action, useAction } from "./use-action";
 import { usePush } from "./use-push";
+import { ChangeEmail, Passkeys, Password } from "./ways-in";
 
 interface SectionProps {
   title: string;
@@ -65,91 +66,25 @@ export function AccountSettings() {
         <Message message={action.message} />
         {account === null && (
           <p>
-            You have no email address and password yet. Whoever runs this server can send you a link
-            for them.
+            You have no email address yet, and cannot sign in anywhere else. Whoever runs this
+            server can send you a link.
           </p>
         )}
         {account && <ChangeEmail account={account} onChange={reload} />}
-        {account && <ChangePassword />}
       </Section>
+      {account && (
+        <Section
+          title="How you sign in"
+          description="A passkey is easiest and safest: your face, your finger or the PIN of your device is enough."
+        >
+          <Passkeys account={account} onChange={reload} />
+          <Password account={account} onChange={reload} />
+        </Section>
+      )}
       <Notifications account={account} onChange={reload} />
       <Devices />
       <Invitations />
     </>
-  );
-}
-
-function ChangeEmail({ account, onChange }: { account: Account; onChange: () => Promise<void> }) {
-  const action = useAction();
-  return (
-    <details>
-      <summary className="cursor-pointer">Email address: {account.email}</summary>
-      {account.pendingEmail ? (
-        <div className="mt-3 grid gap-3">
-          <p>
-            Waiting for you to confirm {account.pendingEmail}. The link is in an email to that
-            address.
-          </p>
-          <Button
-            variant="outline"
-            className="justify-self-start"
-            disabled={action.busy}
-            onClick={() => action.run(() => accountApi.cancelEmail().then(onChange))}
-          >
-            Keep the old address
-          </Button>
-        </div>
-      ) : (
-        <form
-          className="mt-3 grid gap-3"
-          onSubmit={onSubmit(action, async ({ email = "", currentPassword = "" }) => {
-            await accountApi.changeEmail(currentPassword, email);
-            await onChange();
-          })}
-        >
-          <LabeledInput label="New email address" name="email" type="email" autoComplete="email" />
-          <LabeledInput
-            label="Your password"
-            id="password-for-email"
-            name="currentPassword"
-            type="password"
-            autoComplete="current-password"
-          />
-          <Button type="submit" disabled={action.busy} className="justify-self-start">
-            Send a link to the new address
-          </Button>
-        </form>
-      )}
-      <Message message={action.message} />
-    </details>
-  );
-}
-
-function ChangePassword() {
-  const action = useAction();
-  return (
-    <details>
-      <summary className="cursor-pointer">Change password</summary>
-      <form
-        className="mt-3 grid gap-3"
-        onSubmit={onSubmit(action, async ({ currentPassword = "", newPassword = "" }) => {
-          await accountApi.changePassword(currentPassword, newPassword);
-          return "Almost done: confirm it with the link in the email we have just sent you.";
-        })}
-      >
-        <LabeledInput
-          label="Current password"
-          name="currentPassword"
-          type="password"
-          autoComplete="current-password"
-        />
-        <NewPassword label="New password" />
-        <Message message={action.message} />
-        <Button type="submit" disabled={action.busy} className="justify-self-start">
-          Change password
-        </Button>
-      </form>
-    </details>
   );
 }
 
@@ -200,28 +135,6 @@ function Notifications({ account, onChange }: NotificationsProps) {
   );
 }
 
-const day = (at: string) => new Date(at).toLocaleDateString([], { dateStyle: "medium" });
-
-/** "Firefox on Windows" says more than what browsers really call themselves. */
-function nameOf({ userAgent }: DeviceSession) {
-  const find = (names: [string, RegExp][]) => names.find(([, how]) => how.test(userAgent))?.[0];
-  const browser = find([
-    ["Edge", /Edg/],
-    ["Firefox", /Firefox|FxiOS/],
-    ["Chrome", /Chrome|CriOS/],
-    ["Safari", /Safari/],
-  ]);
-  const system = find([
-    ["iPhone", /iPhone/],
-    ["iPad", /iPad/],
-    ["Android", /Android/],
-    ["Windows", /Windows/],
-    ["Mac", /Mac OS/],
-    ["Linux", /Linux/],
-  ]);
-  return [browser, system].filter(Boolean).join(" on ") || userAgent || "Unknown device";
-}
-
 function Devices() {
   const action = useAction();
   const [sessions, reload] = useLoaded(accountApi.sessions, action);
@@ -239,7 +152,7 @@ function Devices() {
               <span className="block text-muted-foreground text-xs">
                 {session.current
                   ? "This device"
-                  : `${session.signedOut ? "Signed out by a new password, still has its copy. " : ""}Last used ${day(session.lastUsedAt)}`}
+                  : `${session.signedOut ? "Signed out, still has its copy. " : ""}Last used ${day(session.lastUsedAt)}`}
               </span>
             </span>
             {!session.current && (

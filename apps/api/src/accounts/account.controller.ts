@@ -13,11 +13,13 @@ import {
 import {
   type AccountSettings,
   accountSettingsSchema,
+  addPasskeySchema,
   changeEmailSchema,
   changePasswordSchema,
   forgotPasswordSchema,
   linkSchema,
-  resetPasswordSchema,
+  proveSchema,
+  resetSchema,
 } from "@unite/contracts";
 import type { FastifyRequest } from "fastify";
 import { z } from "zod";
@@ -46,6 +48,44 @@ export class AccountController {
     @Body({ schema: accountSettingsSchema }) settings: AccountSettings,
   ) {
     await this.accounts.change(actor.id, settings);
+  }
+
+  // Passkeys
+
+  /** What the browser needs for a `Proof`. */
+  @Post("proof")
+  @HttpCode(200)
+  askForProof(@CurrentPerson() { actor }: Person) {
+    return this.accounts.askForProof(actor.id);
+  }
+
+  @Post("passkeys/ask")
+  @HttpCode(200)
+  askForNewPasskey(
+    @CurrentPerson() { actor }: Person,
+    @Body({ schema: proveSchema }) { proof }: z.infer<typeof proveSchema>,
+  ) {
+    return this.accounts.askForNewPasskey(actor.id, proof);
+  }
+
+  @Post("passkeys")
+  @HttpCode(204)
+  async addPasskey(
+    @CurrentPerson() { actor, sessionId }: Person,
+    @Body({ schema: addPasskeySchema }) { passkey }: z.infer<typeof addPasskeySchema>,
+    @Req() request: FastifyRequest,
+  ) {
+    await this.accounts.addPasskey(actor.id, sessionId, passkey, visitorOf(request).userAgent);
+  }
+
+  @Post("passkeys/:id/remove")
+  @HttpCode(204)
+  async removePasskey(
+    @CurrentPerson() { actor }: Person,
+    @Param("id", { schema: z.uuid() }) id: string,
+    @Body({ schema: proveSchema }) { proof }: z.infer<typeof proveSchema>,
+  ) {
+    await this.accounts.removePasskey(actor.id, id, proof);
   }
 
   // Password
@@ -83,10 +123,29 @@ export class AccountController {
   @Post("password/reset")
   @HttpCode(204)
   async resetPassword(
-    @Body({ schema: resetPasswordSchema }) input: z.infer<typeof resetPasswordSchema>,
+    @Body({ schema: resetSchema }) { token, ...wayIn }: z.infer<typeof resetSchema>,
     @Req() request: FastifyRequest,
   ) {
-    await this.accounts.reset(input.token, input.password, visitorOf(request).place);
+    await this.accounts.reset(token, wayIn, visitorOf(request));
+  }
+
+  @Public()
+  @Post("password/reset/passkey")
+  @HttpCode(200)
+  askForResetPasskey(
+    @Body({ schema: linkSchema }) { token }: z.infer<typeof linkSchema>,
+    @Req() request: FastifyRequest,
+  ) {
+    return this.accounts.askForResetPasskey(token, visitorOf(request).place);
+  }
+
+  @Post("password/remove")
+  @HttpCode(204)
+  async removePassword(
+    @CurrentPerson() { actor }: Person,
+    @Body({ schema: proveSchema }) { proof }: z.infer<typeof proveSchema>,
+  ) {
+    await this.accounts.removePassword(actor.id, proof);
   }
 
   // Email address

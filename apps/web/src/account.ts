@@ -8,6 +8,8 @@ import type {
   InvitationDetails,
   InvitationSent,
   Invite,
+  NewWayIn,
+  Proof,
 } from "@unite/contracts";
 import { request } from "./api";
 import { remember } from "./session";
@@ -18,14 +20,14 @@ export const accountApi = {
     await request("PATCH", "account", settings);
     if (settings.name) remember(await request<Actor>("GET", "session"));
   },
-  changePassword: (currentPassword: string, newPassword: string) =>
-    request("POST", "account/password", { currentPassword, newPassword }),
+  changePassword: (proof: Proof, newPassword: string) =>
+    request("POST", "account/password", { proof, newPassword }),
   confirmPassword: (token: string) => request("POST", "account/password/confirm", { token }),
+  removePassword: (proof: Proof) => request("POST", "account/password/remove", { proof }),
   forgotPassword: (email: string) => request("POST", "account/password/forgot", { email }),
-  resetPassword: (token: string, password: string) =>
-    request("POST", "account/password/reset", { token, password }),
-  changeEmail: (currentPassword: string, email: string) =>
-    request("POST", "account/email", { currentPassword, email }),
+  startOver: (token: string, wayIn: NewWayIn) =>
+    request("POST", "account/password/reset", { token, ...wayIn }),
+  changeEmail: (proof: Proof, email: string) => request("POST", "account/email", { proof, email }),
   cancelEmail: () => request("DELETE", "account/email"),
   confirmEmail: (token: string) => request("POST", "account/email/confirm", { token }),
   sessions: () => request<DeviceSession[]>("GET", "account/sessions"),

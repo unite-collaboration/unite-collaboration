@@ -13,7 +13,7 @@ const letter = (subject: string, ...paragraphs: string[]): Letter => ({
 });
 
 const NOT_YOU =
-  'If this was not you, somebody may know your password. Set a new one with "Forgot password" on the sign-in page, and look at your devices in your profile.';
+  'If this was not you, somebody else may get into your account. Choose "I cannot sign in" on the sign-in page: that replaces everything you sign in with, and signs out all your devices.';
 
 export const linkTo = (page: keyof typeof linkPages, token: string) =>
   pageUrl(linkPages[page], token);
@@ -23,17 +23,45 @@ export const letters = {
     letter(
       invitedBy ? `${invitedBy} invites you to unite` : "You are invited to unite",
       `Hello ${name},`,
-      `${invitedBy ?? "Whoever runs this server"} invites you to work together in unite. Choose a password to join:`,
+      `${invitedBy ?? "Whoever runs this server"} invites you to work together in unite. Join here:`,
       linkTo("invitation", token),
       "The link works once, for 7 days. If you do not know what this is about, ignore this email.",
     ),
   resetPassword: (name: string, token: string) =>
     letter(
-      "Set a new password",
+      "Get back into unite",
       `Hello ${name},`,
-      "Set a new password for unite here:",
+      "Choose a new passkey or password for unite here:",
       linkTo("resetPassword", token),
-      "The link works once, for one hour. If you did not ask for it, ignore this email. Your password stays as it is.",
+      "The link works once, for one hour. After that, your old password and passkeys no longer work, and you are signed out everywhere. If you did not ask for it, ignore this email. Then everything stays as it is.",
+    ),
+  startedOver: (name: string) =>
+    letter(
+      "You have a new way to sign in",
+      `Hello ${name},`,
+      "You have just chosen a new passkey or password for unite. What you signed in with before no longer works.",
+      NOT_YOU,
+    ),
+  passkeyAdded: (name: string) =>
+    letter(
+      "A passkey was added",
+      `Hello ${name},`,
+      "You can now sign in to unite with another passkey.",
+      NOT_YOU,
+    ),
+  passkeyRemoved: (name: string) =>
+    letter(
+      "A passkey was removed",
+      `Hello ${name},`,
+      "One of your passkeys for unite no longer works.",
+      NOT_YOU,
+    ),
+  passwordRemoved: (name: string) =>
+    letter(
+      "Your password was removed",
+      `Hello ${name},`,
+      "From now on you sign in to unite with a passkey only. Your password no longer works.",
+      NOT_YOU,
     ),
   confirmPassword: (name: string, token: string) =>
     letter(

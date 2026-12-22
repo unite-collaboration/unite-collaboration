@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomUUID, type UUID } from "node:crypto";
 import {
   BadRequestException,
   ConflictException,
@@ -25,6 +25,7 @@ import { SyncService } from "../sync/sync.service.js";
 import { AccessService, signOutSessions } from "./access.service.js";
 import { lockEmails, type Visitor } from "./accounts.service.js";
 import { Limiter } from "./limiter.js";
+import { PasskeysService, storePasskey } from "./passkeys.service.js";
 import { hashPassword } from "./passwords.js";
 import { hashSecret, newSecret } from "./secrets.js";
 
@@ -43,6 +44,7 @@ export class InvitationsService {
     private readonly mail: MailService,
     private readonly limiter: Limiter,
     private readonly sync: SyncService,
+    private readonly passkeys: PasskeysService,
   ) {}
 
   async list(): Promise<Invitation[]> {
@@ -106,22 +108,41 @@ export class InvitationsService {
     return { email, name, invitedBy: inviter?.name ?? null };
   }
 
+  /** For joining with a passkey. It carries the id that its person is going to have. */
+  async askForPasskey(token: string, name: string, place: string) {
+    this.limiter.take("linkFrom", place);
+    const { email, actorId } = await this.findValid(token);
+    const question = {
+      to: "join",
+      actorId: actorId ?? randomUUID(),
+      tokenHash: hashSecret(token),
+    } as const;
+    return this.passkeys.askForNew(question, { email, name });
+  }
+
   async accept(
-    { token, name, password }: AcceptInvitation,
+    { token, name, password, passkey: given }: AcceptInvitation,
     { place, userAgent, previous }: Visitor,
   ) {
     this.limiter.take("linkFrom", place);
     const { email } = await this.findValid(token);
-    const weakness = weaknessOf(password, [email, name]);
+    const weakness = password && weaknessOf(password, [email, name]);
     if (weakness) throw new BadRequestException(weakness);
-    const passwordHash = await hashPassword(password);
+    const link = hashSecret(token);
+    const checked = given && (await this.passkeys.checkNew({ to: "join", link }, given, userAgent));
+    const passwordHash = password ? await hashPassword(password) : null;
+    if (!checked && !passwordHash) throw new BadRequestException("Choose a password or a passkey");
     const result = await this.db.transaction(async (tx) => {
       await lockEmails(tx);
       // Uses it up: of two clicks at once, only one gets through.
       const [used] = await tx.delete(invitation).where(isValid(token)).returning();
       if (!used) throw new BadRequestException(NOT_VALID);
       const known = used.actorId;
-      const actorId = known ?? (await this.actors.createPerson(tx, name)).id;
+      // Whoever runs the server gave the same link to somebody else, between the question and the answer.
+      if (known && checked && checked.actorId !== known) throw new BadRequestException(NOT_VALID);
+      const actorId =
+        known ??
+        (await this.actors.createPerson(tx, name, checked?.actorId as UUID | undefined)).id;
       if (known) {
         const [renamed] = await tx
           .update(actor)
@@ -129,10 +150,11 @@ export class InvitationsService {
           .where(and(eq(actor.id, known), isNull(actor.disabledAt)))
           .returning();
         if (!renamed) throw new BadRequestException(NOT_VALID);
-        // Their access token from before does not work beside the password.
+        // Their access token from before does not work beside the new way in.
         await signOutSessions(tx, known, null);
       }
       await tx.insert(account).values({ actorId, email: used.email, passwordHash });
+      if (checked) await storePasskey(tx, actorId, checked.made);
       return { actorId, token: await this.access.open(tx, actorId, userAgent, previous) };
     });
     this.access.announceEnd();

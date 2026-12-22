@@ -41,8 +41,8 @@ describe("a forgotten password", () => {
     expect((await stranger.call("POST", "account/password/reset", input)).status).toBe(400);
     await eventually(() =>
       expect(mailbox.to(email).map(({ subject }) => subject)).toEqual([
-        "Set a new password",
-        "Your password was changed",
+        "Get back into unite",
+        "You have a new way to sign in",
       ]),
     );
   });
@@ -109,7 +109,7 @@ describe("a forgotten password", () => {
 
 describe("changing the password", () => {
   const change = (browser: Browser, currentPassword = PASSWORD, newPassword = NEW_PASSWORD) =>
-    browser.call("POST", "account/password", { currentPassword, newPassword });
+    browser.call("POST", "account/password", { proof: { password: currentPassword }, newPassword });
 
   it("counts only after the email, and then signs out all other devices", async () => {
     const { email, browser } = await join();
@@ -183,7 +183,7 @@ describe("changing the password", () => {
 
 describe("changing the email address", () => {
   const change = (browser: Browser, email: string, currentPassword = PASSWORD) =>
-    browser.call("POST", "account/email", { currentPassword, email });
+    browser.call("POST", "account/email", { proof: { password: currentPassword }, email });
   const accountOf = async (browser: Browser) =>
     (await browser.call("GET", "account")).body.account as Account;
 
@@ -315,10 +315,10 @@ describe("links", () => {
     const { browser, email } = person;
     await browser.call("POST", "account/password/forgot", { email });
     await browser.call("POST", "account/password", {
-      currentPassword: PASSWORD,
+      proof: { password: PASSWORD },
       newPassword: NEW_PASSWORD,
     });
-    await browser.call("POST", "account/email", { currentPassword: PASSWORD, email: next });
+    await browser.call("POST", "account/email", { proof: { password: PASSWORD }, email: next });
     const tokens: Record<Kind, string> = {
       reset: await mailbox.link(email, "reset-password"),
       password: await mailbox.link(email, "confirm-password"),

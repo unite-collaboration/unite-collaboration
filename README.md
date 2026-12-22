@@ -18,7 +18,7 @@ docker compose -f deploy/compose.yaml up -d --build --wait
 docker compose -f deploy/compose.yaml exec app node dist/cli.js invite you@example.org "Your name"
 ```
 
-Open the printed link and choose a password. To run it for others, read the
+Open the printed link and choose a passkey or password. To run it for others, read the
 [self-hosting guide](apps/docs/src/content/docs/self-hosting.md). To let an agent work with you, read
 [Connect an agent](apps/docs/src/content/docs/agents.md).
 

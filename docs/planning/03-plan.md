@@ -138,6 +138,11 @@ Einstellungen und das Verschieben noch.
 - **Eine Sitzung pro Gerät.** Geräte lassen sich einzeln abmelden und leeren dabei ihre Kopie. Ein neues
   Passwort meldet alle anderen ab, lässt ihnen aber die Kopie, damit nichts Ungesendetes verloren geht. Sie
   bleiben in der Liste und lassen sich dort noch leeren.
+- **Passkey vor Passwort.** Ein Passkey genügt allein, ein Passwort ist freiwillig. Einer von beiden muss
+  immer übrig bleiben. Wer etwas daran ändert, weist sich noch einmal aus.
+- **Wer nicht mehr hineinkommt, fängt per E-Mail von vorn an.** Danach gilt nur noch das Neue: Das alte
+  Passwort und alle alten Passkeys sind weg, alle Geräte abgemeldet.
+- **Passkeys hängen an der Domain** aus `PUBLIC_URL` und funktionieren nach einem Umzug nicht mehr.
 - **Ein neues Passwort oder eine neue Adresse** gilt erst nach einem Klick in einer E-Mail. Jeder Link gilt
   einmal, nur für seinen Zweck und nur kurz. Geht eine Änderung durch, verfallen alle anderen Links.
 - **Niemand erfährt von außen,** ob eine Adresse ein Konto hat.
@@ -152,6 +157,13 @@ E-Mails nennen den Titel, nicht den Inhalt. Nachrichten in Unterhaltungen ohne E
 Für die Apps auf iOS und macOS ist der Platz vorbereitet: Ein Gerät hat eine Art (`push_kind`), und jede Art
 einen Kanal (`apps/api/src/push/channel.ts`). Es fehlen dann ein zweiter Kanal zu Apples Servern und eine
 Anmeldung für Apps. Bis dahin funktioniert Push dort im Browser, auf dem iPhone vom Homescreen aus.
+
+Passkeys gehen auch in diesen Apps. In einem eingebetteten WebView gelten sie laut
+[passkeys.dev](https://passkeys.dev/docs/reference/ios/) nur für die Domain, die fest mit der App verknüpft ist.
+Bei uns hat jeder Server seine eigene. Deshalb öffnet die App zum Anmelden Apples Anmeldefenster
+(`ASWebAuthenticationSession`), das jede Domain kann und am Mac den Standardbrowser nimmt. Es fehlt noch,
+wie die Sitzung danach sicher in die App kommt: mit einem kurz gültigen Code, der nur einmal gilt. Vor dem
+Bau auf echten Geräten ausprobieren.
 
 ## Agents und Aufgaben
 

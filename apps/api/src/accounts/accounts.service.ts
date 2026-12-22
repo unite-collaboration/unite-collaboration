@@ -2,20 +2,31 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  NotFoundException,
   ServiceUnavailableException,
   UnauthorizedException,
 } from "@nestjs/common";
-import { type Account, type AccountSettings, type SignIn, weaknessOf } from "@unite/contracts";
+import {
+  type Account,
+  type AccountSettings,
+  type NewPasskey,
+  type NewWayIn,
+  type Proof,
+  type SignIn,
+  type UsedPasskey,
+  weaknessOf,
+} from "@unite/contracts";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { ActorsService } from "../actors/actors.service.js";
 import type { Database, Transaction } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
-import { account, actor, confirmation, invitation } from "../database/schema.js";
+import { account, actor, confirmation, invitation, passkey, session } from "../database/schema.js";
 import { letters } from "../mail/letters.js";
 import { MailService } from "../mail/mail.service.js";
 import { SyncService } from "../sync/sync.service.js";
-import { AccessService, revokeSessions, signOutSessions } from "./access.service.js";
+import { AccessService, isOpen, revokeSessions, signOutSessions } from "./access.service.js";
 import { Limiter } from "./limiter.js";
+import { notePasskeyUse, PasskeysService, storePasskey, type UsedRow } from "./passkeys.service.js";
 import { hashPassword, verifyPassword } from "./passwords.js";
 import { hashSecret, newSecret } from "./secrets.js";
 
@@ -24,6 +35,8 @@ type AccountRow = typeof account.$inferSelect;
 
 const HOURS: Record<Purpose, number> = { reset_password: 1, change_password: 24, change_email: 24 };
 const NO_MAIL = "This server cannot send emails. Ask whoever runs it for a link";
+const LAST_WAY_IN = "You could not sign in any more. Add a passkey or a password first";
+const CHANGED_MEANWHILE = "Your account was changed just now. Try again";
 const LINK_IS_OLD = "This link is no longer valid. Ask for a new one";
 
 /** Where a request comes from. */
@@ -38,6 +51,9 @@ export interface Visitor {
  * How people sign in, and how they change that. Two rules hold throughout: strangers never learn whether
  * an address has an account, and a new password or address counts only after a click in an email.
  *
+ * Passkeys and a password are ways in with equal rights. Everybody has at least one, and whoever changes
+ * something has to use one again. A link from an email starts over: then only the new one is left.
+ *
  * Whoever changes an account locks its row first. That way, a sign-in with the old password cannot slip
  * past a change that is going on at the same moment.
  */
@@ -50,6 +66,7 @@ export class AccountsService {
     private readonly mail: MailService,
     private readonly limiter: Limiter,
     private readonly sync: SyncService,
+    private readonly passkeys: PasskeysService,
   ) {}
 
   async signIn({ email, password }: SignIn, { place, userAgent, previous }: Visitor) {
@@ -77,6 +94,28 @@ export class AccountsService {
     return { actor: person, token };
   }
 
+  askForPasskey(place: string) {
+    this.limiter.take("passkeyFrom", place);
+    return this.passkeys.askForKnown({ to: "sign in" });
+  }
+
+  /** The passkey says who it is, so no address is needed. */
+  async signInWithPasskey(given: UsedPasskey, { place, userAgent, previous }: Visitor) {
+    this.limiter.take("signInFrom", place);
+    const used = await this.passkeys.checkKnown(given, "sign in").catch((error) => {
+      throw error instanceof BadRequestException ? new UnauthorizedException(error.message) : error;
+    });
+    const token = await this.db.transaction(async (tx) => {
+      if (!(await lockAccount(tx, used.actorId)) || !(await notePasskeyUse(tx, used)))
+        return undefined;
+      return this.access.open(tx, used.actorId, userAgent, previous);
+    });
+    const person = await this.actors.find(used.actorId);
+    if (!token || !person) throw new UnauthorizedException("This passkey was removed");
+    this.limiter.giveBack("signInFrom", place);
+    return { actor: person, token };
+  }
+
   /** Null for people from before there were accounts, until they have one. */
   async find(actorId: string): Promise<Account | null> {
     const [found] = await this.db.select().from(account).where(eq(account.actorId, actorId));
@@ -92,7 +131,19 @@ export class AccountsService {
         ),
       );
     const { email, emailAlerts } = found;
-    return { email, emailAlerts, pendingEmail: change?.email ?? null };
+    return {
+      email,
+      emailAlerts,
+      pendingEmail: change?.email ?? null,
+      hasPassword: found.passwordHash !== null,
+      passkeys: (await this.passkeys.of(actorId)).map((each) => ({
+        id: each.id,
+        userAgent: each.userAgent,
+        synced: each.synced,
+        createdAt: each.createdAt.toISOString(),
+        lastUsedAt: each.lastUsedAt?.toISOString() ?? null,
+      })),
+    };
   }
 
   async change(actorId: string, { name, emailAlerts }: AccountSettings) {
@@ -105,7 +156,70 @@ export class AccountsService {
     }
   }
 
+  // Passkeys
+
+  /** For `Proof`: the browser then offers only the passkeys of this person. */
+  askForProof(actorId: string) {
+    this.limiter.take("passkeyFrom", actorId);
+    return this.passkeys.askForKnown({ to: "prove", actorId });
+  }
+
+  async askForNewPasskey(actorId: string, proof: Proof) {
+    const { person, used } = await this.prove(actorId, proof);
+    if (used) await this.db.transaction((tx) => notePasskeyUse(tx, used));
+    return this.passkeys.askForNew({ to: "add", actorId }, person);
+  }
+
+  /** Whoever gets here has proved who they are when they asked. */
+  async addPasskey(actorId: string, sessionId: string, given: NewPasskey, userAgent: string) {
+    const { actorId: askedBy, made } = await this.passkeys.checkNew(
+      { to: "add" },
+      given,
+      userAgent,
+    );
+    if (askedBy !== actorId) throw new BadRequestException("This passkey is for somebody else");
+    const found = await this.findPerson(eq(account.actorId, actorId));
+    await this.db.transaction(async (tx) => {
+      const current = await lockAccount(tx, actorId);
+      const [here] = await tx
+        .select()
+        .from(session)
+        .where(and(eq(session.id, sessionId), isOpen));
+      // Somebody started over right now, and this device is one of those that had to go.
+      if (!current || !here) throw new UnauthorizedException();
+      await storePasskey(tx, actorId, made);
+    });
+    if (found) this.tell(found.email, letters.passkeyAdded(found.name));
+  }
+
+  async removePasskey(actorId: string, id: string, proof: Proof) {
+    const { person, used } = await this.prove(actorId, proof);
+    await this.db.transaction(async (tx) => {
+      const current = await lockProven(tx, person, used);
+      const all = await tx.select().from(passkey).where(eq(passkey.actorId, actorId));
+      if (!all.some((each) => each.id === id)) throw new NotFoundException();
+      if (all.length === 1 && !current.passwordHash) throw new ConflictException(LAST_WAY_IN);
+      await tx.delete(passkey).where(eq(passkey.id, id));
+    });
+    this.tell(person.email, letters.passkeyRemoved(person.name));
+  }
+
   // Password
+
+  /** For whoever has a passkey and does not want to be asked for a password by anybody. */
+  async removePassword(actorId: string, proof: Proof) {
+    const { person, used } = await this.prove(actorId, proof);
+    if (!person.passwordHash) return;
+    await this.db.transaction(async (tx) => {
+      await lockProven(tx, person, used);
+      const [other] = await tx.select().from(passkey).where(eq(passkey.actorId, actorId)).limit(1);
+      if (!other) throw new ConflictException(LAST_WAY_IN);
+      await tx.update(account).set({ passwordHash: null }).where(eq(account.actorId, actorId));
+      // Whoever knew it may have asked for a new one.
+      await tx.delete(confirmation).where(eq(confirmation.actorId, actorId));
+    });
+    this.tell(person.email, letters.passwordRemoved(person.name));
+  }
 
   /** Always looks the same from outside, whether there is an account or not. */
   askForReset(email: string, place: string) {
@@ -138,36 +252,61 @@ export class AccountsService {
     });
   }
 
-  /** Signs out everywhere: whoever forgot the password may have had it stolen as well. */
-  async reset(token: string, password: string, place: string) {
+  /** For somebody who starts over with a passkey. */
+  async askForResetPasskey(token: string, place: string) {
     this.limiter.take("linkFrom", place);
     const found = await this.findLink(token, "reset_password");
-    this.refuseWeak(password, found);
-    const passwordHash = await hashPassword(password);
+    const question = { to: "reset", actorId: found.actorId, tokenHash: hashSecret(token) } as const;
+    return this.passkeys.askForNew(question, found);
+  }
+
+  /**
+   * Starts over with a new password or passkey. All others stop working, and it signs out everywhere:
+   * whoever lost their way in may have had it stolen.
+   */
+  async reset(
+    token: string,
+    { password, passkey: given }: NewWayIn,
+    { place, userAgent }: Visitor,
+  ) {
+    this.limiter.take("linkFrom", place);
+    const found = await this.findLink(token, "reset_password");
+    if (password) this.refuseWeak(password, found);
+    const link = hashSecret(token);
+    const made =
+      given && (await this.passkeys.checkNew({ to: "reset", link }, given, userAgent)).made;
+    const passwordHash = password ? await hashPassword(password) : null;
+    if (!made && !passwordHash) throw new BadRequestException("Choose a password or a passkey");
     await this.db.transaction(async (tx) => {
       const { actorId } = await redeem(tx, token, "reset_password");
       await tx.update(account).set({ passwordHash }).where(eq(account.actorId, actorId));
+      await tx.delete(passkey).where(eq(passkey.actorId, actorId));
+      if (made) await storePasskey(tx, actorId, made);
       await signOutSessions(tx, actorId, null);
       // Somebody else may have asked for these.
       await tx.delete(confirmation).where(eq(confirmation.actorId, actorId));
     });
     this.access.announceEnd();
-    this.tell(found.email, letters.passwordChanged(found.name));
+    this.tell(found.email, letters.startedOver(found.name));
   }
 
   async askForPassword(
     actorId: string,
     sessionId: string,
-    { currentPassword, newPassword }: { currentPassword: string; newPassword: string },
+    { proof, newPassword }: { proof: Proof; newPassword: string },
   ) {
-    const found = await this.confirmPassword(actorId, currentPassword);
-    if (currentPassword === newPassword) {
+    this.needMail();
+    const { person: found, used } = await this.prove(actorId, proof);
+    if (proof.password === newPassword) {
       throw new BadRequestException("This is your password already");
     }
     this.refuseWeak(newPassword, found);
     this.limiter.take("sendMail", actorId);
     const passwordHash = await hashPassword(newPassword);
-    const token = await this.rememberFor(found, "change_password", { passwordHash, sessionId });
+    const token = await this.rememberFor(found, used, "change_password", {
+      passwordHash,
+      sessionId,
+    });
     await this.mail.send(found.email, letters.confirmPassword(found.name, token));
   }
 
@@ -188,16 +327,14 @@ export class AccountsService {
 
   // Email address
 
-  async askForEmail(
-    actorId: string,
-    { currentPassword, email }: { currentPassword: string; email: string },
-  ) {
-    const found = await this.confirmPassword(actorId, currentPassword);
+  async askForEmail(actorId: string, { proof, email }: { proof: Proof; email: string }) {
+    this.needMail();
+    const { person: found, used } = await this.prove(actorId, proof);
     if (email === found.email) throw new BadRequestException("This is your address already");
     const [taken] = await this.db.select().from(account).where(eq(account.email, email));
     if (taken) throw new ConflictException("Somebody else uses this address");
     this.limiter.take("sendMail", actorId);
-    const token = await this.rememberFor(found, "change_email", { email });
+    const token = await this.rememberFor(found, used, "change_email", { email });
     await this.mail.send(email, letters.confirmEmail(found.name, token));
     this.tell(found.email, letters.emailChangeAsked(found.name, email));
   }
@@ -268,31 +405,33 @@ export class AccountsService {
     return found;
   }
 
-  /** A device that somebody left open must not be enough to take over the account. */
-  private async confirmPassword(actorId: string, password: string) {
+  private needMail() {
     if (!this.mail.enabled) throw new ServiceUnavailableException(NO_MAIL);
-    const found = await this.findPerson(eq(account.actorId, actorId));
-    if (!found) throw new ConflictException("You have no email address and password yet");
+  }
+
+  /** A device that somebody left open must not be enough to take over the account. */
+  private async prove(actorId: string, { password, passkey: given }: Proof) {
+    const person = await this.findPerson(eq(account.actorId, actorId));
+    if (!person) throw new ConflictException("You have no account yet");
     this.limiter.take("confirmPassword", actorId);
-    if (!(await verifyPassword(password, found.passwordHash))) {
-      // Not 401: the device would take that as being signed out.
-      throw new BadRequestException("Your current password is wrong");
+    // Not 401: the device would take that as being signed out.
+    const used = given && (await this.passkeys.checkKnown(given, "prove", actorId));
+    if (!used && !(await verifyPassword(password ?? "", person.passwordHash))) {
+      throw new BadRequestException("Your password is wrong");
     }
     this.limiter.giveBack("confirmPassword", actorId);
-    return found;
+    return { person, used };
   }
 
   private rememberFor(
-    { actorId, passwordHash }: Pick<AccountRow, "actorId" | "passwordHash">,
+    person: Person,
+    used: UsedRow | undefined,
     purpose: Purpose,
     change: { email?: string; passwordHash?: string; sessionId?: string },
   ) {
     return this.db.transaction(async (tx) => {
-      const current = await lockAccount(tx, actorId);
-      if (current?.passwordHash !== passwordHash) {
-        throw new ConflictException("Your password was changed just now");
-      }
-      return remember(tx, actorId, purpose, change);
+      await lockProven(tx, person, used);
+      return remember(tx, person.actorId, purpose, change);
     });
   }
 
@@ -330,6 +469,18 @@ async function lockAccount(tx: Transaction, actorId: string) {
     .where(and(eq(account.actorId, actorId), isNull(actor.disabledAt)))
     .for("update");
   return found?.account;
+}
+
+type Person = Pick<AccountRow, "actorId" | "passwordHash">;
+
+/** Refuses if what somebody proved themselves with was replaced since. */
+async function lockProven(tx: Transaction, person: Person, used: UsedRow | undefined) {
+  const current = await lockAccount(tx, person.actorId);
+  const isSame = used
+    ? await notePasskeyUse(tx, used)
+    : current?.passwordHash === person.passwordHash;
+  if (!current || !isSame) throw new ConflictException(CHANGED_MEANWHILE);
+  return current;
 }
 
 /** Makes a link. An older one for the same purpose stops working. */

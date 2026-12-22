@@ -42,8 +42,8 @@ export function SignOut() {
         <DialogContent>
           <DialogTitle>Sign out?</DialogTitle>
           <DialogDescription>
-            This removes the copy of the workspace from this device. You need your access token to
-            sign in again.
+            This removes the copy of the workspace from this device. You need your passkey or
+            password to sign in again.
           </DialogDescription>
           {lost && lost.length > 0 && (
             <p role="alert" className="text-destructive text-sm">

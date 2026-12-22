@@ -3,10 +3,12 @@ import {
   type AcceptInvitation,
   type Actor,
   acceptInvitationSchema,
+  passkeySignInSchema,
   type SignIn,
   signInSchema,
 } from "@unite/contracts";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import type { z } from "zod";
 import { CurrentActor, Public } from "../actors/auth.guard.js";
 import { FORGET_CACHE, readToken, SESSION_COOKIE } from "../actors/credentials.js";
 import { publicUrl } from "../public-url.js";
@@ -45,6 +47,30 @@ export class SessionController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     const { actor, token } = await this.accounts.signIn(input, visitorOf(request));
+    reply.header("set-cookie", cookie(request, token, ONE_YEAR));
+    return actor;
+  }
+
+  /** What the browser needs to ask for a passkey. */
+  @Public()
+  @Post("passkey/ask")
+  @HttpCode(200)
+  askForPasskey(@Req() request: FastifyRequest) {
+    return this.accounts.askForPasskey(visitorOf(request).place);
+  }
+
+  @Public()
+  @Post("passkey")
+  @HttpCode(200)
+  async signInWithPasskey(
+    @Body({ schema: passkeySignInSchema }) input: z.infer<typeof passkeySignInSchema>,
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const { actor, token } = await this.accounts.signInWithPasskey(
+      input.passkey,
+      visitorOf(request),
+    );
     reply.header("set-cookie", cookie(request, token, ONE_YEAR));
     return actor;
   }

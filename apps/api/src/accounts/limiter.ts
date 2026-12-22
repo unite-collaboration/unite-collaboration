@@ -12,8 +12,10 @@ const limits = {
   signInAs: { times: 100, per: 60 * MINUTE },
   /** Anyone from one place. */
   signInFrom: { times: 100, per: 15 * MINUTE },
-  /** The current password, asked again before a change. */
+  /** The password or a passkey, asked for again before a change. */
   confirmPassword: { times: 10, per: 15 * MINUTE },
+  /** Starting to use or make a passkey, which costs little and happens again after changing one's mind. */
+  passkeyFrom: { times: 300, per: 15 * MINUTE },
   resetFrom: { times: 20, per: 60 * MINUTE },
   resetFor: { times: 5, per: 60 * MINUTE },
   linkFrom: { times: 60, per: 15 * MINUTE },

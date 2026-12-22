@@ -67,7 +67,13 @@ describe("invitations", () => {
     expect(JSON.stringify(joined.body)).not.toContain(browser.token);
     expect(await browser.check()).toBe(200);
     expect((await browser.call("GET", "account")).body).toEqual({
-      account: { email, pendingEmail: null, emailAlerts: true },
+      account: {
+        email,
+        pendingEmail: null,
+        emailAlerts: true,
+        hasPassword: true,
+        passkeys: [],
+      },
     });
     expect((await signIn(` ${email.toUpperCase()} `)).status).toBe(200);
 
@@ -213,7 +219,7 @@ describe("on the server", () => {
     const browser = new Browser();
     browser.cookie = `unite_session=${old.token}`;
     expect((await browser.call("GET", "account")).body).toEqual({ account: null });
-    const change = { currentPassword: PASSWORD, newPassword: NEW_PASSWORD };
+    const change = { proof: { password: PASSWORD }, newPassword: NEW_PASSWORD };
     expect((await browser.call("POST", "account/password", change)).status).toBe(409);
     const email = newAddress();
     const token = linkIn((await cli("set-email", email, "From", "before")).output);
@@ -288,8 +294,8 @@ describe("without a mail server", () => {
       expect(joined.status).toBe(200);
       for (const [path, input] of [
         ["account/password/forgot", { email }],
-        ["account/password", { currentPassword: PASSWORD, newPassword: NEW_PASSWORD }],
-        ["account/email", { currentPassword: PASSWORD, email: newAddress() }],
+        ["account/password", { proof: { password: PASSWORD }, newPassword: NEW_PASSWORD }],
+        ["account/email", { proof: { password: PASSWORD }, email: newAddress() }],
       ] as const) {
         const { status, body: answer } = await browser.call("POST", path, input);
         expect(status, path).toBe(503);
@@ -322,8 +328,8 @@ describe("who may do what", () => {
   const routes = [
     ["GET", "account"],
     ["PATCH", "account", { emailAlerts: false }],
-    ["POST", "account/password", { currentPassword: PASSWORD, newPassword: NEW_PASSWORD }],
-    ["POST", "account/email", { currentPassword: PASSWORD, email: "x@example.org" }],
+    ["POST", "account/password", { proof: { password: PASSWORD }, newPassword: NEW_PASSWORD }],
+    ["POST", "account/email", { proof: { password: PASSWORD }, email: "x@example.org" }],
     ["DELETE", "account/email"],
     ["GET", "account/sessions"],
     ["DELETE", "account/sessions"],

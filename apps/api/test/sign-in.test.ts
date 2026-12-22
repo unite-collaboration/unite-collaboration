@@ -37,7 +37,7 @@ describe("passwords", () => {
     ]) {
       const statuses = [
         await browser.call("POST", "account/password", {
-          currentPassword: PASSWORD,
+          proof: { password: PASSWORD },
           newPassword: password,
         }),
         await browser.call("POST", "account/password/reset", { token: reset, password }),
@@ -241,7 +241,7 @@ describe("devices", () => {
     const { email, browser } = await join();
     const lost = await signIn(email, PASSWORD, "Lost phone");
     await browser.call("POST", "account/password", {
-      currentPassword: PASSWORD,
+      proof: { password: PASSWORD },
       newPassword: NEW_PASSWORD,
     });
     const token = await mailbox.link(email, "confirm-password");
@@ -275,7 +275,7 @@ describe("devices", () => {
     for (let round = 0; round < 4; round++) {
       const { email, browser } = await join();
       await browser.call("POST", "account/password", {
-        currentPassword: PASSWORD,
+        proof: { password: PASSWORD },
         newPassword: NEW_PASSWORD,
       });
       const token = await mailbox.link(email, "confirm-password");

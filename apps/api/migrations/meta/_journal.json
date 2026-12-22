@@ -78,6 +78,13 @@
       "when": 1797967914683,
       "tag": "0010_accounts_and_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797969657264,
+      "tag": "0011_passkeys",
+      "breakpoints": true
     }
   ]
 }

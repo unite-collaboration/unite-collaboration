@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Req } from "@nestjs/common";
-import { type Invite, inviteSchema, linkSchema } from "@unite/contracts";
+import { type Invite, inviteSchema, joinWithPasskeySchema, linkSchema } from "@unite/contracts";
 import type { FastifyRequest } from "fastify";
 import { z } from "zod";
 import { CurrentPerson, type Person, Public } from "../actors/auth.guard.js";
@@ -42,5 +42,15 @@ export class InvitationsController {
     @Req() request: FastifyRequest,
   ) {
     return this.invitations.open(token, visitorOf(request).place);
+  }
+
+  @Public()
+  @Post("passkey")
+  @HttpCode(200)
+  passkey(
+    @Body({ schema: joinWithPasskeySchema }) input: z.infer<typeof joinWithPasskeySchema>,
+    @Req() request: FastifyRequest,
+  ) {
+    return this.invitations.askForPasskey(input.token, input.name, visitorOf(request).place);
   }
 }

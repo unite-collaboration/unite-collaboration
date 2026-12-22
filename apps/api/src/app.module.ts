@@ -6,6 +6,7 @@ import { AccountsService } from "./accounts/accounts.service.js";
 import { InvitationsController } from "./accounts/invitations.controller.js";
 import { InvitationsService } from "./accounts/invitations.service.js";
 import { Limiter } from "./accounts/limiter.js";
+import { PasskeysService } from "./accounts/passkeys.service.js";
 import { SessionController } from "./accounts/session.controller.js";
 import { ActorsService } from "./actors/actors.service.js";
 import { AuthGuard } from "./actors/auth.guard.js";
@@ -50,6 +51,7 @@ import { SyncService } from "./sync/sync.service.js";
   providers: [
     ActorsService,
     AccessService,
+    PasskeysService,
     AccountsService,
     InvitationsService,
     Limiter,
