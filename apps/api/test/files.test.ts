@@ -3,7 +3,7 @@ import { type CreateData, type EntityType, relations } from "@unite/contracts";
 import { strToU8, zipSync } from "fflate";
 import sharp from "sharp";
 import { afterAll, afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
-import { Helper } from "../src/background/helper.js";
+import { Helper, HelperStoppedError } from "../src/background/helper.js";
 import { FilesService } from "../src/files/files.service.js";
 import { StorageService } from "../src/files/storage.service.js";
 import { Device, haveSettled, type Member, startWorkspace } from "./workspace.js";
@@ -367,6 +367,48 @@ it("survives a helper that crashes or hangs", async () => {
   ).toEqual(["hello", "Crashed", "Took too long", "No", false]);
   // Otherwise the server could not end while it is getting a file to read.
   await expect(call("too late")).rejects.toThrow("Stopped");
+});
+
+it("ends at once when the server stops, whatever is still to be done", async () => {
+  const helper = new Helper(new URL("./crashing-helper.js", import.meta.url));
+  const call = (message: string) => helper.call(message, { timeout: 60_000 });
+  const running = [call("hang"), call("waiting")];
+  helper.stop();
+  // Somebody was still fetching the file when the server was told to stop.
+  const answers = await Promise.allSettled([...running, call("late")]);
+  expect(answers.map((answer) => "reason" in answer && answer.reason)).toEqual(
+    Array(3).fill(expect.any(HelperStoppedError)),
+  );
+});
+
+it("does not hold it against a file when the server stops while reading it", async () => {
+  const app = await startWorkspace();
+  const member = await app.addMember("human", "Anna");
+  const device = await Device.start(app.url, member);
+  const storage = app.app.get(StorageService);
+  let fetched = () => {};
+  const isFetching = new Promise<void>((resolve) => {
+    fetched = resolve;
+  });
+  let goOn = () => {};
+  const get = storage.get.bind(storage);
+  vi.spyOn(storage, "get").mockImplementation(async (...args) => {
+    fetched();
+    await new Promise<void>((resolve) => {
+      goOn = resolve;
+    });
+    return get(...args);
+  });
+  await device.client.addFile(new File(["Offer"], "offer.txt", { type: "text/plain" }), null);
+  await isFetching;
+  device.crash();
+  const service = app.app.get(FilesService);
+  const stopping = service.onApplicationShutdown();
+  goOn();
+  await stopping;
+  const { rows } = await app.sql.query("select state, attempts from blob");
+  expect(rows).toEqual([{ state: "waiting", attempts: 0 }]);
+  await app.stop();
 });
 
 const inTrash = (device: Device, id: string) => device.client.trash.some((file) => file.id === id);
