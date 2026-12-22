@@ -131,6 +131,11 @@ export class Device {
     this.network = "lose-next-response";
   }
 
+  /** The names of what is on the disk. */
+  async databases() {
+    return (await this.disk.databases()).map(({ name }) => name);
+  }
+
   /** Everything on the disk, to check that something is really gone. */
   async contents(): Promise<string> {
     const request = this.disk.open((await this.disk.databases())[0]?.name ?? "");

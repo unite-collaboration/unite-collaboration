@@ -34,6 +34,24 @@ export async function createApp() {
   return app;
 }
 
+/**
+ * What the app may load. Everything in the workspace is on the device, so a script from anywhere else
+ * must never run in it. Styles are written into the page by the editor. Documents can show pictures and
+ * films from other addresses.
+ */
+const CONTENT_POLICY = Object.entries({
+  "default-src": "'self'",
+  "style-src": "'self' 'unsafe-inline'",
+  "img-src": "'self' blob: data: https:",
+  "media-src": "'self' blob: https:",
+  "object-src": "'none'",
+  "base-uri": "'none'",
+  "form-action": "'self'",
+  "frame-ancestors": "'none'",
+})
+  .map(([what, where]) => `${what} ${where}`)
+  .join("; ");
+
 /** In production one process serves everything. In development Vite serves the client. */
 async function serveWebClient(app: NestFastifyApplication, root: string | undefined) {
   if (!root) return;
@@ -42,6 +60,8 @@ async function serveWebClient(app: NestFastifyApplication, root: string | undefi
     root,
     setHeaders: (reply, path) => {
       const immutable = path.includes("/assets/");
+      reply.header("content-security-policy", CONTENT_POLICY);
+      reply.header("x-content-type-options", "nosniff");
       reply.header("cache-control", immutable ? "public, max-age=31536000, immutable" : "no-cache");
     },
   });

@@ -8,7 +8,7 @@ import {
   type MutationResult,
   type PullResponse,
 } from "@unite/contracts";
-import { type DBSchema, type IDBPDatabase, openDB } from "idb";
+import { type DBSchema, deleteDB, type IDBPDatabase, openDB } from "idb";
 import * as Y from "yjs";
 import { fromBase64, toBase64 } from "./base64.js";
 
@@ -282,6 +282,19 @@ export class Store {
       total -= file.size;
     }
     await tx.done;
+  }
+
+  /** Removes everything, also what was never sent. */
+  async erase() {
+    const stores = [...this.db.objectStoreNames];
+    const tx = this.db.transaction(stores, "readwrite", durable);
+    for (const name of stores) void tx.objectStore(name).clear();
+    await tx.done;
+    this.db.close();
+    // Another tab may still hold on to the database. It is empty by now, so there is no need to wait.
+    await new Promise<void>((resolve, reject) => {
+      deleteDB(this.db.name, { blocked: () => resolve() }).then(resolve, reject);
+    });
   }
 
   close() {

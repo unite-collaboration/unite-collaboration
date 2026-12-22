@@ -59,6 +59,17 @@ The same way, `list` shows everyone, `new-token "Anna"` replaces a token that wa
 `disable "Anna"` takes away the access of Anna and their agent. Open windows are signed out within
 half a minute. What they wrote stays, and `new-token` lets them in again.
 
+## Protect devices
+
+Every browser holds a copy of the workspace, and unite does not encrypt it. Turn on disk encryption
+(FileVault, BitLocker or that of the phone) and a screen lock on every device.
+
+- **Shared devices:** _Sign out_ in the profile removes the copy. Closing the window does not.
+- **Lost devices, and people who leave:** `disable` removes the copy as soon as unite is open on the
+  device and reaches the server, also changes that were not sent. A device that stays offline keeps it.
+- After `disable`, do not run `new-token` right away: the old token is then unknown, and a device that
+  has not been online since is only signed out and keeps its copy.
+
 ## Update
 
 ```bash

@@ -1,7 +1,7 @@
 import type { Actor } from "@unite/contracts";
 import { SyncClient } from "@unite/sync";
 import { useEffect, useState } from "react";
-import { rememberedActor } from "./session";
+import { leave, rememberedActor } from "./session";
 import { Shell } from "./shell";
 import { SignIn } from "./sign-in";
 import { SyncProvider } from "./use-sync";
@@ -28,6 +28,12 @@ function Workspace({ actor, onSignIn }: { actor: Actor; onSignIn: (actor: Actor)
       opening.then((opened) => opened.close()).catch(() => {});
     };
   }, [actor.id]);
+
+  useEffect(() => {
+    const check = () => client?.status === "erased" && leave(actor.id);
+    check();
+    return client?.watch("status", check);
+  }, [client, actor.id]);
 
   if (failed) return <p className="p-6">This browser does not allow storing data on the device.</p>;
   if (!client) return null;

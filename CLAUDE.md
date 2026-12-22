@@ -33,6 +33,8 @@ marked open there is not decided.
 - Who can see something is decided only in `apps/api/src/sync/visibility.ts`. Everything that reads or writes
   entities takes a reader and uses `isVisibleTo`, and gets a check in `apps/api/test/conversations.test.ts`.
   An `audience` is set when something is created and never changes.
+- Every device has a copy of what its person can see. When access ends or somebody signs out, `removeCopy` deletes it.
+  Whatever new is stored on the device has to go with it. Scripts from elsewhere are refused (`app.ts`).
 - What the server fills in (`complete`) or keeps consistent (`tidy`) is in `apps/api/src/sync/completion.ts`. What
   a change means is in `combine` in the contracts, used by the server and the devices.
 - Lists people put in order have a `position`: compare with `comparePositions`, never `localeCompare`, and get

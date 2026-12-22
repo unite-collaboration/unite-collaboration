@@ -7,10 +7,10 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
-import type { Actor } from "@unite/contracts";
-import type { FastifyRequest } from "fastify";
+import type { Actor, Refusal } from "@unite/contracts";
+import type { FastifyReply, FastifyRequest } from "fastify";
 import { ActorsService } from "./actors.service.js";
-import { readToken } from "./credentials.js";
+import { FORGET_CACHE, readToken } from "./credentials.js";
 
 type AuthenticatedRequest = FastifyRequest & { actor?: Actor };
 
@@ -39,7 +39,11 @@ export class AuthGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const token = readToken(request.headers);
     const actor = token && (await this.actors.findByToken(token));
-    if (!actor) throw new UnauthorizedException();
+    if (!actor) {
+      if (!token || !(await this.actors.hasEnded(token))) throw new UnauthorizedException();
+      context.switchToHttp().getResponse<FastifyReply>().headers(FORGET_CACHE);
+      throw new UnauthorizedException({ accessEnded: true } satisfies Refusal);
+    }
     request.actor = actor;
     return true;
   }

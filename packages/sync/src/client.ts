@@ -24,6 +24,7 @@ import {
   positionAfter,
   previewUrl,
   type RelatedResult,
+  refusalSchema,
   SETTINGS_ID,
   type SearchHit,
   type SearchResult,
@@ -54,7 +55,8 @@ export type Topic =
 /** An entity including local changes that are still waiting to be sent. */
 export type LocalEntity<T extends EntityType = EntityType> = Entity<T> & { pending: boolean };
 
-export type SyncStatus = "offline" | "online" | "signed-out";
+/** "erased" means that the copy on this device is gone, and that this client is of no more use. */
+export type SyncStatus = "offline" | "online" | "signed-out" | "erased";
 
 export interface SyncClientOptions {
   /** Origin of the server, such as `https://unite.example.org`. */
@@ -69,6 +71,10 @@ export interface SyncClientOptions {
 const FILE_CACHE_BYTES = 500_000_000;
 
 class SignedOutError extends Error {}
+/** Somebody took the access of this person away. */
+class AccessEndedError extends Error {}
+/** What a tab tells the others after removing the copy on this device. */
+const ERASED = "erased";
 export class FileTooLargeError extends Error {
   override name = "FileTooLargeError";
 }
@@ -126,7 +132,11 @@ export class SyncClient {
     name: string,
   ) {
     this.tabs = new BroadcastChannel(name);
-    this.tabs.onmessage = () => void this.reload();
+    this.tabs.onmessage = ({ data }) => {
+      if (data !== ERASED) return void this.reload();
+      this.close();
+      this.setStatus("erased");
+    };
   }
 
   static async open(options: SyncClientOptions): Promise<SyncClient> {
@@ -468,14 +478,37 @@ export class SyncClient {
     this.sendFocus();
   }
 
+  /** How much is only on this device and would be lost with `removeCopy`. */
+  async unsent(): Promise<{ changes: number; files: number }> {
+    const files = await this.store.listFiles();
+    return {
+      changes: this.queue.length + this.rejectedMutations.length,
+      files: files.filter(({ uploaded }) => !uploaded).length,
+    };
+  }
+
+  /** Removes the copy of the workspace from this device, also what was never sent. */
+  async removeCopy() {
+    if (this.closed) return;
+    this.stop();
+    await this.store.erase();
+    this.tabs.postMessage(ERASED);
+    this.tabs.close();
+    this.setStatus("erased");
+  }
+
   close() {
+    this.stop();
+    this.tabs.close();
+    this.store.close();
+  }
+
+  private stop() {
     this.closed = true;
     clearTimeout(this.syncTimer);
     clearTimeout(this.idleTimer);
     clearTimeout(this.socketTimer);
     this.socket?.close();
-    this.tabs.close();
-    this.store.close();
   }
 
   private async searchHere(text: string): Promise<SearchHit[]> {
@@ -684,6 +717,11 @@ export class SyncClient {
       void this.uploadFiles();
     } catch (error) {
       if (this.closed) return;
+      if (error instanceof AccessEndedError) {
+        // If it fails, opening the app again tries once more.
+        await this.removeCopy().catch(() => this.setStatus("signed-out"));
+        return;
+      }
       this.setStatus(error instanceof SignedOutError ? "signed-out" : "offline");
       delay = backoff(this.syncFailures++);
       if (this.loading) {
@@ -795,7 +833,10 @@ export class SyncClient {
   private async request<T>(path: string, init?: RequestInit): Promise<T> {
     const send = this.options.fetch ?? fetch;
     const response = await send(`${this.options.url}/api/${path}`, init);
-    if (response.status === 401) throw new SignedOutError();
+    if (response.status === 401) {
+      const reason = refusalSchema.safeParse(await response.json().catch(() => undefined));
+      throw reason.success ? new AccessEndedError() : new SignedOutError();
+    }
     if (!response.ok) throw new Error(`${path} failed with ${response.status}`);
     return (await response.json()) as T;
   }
@@ -811,7 +852,11 @@ export class SyncClient {
       if (this.closed) return;
       this.ownSessionId = undefined;
       this.showPresence(this.live.replace([], undefined));
-      if (event.code === UNAUTHORIZED) this.setStatus("signed-out");
+      if (event.code === UNAUTHORIZED) {
+        this.setStatus("signed-out");
+        // The answer to a request says why.
+        this.requestSync();
+      }
       this.socketTimer = setTimeout(() => this.connect(), backoff(this.socketFailures++));
     };
   }

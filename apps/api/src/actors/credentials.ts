@@ -2,6 +2,9 @@ import type { IncomingHttpHeaders } from "node:http";
 
 export const SESSION_COOKIE = "unite_session";
 
+/** Browsers keep files that were opened for a day. Whoever is signed out should not find them there. */
+export const FORGET_CACHE = { "clear-site-data": '"cache"' };
+
 /** Browsers send the token as a cookie, agents and scripts as a bearer token. */
 export function readToken(headers: IncomingHttpHeaders): string | undefined {
   const bearer = headers.authorization?.match(/^Bearer (\S+)$/i)?.[1];

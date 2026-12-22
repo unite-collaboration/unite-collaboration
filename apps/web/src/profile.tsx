@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { agentApi } from "./agent";
 import { rememberedActor } from "./session";
+import { SignOut } from "./sign-out";
 
 const ROUTINE_PROMPT = `You work in unite, a shared workspace, on behalf of the person this routine belongs to.
 The message that starts you only tells you that there is something to do.
@@ -26,6 +27,7 @@ export function Profile() {
     <main className="mx-auto grid w-full max-w-2xl content-start gap-6 p-4">
       <h1 className="font-medium text-xl">{rememberedActor()?.name}</h1>
       <ClaudeSettings />
+      <SignOut />
     </main>
   );
 }

@@ -112,3 +112,10 @@ export interface PullResponse {
   edits: { entityId: string; update: string }[];
   actors: Actor[];
 }
+
+/**
+ * Why the server answers with 401. Only if somebody took this access away, the device removes its copy.
+ * Without it, signing in again is enough, and what was not sent yet has to stay.
+ */
+export const refusalSchema = z.object({ accessEnded: z.literal(true) });
+export type Refusal = z.infer<typeof refusalSchema>;

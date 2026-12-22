@@ -14,7 +14,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { ActorsService } from "./actors.service.js";
 import { CurrentActor, Public } from "./auth.guard.js";
-import { SESSION_COOKIE } from "./credentials.js";
+import { FORGET_CACHE, SESSION_COOKIE } from "./credentials.js";
 
 const signInSchema = z.object({ token: z.string().min(1).max(200) });
 const ONE_YEAR = 60 * 60 * 24 * 365;
@@ -51,6 +51,6 @@ export class SessionController {
   @Delete()
   @HttpCode(204)
   signOut(@Req() request: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
-    reply.header("set-cookie", cookie(request, "", 0));
+    reply.headers(FORGET_CACHE).header("set-cookie", cookie(request, "", 0));
   }
 }

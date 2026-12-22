@@ -54,11 +54,21 @@ export class ActorsService {
   }
 
   async findByToken(token: string): Promise<Actor | undefined> {
+    const found = await this.ownerOf(token);
+    return found?.disabled ? undefined : found;
+  }
+
+  /** The token was valid, but somebody took this access away. */
+  async hasEnded(token: string): Promise<boolean> {
+    return (await this.ownerOf(token))?.disabled ?? false;
+  }
+
+  private async ownerOf(token: string): Promise<Actor | undefined> {
     const [found] = await this.db
       .select(publicColumns)
       .from(actor)
       .where(eq(actor.tokenHash, hash(token)));
-    return found?.disabled ? undefined : found;
+    return found;
   }
 
   /**

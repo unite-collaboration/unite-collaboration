@@ -1,4 +1,7 @@
 import { randomUUID } from "node:crypto";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { EntityVersion } from "@unite/contracts";
 import type pg from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -390,8 +393,55 @@ describe("server", () => {
     for (const token of [eva.token, agent.token])
       expect(await actors.findByToken(token)).toBeUndefined();
     await workspace.app.get(LiveGateway).checkAccess();
+    await eventually(() => expect(device.client.status).toBe("erased"));
+  });
+
+  it("removes the copy from devices of somebody whose access ended", async () => {
+    const actors = workspace.app.get(ActorsService);
+    const eva = await workspace.addMember("human", "Eva");
+    const device = await Device.start(workspace.url, eva);
+    await device.client.create("task", { title: "Confidential" });
+    await eventually(() => expect(device.client.pendingCount).toBe(0));
+    expect(await device.contents()).toContain("Confidential");
+    const first = device.client;
+    await device.start();
+
+    device.goOffline();
+    await actors.disable(eva.actor.id);
+    await device.client.create("task", { title: "Written offline" });
+    device.goOnline();
+    // Both tabs.
+    await eventually(() => expect(device.client.status).toBe("erased"));
+    await eventually(() => expect(first.status).toBe("erased"));
+    expect(await device.databases()).toEqual([]);
+  });
+
+  it("keeps the copy when only the token was replaced", async () => {
+    const actors = workspace.app.get(ActorsService);
+    const eva = await workspace.addMember("human", "Eva");
+    const device = await Device.start(workspace.url, eva);
+    devices.push(device);
+    await eventually(() => expect(device.client.status).toBe("online"));
+    device.goOffline();
+    const id = await device.client.create("task", { title: "Written offline" });
+    await actors.renewToken(eva.actor.id);
+    device.goOnline();
     await eventually(() => expect(device.client.status).toBe("signed-out"));
-    device.crash();
+    expect(task(device, id)).toBeDefined();
+    expect(await device.client.unsent()).toEqual({ changes: 1, files: 0 });
+  });
+
+  it("lets the app load nothing from elsewhere that could run", async () => {
+    const root = await mkdtemp(join(tmpdir(), "unite-web-"));
+    await writeFile(join(root, "index.html"), "<!doctype html>");
+    process.env.WEB_ROOT = root;
+    const served = await startWorkspace();
+    delete process.env.WEB_ROOT;
+    const policy = (await fetch(served.url)).headers.get("content-security-policy");
+    expect(policy).toContain("default-src 'self'");
+    expect(policy).not.toContain("script-src");
+    await served.stop();
+    await rm(root, { recursive: true });
   });
 
   it("requires a valid token", async () => {
