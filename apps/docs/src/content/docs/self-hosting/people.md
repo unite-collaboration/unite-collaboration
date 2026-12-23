@@ -5,7 +5,7 @@ description: Who can join, how to help who is locked out, and how to take access
 ---
 
 People sign in with Google. Whoever is in [`MEMBERS`](/docs/self-hosting/google/), usually everybody in your company, joins by
-signing in for the first time. To invite somebody, send them the address of unite. Everyone can see and change everything
+signing in for the first time. All they need is the address of unite. Everyone can see and change everything
 except private conversations: there are no permissions yet.
 
 A person belongs to their Google account, not to its address. If Google gives the account another address, nothing changes

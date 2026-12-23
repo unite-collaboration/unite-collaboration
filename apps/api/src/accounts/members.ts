@@ -1,8 +1,7 @@
-import type { Members } from "@unite/contracts";
 import type { GoogleAccount } from "./google.service.js";
 
 /** Who can join, from the settings: whole companies by their domain, and single people by their address. */
-export function members(): Members {
+export function members() {
   const entries = (process.env.MEMBERS ?? "")
     .toLowerCase()
     .split(",")

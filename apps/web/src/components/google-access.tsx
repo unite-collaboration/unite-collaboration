@@ -30,7 +30,7 @@ export function GoogleAccess({ account }: { account: Account | null }) {
       title="Your Google account"
       description={
         allowed
-          ? `You sign in with ${account?.email}. You decide what else unite may do with it. So far, nothing here uses it yet.`
+          ? `You sign in with ${account?.email}, and your name comes from there. You decide what else unite may do with it. So far, nothing here uses it yet.`
           : "From now on, everybody signs in with Google. Connect your account while you are still signed in here."
       }
     >

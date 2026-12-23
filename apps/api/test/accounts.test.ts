@@ -88,12 +88,23 @@ describe("joining", () => {
 
 describe("who somebody is", () => {
   it("depends on the Google account, not on its address", async () => {
-    const { user, id, browser } = await join();
-    await browser.call("PATCH", "account", { name: "Chosen here" });
-    const renamed = { ...user, email: `new.${user.email}`, name: "Other" };
+    const { user, id } = await join();
+    const renamed = { ...user, email: `new.${user.email}` };
     const { browser: other } = await signIn(renamed);
-    expect((await other.call("GET", "session")).body).toMatchObject({ id, name: "Chosen here" });
+    expect((await other.call("GET", "session")).body.id).toBe(id);
     expect((await accountOf(other))?.email).toBe(renamed.email);
+  });
+
+  it("comes with the name from Google, also after it has changed there", async () => {
+    const { user, id, browser } = await join();
+    const { body } = await browser.call("GET", "sync/pull?cursor=0");
+    expect(JSON.stringify(body.actors)).not.toContain("Mira Newname");
+    await signIn({ ...user, name: " Mira  Newname " });
+    const nameOf = async () => (await browser.call("GET", "session")).body;
+    expect(await nameOf()).toMatchObject({ id, name: "Mira Newname" });
+    // Nobody loses their name because Google has none.
+    await signIn({ ...user, name: undefined });
+    expect(await nameOf()).toMatchObject({ id, name: "Mira Newname" });
   });
 
   it("does not go to somebody who gets the address later", async () => {
@@ -120,7 +131,7 @@ describe("who somebody is", () => {
     const { browser } = await signIn(user);
     expect((await browser.call("GET", "session")).body).toMatchObject({
       id: old.actor.id,
-      name: "From before",
+      name: "Mira",
     });
   });
 
@@ -238,7 +249,7 @@ describe("on the server", () => {
     await cli("set-email", third.email, "Without", "account");
     const { browser: found } = await signIn(third);
     expect((await found.call("GET", "session")).body.id).toBe(actor.id);
-    expect((await cli("list")).output).toContain(`Without account  ${third.email}`);
+    expect((await cli("list")).output).toContain(`Mira  ${third.email}`);
   });
 
   it("explains what is wrong", async () => {
@@ -267,7 +278,6 @@ describe("who may do what", () => {
   const routes = [
     ["GET", "account"],
     ["PATCH", "account", { emailAlerts: false }],
-    ["GET", "account/members"],
     ["GET", "account/sessions"],
     ["DELETE", "account/sessions"],
     ["DELETE", `account/sessions/${randomUUID()}`],
@@ -301,22 +311,13 @@ describe("who may do what", () => {
     }
   });
 
-  it("lets people change their name and nothing they should not", async () => {
+  it("lets people change only what is not decided at Google", async () => {
     const { browser } = await join();
-    expect((await browser.call("PATCH", "account", { name: " New  name " })).status).toBe(204);
-    expect((await browser.call("GET", "session")).body.name).toBe("New name");
-    for (const bad of [
-      { name: " " },
-      { name: "x".repeat(101) },
-      { email: "x@example.org" },
-      { permissions: [] },
-    ]) {
+    expect((await browser.call("PATCH", "account", { emailAlerts: false })).status).toBe(204);
+    expect((await accountOf(browser))?.emailAlerts).toBe(false);
+    for (const bad of [{ name: "Chosen here" }, { email: "x@example.org" }, { permissions: [] }]) {
       expect((await browser.call("PATCH", "account", bad)).status).toBe(400);
     }
-    expect((await browser.call("GET", "account/members")).body).toEqual({
-      domains: ["example.org", "second.example"],
-      addresses: ["guest@gmail.com", "guest@partner.example"],
-    });
   });
 });
 

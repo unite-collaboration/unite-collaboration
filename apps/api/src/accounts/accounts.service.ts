@@ -31,8 +31,13 @@ export class AccountsService {
     if (!mayJoin(person)) throw new SignInError("not-a-member");
     const result = await this.db.transaction(async (tx) => {
       await lockAccounts(tx);
-      const { actorId, hasAccount, isNew } = await this.whoIs(tx, person, question.actorId);
-      if (!(await isEnabled(tx, actorId))) throw new SignInError("disabled");
+      const { actorId, hasAccount } = await this.whoIs(tx, person, question.actorId);
+      const current = await lockEnabled(tx, actorId);
+      if (!current) throw new SignInError("disabled");
+      // People change their name at Google. Without one there, they keep what they have.
+      const { data: name = current.name } = personNameSchema.safeParse(person.name);
+      const isRenamed = name !== current.name;
+      if (isRenamed) await tx.update(actor).set({ name }).where(eq(actor.id, actorId));
       const [taken] = await tx.select().from(account).where(eq(account.email, person.email));
       const change = {
         googleId: person.id,
@@ -50,13 +55,12 @@ export class AccountsService {
             .values({ ...change, actorId, email: person.email })
             .returning();
       return {
-        actorId,
-        isNew,
+        isNews: !hasAccount || isRenamed,
         lasts: saved?.refreshToken != null,
         token: await this.access.open(tx, actorId, userAgent, question.previousHash),
       };
     });
-    if (result.isNew) this.sync.announce();
+    if (result.isNews) this.sync.announce();
     return result;
   }
 
@@ -68,11 +72,7 @@ export class AccountsService {
     return { email, permissions: googleId ? permissions : null, emailAlerts };
   }
 
-  async change(actorId: string, { name, emailAlerts }: AccountSettings) {
-    if (name !== undefined) {
-      await this.db.update(actor).set({ name }).where(eq(actor.id, actorId));
-      this.sync.announce();
-    }
+  async change(actorId: string, { emailAlerts }: AccountSettings) {
     if (emailAlerts !== undefined) {
       await this.db.update(account).set({ emailAlerts }).where(eq(account.actorId, actorId));
     }
@@ -121,7 +121,7 @@ export class AccountsService {
   }
 
   /** Which member this is. `expected` is who was signed in on this device and wants to allow something. */
-  private async whoIs(tx: Transaction, { id, email, name }: GoogleAccount, expected?: string) {
+  private async whoIs(tx: Transaction, { id, email }: GoogleAccount, expected?: string) {
     const rows = await tx
       .select()
       .from(account)
@@ -132,24 +132,26 @@ export class AccountsService {
       rows.find(({ googleId }) => googleId === null);
     if (known) {
       if (expected && known.actorId !== expected) throw new SignInError("other-account");
-      return { actorId: known.actorId, hasAccount: true, isNew: false };
+      return { actorId: known.actorId, hasAccount: true };
     }
     if (rows.length) throw new SignInError("other-account");
     if (expected) {
       // Somebody from before people signed in with Google. They may have used another address then.
       const [own] = await tx.select().from(account).where(eq(account.actorId, expected));
       if (own?.googleId) throw new SignInError("other-account");
-      return { actorId: expected, hasAccount: own !== undefined, isNew: false };
+      return { actorId: expected, hasAccount: own !== undefined };
     }
-    const called = personNameSchema.catch((email.split("@")[0] ?? email).slice(0, 100)).parse(name);
+    // Whoever has no name at Google.
+    const called = (email.split("@")[0] ?? email).slice(0, 100);
     const { id: actorId } = await this.actors.createPerson(tx, called);
-    return { actorId, hasAccount: false, isNew: true };
+    return { actorId, hasAccount: false };
   }
 }
 
-async function isEnabled(tx: Transaction, actorId: string) {
+/** Undefined for people who are disabled. */
+async function lockEnabled(tx: Transaction, actorId: string) {
   const [found] = await tx.select().from(actor).where(eq(actor.id, actorId)).for("update");
-  return found !== undefined && found.disabledAt === null;
+  return found?.disabledAt === null ? found : undefined;
 }
 
 const ACCOUNTS_LOCK = 7_303;

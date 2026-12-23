@@ -124,7 +124,7 @@ export function ClaudeSettings() {
   );
 }
 
-export function Copyable({ label, value, long }: { label: string; value: string; long?: boolean }) {
+function Copyable({ label, value, long }: { label: string; value: string; long?: boolean }) {
   const [copied, setCopied] = useState(false);
   const Input = long ? InputGroupTextarea : InputGroupInput;
   return (

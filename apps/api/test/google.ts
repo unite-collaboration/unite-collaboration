@@ -4,7 +4,7 @@ import { vi } from "vitest";
 export interface GoogleUser {
   sub: string;
   email: string;
-  name?: string;
+  name?: string | undefined;
   /** Only accounts of a company have one. */
   hd?: string | undefined;
   email_verified?: boolean;

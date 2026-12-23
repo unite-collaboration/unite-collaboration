@@ -4,7 +4,7 @@ title: Google
 description: Let people sign in with Google, and decide who can join.
 ---
 
-Everybody signs in with their Google account. unite has no passwords, and nobody has to be invited one by one: whoever
+Everybody signs in with their Google account. unite has no passwords, and nobody has to be invited: whoever
 belongs to your company can join. For that, Google has to know your server. This takes about ten minutes, once.
 
 ## Make a client at Google
@@ -47,8 +47,8 @@ MEMBERS=example.org,anna@gmail.com
   domains, name each of them.
 - **An address** lets in one person. It has to be at Gmail or in a Google Workspace.
 
-Whoever signs in for the first time joins right away, with the name from Google. So all it takes to invite somebody is to
-send them the address of unite. It is in the settings under _People_.
+Whoever signs in for the first time joins right away, with the name from Google. All they need is
+the address of unite. If they change their name at Google, it changes here the next time they sign in.
 
 An account with an address of your company is not enough: anybody could have made one years ago and would keep it after
 leaving. Google has to confirm that the account belongs to the company.

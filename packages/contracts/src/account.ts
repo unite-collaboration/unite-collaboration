@@ -28,7 +28,6 @@ export interface Account {
 }
 
 export const accountSettingsSchema = z.strictObject({
-  name: personNameSchema.optional(),
   emailAlerts: z.boolean().optional(),
 });
 export type AccountSettings = z.infer<typeof accountSettingsSchema>;
@@ -49,12 +48,6 @@ export const signInProblems = [
   "unavailable",
 ] as const;
 export type SignInProblem = (typeof signInProblems)[number];
-
-/** Who can join by signing in, as in `MEMBERS`. */
-export interface Members {
-  domains: string[];
-  addresses: string[];
-}
 
 /** One device where somebody is signed in. */
 export interface DeviceSession {

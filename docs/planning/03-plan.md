@@ -136,10 +136,11 @@ Bei Bedarf später: Unteraufgaben und wiederkehrende Tasks.
 - **Nur mit Google.** Keine Passwörter, Passkeys oder Links per E-Mail. Jede Installation braucht einen eigenen
   Google-Client.
 - **Wer zur Firma gehört, ist dabei.** `MEMBERS` nennt Domains und einzelne Adressen. Wer sich das erste Mal anmeldet,
-  tritt damit bei. Eingeladen wird, indem man die Adresse von unite weitergibt.
+  tritt damit bei. Einladungen gibt es nicht.
 - **Die Firma bestätigt Google** (`hd`), nicht die E-Mail-Adresse: Ein Google-Konto mit Firmenadresse kann jeder anlegen
   und behält es nach dem Ausscheiden.
 - **Eine Person ist ihr Google-Konto,** nicht ihre Adresse. Wer später dieselbe Adresse bekommt, wird nicht zu ihr.
+- **Der Name kommt von Google,** bei jeder Anmeldung neu.
 - **Eine Sitzung pro Gerät.** Geräte lassen sich einzeln abmelden und leeren dabei ihre Kopie.
 - **Beim Anmelden fragt Google auch nach E-Mail und Kalender:** E-Mails lesen, Kalender lesen, Termine mit Meet anlegen.
   Jede Person kann davon weglassen, was sie will. Genutzt wird es erst in Phase 2.

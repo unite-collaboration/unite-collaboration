@@ -1,27 +1,11 @@
 import { CircleCheckIcon, TriangleAlertIcon } from "lucide-react";
-import { type ComponentProps, type FormEvent, type ReactNode, useId } from "react";
+import { type ComponentProps, type ReactNode, useId } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import type { Action } from "@/hooks/use-action";
-
-/** Hands over what was typed, and empties the form if that worked. */
-export const onSubmit =
-  ({ run }: Action, action: (values: Record<string, string>) => Promise<unknown>) =>
-  (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const values = Object.fromEntries(
-      [...new FormData(form)].map(([name, value]) => [name, String(value)]),
-    );
-    void run(async () => {
-      const text = await action(values);
-      form.reset();
-      return text;
-    });
-  };
 
 interface LabeledInputProps extends ComponentProps<"input"> {
   label: string;

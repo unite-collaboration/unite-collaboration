@@ -1,8 +1,8 @@
-import type { Account, Members } from "@unite/contracts";
+import type { Account } from "@unite/contracts";
 import { MonitorIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { ClaudeSettings, Copyable } from "@/components/claude-settings";
-import { ActionButton, LabeledInput, Message, onSubmit } from "@/components/form";
+import { ClaudeSettings } from "@/components/claude-settings";
+import { Message } from "@/components/form";
 import { GoogleAccess } from "@/components/google-access";
 import { Page } from "@/components/page";
 import { Person } from "@/components/presence";
@@ -37,7 +37,6 @@ import { useActors, useList } from "@/hooks/use-sync";
 import { accountApi } from "@/lib/account";
 import { day, nameOf } from "@/lib/devices";
 import { nameOfOption } from "@/lib/fields";
-import { rememberedActor } from "@/lib/session";
 import { setTheme, type Theme, themes, useTheme } from "@/lib/theme";
 
 /** First what is about this person, then what is about everyone. */
@@ -92,36 +91,10 @@ export function SettingsPage({ section }: { section?: string | undefined }) {
 function AccountSection() {
   const action = useAction();
   const [account] = useLoaded<Account | null>(accountApi.get, action);
-  const name = rememberedActor()?.name;
   return (
     <>
-      <SettingsCard title="Your name" description="This is how others see you.">
-        <form
-          className="w-full"
-          onSubmit={onSubmit(action, async ({ name = "" }) => {
-            await accountApi.change({ name });
-            return "Saved.";
-          })}
-        >
-          <FieldGroup>
-            <LabeledInput
-              label="Name"
-              name="name"
-              autoComplete="name"
-              maxLength={100}
-              key={name}
-              defaultValue={name}
-            />
-            <Message message={action.message} />
-            <div>
-              <ActionButton type="submit" busy={action.busy}>
-                Save
-              </ActionButton>
-            </div>
-          </FieldGroup>
-        </form>
-      </SettingsCard>
       {account !== undefined && <GoogleAccess account={account} />}
+      <Message message={action.message} />
     </>
   );
 }
@@ -261,42 +234,26 @@ function DevicesSection() {
   );
 }
 
-const anyOf = (names: string[]) => new Intl.ListFormat("en", { type: "disjunction" }).format(names);
-
-const describeJoining = ({ domains, addresses }: Members) =>
-  [
-    domains.length && `Whoever has a Google account of ${anyOf(domains)} can join by signing in.`,
-    addresses.length && `${domains.length ? "So" : "Only"} can ${anyOf(addresses)}.`,
-    "Whoever runs this server can change that.",
-  ]
-    .filter(Boolean)
-    .join(" ");
-
 function PeopleSection() {
   const members = useActors().filter(({ kind, disabled }) => kind === "human" && !disabled);
-  const action = useAction();
-  const [joining] = useLoaded<Members>(accountApi.members, action);
   return (
-    <>
-      <SettingsCard title="Invite others" description={joining && describeJoining(joining)}>
-        <Copyable label="Send them this address" value={location.origin} />
-        <Message message={action.message} />
-      </SettingsCard>
-      <SettingsCard title="Members">
-        <ItemGroup>
-          {members.map((actor) => (
-            <Item key={actor.id} role="listitem" size="xs" className="px-0">
-              <ItemMedia>
-                <Person actor={actor} size="default" />
-              </ItemMedia>
-              <ItemContent>
-                <ItemTitle>{actor.name}</ItemTitle>
-              </ItemContent>
-            </Item>
-          ))}
-        </ItemGroup>
-      </SettingsCard>
-    </>
+    <SettingsCard
+      title="Members"
+      description="Whoever belongs to your company joins by signing in with Google."
+    >
+      <ItemGroup>
+        {members.map((actor) => (
+          <Item key={actor.id} role="listitem" size="xs" className="px-0">
+            <ItemMedia>
+              <Person actor={actor} size="default" />
+            </ItemMedia>
+            <ItemContent>
+              <ItemTitle>{actor.name}</ItemTitle>
+            </ItemContent>
+          </Item>
+        ))}
+      </ItemGroup>
+    </SettingsCard>
   );
 }
 
