@@ -20,6 +20,12 @@ export function members() {
   };
 }
 
+/** Whether somebody with this address could ever sign in. Who they really are, only Google can say. */
+export function couldJoin(email: string): boolean {
+  const { domains, addresses } = members();
+  return addresses.includes(email) || domains.includes(email.split("@")[1] ?? "");
+}
+
 /**
  * Anybody can make a Google account with an address from elsewhere, and keeps it when that address is taken
  * away. So an address says something only where Google itself decides about it: at Gmail, and in a company

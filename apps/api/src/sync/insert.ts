@@ -1,4 +1,4 @@
-import type { EntityData, EntityType } from "@unite/contracts";
+import type { EntityData, EntityType, Origin } from "@unite/contracts";
 import type { Transaction } from "../database/database.js";
 import { entity, entityVersion } from "../database/schema.js";
 import type { Moments } from "./dates.js";
@@ -17,6 +17,7 @@ export async function insertEntity(
   data: EntityData,
   audience: string | null = null,
   dates?: Moments,
+  origin: Origin = {},
 ): Promise<boolean> {
   const now = new Date();
   const inserted = await tx
@@ -26,13 +27,16 @@ export async function insertEntity(
       type,
       version: 1,
       seq: nextSeq,
-      createdBy: actorId,
+      createdBy: origin.createdById ?? actorId,
       createdAt: dates?.createdAt ?? now,
       updatedBy: actorId,
       updatedAt: dates?.updatedAt ?? now,
       audience,
+      externalId: origin.externalId ?? null,
+      sourceUrl: origin.sourceUrl ?? null,
+      importId: origin.importId ?? null,
     })
-    .onConflictDoNothing()
+    .onConflictDoNothing({ target: entity.id })
     .returning({ id: entity.id });
   if (!inserted.length) return false;
   await insertData(tx, type, id, data);

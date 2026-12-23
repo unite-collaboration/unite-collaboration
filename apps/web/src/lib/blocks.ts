@@ -18,18 +18,69 @@ export function textOfBlock(blockId: string) {
     : "";
 }
 
+/** Asks whoever shows only one of several texts to open the one a block is in. */
+const WANTED = "unite:block";
+
 /** Scrolls to a block and points it out. Returns false if it does not exist any more. */
 export function showBlock(blockId: string): boolean {
   const block = find(blockId);
-  block?.scrollIntoView({ behavior: "smooth", block: "center" });
-  block?.animate(
+  if (block) {
+    pointOut(block);
+    return true;
+  }
+  return !dispatchEvent(new CustomEvent(WANTED, { detail: blockId, cancelable: true }));
+}
+
+/** `open` returns whether it knows the block. Once it is on the page, it is pointed out. */
+export function onBlockWanted(open: (blockId: string) => boolean): () => void {
+  const listen = (event: Event) => {
+    const blockId = (event as CustomEvent<string>).detail;
+    if (!open(blockId)) return;
+    event.preventDefault();
+    waitFor(() => find(blockId), pointOut);
+  };
+  addEventListener(WANTED, listen);
+  return () => removeEventListener(WANTED, listen);
+}
+
+const MAX_FRAMES = 120;
+
+/** Goes on as soon as something has been drawn, or not at all if it never is. */
+export function waitFor<T>(
+  look: () => T | null | undefined,
+  then: (found: T) => void,
+  frames = MAX_FRAMES,
+) {
+  const found = look();
+  if (found) then(found);
+  else if (frames > 0) requestAnimationFrame(() => waitFor(look, then, frames - 1));
+}
+
+export function pointOut(element: Element) {
+  element.scrollIntoView({ behavior: "smooth", block: "center" });
+  light(element);
+}
+
+const FRAMES_TO_SETTLE = 20;
+
+/**
+ * For a very long list, of which the browser only guesses how tall the parts out of sight are. Everything
+ * moves once they are laid out, so this goes there at once and stays with it until nothing moves any more.
+ */
+export function pointOutFar(element: Element, frames = FRAMES_TO_SETTLE) {
+  element.scrollIntoView({ behavior: "instant", block: "center" });
+  if (frames > 0) requestAnimationFrame(() => pointOutFar(element, frames - 1));
+  else light(element);
+}
+
+function light(element: Element) {
+  element.animate(
     [
       { backgroundColor: "color-mix(in oklab, var(--ring) 35%, transparent)" },
       { backgroundColor: "transparent" },
     ],
     1_200,
   );
-  return Boolean(block);
 }
 
 /** What people have written in a block, without the names of those who are writing in it. */

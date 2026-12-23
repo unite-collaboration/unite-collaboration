@@ -45,18 +45,23 @@ export async function noteAuthor(
   return true;
 }
 
+/**
+ * With `isFinal`, everything becomes one update, and what was replaced is gone for good. Otherwise, that only
+ * happens now and then.
+ */
 export async function appendUpdate(
   tx: Transaction,
   entityId: string,
   seq: number,
   update: Uint8Array,
+  isFinal = false,
 ) {
   const rows = await tx
     .select({ seq: bodyUpdate.seq })
     .from(bodyUpdate)
     .where(eq(bodyUpdate.entityId, entityId));
   let merged: Buffer = Buffer.from(update);
-  if (rows.length >= MAX_UPDATES) {
+  if (rows.length >= MAX_UPDATES || (isFinal && rows.length)) {
     const old = await tx
       .delete(bodyUpdate)
       .where(eq(bodyUpdate.entityId, entityId))

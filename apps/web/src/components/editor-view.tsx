@@ -10,6 +10,7 @@ import {
   FilePanelExtension,
   filterSuggestionItems,
   getDefaultSlashMenuItems,
+  insertOrUpdateBlockForSlashMenu,
   SideMenuExtension,
 } from "@blocknote/core/extensions";
 import {
@@ -50,6 +51,7 @@ import {
   ListIcon,
   ListOrderedIcon,
   type LucideIcon,
+  MegaphoneIcon,
   MessageSquareIcon,
   MinusIcon,
   PaperclipIcon,
@@ -61,14 +63,19 @@ import {
 import { type ComponentProps, createContext, type ReactNode, use, useRef } from "react";
 import { t } from "@/lib/i18n";
 import { useIsDark } from "@/lib/theme";
+import { calloutBlock } from "./callout-block";
 import { OtherLinkToolbar } from "./editor-links";
 import { EditorMenu } from "./editor-menu";
 import { editorParts } from "./editor-parts";
 import { fileBlock } from "./file-block";
 import { DropZone } from "./file-drop";
+import { mentionContent } from "./mention";
 
 /** What texts are made of. Names and values are those of the editor, which the server knows as well. */
-export const editorSchema = BlockNoteSchema.create().extend({ blockSpecs: { file: fileBlock() } });
+export const editorSchema = BlockNoteSchema.create().extend({
+  blockSpecs: { file: fileBlock(), callout: calloutBlock() },
+  inlineContentSpecs: { mention: mentionContent },
+});
 
 type AnyEditor = BlockNoteEditor<BlockSchema, InlineContentSchema, StyleSchema>;
 
@@ -211,7 +218,7 @@ function Tools() {
     <FormattingToolbar>
       <BlockTypeSelect
         items={blockTypeSelectItems(parts.editor).filter(
-          ({ type, props }) => Number(props?.level ?? 1) <= 3 && !props?.isToggleable && type,
+          ({ type, props }) => Number(props?.level ?? 1) <= 3 && type,
         )}
       />
       <TableCellMergeButton />
@@ -287,6 +294,9 @@ const icons: Record<string, LucideIcon> = {
   numbered_list: ListOrderedIcon,
   check_list: ListChecksIcon,
   toggle_list: ListCollapseIcon,
+  toggle_heading: ListCollapseIcon,
+  toggle_heading_2: ListCollapseIcon,
+  toggle_heading_3: ListCollapseIcon,
   quote: TextQuoteIcon,
   code_block: CodeXmlIcon,
   table: TableIcon,
@@ -296,12 +306,20 @@ const icons: Record<string, LucideIcon> = {
 /** The usual ones, without what hardly anybody looks for. Without explanations, more fit at once. */
 function blockItems(editor: AnyEditor): DefaultReactSuggestionItem[] {
   const items = getDefaultSlashMenuItems(editor);
-  return Object.entries(icons).flatMap(([key, Icon]) => {
+  const callout: DefaultReactSuggestionItem = {
+    title: t("Callout"),
+    aliases: ["callout", "hinweis", "note", "info", "box", "warning"],
+    icon: <MegaphoneIcon />,
+    group: t("Text"),
+    onItemClick: () => insertOrUpdateBlockForSlashMenu(editor, { type: "callout" } as never),
+  };
+  const usual = Object.entries(icons).flatMap(([key, Icon]) => {
     const item = items.find((each) => each.key === key);
     if (!item) return [];
     const { title, aliases, onItemClick } = item;
     return [{ title, ...(aliases && { aliases }), onItemClick, icon: <Icon />, group: t("Text") }];
   });
+  return [...usual, callout];
 }
 
 /** For a place in a text that waits for its file. */

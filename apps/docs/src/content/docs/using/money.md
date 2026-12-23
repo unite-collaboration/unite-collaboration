@@ -7,10 +7,20 @@ description: From an opportunity to a proposal, to money in the bank, to what is
 ## From lead to payment
 
 1. An **opportunity** goes through its stages, from `lead` to `won` or `lost`. It has an amount and a
-   probability.
+   probability. To lose one, say why.
 2. A **proposal** has line items with a quantity, a price and a tax rate, and a text. unite adds them up.
 3. **Payments** say when money comes in or goes out, and whether it already has.
 4. The **forecast** shows how much will be in the bank.
+
+## Opportunities
+
+- **Next step** is the earliest open task about an opportunity. The list and the board show it, and mark every open opportunity that
+  has none. As soon as the last task is done, it is marked.
+- **Where it stands** is a short text that is overwritten each time. The history keeps what it said before.
+- **Who has a say** lists the people at the customer: who speaks for you (`champion`), who signs (`decider`), who is
+  against it (`blocker`) and who will work with it (`user`).
+- **Won?** unite offers to start the project, with the company, the contact and the person responsible. From then on, each
+  leads to the other.
 
 ## Good to know
 

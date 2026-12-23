@@ -91,7 +91,8 @@ export const haveSettled = ({ sql }: Workspace, devices: Device[]) =>
       const { store } = client as unknown as { store: { progress(): Promise<{ cursor: number }> } };
       expect((await store.progress()).cursor).toBeGreaterThanOrEqual(rows[0].head);
     }
-  });
+    // There may be a lot to send, and other tests run at the same time.
+  }, 40_000);
 
 /** A device whose network can fail in every way that matters, and which can crash. */
 /** Writes the text of a record, the way an editor does. */

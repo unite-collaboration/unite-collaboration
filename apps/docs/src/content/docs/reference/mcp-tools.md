@@ -12,14 +12,14 @@ the tools.
 
 ## Read
 
-| Tool        | Input                                                                                | What it does                                                                   |
-| ----------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| `find`      | `type`, `text`, `status`, `linkedTo`, `responsibleId`, `dueUntil`, `offset`, `trash` | Lists records of one type, latest change first, 100 at a time. Filters combine |
-| `get`       | `id`                                                                                 | One record with its comments, files, and its text as blocks                    |
-| `search`    | `text`, `type`                                                                       | Searches everything, also inside documents and files                           |
-| `outline`   | `id`                                                                                 | Documents in their order, indented by what they are inside of                  |
-| `read_file` | `id`, `offset`                                                                       | The text in a file, and a picture of it. Long texts come in parts              |
-| `forecast`  | `weeks`                                                                              | The bank balance week by week, in cents                                        |
+| Tool        | Input                                                                                                          | What it does                                                                                                           |
+| ----------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `find`      | `type`, `text`, `status`, `linkedTo`, `responsibleId`, `dueUntil`, `externalId`, `importId`, `offset`, `trash` | Lists records of one type, latest change first, 100 at a time. Filters combine                                         |
+| `get`       | `id`, `outline`, `section`, `part`, `offset`                                                                   | One record with its comments, files, and its text as blocks. Long texts come in parts; `outline` has only the headings |
+| `search`    | `text`, `type`                                                                                                 | Searches everything, also inside documents and files                                                                   |
+| `outline`   | `id`                                                                                                           | Documents in their order, indented by what they are inside of                                                          |
+| `read_file` | `id`, `offset`                                                                                                 | The text in a file, and a picture of it. Long texts come in parts                                                      |
+| `forecast`  | `weeks`                                                                                                        | The bank balance week by week, in cents                                                                                |
 
 ## Write
 
@@ -28,11 +28,18 @@ the tools.
 | `create_<type>` | the fields, `markdown`                                  | Creates a record. Most types can come with their text                              |
 | `update_<type>` | `id`, the fields                                        | Changes fields. Those left out stay as they are                                    |
 | `create_many`   | `records`                                               | Up to 50 records of any type. They can point to each other with `ref` and `"$ref"` |
+| `update_many`   | `records`                                               | Changes up to 50 records, each by its `id` or `externalId`                         |
+| `create_member` | `email`, `name`                                         | Adds somebody who has not signed in yet. Gives no access                           |
+| `remove_import` | `importId`                                              | Puts everything that came in with one import into the trash                        |
 | `create_file`   | `name`, `mimeType`, and one of `text`, `base64`, `hash` | Adds a file                                                                        |
-| `edit_text`     | `id`, `changes`                                         | Up to 50 changes to a text, in order                                               |
+| `create_upload` | `name`, `mimeType`, `targetId`                          | An address to send one larger file to, without a token                             |
+| `edit_text`     | `id`, `changes`, `updatedAt`                            | Up to 50 changes to a text, in order                                               |
 | `move`          | `type`, `id`, `afterId`                                 | Puts a task, document or line item after another one, or at the top with `null`    |
 
-Both `create_…` and `update_…` take `createdAt` and `updatedAt` for what is older than its entry in unite.
+Both `create_…` and `update_…` take `createdAt` and `updatedAt` for what is older than its entry in unite, and `externalId`
+and `sourceUrl` for where it comes from. More about that is in [Move in from another tool](/docs/agents/import/).
+
+Whatever writes answers briefly, with ids, versions and revisions, and does not repeat the text.
 
 The changes of `edit_text` are:
 
@@ -44,6 +51,33 @@ The changes of `edit_text` are:
 | `delete`       | `blockId`, `revision`             |
 
 The `revision` comes from `get`. If somebody changed the block since, nothing is written, and the agent has to read again.
+
+### Markdown
+
+Texts are Markdown, with a few additions. What `get` answers can be written again as it is.
+
+| What                | How                                                                         |
+| ------------------- | --------------------------------------------------------------------------- |
+| Mention of a record | `[Title](unite:task/<id>)`. Only the id counts: people see today's title    |
+| Mention of a member | `[Name](unite:member/<id>)`                                                 |
+| Toggle              | `<details>` with a `<summary>`. As a heading: `<summary>## Title</summary>` |
+| Callout             | `> [!NOTE] 💡 blue` and its text in the lines below, each with `>`          |
+
+A member hears of a mention, unless it comes with an import. Mentioned records are connected by a `reference` of the kind `mentioned`,
+which comes and goes with the text.
+
+A meeting has three texts. `create_meeting` and `create_many` take `preparation`, `markdown` for the notes, and `result`, `append` in `edit_text` takes a
+`part`, and `get` says of each block which `part` it is in.
+
+## Meetings
+
+| Tool                 | Input                                       | What it does                                                                 |
+| -------------------- | ------------------------------------------- | ---------------------------------------------------------------------------- |
+| `read_transcript`    | `meetingId`, `from`, `to`, `text`, `offset` | What was said: all of it in parts, a range in seconds, or only around a word |
+| `append_transcript`  | `meetingId`, `utterances`, `after`          | Adds up to 500 utterances at once                                            |
+| `correct_transcript` | `meetingId`, `utterances`, `speakers`       | Corrects single ones, or a speaker for everything they said. **Final**       |
+
+`get` only says that there is a transcript, and never contains it. For a daily, it also has the decisions that are still open.
 
 ## History and trash
 

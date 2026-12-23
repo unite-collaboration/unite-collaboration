@@ -240,7 +240,7 @@ function RecordPicker(props: PickerProps) {
       {creating && (
         <CreateDialog
           type={creating.type}
-          suggest={{ title: creating.title, name: creating.title }}
+          suggest={{ title: creating.title, name: creating.title, statement: creating.title }}
           open
           onCreated={(id) => onChange({ target: { value: id } })}
           onOpenChange={(open) => {

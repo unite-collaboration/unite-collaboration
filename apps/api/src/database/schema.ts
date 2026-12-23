@@ -1,21 +1,28 @@
 import {
   closedStates,
   companyKinds,
+  contactRoles,
+  decisionStatuses,
   type EntityData,
   type EntityVersion,
   entityTypes,
   type GooglePermission,
+  goalStatuses,
+  ideaStatuses,
   languages,
   MAX_FILE_BYTES,
   type Mention,
   meetingStatuses,
+  meetingTypes,
   notificationReasons,
   opportunityStages,
   paymentCategories,
   paymentDirections,
   paymentRhythms,
+  projectAreas,
   projectStatuses,
   proposalStatuses,
+  referenceKinds,
   SETTINGS_ID,
   taskStatuses,
 } from "@unite/contracts";
@@ -202,8 +209,14 @@ export const entity = pgTable(
      * this id, or for a notification the person with this id. Never changes. See `visibility.ts`.
      */
     audience: uuid(),
+    /** What it is called where it came from, so that bringing it in again finds it. */
+    externalId: text("external_id").unique(),
+    sourceUrl: text("source_url"),
+    /** Name of the import that brought it here, which can be taken back as a whole. */
+    importId: text("import_id"),
   },
   (table) => [
+    index("entity_import").on(table.importId).where(sql`${table.importId} is not null`),
     check(
       "entity_private",
       sql`case
@@ -334,6 +347,8 @@ export const company = pgTable(
     phone: text().notNull(),
     address: text().notNull(),
     vatId: text("vat_id").notNull(),
+    industry: text().notNull().default(""),
+    region: text().notNull().default(""),
   },
   (table) => [
     isNamed("company", table.name),
@@ -343,6 +358,8 @@ export const company = pgTable(
       [table.phone, SHORT],
       [table.address, SHORT],
       [table.vatId, SHORT],
+      [table.industry, SHORT],
+      [table.region, SHORT],
     ]),
   ],
 );
@@ -384,19 +401,69 @@ export const opportunity = pgTable(
     amount: cents("amount"),
     probability: integer(),
     closesOn: day("closes_on"),
+    summary: text().notNull().default(""),
+    trigger: text().notNull().default(""),
+    lostReason: text("lost_reason").notNull().default(""),
     closedAt: closedAt(),
   },
   (table) => [
     isNamed("opportunity", table.name),
+    fits("opportunity", [
+      [table.summary, 5_000],
+      [table.trigger, SHORT],
+      [table.lostReason, SHORT],
+    ]),
     areDays("opportunity", [table.closesOn]),
     isAmount("opportunity", table.amount),
     closes("opportunity", table.stage, table.closedAt, closedStates.opportunity),
     isPercent("opportunity", table.probability),
     index("opportunity_company").on(table.companyId),
-    index("opportunity_contact").on(table.contactId),
+    index("opportunity_by_contact").on(table.contactId),
   ],
 );
 
+export const contactRole = pgEnum("contact_role", contactRoles);
+export const opportunityContact = pgTable(
+  "opportunity_contact",
+  {
+    id: entityId(),
+    opportunityId: uuid("opportunity_id")
+      .notNull()
+      .references(() => opportunity.id),
+    contactId: uuid("contact_id")
+      .notNull()
+      .references(() => contact.id),
+    role: contactRole(),
+    note: text().notNull(),
+  },
+  (table) => [
+    fits("opportunity_contact", [[table.note, SHORT]]),
+    index("opportunity_contact_opportunity").on(table.opportunityId),
+    index("opportunity_contact_contact").on(table.contactId),
+  ],
+);
+
+export const goalStatus = pgEnum("goal_status", goalStatuses);
+export const goal = pgTable(
+  "goal",
+  {
+    id: entityId(),
+    title: text().notNull(),
+    status: goalStatus().notNull(),
+    measuredBy: text("measured_by").notNull(),
+    targetOn: day("target_on"),
+    reviewOn: day("review_on"),
+    ownerId: uuid("owner_id").references(() => actor.id),
+  },
+  (table) => [
+    isNamed("goal", table.title),
+    fits("goal", [[table.measuredBy, SHORT]]),
+    areDays("goal", [table.targetOn, table.reviewOn]),
+  ],
+);
+const goalId = () => uuid("goal_id").references(() => goal.id, setNull);
+
+export const projectArea = pgEnum("project_area", projectAreas);
 export const projectStatus = pgEnum("project_status", projectStatuses);
 export const project = pgTable(
   "project",
@@ -407,16 +474,23 @@ export const project = pgTable(
     companyId: companyId(),
     contactId: contactId(),
     ownerId: uuid("owner_id").references(() => actor.id),
+    area: projectArea(),
+    goalId: goalId(),
+    opportunityId: uuid("opportunity_id").references(() => opportunity.id, setNull),
+    icon: text().notNull().default(""),
     startsOn: day("starts_on"),
     dueOn: day("due_on"),
     closedAt: closedAt(),
   },
   (table) => [
     isNamed("project", table.name),
+    fits("project", [[table.icon, 32]]),
     areDays("project", [table.startsOn, table.dueOn]),
     closes("project", table.status, table.closedAt, closedStates.project),
     index("project_company").on(table.companyId),
     index("project_contact").on(table.contactId),
+    index("project_goal").on(table.goalId),
+    index("project_opportunity").on(table.opportunityId),
   ],
 );
 const projectId = () => uuid("project_id").references(() => project.id, setNull);
@@ -431,11 +505,13 @@ export const task = pgTable(
     aboutId: uuid("about_id").references(() => entity.id, setNull),
     assigneeId: uuid("assignee_id").references(() => actor.id),
     dueOn: day("due_on"),
+    waitingFor: text("waiting_for").notNull().default(""),
     closedAt: closedAt(),
     position: position().notNull(),
   },
   (table) => [
     isNamed("task", table.title),
+    fits("task", [[table.waitingFor, SHORT]]),
     areDays("task", [table.dueOn]),
     isPlaced("task", table.position),
     index("task_position").on(table.position),
@@ -454,12 +530,16 @@ export const document = pgTable(
     /** The trigger `document_tree` makes sure that nothing is inside itself. */
     parentId: uuid("parent_id").references((): AnyPgColumn => document.id, setNull),
     position: position().notNull(),
+    icon: text().notNull().default(""),
     companyId: companyId(),
     contactId: contactId(),
     projectId: projectId(),
+    aboutId: uuid("about_id").references(() => entity.id, setNull),
   },
   (table) => [
     isNamed("document", table.title),
+    fits("document", [[table.icon, 32]]),
+    index("document_about").on(table.aboutId),
     isPlaced("document", table.position),
     index("document_parent").on(table.parentId, table.position),
     index("document_company").on(table.companyId),
@@ -468,6 +548,7 @@ export const document = pgTable(
   ],
 );
 
+export const meetingType = pgEnum("meeting_type", meetingTypes);
 export const meetingStatus = pgEnum("meeting_status", meetingStatuses);
 export const meeting = pgTable(
   "meeting",
@@ -475,6 +556,9 @@ export const meeting = pgTable(
     id: entityId(),
     title: text().notNull(),
     status: meetingStatus().notNull().default("created"),
+    type: meetingType(),
+    /** Only if the time is not known. */
+    on: day("on"),
     startsAt: isoMoment("starts_at"),
     endsAt: isoMoment("ends_at"),
     location: text().notNull(),
@@ -484,6 +568,8 @@ export const meeting = pgTable(
   },
   (table) => [
     isNamed("meeting", table.title),
+    areDays("meeting", [table.on]),
+    check("meeting_when", sql`${table.on} is null or ${table.startsAt} is null`),
     fits("meeting", [[table.location, SHORT]]),
     index("meeting_opportunity").on(table.opportunityId),
     index("meeting_company").on(table.companyId),
@@ -513,6 +599,93 @@ export const attendee = pgTable(
   ],
 );
 
+/** The recording itself is a list in a Yjs document, see `documents/transcript.ts`. */
+export const transcript = pgTable(
+  "transcript",
+  {
+    id: entityId(),
+    meetingId: uuid("meeting_id")
+      .notNull()
+      .references(() => meeting.id),
+  },
+  (table) => [index("transcript_meeting").on(table.meetingId)],
+);
+
+const STATEMENT = 1_000;
+const isStated = (name: string, column: AnyPgColumn) =>
+  check(
+    `${name}_stated`,
+    sql`btrim(${column}) <> '' and char_length(${column}) <= ${sql.raw(String(STATEMENT))}`,
+  );
+const meetingId = () => uuid("meeting_id").references(() => meeting.id, setNull);
+
+export const ideaStatus = pgEnum("idea_status", ideaStatuses);
+export const idea = pgTable(
+  "idea",
+  {
+    id: entityId(),
+    title: text().notNull(),
+    status: ideaStatus().notNull(),
+    need: text().notNull(),
+    product: text().notNull(),
+    goalId: goalId(),
+  },
+  (table) => [
+    isNamed("idea", table.title),
+    fits("idea", [
+      [table.need, 2_000],
+      [table.product, SHORT],
+    ]),
+    index("idea_goal").on(table.goalId),
+  ],
+);
+
+export const feedback = pgTable(
+  "feedback",
+  {
+    id: entityId(),
+    statement: text().notNull(),
+    companyId: companyId(),
+    contactId: contactId(),
+    meetingId: meetingId(),
+    at: integer(),
+    source: text().notNull(),
+    saidOn: day("said_on"),
+    important: boolean().notNull(),
+  },
+  (table) => [
+    isStated("feedback", table.statement),
+    fits("feedback", [[table.source, SHORT]]),
+    areDays("feedback", [table.saidOn]),
+    check("feedback_at", sql`${table.at} between 0 and 1000000`),
+    index("feedback_company").on(table.companyId),
+    index("feedback_contact").on(table.contactId),
+    index("feedback_meeting").on(table.meetingId),
+  ],
+);
+
+export const decisionStatus = pgEnum("decision_status", decisionStatuses);
+export const decision = pgTable(
+  "decision",
+  {
+    id: entityId(),
+    statement: text().notNull(),
+    status: decisionStatus().notNull(),
+    decidedOn: day("decided_on"),
+    meetingId: meetingId(),
+    supersededById: uuid("superseded_by_id").references((): AnyPgColumn => decision.id, setNull),
+  },
+  (table) => [
+    isStated("decision", table.statement),
+    areDays("decision", [table.decidedOn]),
+    /** The same rule as in `closing.ts` in the contracts. */
+    check("decision_decided", sql`(${table.status} = 'open') = (${table.decidedOn} is null)`),
+    index("decision_meeting").on(table.meetingId),
+    index("decision_superseded").on(table.supersededById),
+  ],
+);
+
+export const referenceKind = pgEnum("reference_kind", referenceKinds);
 export const reference = pgTable(
   "reference",
   {
@@ -523,6 +696,7 @@ export const reference = pgTable(
     toId: uuid("to_id")
       .notNull()
       .references(() => entity.id),
+    kind: referenceKind().notNull().default("related"),
   },
   (table) => [
     check("reference_to_another", sql`${table.fromId} <> ${table.toId}`),

@@ -12,6 +12,7 @@ import {
 import { Nothing } from "@/components/nothing";
 import { Page } from "@/components/page";
 import { RecordTable } from "@/components/record-table";
+import { TasksByDate } from "@/components/tasks-by-date";
 import { Toolbar, Views } from "@/components/toolbar";
 import { Button } from "@/components/ui/button";
 import { useSorting } from "@/hooks/use-sorting";
@@ -46,13 +47,15 @@ export function TasksPage() {
             entities: tasks.filter(({ data }) => data.status === status),
             look: lookOf("status", status),
           }))}
-          details={["dueOn", "projectId", "assigneeId"]}
+          details={["waitingFor", "dueOn", "projectId", "assigneeId"]}
           search={search}
           isOrdered
           addLabel={t("New task")}
           onAdd={(title, status) => add(title, status as TaskStatus)}
           onMove={(id, status, afterId) => place(id, status as TaskStatus, afterId)}
         />
+      ) : current.view === "days" ? (
+        <TasksByDate tasks={tasks} search={search} />
       ) : listed.length ? (
         <RecordTable type="task" entities={sorted} search={search} sorting={sorting} />
       ) : (
@@ -76,6 +79,7 @@ function Filters({ current, onChange }: FiltersProps) {
       <Views
         views={[
           { id: "board", title: t("Board") },
+          { id: "days", title: t("By date") },
           { id: "table", title: t("Table") },
         ]}
         current={current.view}

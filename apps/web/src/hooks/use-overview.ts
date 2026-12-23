@@ -1,10 +1,11 @@
-import { addDays, isOverdue, matchesTask } from "@unite/contracts";
+import { addDays, isOverdue, matchesTask, timeOfTask } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { useMemo } from "react";
+import { startOfMeeting } from "@/lib/meetings";
 import { rememberedActor } from "@/lib/session";
 import { useClient, useList } from "./use-sync";
 import { useTasks } from "./use-tasks";
-import { useToday } from "./use-today";
+import { dayOf, useToday } from "./use-today";
 
 const MEETING_DAYS = 7;
 
@@ -23,19 +24,27 @@ export function useOverview() {
     return {
       overdue: tasks.filter(({ data }) => isOverdue(data, today)).sort(byDay),
       due: tasks.filter((task) => isDue(task) && !isOverdue(task.data, today)),
-      next: tasks.filter((task) => task.data.status === "next" && !isDue(task)),
+      soon: tasks
+        .filter(({ data }) => data.status !== "done" && timeOfTask(data, today) === "soon")
+        .sort(byDay),
+      next: tasks.filter(({ data }) => data.status === "next" && data.dueOn === null),
     };
   }, [tasks, today]);
 
   const upcoming = useMemo(() => {
     const now = new Date().toISOString();
+    const dayBegan = new Date(`${today}T00:00:00`).toISOString();
     const end = addDays(today, MEETING_DAYS);
     return meetings
       .filter(({ data }) => {
-        const over = data.endsAt ?? data.startsAt;
-        return data.startsAt && over && data.startsAt.slice(0, 10) <= end && over >= now;
+        const start = startOfMeeting(data);
+        if (!start || dayOf(start) > end) return false;
+        // Without a time, it may still be to come until the day is over.
+        return data.startsAt ? (data.endsAt ?? data.startsAt) >= now : start >= dayBegan;
       })
-      .toSorted((a, b) => (a.data.startsAt ?? "").localeCompare(b.data.startsAt ?? ""));
+      .toSorted((a, b) =>
+        (startOfMeeting(a.data) ?? "").localeCompare(startOfMeeting(b.data) ?? ""),
+      );
   }, [meetings, today]);
 
   return {

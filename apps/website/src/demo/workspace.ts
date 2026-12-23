@@ -94,8 +94,17 @@ export function makeWorkspace(): { entities: Entity[]; landmarks: Landmarks } {
   const tea = add("company", { name: "Moss & Fern Tea", kind: "lead" });
   const kites = add("company", { name: "Kite Energy", kind: "lead" });
 
+  const regulars = add("goal", {
+    title: "Half of what we earn comes from regular customers",
+    status: "active",
+    measuredBy: "Payments of the last twelve months",
+    targetOn: day(190),
+    ownerId: robin.id,
+  });
   const season = add("project", {
     name: "Season programme",
+    icon: "🎭",
+    goalId: regulars,
     status: "active",
     companyId: theatre,
     ownerId: mia.id,
@@ -103,6 +112,7 @@ export function makeWorkspace(): { entities: Entity[]; landmarks: Landmarks } {
   });
   const shop = add("project", {
     name: "Online shop",
+    icon: "🚲",
     status: "active",
     companyId: bikes,
     ownerId: jonas.id,
@@ -176,16 +186,23 @@ export function makeWorkspace(): { entities: Entity[]; landmarks: Landmarks } {
     status: "waiting",
     projectId: season,
     assigneeId: mia.id,
+    waitingFor: "Ida at the theatre",
     dueOn: day(2),
   });
   add("task", {
     title: "Texts from the publisher",
     status: "waiting",
+    waitingFor: "Tom",
     projectId: covers,
     assigneeId: robin.id,
   });
   add("task", { title: "Learn letterpress", status: "someday", assigneeId: nora.id });
-  add("task", { title: "Redraw our own logo", status: "someday", projectId: studio });
+  add("task", {
+    title: "Redraw our own logo",
+    status: "someday",
+    projectId: studio,
+    assigneeId: robin.id,
+  });
   add("task", {
     title: "Send the first sketches",
     status: "done",
@@ -222,24 +239,53 @@ export function makeWorkspace(): { entities: Entity[]; landmarks: Landmarks } {
   const meet = (title: string, days: number, hour: number, companyId: string | null) => {
     const startsAt = new Date(`${day(days)}T00:00:00`);
     startsAt.setHours(hour);
-    add("meeting", { title, startsAt: startsAt.toISOString(), companyId });
+    return add("meeting", { title, startsAt: startsAt.toISOString(), companyId });
   };
   meet("Weekly", 1, 9, null);
   meet("Colours with the theatre", 2, 14, theatre);
   meet("First talk about packaging", 5, 11, tea);
-  add("contact", {
+  const lookBack = meet("Looking back at the poster", -6, 15, theatre);
+  const ida = add("contact", {
     name: "Ida Brandt",
     role: "Director",
     companyId: theatre,
     email: "ida@example.org",
   });
-  add("contact", {
+  const tom = add("contact", {
     name: "Tom Hale",
     role: "Publisher",
     companyId: press,
     email: "tom@example.org",
   });
-  add("contact", { name: "Lea Moor", role: "Owner", companyId: tea, email: "lea@example.org" });
+  const lea = add("contact", {
+    name: "Lea Moor",
+    role: "Owner",
+    companyId: tea,
+    email: "lea@example.org",
+  });
+
+  const idea = (title: string, need: string) => add("idea", { title, need, product: "Studio" });
+  const kit = idea("A small kit of templates", "Customers want to change little things themselves");
+  const samples = idea("Paper samples by post", "Colours look different on a screen");
+  const heard = (
+    statement: string,
+    contactId: string,
+    companyId: string,
+    about: string,
+    meetingId: string | null = null,
+  ) => {
+    const id = add("feedback", { statement, contactId, companyId, meetingId, saidOn: day(-6) });
+    add("reference", { fromId: about, toId: id });
+  };
+  heard("We needed you for every new date on the poster.", ida, theatre, kit, lookBack);
+  heard("I would like to do the small banners myself.", lea, tea, kit);
+  heard("On paper, the green was a surprise.", tom, press, samples);
+  add("decision", {
+    statement: "We show at most three directions",
+    status: "decided",
+    decidedOn: day(-20),
+  });
+  add("decision", { statement: "Do we take part in the design fair?", status: "open" });
 
   add(
     "comment",
@@ -269,19 +315,40 @@ export function makeWorkspace(): { entities: Entity[]; landmarks: Landmarks } {
     euros: number,
     closes: number,
     owner: Actor,
-  ) =>
-    add("opportunity", {
+    nextStep?: string,
+  ) => {
+    const id = add("opportunity", {
       name,
       stage,
       companyId,
       amount: euros * 100,
       closesOn: day(closes),
       ownerId: owner.id,
+      ...(stage === "lost" && { lostReason: "They built the stand themselves" }),
     });
-  deal("Packaging for winter teas", "lead", tea, 8_400, 50, nora);
+    if (nextStep) {
+      add("task", {
+        title: nextStep,
+        status: "next",
+        assigneeId: owner.id,
+        aboutId: id,
+        dueOn: day(3),
+      });
+    }
+    return id;
+  };
+  deal("Packaging for winter teas", "lead", tea, 8_400, 50, nora, "Send two examples");
   deal("Annual report", "lead", kites, 14_000, 62, jonas);
-  deal("Brand for the charging stations", "qualified", kites, 26_500, 38, robin);
-  const next = deal("Next season", "proposal", theatre, 18_900, 16, mia);
+  deal("Brand for the charging stations", "qualified", kites, 26_500, 38, robin, "Ask who decides");
+  const next = deal(
+    "Next season",
+    "proposal",
+    theatre,
+    18_900,
+    16,
+    mia,
+    "Go through the proposal with Ida",
+  );
   deal("Children's books", "negotiation", press, 11_200, 9, robin);
   deal("Service manual", "won", bikes, 6_800, -6, jonas);
   deal("Trade fair stand", "lost", kites, 31_000, -20, robin);

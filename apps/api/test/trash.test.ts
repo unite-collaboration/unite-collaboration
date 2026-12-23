@@ -122,10 +122,15 @@ const minimal: { [T in EntityType]?: object } = {
   line_item: { title: "Item" },
   file: { name: "File", size: 1, mimeType: "text/plain" },
   comment: { body: "Comment" },
+  goal: { title: "Goal" },
+  decision: { statement: "Decision" },
+  idea: { title: "Idea" },
+  feedback: { statement: "Feedback" },
+  transcript: {},
 };
 
 /** Belong to two others at once. */
-const needsBoth: EntityType[] = ["attendee", "reference"];
+const needsBoth: EntityType[] = ["attendee", "reference", "opportunity_contact"];
 
 // What is said in private has rules of its own, see `conversations.test.ts`. A thread needs a target too.
 const pairs = allRelations
@@ -213,8 +218,8 @@ it.each(groups)(
     });
     type Scenario = (typeof scenarios)[number];
 
-    // An attendee of a contact also needs a meeting, and a reference another side.
-    const meeting = randomUUID();
+    // Some belong to two others, so they also need another side.
+    const [meeting, opportunity, contact] = [randomUUID(), randomUUID(), randomUUID()];
     pushed.push({
       id: randomUUID(),
       op: "create",
@@ -222,10 +227,20 @@ it.each(groups)(
       entityId: meeting,
       data: { title: "Meeting" },
     });
+    for (const [type, entityId] of [
+      ["opportunity", opportunity],
+      ["contact", contact],
+    ] as const) {
+      pushed.push({ id: randomUUID(), op: "create", type, entityId, data: { name: "Other side" } });
+    }
     for (const { before, type, field } of scenarios) {
       const made = before[1] as { data: Record<string, unknown> };
       if (type === "attendee" && field === "contactId") made.data.meetingId = meeting;
       if (type === "reference") made.data[field === "toId" ? "fromId" : "toId"] = meeting;
+      if (type === "opportunity_contact") {
+        if (field === "contactId") made.data.opportunityId = opportunity;
+        else made.data.contactId = contact;
+      }
       pushed.push(...before);
     }
     const refused = (await send(pushed)).filter(({ status }) => status === "rejected");

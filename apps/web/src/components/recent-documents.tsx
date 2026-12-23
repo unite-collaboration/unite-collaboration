@@ -4,10 +4,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { type PreviewLine, usePreview } from "@/hooks/use-preview";
 import { useSync } from "@/hooks/use-sync";
 import { t } from "@/lib/i18n";
-import { hrefOf, titleOf } from "@/lib/links";
+import { hrefOf } from "@/lib/links";
 import { cn } from "@/lib/utils";
 import { Ago } from "./ago";
 import { useOutline, Visitors } from "./presence";
+import { RecordTitle } from "./record-badge";
 import { PersonOf } from "./value";
 
 const MAX_CARDS = 4;
@@ -56,7 +57,7 @@ function DocumentCard({ document }: { document: LocalEntity }) {
       <span className="flex flex-1 flex-col gap-1.5 border-t p-3">
         <span className="flex items-center gap-2">
           <span className="min-w-0 flex-1 truncate font-medium">
-            {titleOf(document) || t("Untitled")}
+            <RecordTitle entity={document} />
           </span>
           <Visitors id={id} />
         </span>

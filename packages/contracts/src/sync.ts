@@ -6,8 +6,7 @@ import {
   type EntityType,
   entityDefinitions,
   entityTypes,
-  type TypeWithBody,
-  typesWithBody,
+  typesWithDoc,
   type UpdateData,
 } from "./entities.js";
 
@@ -32,15 +31,68 @@ export const datesSchema = z.strictObject({
 export type Dates = z.infer<typeof datesSchema>;
 const dates = datesSchema.optional();
 
+const ownOrigin = {
+  externalId: z
+    .string()
+    .min(1)
+    .max(500)
+    .nullable()
+    .optional()
+    .describe("What it is called where it comes from. No two records can have the same."),
+  sourceUrl: z
+    .url({ protocol: /^https?$/ })
+    .max(2_000)
+    .nullable()
+    .optional()
+    .describe("Where it can be seen there"),
+};
+/** Where a record comes from, if it was not made here. */
+export const originSchema = z.strictObject({
+  ...ownOrigin,
+  createdById: z
+    .uuid()
+    .optional()
+    .describe(
+      "Member who really made it, if that was not you. The history still says who added it.",
+    ),
+  importId: z
+    .string()
+    .min(1)
+    .max(200)
+    .optional()
+    .describe("Name of the import it belongs to, so that all of it can be taken back at once"),
+});
+export type Origin = z.infer<typeof originSchema>;
+/** Who made something and how it got here does not change any more. */
+export const laterOriginSchema = z.strictObject(ownOrigin);
+
 const envelope = z.discriminatedUnion("op", [
-  z.strictObject({ ...target, op: z.literal("create"), data: z.unknown(), dates }),
-  z.strictObject({ ...target, op: z.literal("update"), data: z.unknown(), dates }),
-  z.strictObject({ ...target, op: z.literal("delete") }),
-  z.strictObject({ ...target, op: z.literal("erase") }),
-  z.strictObject({ ...target, op: z.literal("restore"), version: z.int().positive() }),
   z.strictObject({
     ...target,
-    type: z.enum(typesWithBody),
+    op: z.literal("create"),
+    data: z.unknown(),
+    dates,
+    origin: originSchema.optional(),
+  }),
+  z.strictObject({
+    ...target,
+    op: z.literal("update"),
+    data: z.unknown(),
+    dates,
+    origin: laterOriginSchema.optional(),
+  }),
+  z.strictObject({ ...target, op: z.literal("delete") }),
+  z.strictObject({ ...target, op: z.literal("erase") }),
+  z.strictObject({
+    ...target,
+    op: z.literal("restore"),
+    version: z.int().positive(),
+    /** Comes back because of this import, and belongs to it from now on. */
+    importId: originSchema.shape.importId,
+  }),
+  z.strictObject({
+    ...target,
+    type: z.enum(typesWithDoc),
     op: z.literal("edit"),
     update: z.base64().max(20_000_000),
     dates,
@@ -55,21 +107,37 @@ interface Target<T extends EntityType> {
 }
 
 export type MutationOf<T extends EntityType> =
-  | (Target<T> & { op: "create"; data: CreateData<T>; dates?: Dates | undefined })
-  | (Target<T> & { op: "update"; data: UpdateData<T>; dates?: Dates | undefined })
-  | (Target<T> & { op: "delete" })
-  /** Removes something in the trash for good. */
-  | (Target<T> & { op: "erase" })
-  | (Target<T> & { op: "restore"; version: number });
+  | (Target<T> & {
+      op: "create";
+      data: CreateData<T>;
+      dates?: Dates | undefined;
+      origin?: Origin | undefined;
+    })
+  | (Target<T> & {
+      op: "update";
+      data: UpdateData<T>;
+      dates?: Dates | undefined;
+      origin?: Origin | undefined;
+    });
+
+/** What works in the same way for every type. */
+export type CommonMutation = Target<EntityType> &
+  (
+    | { op: "delete" }
+    /** Removes something in the trash for good. */
+    | { op: "erase" }
+    | { op: "restore"; version: number; importId?: string | undefined }
+  );
 
 /** Text written in a body, as a Yjs update in Base64. */
-export type EditMutation = Target<TypeWithBody> & {
+export type EditMutation = Target<(typeof typesWithDoc)[number]> & {
   op: "edit";
   update: string;
   dates?: Dates | undefined;
 };
 
-export type Mutation = { [T in EntityType]: MutationOf<T> }[EntityType] | EditMutation;
+export type Mutation =
+  { [T in EntityType]: MutationOf<T> }[EntityType] | CommonMutation | EditMutation;
 
 export function parseMutation(input: unknown): Mutation {
   const mutation = envelope.parse(input);

@@ -48,6 +48,10 @@ export const subjects = [
   "proposal",
   "recurring_payment",
   "payment",
+  "goal",
+  "idea",
+  "feedback",
+  "decision",
 ] as const satisfies EntityType[];
 
 /** The single place that says how entities depend on each other. The database has the same rules. */
@@ -55,7 +59,14 @@ export const relations: Relations = {
   company: {},
   contact: { companyId: link("company") },
   opportunity: { companyId: link("company"), contactId: link("contact") },
-  project: { companyId: link("company"), contactId: link("contact") },
+  opportunity_contact: { opportunityId: part("opportunity"), contactId: part("contact") },
+  goal: {},
+  project: {
+    companyId: link("company"),
+    contactId: link("contact"),
+    goalId: link("goal"),
+    opportunityId: link("opportunity"),
+  },
   task: {
     projectId: member("project"),
     aboutId: link(
@@ -67,6 +78,10 @@ export const relations: Relations = {
       "document",
       "recurring_payment",
       "payment",
+      "goal",
+      "idea",
+      "feedback",
+      "decision",
     ),
   },
   document: {
@@ -74,6 +89,8 @@ export const relations: Relations = {
     companyId: link("company"),
     contactId: link("contact"),
     projectId: link("project"),
+    // Documents belong to each other by `parentId`.
+    aboutId: link(...subjects.filter((type) => type !== "document")),
   },
   meeting: {
     companyId: link("company"),
@@ -81,6 +98,14 @@ export const relations: Relations = {
     projectId: link("project"),
   },
   attendee: { meetingId: part("meeting"), contactId: part("contact") },
+  transcript: { meetingId: part("meeting") },
+  idea: { goalId: link("goal") },
+  feedback: {
+    companyId: link("company"),
+    contactId: link("contact"),
+    meetingId: link("meeting"),
+  },
+  decision: { meetingId: link("meeting"), supersededById: link("decision") },
   // Any record can refer to any number of others. Both show it, and it goes with either of them.
   reference: { fromId: part(...subjects), toId: part(...subjects) },
   proposal: {
@@ -138,6 +163,7 @@ export function linksOf({ type, data }: Pick<Entity, "type" | "data">) {
 /** Types that make sense only as a part of something else, so they are not searched or listed. */
 const HIDDEN: readonly EntityType[] = [
   "attendee",
+  "opportunity_contact",
   "reference",
   "participant",
   "notification",
@@ -149,10 +175,18 @@ export const isSearchable = (type: EntityType) => !HIDDEN.includes(type);
 /** What an entity is called and what it says, for lists and the search. */
 export function describeData(data: EntityData): { title: string; text: string } {
   if ("body" in data) return { title: "", text: data.body };
-  const title = "title" in data ? data.title : "name" in data ? (data.name ?? "") : "";
+  const title =
+    "title" in data
+      ? data.title
+      : "statement" in data
+        ? data.statement
+        : "name" in data
+          ? (data.name ?? "")
+          : "";
   const values = data as unknown as Record<string, unknown>;
   const text = ["role", "location", "email", "phone", "address", "website", "vatId"]
-    .concat("description")
+    .concat("description", "summary", "trigger", "lostReason", "industry", "region")
+    .concat("need", "product", "measuredBy", "source", "waitingFor", "note")
     .map((field) => values[field])
     .filter((value) => typeof value === "string" && value)
     .join("\n");

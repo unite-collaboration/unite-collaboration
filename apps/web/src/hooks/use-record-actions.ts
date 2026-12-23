@@ -1,11 +1,4 @@
-import {
-  type Actor,
-  addDays,
-  canAssignTo,
-  displayName,
-  type EntityType,
-  type UpdateData,
-} from "@unite/contracts";
+import { type Actor, addDays, canAssignTo, displayName, type EntityType } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import {
   CalendarClockIcon,
@@ -28,6 +21,7 @@ import { hrefOf, nameWithin, newNameOf, sectionOf, titleOf } from "@/lib/links";
 import { typeIcons } from "@/lib/navigation";
 import { isPageOf, openBeside } from "@/lib/route";
 import { rememberedActor } from "@/lib/session";
+import { useChange } from "./use-change";
 import { useRemove } from "./use-remove";
 import { useClient } from "./use-sync";
 import { today } from "./use-today";
@@ -61,12 +55,15 @@ const quick: Partial<Record<EntityType, string[]>> = {
   project: ["status", "ownerId", "dueOn"],
   opportunity: ["stage", "ownerId", "closesOn"],
   proposal: ["status", "validUntil"],
-  meeting: ["status"],
+  meeting: ["status", "type"],
   company: ["kind"],
+  goal: ["status", "ownerId"],
+  idea: ["status"],
+  decision: ["status"],
 };
 
-/** What can be added to a record from outside, and by which field it belongs to it. */
-const additions: Partial<Record<EntityType, { type: EntityType; field: string }[]>> = {
+/** What can be added to a record from outside, and by which field it belongs to it. Without one, it came out of it. */
+const additions: Partial<Record<EntityType, { type: EntityType; field?: string }[]>> = {
   project: [{ type: "task", field: "projectId" }],
   document: [{ type: "document", field: "parentId" }],
   company: [
@@ -78,13 +75,20 @@ const additions: Partial<Record<EntityType, { type: EntityType; field: string }[
     { type: "task", field: "aboutId" },
   ],
   contact: [{ type: "task", field: "aboutId" }],
-  meeting: [{ type: "task", field: "aboutId" }],
+  // What comes out of a meeting can be about something else, so it only says where it is from.
+  meeting: [{ type: "task" }, { type: "decision", field: "meetingId" }],
+  goal: [{ type: "project", field: "goalId" }],
+  idea: [{ type: "task" }, { type: "project" }],
+  feedback: [{ type: "idea" }],
+  decision: [{ type: "task" }],
   proposal: [{ type: "task", field: "aboutId" }],
 };
 
 export interface NewRecord {
   type: EntityType;
-  preset: Record<string, unknown>;
+  preset?: Record<string, unknown>;
+  /** The record it comes out of. */
+  sourceId?: string;
 }
 
 const icons: Partial<Record<Field["kind"], LucideIcon>> = {
@@ -104,6 +108,7 @@ export function useRecordActions(
 ) {
   const client = useClient();
   const remove = useRemove();
+  const saveChange = useChange();
 
   const optionsOf = (field: Field, current: string): Choosable[] => {
     const none = field.required ? [] : [{ id: "", label: t("None") }];
@@ -148,8 +153,7 @@ export function useRecordActions(
           field,
           current,
           options: optionsOf(field, current),
-          run: (value) =>
-            client.update(type, id, { [name]: value || null } as UpdateData<EntityType>),
+          run: (value) => saveChange({ id, type }, { [name]: value || null }),
         },
       },
     ];
@@ -201,7 +205,7 @@ export function useRecordActions(
         : [
             {
               id: "open",
-              label: t("Open"),
+              label: t("Open page"),
               icon: PanelTopOpenIcon,
               run: () => {
                 location.hash = href;
@@ -235,7 +239,11 @@ export function useRecordActions(
         id: `new-${addition.type}`,
         label: newNameOf(addition.type),
         icon: typeIcons[addition.type] ?? PlusIcon,
-        run: () => onNew({ type: addition.type, preset: { [addition.field]: id } }),
+        run: () =>
+          onNew({
+            type: addition.type,
+            ...(addition.field ? { preset: { [addition.field]: id } } : { sourceId: id }),
+          }),
       })),
       [
         ...(type !== "conversation"

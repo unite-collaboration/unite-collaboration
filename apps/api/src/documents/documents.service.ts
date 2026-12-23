@@ -5,15 +5,25 @@ import {
   type Actor,
   BODY_FIELD,
   type Dates,
+  describeData,
   type Focus,
+  MEMBER,
   type Mutation,
+  type TextPartName,
   type TypeWithBody,
+  type TypeWithDoc,
+  textParts,
+  textPartsOf,
+  type Utterance,
 } from "@unite/contracts";
+import type * as Y from "yjs";
 import { z } from "zod";
+import { ActorsService } from "../actors/actors.service.js";
 import type { Database } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
 import { PresenceService } from "../live/presence.service.js";
 import { currentBody } from "../sync/bodies.js";
+import { EntitiesService } from "../sync/entities.service.js";
 import { SyncService } from "../sync/sync.service.js";
 import {
   type Block,
@@ -23,6 +33,13 @@ import {
   toBlocks,
   toMarkdown,
 } from "./body-editor.js";
+import { mentionsOf, withTitles } from "./markdown.js";
+import {
+  appendUtterances,
+  changeUtterances,
+  readUtterances,
+  type UtteranceChange,
+} from "./transcript.js";
 
 /** Agents write one block at a time, so that people can follow. Long texts speed up. */
 const STEP_MS = 200;
@@ -34,8 +51,12 @@ const revision = z
   .describe("Revision of that block, from get. Proves that you know what it says now.");
 const markdown = z.string().min(1).max(200_000);
 
+export const partSchema = z
+  .enum(textParts)
+  .describe("Which text of a meeting. Everything else has only notes.");
+
 export const bodyChangeSchema = z.discriminatedUnion("action", [
-  z.strictObject({ action: z.literal("append"), markdown }),
+  z.strictObject({ action: z.literal("append"), markdown, part: partSchema.optional() }),
   z.strictObject({ action: z.literal("insert_after"), blockId, markdown }),
   z.strictObject({ action: z.literal("replace"), blockId, revision, markdown }),
   z.strictObject({ action: z.literal("delete"), blockId, revision }),
@@ -44,9 +65,19 @@ type BodyChange = z.infer<typeof bodyChangeSchema>;
 
 /** One visible step: puts `block` after another one, in its place, or takes one away. */
 type Step =
-  | { place: "end"; block: Block }
-  | { place: "after" | "at"; target: string; block: Block }
-  | { place: "remove"; target: string };
+  | { place: "end"; part: TextPartName; block: Block }
+  | { place: "after" | "at"; part: TextPartName; target: string; block: Block }
+  | { place: "remove"; part: TextPartName; target: string };
+
+export interface BlockInfo {
+  id: string;
+  revision: string;
+  /** Only for meetings, which have several texts. */
+  part?: TextPartName;
+  /** 1 for the largest. Only for headings. */
+  level?: number;
+  markdown: string;
+}
 
 /** The agent has to look at the document again before it can make this change. */
 export class OutdatedError extends Error {}
@@ -58,54 +89,168 @@ export class DocumentsService {
     @InjectDatabase() private readonly db: Database,
     private readonly sync: SyncService,
     private readonly presence: PresenceService,
+    private readonly entities: EntitiesService,
+    private readonly actors: ActorsService,
   ) {}
 
   /** The top-level blocks. Nested ones are part of the Markdown of the block they are in. */
-  async read(documentId: string) {
-    return Promise.all(toBlocks(await this.load(documentId)).map(describe));
+  async read(reader: Actor, type: TypeWithBody, id: string): Promise<BlockInfo[]> {
+    const doc = await this.load(id);
+    const parts = textPartsOf(type);
+    const blocks = parts.flatMap((part) => {
+      const all = toBlocks(doc, part);
+      // The empty line that every text starts with is no news.
+      const isUnused = parts.length > 1 && all.length === 1 && all.every(isEmpty);
+      return isUnused ? [] : all.map((block) => ({ part, block }));
+    });
+    const shown = await this.refreshTitles(
+      reader,
+      blocks.map(({ block }) => block),
+    );
+    return blocks.map(({ part, block }, index) => ({
+      id: block.id,
+      // Of what is stored: somebody renaming a record elsewhere has not changed this text.
+      revision: revisionOf(block),
+      ...(parts.length > 1 && { part }),
+      ...(block.type === "heading" && { level: Number(block.props.level ?? 1) }),
+      markdown: printOne(shown[index] ?? block),
+    }));
   }
 
-  /** Makes all changes, or none if the agent's idea of the document is outdated. */
-  async change(actor: Actor, type: TypeWithBody, documentId: string, changes: BodyChange[]) {
+  /**
+   * Makes all changes, or none if the agent's idea of the document is outdated. Answers with the blocks it
+   * has written.
+   */
+  async change(
+    actor: Actor,
+    type: TypeWithBody,
+    documentId: string,
+    changes: BodyChange[],
+    dates?: Dates,
+  ) {
     // All steps build on the document as it is now. Whatever people write in the meantime merges
     // with them, whereas reading again before each step would mean overwriting it.
     const doc = await this.load(documentId);
-    await checkRevisions(toBlocks(doc), changes);
+    const parts = textPartsOf(type);
+    const partOf = (id: string) => {
+      const part = parts.find((each) => hasBlock(toBlocks(doc, each), id));
+      if (!part) throw new OutdatedError(`Block ${id} does not exist any more`);
+      return part;
+    };
+    checkRevisions(
+      parts.flatMap((part) => toBlocks(doc, part)),
+      changes,
+    );
     const steps: Step[] = [];
-    for (const change of changes) steps.push(...(await toSteps(change)));
+    const homes = new Map<string, TextPartName>();
+    for (const change of changes) {
+      if (change.action === "append" && change.part && !parts.includes(change.part)) {
+        throw new OutdatedError(`A ${type} has no ${change.part}`);
+      }
+      const part =
+        change.action === "append"
+          ? (change.part ?? "notes")
+          : (homes.get(change.blockId) ?? partOf(change.blockId));
+      if (change.action !== "append") homes.set(change.blockId, part);
+      const blocks = change.action === "delete" ? [] : await this.parse(actor, change.markdown);
+      steps.push(...toSteps(change, blocks, part));
+    }
     const edits = steps.map((step) => {
-      const blocks = toBlocks(doc);
-      const update = replaceBlocks(doc, applyStep(blocks, step));
+      const blocks = toBlocks(doc, step.part);
+      const update = replaceBlocks(doc, applyStep(blocks, step), step.part);
       const shown = step.place === "remove" ? neighbour(blocks, step.target) : step.block.id;
-      return { update, cursor: shown ? cursorAtEnd(doc, shown) : undefined };
+      const cursor = shown ? cursorAtEnd(doc, shown, step.part) : undefined;
+      return { update, cursor, field: step.part === "notes" ? BODY_FIELD : step.part };
     });
 
     const wait = Math.min(STEP_MS, LONGEST_WAIT_MS / edits.length);
-    for (const [index, { update, cursor }] of edits.entries()) {
-      if (index) await pause(wait);
-      await this.write(actor, type, documentId, update);
-      const focus: Focus = { entityId: documentId, field: BODY_FIELD, activity: "editing" };
+    for (const [index, { update, cursor, field }] of edits.entries()) {
+      // What is noted for an earlier day is nothing to watch.
+      if (index && !dates?.updatedAt) await pause(wait);
+      await this.write(actor, type, documentId, update, dates);
+      const focus: Focus = { entityId: documentId, field, activity: "editing" };
       this.presence.touchAgent(actor, cursor ? { ...focus, cursor } : focus);
     }
+    const written = new Set(steps.flatMap((step) => ("block" in step ? [step.block.id] : [])));
+    return parts
+      .flatMap((part) => toBlocks(doc, part))
+      .filter(({ id }) => written.has(id))
+      .map((block) => ({ id: block.id, revision: revisionOf(block) }));
   }
 
-  /** Writes the text of something that was just created. Nobody is there yet to follow, so all at once. */
+  /**
+   * Makes a text say this, for what comes from elsewhere. Nobody is there to follow, so all at once. Blocks
+   * that stay the same keep their ids, and nothing happens if all of them do.
+   */
   async fill(
     actor: Actor,
     type: TypeWithBody,
     documentId: string,
-    markdown: string,
+    texts: Partial<Record<TextPartName, string>>,
     { createdAt, updatedAt = createdAt }: Dates = {},
   ) {
-    const blocks = await fromMarkdown(markdown);
-    if (!blocks.length) return;
-    const update = replaceBlocks(await this.load(documentId), blocks);
-    await this.write(actor, type, documentId, update, updatedAt ? { updatedAt } : undefined);
+    for (const part of textPartsOf(type)) {
+      const text = texts[part];
+      if (text === undefined) continue;
+      const doc = await this.load(documentId);
+      const known = await this.refreshTitles(actor, toBlocks(doc, part));
+      const ids = new Map<string, string[]>();
+      for (const block of known) {
+        const said = printOne(block);
+        ids.set(said, [...(ids.get(said) ?? []), block.id]);
+      }
+      const blocks = (await this.parse(actor, text)).map((block) => {
+        const id = ids.get(printOne(block))?.shift();
+        return id ? { ...block, id } : block;
+      });
+      if (toMarkdown(known).trim() === toMarkdown(blocks).trim()) continue;
+      const update = replaceBlocks(doc, blocks, part);
+      await this.write(actor, type, documentId, update, updatedAt ? { updatedAt } : undefined);
+    }
+  }
+
+  async utterances(id: string): Promise<Utterance[]> {
+    return readUtterances(await this.load(id));
+  }
+
+  async say(actor: Actor, id: string, said: Omit<Utterance, "id">[], dates?: Dates) {
+    const update = appendUtterances(await this.load(id), said);
+    await this.write(actor, "transcript", id, update, dates);
+  }
+
+  /** What was there before is gone for good: see `appendUpdate`. */
+  async correct(actor: Actor, id: string, changes: readonly UtteranceChange[]): Promise<boolean> {
+    const update = changeUtterances(await this.load(id), changes);
+    if (update) await this.write(actor, "transcript", id, update);
+    return update !== undefined;
+  }
+
+  /** What is named in a text gets the title it has now, whatever whoever wrote it called it. */
+  private async parse(actor: Actor, text: string): Promise<Block[]> {
+    return this.refreshTitles(actor, fromMarkdown(text));
+  }
+
+  private async refreshTitles(reader: Actor, blocks: Block[]): Promise<Block[]> {
+    const mentions = mentionsOf(blocks);
+    if (!mentions.length) return blocks;
+    const titles = new Map<string, { entity: string; title: string }>();
+    if (mentions.some(({ entity }) => entity === MEMBER)) {
+      for (const { id, name } of await this.actors.list()) {
+        titles.set(id, { entity: MEMBER, title: name });
+      }
+    }
+    const ids = [
+      ...new Set(mentions.map(({ id }) => id).filter((id) => z.uuid().safeParse(id).success)),
+    ];
+    for (const { id, type, data } of await this.entities.several(reader, ids)) {
+      titles.set(id, { entity: type, title: describeData(data).title });
+    }
+    return withTitles(blocks, titles);
   }
 
   private async write(
     actor: Actor,
-    type: TypeWithBody,
+    type: TypeWithDoc,
     entityId: string,
     content: Uint8Array,
     dates?: Dates,
@@ -116,40 +261,41 @@ export class DocumentsService {
     if (result?.status === "rejected") throw new Error(result.reason);
   }
 
-  private load(documentId: string) {
+  private load(documentId: string): Promise<Y.Doc> {
     return this.db.transaction((tx) => currentBody(tx, documentId));
   }
 }
 
-async function describe(block: Block) {
-  const markdown = (await toMarkdown([block])).trim();
-  const revision = createHash("sha256").update(markdown).digest("hex").slice(0, 8);
-  return { id: block.id, revision, markdown };
-}
+const printOne = (block: Block) => toMarkdown([block]).trim();
 
-async function checkRevisions(blocks: Block[], changes: BodyChange[]) {
+const revisionOf = (block: Block) =>
+  createHash("sha256").update(printOne(block)).digest("hex").slice(0, 8);
+
+function checkRevisions(blocks: Block[], changes: BodyChange[]) {
   for (const change of changes) {
     if (change.action !== "replace" && change.action !== "delete") continue;
     const block = blocks.find(({ id }) => id === change.blockId);
-    if (block && (await describe(block)).revision !== change.revision) {
+    if (block && revisionOf(block) !== change.revision) {
       throw new OutdatedError(`Block ${change.blockId} has changed since you read it`);
     }
   }
 }
 
-async function toSteps(change: BodyChange): Promise<Step[]> {
-  if (change.action === "delete") return [{ place: "remove", target: change.blockId }];
-  const blocks = await fromMarkdown(change.markdown);
-  if (change.action === "append") return blocks.map((block) => ({ place: "end", block }));
+const hasBlock = (blocks: Block[], id: string): boolean =>
+  blocks.some((block) => block.id === id || hasBlock(block.children, id));
+
+function toSteps(change: BodyChange, blocks: Block[], part: TextPartName): Step[] {
+  if (change.action === "delete") return [{ place: "remove", part, target: change.blockId }];
+  if (change.action === "append") return blocks.map((block) => ({ place: "end", part, block }));
 
   const steps: Step[] = [];
   let target = change.blockId;
   for (const [index, block] of blocks.entries()) {
     if (change.action === "replace" && index === 0) {
       // Keeps its id, so that only the words that differ change and comments or cursors stay put.
-      steps.push({ place: "at", target, block: { ...block, id: target } });
+      steps.push({ place: "at", part, target, block: { ...block, id: target } });
     } else {
-      steps.push({ place: "after", target, block });
+      steps.push({ place: "after", part, target, block });
       target = block.id;
     }
   }

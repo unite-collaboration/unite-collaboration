@@ -360,6 +360,11 @@ function PeopleSection() {
               <ItemContent>
                 <ItemTitle>{actor.name}</ItemTitle>
               </ItemContent>
+              {actor.invited && (
+                <Badge variant="outline" title={t("Has not signed in yet")}>
+                  {t("Invited")}
+                </Badge>
+              )}
             </Item>
           ))}
         </ItemGroup>

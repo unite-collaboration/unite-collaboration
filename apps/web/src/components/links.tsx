@@ -1,6 +1,6 @@
 import { type EntityType, subjects } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
-import { Link2Icon, PlusIcon } from "lucide-react";
+import { AtSignIcon, Link2Icon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -87,9 +87,19 @@ function Linked({ connection, onUnlink }: LinkedProps) {
       kind={kindOf(entity)}
       href={hrefOf(entity)}
       icon={<RecordIcon entity={entity} />}
-      note={fact && <Value entity={entity} field={fact} />}
+      note={
+        fact ? (
+          <Value entity={entity} field={fact} />
+        ) : (
+          connection.isMentioned && (
+            <AtSignIcon aria-label={t("Named in a text")} className="size-3" />
+          )
+        )
+      }
       removeLabel={t("Unlink {title}", { title: name })}
-      onRemove={() => void onUnlink(connection)}
+      {...((connection.field || connection.references.length > 0) && {
+        onRemove: () => void onUnlink(connection),
+      })}
     />
   );
 }
@@ -177,7 +187,7 @@ function AddLink({ entity, isLinked, link, refer }: Omit<LinksProps, "connection
         <CreateDialog
           type={creating.type}
           {...(field && { preset: { [field]: entity.id } })}
-          suggest={{ title: creating.title, name: creating.title }}
+          suggest={{ title: creating.title, name: creating.title, statement: creating.title }}
           open
           onCreated={(id) => {
             if (!field) refer(id);

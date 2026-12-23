@@ -14,20 +14,28 @@ export interface PreviewLine {
   text: string;
 }
 
+/** What is written, and the names of what is mentioned in between. */
+function textIn(node: unknown): string {
+  if (node instanceof XmlText) {
+    const parts = node.toDelta() as { insert: unknown }[];
+    return parts.map(({ insert }) => (typeof insert === "string" ? insert : "")).join("");
+  }
+  return node instanceof XmlElement ? (node.getAttribute("title") ?? "") : "";
+}
+
 function readLines(fragment: XmlFragment): PreviewLine[] {
   const lines: PreviewLine[] = [];
   const visit = (node: XmlFragment) => {
-    for (const child of node.toArray()) {
-      if (lines.length === MAX_LINES) return;
-      if (child instanceof XmlText) {
-        const parts = child.toDelta() as { insert: unknown }[];
-        const text = parts.map(({ insert }) => (typeof insert === "string" ? insert : "")).join("");
-        if (!text.trim()) continue;
-        const name = node instanceof XmlElement ? node.nodeName : "";
-        const kind = name === "heading" ? name : name.endsWith("ListItem") ? "item" : "text";
-        lines.push({ id: lines.length, kind, text: text.slice(0, MAX_LENGTH) });
-      } else if (child instanceof XmlFragment) visit(child);
+    const children = node.toArray();
+    if (children.some((child) => child instanceof XmlText)) {
+      const text = children.map(textIn).join("");
+      if (!text.trim() || lines.length === MAX_LINES) return;
+      const name = node instanceof XmlElement ? node.nodeName : "";
+      const kind = name === "heading" ? name : name.endsWith("ListItem") ? "item" : "text";
+      lines.push({ id: lines.length, kind, text: text.slice(0, MAX_LENGTH) });
+      return;
     }
+    for (const child of children) if (child instanceof XmlFragment) visit(child);
   };
   visit(fragment);
   return lines;

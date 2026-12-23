@@ -15,7 +15,7 @@ that the server and every device check with, so they are always complete.
 - **Links** contain the id of another record and can be empty, unless they are required.
 - `closedAt` follows the status by itself.
 
-Every record also has an `id`, a `version`, and who created and last changed it, and when. What happens to linked
+Every record also has an `id`, a `version`, an `externalId` and a `sourceUrl` if it came from elsewhere, and who created and last changed it, and when. What happens to linked
 records when something is deleted is in [History and trash](/docs/using/history-and-trash/).
 
 ## Work
@@ -40,9 +40,27 @@ Has a text. Can be inside another document.
 
 ### Meeting
 
-Has a text.
+Has three texts, for before, during and after, and can have a transcript.
 
 <Fields type="meeting" />
+
+### Transcript
+
+What was said in a meeting. A record of its own, so that it can be deleted alone.
+
+<Fields type="transcript" />
+
+### Decision
+
+Something that applies, or a question that is still open.
+
+<Fields type="decision" />
+
+### Goal
+
+What you want to reach.
+
+<Fields type="goal" />
 
 ### Attendee
 
@@ -89,11 +107,31 @@ Has a text, and line items with prices. The server gives it a `number`.
 
 <Fields type="proposal" />
 
+### Person in an opportunity
+
+A contact who has a say in it.
+
+<Fields type="opportunity_contact" />
+
 ### Line item
 
 One line of a proposal.
 
 <Fields type="line_item" />
+
+## Product
+
+### Idea
+
+What could be built, and which need it meets.
+
+<Fields type="idea" />
+
+### Feedback
+
+What somebody said about the product.
+
+<Fields type="feedback" />
 
 ## Money
 

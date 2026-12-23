@@ -14,8 +14,10 @@ export interface SearchHit {
   title: string;
   /** The passage that fits best. */
   snippet: string;
-  /** What the hit belongs to, for comments and attached files. */
+  /** What the hit belongs to, for comments, attached files and transcripts. */
   targetId: string | null;
+  /** Where in a transcript it was said, in seconds, if that is known. */
+  at?: number | null;
 }
 
 export interface SearchResult {

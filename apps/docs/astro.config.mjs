@@ -42,7 +42,9 @@ export default defineConfig({
           label: "Using unite",
           items: [
             "using/tasks-and-lists",
+            "using/meetings",
             "using/documents",
+            "using/goals-and-ideas",
             "using/comments-and-inbox",
             "using/conversations",
             "using/money",

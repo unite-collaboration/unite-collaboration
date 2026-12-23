@@ -21,17 +21,18 @@ import {
 } from "@/components/ui/table";
 import type { Sorting } from "@/hooks/use-sorting";
 import { useSteady } from "@/hooks/use-steady";
-import { type Field, fieldOf, fieldsOf } from "@/lib/fields";
+import { type Field, fieldOf, titleFieldOf } from "@/lib/fields";
 import { t } from "@/lib/i18n";
 import { hrefOf, titleOf, typeNames } from "@/lib/links";
-import { columnsOf } from "@/lib/lists";
+import { columnsOf, readField } from "@/lib/lists";
 import { cn } from "@/lib/utils";
+import { extraColumns } from "./extra-columns";
 import { FieldInput } from "./field-input";
 import { isPicked } from "./picker";
-import { Mark, Visitors } from "./presence";
-import { ProposalTotal } from "./proposal-total";
+import { Live, Mark, Visitors } from "./presence";
+import { RecordTitle } from "./record-badge";
 import { TableFrame } from "./table-frame";
-import { Plain, Value } from "./value";
+import { Plain } from "./value";
 
 interface RecordTableProps {
   type: EntityType;
@@ -56,12 +57,23 @@ export function RecordTable({
   sorting,
 }: RecordTableProps) {
   const { shown, hidden, showMore, hold, release } = useSteady(entities);
-  const title = fieldsOf(type).find(({ name }) => name === "title" || name === "name");
+  const title = titleFieldOf(type);
   const names = (columns ?? columnsOf(type)).join();
   if (!title) return null;
   const fields = fieldsNamed(type, names);
-  const total = type === "proposal" ? TOTAL_WIDTH : 0;
-  const width = fields.reduce((sum, field) => sum + widthOf(field), TITLE_WIDTH + total);
+  const extra = extraColumns[type];
+  const width = fields.reduce(
+    (sum, field) => sum + widthOf(field),
+    TITLE_WIDTH + (extra?.width ?? 0),
+  );
+  const extraHead = extra && (
+    <TableHead
+      className={cn("text-muted-foreground", extra.isAmount && "text-right")}
+      style={{ width: `${extra.width}rem` }}
+    >
+      {extra.title}
+    </TableHead>
+  );
 
   return (
     <div className="@container flex w-full min-w-0 flex-col items-start gap-2">
@@ -77,19 +89,17 @@ export function RecordTable({
             className={cn("@max-lg:block", sorting ? "@max-lg:overflow-x-auto" : "@max-lg:sr-only")}
           >
             <TableRow className="@max-lg:flex @max-lg:min-w-max @max-lg:*:h-10 @max-lg:*:content-center">
-              {[title, ...fields].map((field) => (
+              <ColumnHead field={title} width={undefined} sorting={sorting} />
+              {extra?.isFirst && extraHead}
+              {fields.map((field) => (
                 <ColumnHead
                   key={field.name}
                   field={field}
-                  width={field === title ? undefined : widthOf(field)}
+                  width={widthOf(field)}
                   sorting={sorting}
                 />
               ))}
-              {type === "proposal" && (
-                <TableHead className="text-right" style={{ width: `${TOTAL_WIDTH}rem` }}>
-                  {t("Total")}
-                </TableHead>
-              )}
+              {!extra?.isFirst && extraHead}
             </TableRow>
           </TableHeader>
           <TableBody className="@max-lg:block">
@@ -119,7 +129,6 @@ export function RecordTable({
 
 /** In rem. The title has whatever is left. */
 const TITLE_WIDTH = 16;
-const TOTAL_WIDTH = 8;
 const widths: Record<Field["kind"], number> = {
   choice: 10,
   actor: 12,
@@ -128,6 +137,8 @@ const widths: Record<Field["kind"], number> = {
   moment: 13,
   money: 8.5,
   number: 8.5,
+  flag: 7,
+  time: 7,
   text: 13,
   "long text": 16,
 };
@@ -183,12 +194,9 @@ const fieldsNamed = (type: EntityType, names: string) =>
 
 const isAmount = ({ kind }: Field) => kind === "money" || kind === "number";
 
-const readValue = ({ data }: LocalEntity, { name }: Field) =>
-  (data as unknown as Record<string, unknown>)[name];
-
 const isEmpty = (entity: LocalEntity, field: Field) => {
-  const value = readValue(entity, field);
-  return value === null || value === "";
+  const value = readField(entity, field);
+  return value === null || value === "" || value === false;
 };
 
 interface RowProps {
@@ -205,6 +213,15 @@ interface RowProps {
 
 const Row = memo(function Row(props: RowProps) {
   const { entity, title, columns, search, depth, onStart, onFinish } = props;
+  const extra = extraColumns[entity.type];
+  const Extra = extra?.Cell;
+  const extraCell = Extra && (
+    <TableCell
+      className={cn("@max-lg:p-0", extra?.isAmount ? "text-right tabular-nums" : "@max-lg:order-2")}
+    >
+      <Extra entity={entity} />
+    </TableCell>
+  );
   return (
     // Where columns do not fit, the title and the amount are above everything else there is to say.
     <TableRow
@@ -217,11 +234,14 @@ const Row = memo(function Row(props: RowProps) {
           style={{ paddingLeft: `${Math.min(depth, 10) * 1.25}rem` }}
         >
           <a href={hrefOf(entity) + search} className="font-medium hover:underline">
-            <Value entity={entity} field={title} empty={t("Untitled")} />
+            <Live id={entity.id} field={title.name}>
+              <RecordTitle entity={entity} />
+            </Live>
           </a>
           <Visitors id={entity.id} except={columns.split(",")} />
         </span>
       </TableCell>
+      {extra?.isFirst && extraCell}
       {fieldsNamed(entity.type, columns).map((field) => (
         <TableCell
           key={field.name}
@@ -234,11 +254,7 @@ const Row = memo(function Row(props: RowProps) {
           <Cell entity={entity} field={field} onStart={onStart} onFinish={onFinish} />
         </TableCell>
       ))}
-      {entity.type === "proposal" && (
-        <TableCell className="text-right tabular-nums @max-lg:p-0">
-          <ProposalTotal proposal={entity} />
-        </TableCell>
-      )}
+      {!extra?.isFirst && extraCell}
     </TableRow>
   );
 });
@@ -310,7 +326,7 @@ function Cell({ entity, field, onStart, onFinish }: CellProps) {
         <Plain
           entity={entity}
           field={field}
-          value={readValue(entity, field)}
+          value={readField(entity, field)}
           // Many are empty. Only the row somebody is at has to say so.
           empty={
             <span className="pointer-fine:opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100">

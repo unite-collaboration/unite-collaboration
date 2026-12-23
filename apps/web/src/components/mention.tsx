@@ -1,0 +1,82 @@
+import { createReactInlineContentSpec } from "@blocknote/react";
+import { displayName, type EntityDataByType, MEMBER, mentionConfig } from "@unite/contracts";
+import { AtSignIcon, FileXIcon } from "lucide-react";
+import { useActors, useEntity } from "@/hooks/use-sync";
+import { nameOfOption } from "@/lib/fields";
+import { language, t } from "@/lib/i18n";
+import { hrefOf } from "@/lib/links";
+import { rememberedActor } from "@/lib/session";
+import { cn } from "@/lib/utils";
+import { RecordIcon, RecordTitle } from "./record-badge";
+
+const style =
+  "mention inline-flex max-w-full items-center gap-1 rounded-full border bg-input/30 px-2 align-baseline font-medium text-[0.8125rem] text-foreground! leading-5 no-underline!";
+
+/**
+ * Somebody or something named in a text. It always says what they are called now, wherever it was written.
+ * What is stored besides the id is only for when they are gone.
+ */
+export function Mention({ entity: type, id, title }: Record<"entity" | "id" | "title", string>) {
+  return type === MEMBER ? (
+    <MentionedPerson id={id} name={title} />
+  ) : (
+    <MentionedRecord id={id} title={title} />
+  );
+}
+
+function MentionedPerson({ id, name }: { id: string; name: string }) {
+  const actors = useActors();
+  const actor = actors.find((each) => each.id === id);
+  const isOwn = id === rememberedActor()?.id;
+  return (
+    <span contentEditable={false} className={cn(style, isOwn && "border-marker bg-marker/20")}>
+      <AtSignIcon aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
+      <span className="truncate">{actor ? displayName(actor, actors, language) : name}</span>
+    </span>
+  );
+}
+
+function MentionedRecord({ id, title }: { id: string; title: string }) {
+  const record = useEntity(id);
+  if (!record) {
+    return (
+      <span
+        contentEditable={false}
+        title={t("It was deleted, or it has not arrived on this device yet.")}
+        className={cn(style, "text-muted-foreground!")}
+      >
+        <FileXIcon aria-hidden="true" className="size-3 shrink-0" />
+        <span className="truncate">{title || t("Untitled")}</span>
+      </span>
+    );
+  }
+  return (
+    <a
+      contentEditable={false}
+      href={hrefOf(record)}
+      data-record={id}
+      draggable={false}
+      className={cn(style, "cursor-pointer hover:bg-muted")}
+      onClick={(event) => {
+        // Within a text, browsers put the cursor there instead of following a link.
+        event.preventDefault();
+        location.hash = hrefOf(record);
+      }}
+    >
+      <RecordIcon entity={record} className="size-3" />
+      <span className="truncate">
+        <RecordTitle entity={record} />
+      </span>
+      {record.type === "task" && (
+        <span className="shrink-0 font-normal text-muted-foreground text-xs">
+          {nameOfOption((record.data as EntityDataByType["task"]).status)}
+        </span>
+      )}
+    </a>
+  );
+}
+
+export const mentionContent = createReactInlineContentSpec(mentionConfig, {
+  render: ({ inlineContent: { props } }) => <Mention {...props} />,
+  toExternalHTML: ({ inlineContent: { props } }) => <span>{props.title}</span>,
+});

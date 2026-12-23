@@ -1,11 +1,22 @@
-import { BODY_FRAGMENT, EMPTY_BODY } from "@unite/contracts";
+import {
+  EMPTY_BODY,
+  EMPTY_PARTS,
+  fragmentNameOf,
+  mentionConfig,
+  readUtterance,
+  type TextPartName,
+  textParts,
+  UTTERANCES,
+} from "@unite/contracts";
 import * as Y from "yjs";
 
-export const fragmentOf = (doc: Y.Doc) => doc.getXmlFragment(BODY_FRAGMENT);
+export const fragmentOf = (doc: Y.Doc, part: TextPartName = "notes") =>
+  doc.getXmlFragment(fragmentNameOf(part));
 
 export function loadBody(updates: Iterable<Uint8Array>): Y.Doc {
   const doc = new Y.Doc();
-  Y.applyUpdate(doc, Buffer.from(EMPTY_BODY, "base64"));
+  // The same for every type. What a type does not have simply stays empty.
+  for (const start of [EMPTY_BODY, EMPTY_PARTS]) Y.applyUpdate(doc, Buffer.from(start, "base64"));
   for (const update of updates) Y.applyUpdate(doc, update);
   return doc;
 }
@@ -36,6 +47,9 @@ export function clocksIn(update: Uint8Array): Map<number, number> {
   return clocks;
 }
 
+/** Whether an update takes away anything that was written. */
+export const removesText = (update: Uint8Array) => Y.decodeUpdate(update).ds.clients.size > 0;
+
 /** Text by one Yjs client. */
 export interface Run {
   text: string;
@@ -52,7 +66,10 @@ export interface BlockText {
 
 const CELLS = new Set(["tableCell", "tableHeader"]);
 
-/** All blocks from top to bottom, including nested ones, with the author of every piece of text. */
+/**
+ * All blocks from top to bottom, including nested ones, with the author of every piece of text. Of a
+ * transcript, each utterance is a block.
+ */
 export function readBlocks(doc: Y.Doc): BlockText[] {
   const blocks: BlockText[] = [];
   const visit = (parent: Y.XmlFragment) => {
@@ -75,8 +92,31 @@ export function readBlocks(doc: Y.Doc): BlockText[] {
       for (const part of parts) if (part.nodeName === "blockGroup") visit(part);
     }
   };
-  visit(fragmentOf(doc));
+  for (const part of textParts) visit(fragmentOf(doc, part));
+  for (const entry of doc.getArray(UTTERANCES)) {
+    const utterance = readUtterance(entry);
+    if (!utterance) continue;
+    const { id, speaker, text } = utterance;
+    const client = (entry as Y.Map<unknown>)._item?.id.client ?? 0;
+    const said = speaker ? `${speaker}: ${text}` : text;
+    const markup = JSON.stringify(utterance);
+    blocks.push({ id, type: "utterance", runs: [{ text: said, client }], markup });
+  }
   return blocks;
+}
+
+/** Who and what is named in the texts, as "member/<id>" or "<type>/<id>". */
+export function mentionsInDoc(doc: Y.Doc): Set<string> {
+  const found = new Set<string>();
+  const visit = (parent: Y.XmlFragment) => {
+    for (const child of parent.toArray()) {
+      if (!(child instanceof Y.XmlElement)) continue;
+      if (child.nodeName !== mentionConfig.type) visit(child);
+      else found.add(`${child.getAttribute("entity")}/${child.getAttribute("id")}`);
+    }
+  };
+  for (const part of textParts) visit(fragmentOf(doc, part));
+  return found;
 }
 
 export const plainText = (runs: { text: string }[]) => runs.map(({ text }) => text).join("");
@@ -91,6 +131,7 @@ function readRuns(node: Y.XmlElement): Run[] {
   const visit = (element: Y.XmlElement) => {
     const client = element._item?.id.client ?? 0;
     if (element.nodeName === "hardBreak") add("\n", client);
+    if (element.nodeName === mentionConfig.type) add(element.getAttribute("title") ?? "", client);
     if (CELLS.has(element.nodeName) && runs.length) add(" | ", client);
     for (const child of element.toArray()) {
       if (child instanceof Y.XmlElement) visit(child);

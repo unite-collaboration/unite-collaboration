@@ -27,13 +27,13 @@ import {
   SETTINGS_ID,
   type SearchHit,
   type SearchResult,
-  type TypeWithBody,
+  type TypeWithDoc,
   type UpdateData,
   withClosing,
 } from "@unite/contracts";
 import { Body } from "./body.js";
 import { PresenceBoard, placeKey } from "./presence.js";
-import { searchLocally, toPlainText } from "./search.js";
+import { placeOf, searchLocally, toPlainText } from "./search.js";
 import { type QueuedMutation, type RejectedMutation, type Snapshot, Store } from "./store.js";
 import { Topics } from "./topics.js";
 
@@ -472,7 +472,7 @@ export class SyncClient {
   }
 
   /** Opens the text of an entity for reading and writing. Close it when done. */
-  async openBody(type: TypeWithBody, entityId: string): Promise<Body> {
+  async openBody(type: TypeWithDoc, entityId: string): Promise<Body> {
     const save = (update: string) => {
       // Do not bring back what was deleted while the last words were on their way.
       if (!this.get(entityId)) return Promise.resolve();
@@ -563,7 +563,10 @@ export class SyncClient {
     const entities = [...this.view.values()].filter((entity) => !this.isInTrash(entity));
     const bodies = await this.store.readBodies();
     const texts = new Map([...bodies].map(([id, updates]) => [id, toPlainText(updates)]));
-    return searchLocally(entities, texts, text);
+    const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+    return searchLocally(entities, texts, text).map((hit) =>
+      hit.type === "transcript" ? { ...hit, at: placeOf(bodies.get(hit.id) ?? [], words) } : hit,
+    );
   }
 
   // Local state
@@ -979,6 +982,9 @@ function limitSize(batch: QueuedMutation[]) {
  */
 function closingOf(type: EntityType, data: EntityData) {
   const closed = withClosing(type, data, new Date().toISOString());
+  if (closed !== data && "decidedOn" in closed && closed.decidedOn !== null) {
+    return { decidedOn: closed.decidedOn };
+  }
   return closed !== data && "closedAt" in closed && closed.closedAt !== null
     ? { closedAt: closed.closedAt }
     : {};
@@ -994,7 +1000,8 @@ function applyLocally(
   if (mutation.op === "create") {
     // Already pulled, but not yet removed from the queue.
     if (entity) return entity;
-    const data = { ...entityDefinitions[mutation.type].defaults, ...mutation.data } as EntityData;
+    const given = { ...entityDefinitions[mutation.type].defaults, ...mutation.data } as EntityData;
+    const data = withClosing(mutation.type, given, now);
     return {
       id: mutation.entityId,
       type: mutation.type,
@@ -1029,7 +1036,8 @@ function applyLocally(
 }
 
 /** Too small to be worth restoring alone. */
-const isListed = (type: EntityType) => isSearchable(type) && type !== "line_item";
+const isListed = (type: EntityType) =>
+  isSearchable(type) && type !== "line_item" && type !== "transcript";
 
 /** Exponential, with jitter so that clients do not all return at the same moment. */
 function backoff(failures: number) {

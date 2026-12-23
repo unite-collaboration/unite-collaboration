@@ -1,6 +1,7 @@
 import { type EntityType, entityDefinitions } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import type { ComponentProps, CSSProperties } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useField } from "@/hooks/use-field";
@@ -83,8 +84,32 @@ export function AnyInput({
           {...(defaultOpen && { defaultOpen })}
         />
       );
+    case "flag": {
+      const { id, value, onChange, onFocus, onBlur } = props;
+      return (
+        <span className="flex h-9 items-center px-2">
+          <Checkbox
+            id={id}
+            aria-label={props["aria-label"]}
+            checked={value === "true"}
+            onFocus={onFocus}
+            onBlur={onBlur}
+            onCheckedChange={(checked) => onChange({ target: { value: checked ? "true" : "" } })}
+          />
+        </span>
+      );
+    }
+    case "time":
+      return <Input inputMode="numeric" autoComplete="off" placeholder="16:45" {...props} />;
     case "long text":
-      return <Textarea rows={4} maxLength={100_000} placeholder={placeholder} {...props} />;
+      return (
+        <Textarea
+          rows={4}
+          maxLength={maxLengthOf(type, field)}
+          placeholder={placeholder}
+          {...props}
+        />
+      );
     case "number":
     case "money":
       return <Input inputMode="decimal" autoComplete="off" placeholder={placeholder} {...props} />;
@@ -102,7 +127,9 @@ export function AnyInput({
   }
 }
 
-function maxLengthOf(type: EntityType, { name }: Field) {
-  const shape = entityDefinitions[type].create.shape as Record<string, { maxLength?: number }>;
-  return shape[name]?.maxLength ?? 500;
+export function maxLengthOf(type: EntityType, { name }: Field): number {
+  const shape = entityDefinitions[type].update.shape as Record<string, unknown>;
+  let schema = shape[name] as { maxLength?: number | null; unwrap?: () => never } | undefined;
+  while (schema?.unwrap) schema = schema.unwrap();
+  return schema?.maxLength ?? 500;
 }

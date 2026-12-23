@@ -9,7 +9,10 @@ import { useSync } from "./use-sync";
 export interface Connection {
   entity: LocalEntity;
   field?: string;
+  /** Those somebody made on purpose. */
   references: string[];
+  /** Whether a text names it. That ends when the text no longer does. */
+  isMentioned?: boolean;
 }
 
 const valueIn = ({ data }: LocalEntity, field: string) =>
@@ -28,6 +31,15 @@ export const fieldBetween = (type: EntityType, whole: EntityType) =>
 
 export const canBeLinked = (type: EntityType) => (subjects as readonly EntityType[]).includes(type);
 
+/** What is on the page of a record already, in a list of its own. */
+const ownLists = new Set([
+  "task:projectId:project",
+  "project:goalId:goal",
+  "idea:goalId:goal",
+  "feedback:companyId:company",
+  "feedback:contactId:contact",
+]);
+
 /**
  * Everything around a record that it does not say itself: what belongs to it, and what it is about or comes
  * up in. For whoever reads it, there is no difference which side was written down.
@@ -36,8 +48,7 @@ function connectionsOf(client: SyncClient, { id, type }: LocalEntity): Connectio
   const found = new Map<string, Connection>();
   for (const each of subjects) {
     const field = fieldBetween(each, type);
-    // The tasks of a project have a list of their own.
-    if (!field || (each === "task" && type === "project")) continue;
+    if (!field || ownLists.has(`${each}:${field}:${type}`)) continue;
     for (const entity of client.list(each) as readonly LocalEntity[]) {
       if (valueIn(entity, field) === id) found.set(entity.id, { entity, field, references: [] });
     }
@@ -47,8 +58,9 @@ function connectionsOf(client: SyncClient, { id, type }: LocalEntity): Connectio
     const entity = client.get(data.fromId === id ? data.toId : data.fromId);
     if (!entity) continue;
     const known = found.get(entity.id) ?? { entity, references: [] };
+    if (data.kind === "mentioned") known.isMentioned = true;
     // Two people can make the same one without knowing of each other.
-    known.references.push(reference);
+    else known.references.push(reference);
     found.set(entity.id, known);
   }
   return [...found.values()];
@@ -62,7 +74,12 @@ export function useLinks(entity: LocalEntity) {
   // What its own fields say is not repeated, also if the text mentions it.
   const connections = connectionsOf(client, entity).filter((each) => !own.has(each.entity.id));
   const isLinked = (other: string) =>
-    other === id || own.has(other) || connections.some((each) => each.entity.id === other);
+    other === id ||
+    own.has(other) ||
+    // What a text only names can still be connected for good.
+    connections.some(
+      ({ entity, field, references }) => entity.id === other && (field || references.length > 0),
+    );
 
   /** For what is about something, without belonging to it. */
   function refer(other: string) {

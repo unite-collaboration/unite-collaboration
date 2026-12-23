@@ -1,6 +1,6 @@
 import type { LocalEntity } from "@unite/sync";
 import { Badge } from "@/components/ui/badge";
-import { stateOf, textTones } from "@/lib/choices";
+import { isOutdated, stateOf, textTones } from "@/lib/choices";
 import { nameOfOption } from "@/lib/fields";
 import { t } from "@/lib/i18n";
 import { titleOf, typeNames } from "@/lib/links";
@@ -28,6 +28,21 @@ export function RecordIcon({ entity, className }: RecordProps) {
   ) : null;
 }
 
+/** The emoji in front of a title, if somebody chose one. */
+export const emojiOf = ({ data }: Pick<LocalEntity, "data">) =>
+  "icon" in data ? data.icon.trim() : "";
+
+/** The title of a record, the way it is shown everywhere: with its emoji, and crossed out if it no longer applies. */
+export function RecordTitle({ entity }: { entity: LocalEntity }) {
+  const emoji = emojiOf(entity);
+  return (
+    <span className={cn(isOutdated(entity) && "text-muted-foreground line-through")}>
+      {emoji && <span aria-hidden="true">{emoji} </span>}
+      {titleOf(entity) || t("Untitled")}
+    </span>
+  );
+}
+
 /** The same in words, for whoever points at it. */
 export function kindOf(entity: LocalEntity) {
   const state = stateOf(entity);
@@ -43,6 +58,8 @@ export const RecordBadge = ({ entity, className }: RecordProps) => (
     className={cn("min-w-0 max-w-full shrink justify-start align-middle", className)}
   >
     <RecordIcon entity={entity} />
-    <span className="truncate">{titleOf(entity) || t("Untitled")}</span>
+    <span className="truncate">
+      <RecordTitle entity={entity} />
+    </span>
   </Badge>
 );

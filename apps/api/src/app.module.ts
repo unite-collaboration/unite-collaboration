@@ -20,12 +20,15 @@ import { FormerNotesService } from "./documents/former-notes.service.js";
 import { FilesController } from "./files/files.controller.js";
 import { FilesService } from "./files/files.service.js";
 import { StorageService } from "./files/storage.service.js";
+import { UploadsService } from "./files/uploads.service.js";
 import { HealthController } from "./health.controller.js";
 import { LiveGateway } from "./live/live.gateway.js";
 import { PresenceService } from "./live/presence.service.js";
 import { MailService } from "./mail/mail.service.js";
+import { ImportToolsService } from "./mcp/import-tools.service.js";
 import { McpController } from "./mcp/mcp.controller.js";
 import { McpToolsService } from "./mcp/mcp-tools.service.js";
+import { TranscriptToolsService } from "./mcp/transcript-tools.service.js";
 import { AlertsService } from "./notifications/alerts.service.js";
 import { PushController } from "./push/push.controller.js";
 import { PushService } from "./push/push.service.js";
@@ -69,12 +72,15 @@ import { SyncService } from "./sync/sync.service.js";
     FormerNotesService,
     StorageService,
     FilesService,
+    UploadsService,
     ModelService,
     SearchIndexService,
     SearchService,
     AgentsService,
     GrantsService,
     PresenceService,
+    ImportToolsService,
+    TranscriptToolsService,
     McpToolsService,
     LiveGateway,
     { provide: APP_GUARD, useClass: AuthGuard },

@@ -67,13 +67,14 @@ export class FilesService implements OnApplicationBootstrap, OnApplicationShutdo
 
   /** Sending the same content again has no effect. */
   async upload(hash: string, content: Readable) {
-    const known = await this.settled(hash);
-    if (known) {
-      content.resume();
-      return;
-    }
+    if (await this.settled(hash)) content.resume();
+    else await this.receive(content, hash);
+  }
+
+  /** Takes content whose hash is not known yet, or checks that it is the expected one. */
+  async receive(content: Readable, expected?: string): Promise<{ hash: string; size: number }> {
     // Onto the disk first: nothing reaches the bucket before it is complete and what it claims to be.
-    await inTemporaryFolder(async (folder) => {
+    const received = await inTemporaryFolder(async (folder) => {
       const path = join(folder, "upload");
       const actual = createHash("sha256");
       let size = 0;
@@ -85,8 +86,11 @@ export class FilesService implements OnApplicationBootstrap, OnApplicationShutdo
         },
       });
       await pipeline(content, inspect, createWriteStream(path));
-      if (actual.digest("hex") !== hash)
+      const hash = actual.digest("hex");
+      if (expected && hash !== expected) {
         throw new UploadError("The content does not match its hash");
+      }
+      if (await this.settled(hash)) return { hash, size };
       await this.storage.put(contentKey(hash), createReadStream(path), size).catch((error) => {
         console.error("The S3 bucket did not take a file:", error);
         throw new StorageError(
@@ -94,9 +98,11 @@ export class FilesService implements OnApplicationBootstrap, OnApplicationShutdo
         );
       });
       await this.db.insert(blob).values({ hash, size }).onConflictDoNothing();
+      return { hash, size };
     });
-    await this.refresh(hash);
+    await this.refresh(received.hash);
     this.loop.wake();
+    return received;
   }
 
   async open(reader: Actor, id: string, range?: string) {
@@ -220,10 +226,10 @@ export class FilesService implements OnApplicationBootstrap, OnApplicationShutdo
   }
 }
 
-async function inTemporaryFolder(work: (folder: string) => Promise<unknown>) {
+async function inTemporaryFolder<T>(work: (folder: string) => Promise<T>): Promise<T> {
   const folder = await mkdtemp(join(tmpdir(), "unite-"));
   try {
-    await work(folder);
+    return await work(folder);
   } finally {
     await rm(folder, { recursive: true, force: true });
   }

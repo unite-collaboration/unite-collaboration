@@ -1,5 +1,6 @@
 import type { EntityType } from "@unite/contracts";
 import {
+  AudioLinesIcon,
   BanknoteIcon,
   BuildingIcon,
   CalendarIcon,
@@ -9,12 +10,16 @@ import {
   FileSignatureIcon,
   FileTextIcon,
   FolderIcon,
+  GoalIcon,
   InboxIcon,
+  LightbulbIcon,
   type LucideIcon,
   MessageCircleIcon,
   MessageSquareIcon,
+  MessageSquareQuoteIcon,
   PaperclipIcon,
   RepeatIcon,
+  ScaleIcon,
   SettingsIcon,
   SunIcon,
   TargetIcon,
@@ -37,13 +42,17 @@ export const places = {
   messages: { title: t("Messages"), icon: MessageCircleIcon },
   tasks: { title: t("Tasks"), icon: CircleCheckIcon },
   projects: { title: t("Projects"), icon: FolderIcon },
+  goals: { title: t("Goals"), icon: GoalIcon },
   meetings: { title: t("Meetings"), icon: CalendarIcon },
+  decisions: { title: t("Decisions"), icon: ScaleIcon },
   documents: { title: t("Documents"), icon: FileTextIcon },
   files: { title: t("Files"), icon: PaperclipIcon },
   companies: { title: t("Companies"), icon: BuildingIcon },
   contacts: { title: t("Contacts"), icon: ContactIcon },
   opportunities: { title: t("Opportunities"), icon: TargetIcon },
   proposals: { title: t("Proposals"), icon: FileSignatureIcon },
+  ideas: { title: t("Ideas"), icon: LightbulbIcon },
+  feedback: { title: t("Feedback"), icon: MessageSquareQuoteIcon },
   liquidity: { title: t("Liquidity"), icon: ChartLineIcon },
   payments: { title: t("Payments"), icon: BanknoteIcon },
   "recurring-payments": { title: t("Recurring payments"), icon: RepeatIcon },
@@ -56,8 +65,12 @@ export type PlaceName = keyof typeof places;
 /** What is in the sidebar, from what is about this person to what is about the company. */
 export const navigation: { label?: string; places: PlaceName[] }[] = [
   { places: ["today", "inbox", "messages"] },
-  { label: t("Work"), places: ["tasks", "projects", "meetings", "documents", "files"] },
+  {
+    label: t("Work"),
+    places: ["tasks", "projects", "goals", "meetings", "decisions", "documents", "files"],
+  },
   { label: t("Customers"), places: ["companies", "contacts", "opportunities", "proposals"] },
+  { label: t("Product"), places: ["ideas", "feedback"] },
   { label: t("Finance"), places: ["liquidity", "payments", "recurring-payments"] },
 ];
 
@@ -67,6 +80,11 @@ export const secondary: PlaceName[] = ["trash", "settings"];
 export const typeIcons: Partial<Record<EntityType, LucideIcon>> = {
   task: CircleCheckIcon,
   project: FolderIcon,
+  goal: GoalIcon,
+  idea: LightbulbIcon,
+  feedback: MessageSquareQuoteIcon,
+  decision: ScaleIcon,
+  transcript: AudioLinesIcon,
   meeting: CalendarIcon,
   document: FileTextIcon,
   file: PaperclipIcon,

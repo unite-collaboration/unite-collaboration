@@ -38,6 +38,29 @@ export function matchesTask({ data }: Task, filter: TaskFilter, today: string): 
   return data.closedAt === null || Date.parse(data.closedAt) >= Date.parse(`${today}T00:00:00`);
 }
 
+/** The next step: what is due first, and of what is not due, what is first in the order people gave it. */
+export function nextTaskOf<T extends Task>(tasks: readonly T[]): T | undefined {
+  return tasks
+    .filter(({ data }) => data.status !== "done")
+    .toSorted(
+      (a, b) =>
+        (a.data.dueOn ?? "~").localeCompare(b.data.dueOn ?? "~") ||
+        taskStatuses.indexOf(a.data.status) - taskStatuses.indexOf(b.data.status) ||
+        comparePositions(a, b),
+    )[0];
+}
+
+/** When something is to be done. That follows from its day, so there is no status for it. */
+export const taskTimes = ["today", "soon", "later", "undated"] as const;
+export type TaskTime = (typeof taskTimes)[number];
+
+/** "today" is also what is overdue, and "soon" are the next seven days. */
+export function timeOfTask({ dueOn }: Pick<EntityDataByType["task"], "dueOn">, today: string) {
+  if (dueOn === null) return "undated";
+  if (dueOn <= today) return "today";
+  return dueOn <= addDays(today, 7) ? "soon" : "later";
+}
+
 /** What a new task needs to show up where it was added. */
 export const taskFor = ({ assigneeId, projectId, dueWithin }: TaskFilter, today: string) => ({
   ...(assigneeId !== undefined && { assigneeId }),

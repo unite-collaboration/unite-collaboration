@@ -299,6 +299,64 @@
   mask-position: center;
   mask-size: contain;
 }
+/* A time in the text of a meeting, which leads to its transcript. */
+.time-reference {
+  border-radius: var(--radius-sm);
+  color: var(--tone-blue);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.time-reference:hover {
+  text-decoration: underline;
+}
+/* A callout and everything inside of it share one frame, so what is inside does not have to be indented. */
+.bn-container .bn-editor .bn-block:has(> .node-callout) {
+  --callout: var(--tone-blue);
+  margin-block: 0.375rem;
+  padding: 0.5rem 0.875rem 0.5rem 0.625rem;
+  border: 1px solid color-mix(in oklab, var(--callout) 25%, transparent);
+  border-radius: var(--radius-2xl);
+  background: color-mix(in oklab, var(--callout) 9%, transparent);
+}
+.bn-container .bn-editor .bn-block:has(> .node-callout [data-callout="gray"]) {
+  --callout: var(--tone-gray);
+}
+.bn-container .bn-editor .bn-block:has(> .node-callout [data-callout="violet"]) {
+  --callout: var(--tone-violet);
+}
+.bn-container .bn-editor .bn-block:has(> .node-callout [data-callout="amber"]) {
+  --callout: var(--tone-amber);
+}
+.bn-container .bn-editor .bn-block:has(> .node-callout [data-callout="green"]) {
+  --callout: var(--tone-green);
+}
+.bn-container .bn-editor .bn-block:has(> .node-callout [data-callout="red"]) {
+  --callout: var(--tone-red);
+}
+.bn-container .bn-editor .bn-block:has(> .node-callout) > .bn-block-group {
+  margin-left: 1.875rem;
+}
+.bn-container .bn-editor .node-callout ~ .bn-block-group > .bn-block-outer::before {
+  display: none;
+}
+.callout {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: 0.375rem;
+}
+/* Only for whoever is at it, so that what is written there stays what people see. */
+.callout-colors {
+  display: flex;
+  height: 1.5rem;
+  align-items: center;
+  gap: 0.375rem;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.callout:is(:hover, :focus-within) .callout-colors {
+  opacity: 1;
+}
 .bn-container .bn-editor .bn-block-content[data-content-type="codeBlock"] {
   border-radius: var(--radius);
   background: var(--muted);

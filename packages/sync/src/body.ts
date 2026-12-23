@@ -1,4 +1,4 @@
-import { EMPTY_BODY } from "@unite/contracts";
+import { EMPTY_BODY, EMPTY_PARTS } from "@unite/contracts";
 import * as Y from "yjs";
 import { fromBase64, toBase64 } from "./base64.js";
 
@@ -20,7 +20,7 @@ export class Body {
     private readonly save: (update: string) => Promise<void>,
     private readonly onClose: () => void,
   ) {
-    this.receive([EMPTY_BODY]);
+    this.receive([EMPTY_BODY, EMPTY_PARTS]);
     this.doc.on("update", (update: Uint8Array, origin: unknown) => {
       if (origin === REMOTE) return;
       this.unsaved.push(update);

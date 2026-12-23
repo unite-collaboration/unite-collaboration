@@ -6,15 +6,21 @@ import { useClient } from "@/hooks/use-sync";
 import { today } from "@/hooks/use-today";
 import { useOwnAgent } from "@/lib/agent";
 import { t } from "@/lib/i18n";
-import { Attendees } from "./attendees";
 import { BodyEditor } from "./body-editor";
 import { CallStatus } from "./call-status";
 import type { Draft } from "./comments";
+import { DecisionContent } from "./decision-content";
+import { FeedbackContent } from "./feedback-content";
 import { FileActions, FileContent } from "./file-content";
+import { GoalContent } from "./goal-content";
+import { IdeaContent } from "./idea-content";
 import { LineItems } from "./line-items";
+import { MeetingContent } from "./meeting-content";
+import { OpportunityContent } from "./opportunity-content";
 import { ProjectTasks } from "./project-tasks";
-import { DescriptionField, TitleField } from "./record-fields";
+import { LongField, TitleField } from "./record-fields";
 import { RecurringDates } from "./recurring-dates";
+import { WhatTheySaid } from "./statements";
 
 interface RecordContentProps {
   entity: LocalEntity;
@@ -51,13 +57,24 @@ function Content({ entity, draft, onComment }: RecordContentProps) {
     return (
       <>
         <FileContent file={entity as LocalEntity<"file">} />
-        <DescriptionField entity={entity} />
+        <LongField entity={entity} name="description" />
       </>
     );
   }
+  if (type === "meeting") {
+    const meeting = entity as LocalEntity<"meeting">;
+    return <MeetingContent entity={meeting} draft={draft} onComment={onComment} />;
+  }
   return (
     <>
-      {type === "meeting" && <Attendees meetingId={id} />}
+      {type === "decision" && <DecisionContent decision={entity as LocalEntity<"decision">} />}
+      {type === "opportunity" && (
+        <OpportunityContent opportunity={entity as LocalEntity<"opportunity">} />
+      )}
+      {type === "idea" && <IdeaContent entity={entity} />}
+      {type === "feedback" && <FeedbackContent feedback={entity as LocalEntity<"feedback">} />}
+      {type === "goal" && <GoalContent entity={entity} />}
+      {(type === "company" || type === "contact") && <WhatTheySaid entity={entity} />}
       {type === "proposal" && <LineItems proposalId={id} />}
       {type === "recurring_payment" && (
         <RecurringDates entity={entity as LocalEntity<"recurring_payment">} />

@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import type { PushMessage } from "@unite/contracts";
 import { decrypt } from "http_ece";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { AccountsService } from "../src/accounts/accounts.service.js";
 import { ActorsService } from "../src/actors/actors.service.js";
 import { MailService } from "../src/mail/mail.service.js";
 import { SyncService } from "../src/sync/sync.service.js";
@@ -208,6 +209,22 @@ it("follows with one email for everything that was not opened for an hour", asyn
   await letTimePass();
   await quiet();
   expect(mailbox.mails).toHaveLength(1);
+});
+
+it("sends no email to somebody who was added and has never been here", async () => {
+  const accounts = workspace.app.get(AccountsService);
+  const { id } = await accounts.invite("later@example.org", "Later");
+  await a.client.create("task", { title: "For later", assigneeId: id });
+  await assign("For now");
+  await eventually(async () => {
+    const { rows } = await query("select from notification where recipient_id = $1", [id]);
+    expect(rows).toHaveLength(1);
+  });
+  await letTimePass();
+  await eventually(() => expect(mailbox.mails).toHaveLength(1));
+  await letTimePass();
+  await quiet();
+  expect(mailbox.mails.map(({ to }) => to)).toEqual([["ben@example.org"]]);
 });
 
 it("does not wait longer for the email because there is more news, and says it once", async () => {

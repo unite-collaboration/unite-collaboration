@@ -12,7 +12,7 @@ files. A comment can be answered, and a thread can be marked as resolved.
 Type `@` in a comment to choose a person, or Claude. To comment on a part of a
 text, see [Documents](/docs/using/documents/#comment-on-the-text).
 
-Your inbox shows when somebody mentions you, assigns something to you, or comments on something you are
+Your inbox shows when somebody mentions you in a comment or a text, assigns something to you, or comments on something you are
 responsible for or have commented on. Opening an entry clears it. Only you, and your own agent, can see
 your inbox.
 

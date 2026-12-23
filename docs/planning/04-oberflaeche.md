@@ -30,13 +30,14 @@ Dokumente.
 
 Die Seitenleiste zeigt nur Orte, keine Einträge: Projekte und Dokumente direkt darin haben wir ausprobiert und verworfen.
 
-| Gruppe        | Orte                                          | Frage dahinter                       |
-| ------------- | --------------------------------------------- | ------------------------------------ |
-| (ohne Namen)  | Today, Inbox, Messages                        | Was betrifft mich?                   |
-| **Work**      | Tasks, Projects, Meetings, Documents, Files   | Woran arbeiten wir?                  |
-| **Customers** | Companies, Contacts, Opportunities, Proposals | Für wen, und was kommt als Nächstes? |
-| **Finance**   | Liquidity, Payments, Recurring payments       | Reicht das Geld?                     |
-| (unten)       | Trash, Settings, eigener Name                 | Selten gebraucht, immer sichtbar     |
+| Gruppe        | Orte                                                          | Frage dahinter                       |
+| ------------- | ------------------------------------------------------------- | ------------------------------------ |
+| (ohne Namen)  | Today, Inbox, Messages                                        | Was betrifft mich?                   |
+| **Work**      | Tasks, Projects, Goals, Meetings, Decisions, Documents, Files | Woran arbeiten wir?                  |
+| **Product**   | Ideas, Feedback                                               | Was sollen wir bauen, und für wen?   |
+| **Customers** | Companies, Contacts, Opportunities, Proposals                 | Für wen, und was kommt als Nächstes? |
+| **Finance**   | Liquidity, Payments, Recurring payments                       | Reicht das Geld?                     |
+| (unten)       | Trash, Settings, eigener Name                                 | Selten gebraucht, immer sichtbar     |
 
 Die Suche (⌘K) führt zu jedem Ort und jedem Eintrag und legt Neues an. Orte und Neues stehen als Raster
 nebeneinander, damit alles ohne Scrollen zu sehen ist; die Pfeiltasten gehen in alle Richtungen. Treffer stehen untereinander.
@@ -49,14 +50,14 @@ Im eigenen Menü gibt es nur das Konto und das Abmelden: Alles andere steht in d
 ## Seiten
 
 - **Today** beantwortet morgens: Was muss ich tun, wen treffe ich, was ist neu? Der Tag in einer Zeile,
-  dann drei gerahmte Karten: eigene Aufgaben (überfällig, heute fällig, als Nächstes), Meetings Tag für Tag mit der Uhrzeit vorne, Inbox.
+  dann drei gerahmte Karten: eigene Aufgaben (überfällig, heute fällig, nächste 7 Tage, als Nächstes ohne Datum), Meetings Tag für Tag mit der Uhrzeit vorne, Inbox.
 - **Inbox** ist fertig, wenn sie leer ist. Öffnen erledigt einen Eintrag. Was von heute ist, steht für
   sich.
 - **Messages:** links alle Personen und darunter die Gruppen, rechts der Chat. Ein Klick auf einen Namen genügt,
   auch wenn noch nichts geschrieben wurde. Am Telefon nacheinander. Jeder Tag
   beginnt mit einer Linie. Dateien, Antworten auf
   einzelne Nachrichten, Ändern und Löschen der eigenen.
-- **Tasks:** Board zum Planen, Tabelle zum Abarbeiten. Filter nach Person, Termin und Projekt, in der Tabelle auch nach Status. Filter sehen überall aus wie die Werte, nach denen sie filtern. In der
+- **Tasks:** Board zum Planen, nach Datum für den Überblick, Tabelle zum Abarbeiten. Was wann dran ist, folgt aus dem Datum, nie aus einem Status. Filter nach Person, Termin und Projekt, in der Tabelle auch nach Status. Filter sehen überall aus wie die Werte, nach denen sie filtern. In der
   Spalte, auf die jemand zeigt, erscheint eine leere Karte zum Losschreiben.
 - **Projects, Opportunities und Proposals:** Board nach Status oder Phase, mit der Summe je Spalte, wo es um
   Geld geht. Daneben dieselbe Tabelle wie überall.
@@ -65,6 +66,8 @@ Im eigenen Menü gibt es nur das Konto und das Abmelden: Alles andere steht in d
 - **Documents:** oben, woran zuletzt geschrieben wurde, mit dem Anfang des Textes. Darunter die Gliederung:
   auf- und zuklappen, verschieben, darin Neues anlegen, und wer wann zuletzt daran war. Projekt, Firma und
   Kontakt ändert man in der Tabelle daneben.
+- **Opportunities** zeigen in Liste und Board den nächsten Schritt: die früheste offene Aufgabe dazu. Fehlt er, fällt das auf.
+- **Ideas** stehen nach der Zahl der verschiedenen Unternehmen, die dahinterstehen.
 - **Files** erkennt man am Bild, deshalb eine Galerie.
 - **Tabellen am Telefon:** werden zu Listen. Oben Titel und Betrag, darunter, was ausgefüllt ist. Der Kopf
   bleibt zum Sortieren.
@@ -78,6 +81,14 @@ Im eigenen Menü gibt es nur das Konto und das Abmelden: Alles andere steht in d
 Links, worum es geht: Titel, das Wichtigste der Art (Tasks eines Projekts, Positionen eines Proposals,
 Teilnehmende eines Meetings, nächste Termine einer wiederkehrenden Zahlung) und der Text.
 
+- **Meeting:** Teilnehmende, dann vier Reiter: Vorbereitung, Notizen, Ergebnis, Transkript. Vorher ist die Vorbereitung vorne, nach
+  dem Nachbereiten das Ergebnis. Unter dem Ergebnis steht von selbst, was daraus wurde. Ein Daily zeigt in der Vorbereitung alle
+  offenen Fragen. Der Reiter und die Stelle im Transkript stehen in der Adresse.
+- **Opportunity:** Stand, nächster Schritt, wer mitredet. Gewonnen: ein Hinweis, der zum Projekt führt oder es anlegt.
+- **Company und Contact:** was sie gesagt haben und was daraus wurde.
+- **Idea:** Bedarf, wohin sie führt samt Fortschritt, und alle Aussagen dazu. **Goal:** was dazu beiträgt.
+- **Decision:** ob sie noch gilt, was stattdessen gilt und was sie abgelöst hat.
+
 Rechts, hinter einer Linie von ganz oben bis ganz unten, was jeder Eintrag hat, immer gleich, in vier Reitern:
 
 - **Details:** die eigenen Felder, auch wozu der Eintrag gehört.
@@ -90,7 +101,8 @@ Der Verlauf ist hinter den drei Punkten und dem Rechtsklick.
 **Ein anderer Eintrag ist überall eine Marke** (`RecordBadge`): Symbol seiner Liste in der Farbe seines Status, dahinter der
 Titel. In Tabellen, auf Karten, in Feldern und im Text.
 
-**Im Text:** `/` und das Plus fügen Neues ein, auch Dateien. `@` erwähnt einen Eintrag und verknüpft ihn. Die Punkte neben
+**Im Text:** `/` und das Plus fügen Neues ein, auch Dateien. `@` erwähnt einen Eintrag oder eine Person. Die Marke zeigt immer den heutigen Titel, bei Aufgaben auch den Status, und verknüpft beide, solange sie im Text steht. Aufklapper und Hinweise
+(Emoji und sechs Farben) nehmen alles auf, auch einander. Die Punkte neben
 einem Block können zwei Dinge: kommentieren und löschen. Farben für Text gibt es nicht. Kommentiertes ist gelb markiert, einzelne
 Wörter ebenso wie ganze Blöcke jeder Art.
 
@@ -137,6 +149,12 @@ Installiert reicht unite bis an den oberen Rand des Fensters. Wo das nicht geht,
 
 Tage heißen, wie man sie sagt: „Today“, „Tomorrow“, „Dec 28“, das Jahr nur, wenn es ein anderes ist. Was geschehen ist,
 sagt, wie lange es her ist, und genau, wenn man darauf zeigt. Auf Karten steht für eine Person ihr Gesicht.
+
+## Fehlt noch etwas
+
+Manche Schritte brauchen eine Angabe: eine Person, wenn eine Aufgabe die Inbox verlässt, einen Grund für „verloren“, ein Projekt oder
+eine Aufgabe für eine angenommene Idee. Dann fragt ein kleines Fenster genau danach, egal ob auf dem Board, in der Tabelle, im Menü oder
+auf der Seite. Wer abbricht, ändert nichts.
 
 ## Verschieben
 

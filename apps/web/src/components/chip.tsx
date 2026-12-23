@@ -16,7 +16,8 @@ interface ChipProps {
   note?: ReactNode;
   className?: string;
   removeLabel: string;
-  onRemove: () => void;
+  /** Not everything can be taken away here. */
+  onRemove?: () => void;
 }
 
 /** One of several that belong here, such as somebody at a meeting or a record it is about. */
@@ -34,7 +35,11 @@ export function Chip(props: ChipProps) {
     <li data-record={record} title={kind} className="min-w-0 max-w-full">
       <Badge
         variant="outline"
-        className={cn("h-8 max-w-full gap-0.5 bg-card pr-1 text-sm", className)}
+        className={cn(
+          "h-8 max-w-full gap-0.5 bg-card pr-1 text-sm",
+          !onRemove && "pr-3",
+          className,
+        )}
       >
         {href ? (
           <a
@@ -46,15 +51,17 @@ export function Chip(props: ChipProps) {
         ) : (
           <span className="flex min-w-0 items-center gap-1.5">{label}</span>
         )}
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          className="text-muted-foreground"
-          aria-label={removeLabel}
-          onClick={onRemove}
-        >
-          <XIcon />
-        </Button>
+        {onRemove && (
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            className="text-muted-foreground"
+            aria-label={removeLabel}
+            onClick={onRemove}
+          >
+            <XIcon />
+          </Button>
+        )}
       </Badge>
     </li>
   );

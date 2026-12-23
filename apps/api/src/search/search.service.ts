@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import {
   type Actor,
   cutSnippet,
+  placeOfWords,
   type RelatedResult,
   type SearchHit,
   type SearchQuery,
@@ -11,6 +12,8 @@ import { type SQL, sql } from "drizzle-orm";
 import type { Database } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
 import { VECTOR_SIZE } from "../database/schema.js";
+import { readUtterances } from "../documents/transcript.js";
+import { currentBody } from "../sync/bodies.js";
 import { isVisibleTo } from "../sync/visibility.js";
 import { ModelService } from "./model.service.js";
 import { PICTURE_PART } from "./search-index.service.js";
@@ -30,15 +33,17 @@ interface Row extends Record<string, unknown> {
   target_id: string | null;
 }
 
-/** The entity of each hit, with the title of what a comment is about. */
+/** The entity of each hit, with the title of what a comment is about, or of the meeting of a transcript. */
 const DETAILS = sql`
   select best.id, entity.type, coalesce(nullif(best.title, ''), about.title, '') as title,
-    best.text, coalesce(comment.target_id, file.target_id) as target_id
+    best.text, coalesce(comment.target_id, file.target_id, transcript.meeting_id) as target_id
   from best
   join entity on entity.id = best.id and entity.deleted_at is null
   left join comment on comment.id = best.id
   left join file on file.id = best.id
-  left join passage about on about.entity_id = comment.target_id and about.part = 0`;
+  left join transcript on transcript.id = best.id
+  left join passage about on about.part = 0
+    and about.entity_id = coalesce(comment.target_id, transcript.meeting_id)`;
 
 @Injectable()
 export class SearchService {
@@ -157,7 +162,18 @@ export class SearchService {
         from found group by entity_id having ${sql.join(complete, sql` and `)}
       )
       ${DETAILS} order by best.score desc, entity.updated_at desc limit ${limit}`);
-    return rows.map((row) => toHit(row, words));
+    return Promise.all(
+      rows.map(async (row) => {
+        const hit = toHit(row, words);
+        return row.type === "transcript" ? { ...hit, at: await this.placeOf(row.id, words) } : hit;
+      }),
+    );
+  }
+
+  /** When in a recording it was said, to open it there. */
+  private async placeOf(id: string, words: string[]) {
+    const doc = await this.db.transaction((tx) => currentBody(tx, id));
+    return placeOfWords(readUtterances(doc), words);
   }
 
   /** Pictures are kept without a title, because the model does not see one. */

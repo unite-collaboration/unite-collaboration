@@ -14,6 +14,9 @@ added and removed, with a colour for each person, or to go back to it. That work
 entries from older versions of unite as well: fields that did not exist then stay as they are. Going back adds an entry of its
 own, so it can be undone too.
 
+[Transcripts](/docs/using/meetings/#transcripts) are the exception: what is corrected there is gone at once, so that what was private does not stay
+anywhere.
+
 Single key presses are not kept: you can go back to the end of each entry, not to a point in between.
 
 ## Delete and restore
@@ -27,9 +30,10 @@ left.
 | a project      | its tasks                                  | documents, meetings, proposals, payments |
 | a document     | the documents inside it                    | tasks about it                           |
 | a company      |                                            | contacts, projects and all the rest      |
-| a contact      | their attendance at meetings               | opportunities, proposals                 |
+| a contact      | their attendance, and their say in deals   | opportunities, proposals                 |
 | a proposal     | its line items                             | payments, tasks about it                 |
-| a meeting      | its attendees                              | tasks about it                           |
+| a meeting      | its attendees and its transcript           | tasks about it, decisions, feedback      |
+| an opportunity | who has a say in it                        | proposals, tasks about it, its project   |
 | a comment      | its answers                                |                                          |
 | a conversation | everything in it                           |                                          |
 | any of these   | comments, notifications and attached files | everything that it is only linked to     |

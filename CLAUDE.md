@@ -27,6 +27,17 @@ marked open there is not decided.
   and restoring also need `ALL_RELATIONS=1 pnpm --filter @unite/api test trash`, which tries every order.
 - The text of a document is a Yjs document. It travels as `edit` mutations through the same queue and
   feed. Never open a body without `EMPTY_BODY`: editors would each create their own root.
+- A record can have several texts: a meeting has `preparation`, `notes` and `result`, see `textParts` in
+  `packages/contracts/src/texts.ts`. All are in one Yjs document. A mention in one of them is a node with a type and an id. The server keeps a
+  `reference` of the kind `mentioned` for each: never create or delete one of those by hand.
+- A transcript is a record of its own, and never loaded or answered along with its meeting. What is corrected or deleted there is
+  gone for good, also from the history. Nothing may keep a copy of it.
+- What a step needs before it can be made is decided only in `requirements.ts`. In the app, change a status, a stage or a
+  person through `useChange`: `Questions` asks for what is missing.
+- What comes from elsewhere has an `externalId` and an `importId`, see `mcp/import-tools.service.ts`. It tells nobody and calls no agent.
+  An invited member gets no access by that: `MEMBERS` alone decides.
+- What follows from other records is worked out and has no field: the next step of an opportunity (`lib/opportunities.ts`), what came of
+  a meeting, who is behind an idea (`lib/statements.ts`), when a task is to be done (`timeOfTask`).
 - How entities depend on each other when something is deleted is decided only in
   `packages/contracts/src/relations.ts`. A new field with an id needs an entry there and a matching foreign
   key. Nothing may ever be impossible to delete because something else points to it. Only a `part` may require

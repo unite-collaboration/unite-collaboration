@@ -12,10 +12,10 @@ interface SectionProps {
 export function Section({ title, note, action, children }: SectionProps) {
   return (
     <section aria-label={title} className="flex min-w-0 flex-col gap-3 text-sm">
-      <header className="flex min-h-8 items-center gap-2">
-        <h2 className="font-medium text-base">{title}</h2>
+      <header className="flex min-h-8 flex-wrap items-center gap-2">
+        <h2 className="shrink-0 font-medium text-base">{title}</h2>
         {note && <span className="text-muted-foreground">{note}</span>}
-        {action && <div className="ml-auto flex items-center gap-2">{action}</div>}
+        {action && <div className="ml-auto flex shrink-0 items-center gap-2">{action}</div>}
       </header>
       {children}
     </section>

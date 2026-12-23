@@ -6,7 +6,20 @@ import {
   type EntityType,
   entityDefinitions,
 } from "@unite/contracts";
-import { and, desc, eq, ilike, isNotNull, isNull, lte, ne, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  ne,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import type { Database } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
 import { comment, entity, notification } from "../database/schema.js";
@@ -25,13 +38,24 @@ export interface EntityFilter {
   dueUntil?: string | undefined;
   /** Only what was deleted and can still be restored. */
   trash?: boolean | undefined;
+  /** What it is called where it came from. */
+  externalId?: string | undefined;
+  /** Everything that came with one import. */
+  importId?: string | undefined;
   /** How many to leave out, to read on. */
   offset?: number | undefined;
 }
 
+export interface KnownEntity {
+  id: string;
+  type: EntityType;
+  version: number;
+  deletedAt: Date | null;
+}
+
 export const LIMIT = 100;
 const EVERYTHING = 100_000;
-const TEXT_FIELDS = ["title", "name", "notes", "description", "email", "body"];
+const TEXT_FIELDS = ["title", "name", "statement", "notes", "description", "email", "body"];
 const STATUS_FIELDS = ["status", "stage", "kind", "direction", "category"];
 const DUE_FIELDS = ["dueOn"];
 const RESPONSIBLE_FIELDS = ["assigneeId", "ownerId", "actorId"];
@@ -56,6 +80,7 @@ export class EntitiesService {
   /** Most recently changed first. */
   find(reader: Actor, filter: EntityFilter): Promise<Entity[]> {
     const { type, text, status, linkedTo, responsibleId, dueUntil, trash, offset } = filter;
+    const { externalId, importId } = filter;
     return this.select(
       reader,
       type,
@@ -69,11 +94,41 @@ export class EntitiesService {
           ? undefined
           : any(type, DUE_FIELDS, (column) => lte(column, dueUntil)),
         linkedTo === undefined ? undefined : pointsTo(type, linkedTo),
+        externalId === undefined ? undefined : eq(entity.externalId, externalId),
+        importId === undefined ? undefined : eq(entity.importId, importId),
       ),
       trash,
       LIMIT,
       offset,
     );
+  }
+
+  /** What came here before with one of these names, also if it is in the trash. */
+  async byExternalId(reader: Actor, externalIds: string[]) {
+    if (!externalIds.length) return new Map<string, KnownEntity>();
+    const rows = await this.db
+      .select({
+        id: entity.id,
+        type: entity.type,
+        version: entity.version,
+        deletedAt: entity.deletedAt,
+        externalId: entity.externalId,
+      })
+      .from(entity)
+      .where(and(inArray(entity.externalId, externalIds), isVisibleTo(reader)));
+    return new Map(rows.map((row) => [row.externalId ?? "", row]));
+  }
+
+  /** Several at once, without those that do not exist or are in the trash. */
+  async several(reader: Actor, ids: string[]): Promise<Entity[]> {
+    if (!ids.length) return [];
+    return this.db.transaction(async (tx) => {
+      const rows = await tx
+        .select()
+        .from(entity)
+        .where(and(inArray(entity.id, ids), isNull(entity.deletedAt), isVisibleTo(reader)));
+      return toEntities(tx, rows);
+    });
   }
 
   /** Everything of a type that points to an entity. */

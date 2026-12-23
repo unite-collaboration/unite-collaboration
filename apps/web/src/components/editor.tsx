@@ -5,7 +5,7 @@ import {
   SuggestionMenuController,
   useCreateBlockNote,
 } from "@blocknote/react";
-import { BODY_FRAGMENT, fileUrl, MAX_QUOTE_LENGTH } from "@unite/contracts";
+import { fileUrl, fragmentNameOf, MAX_QUOTE_LENGTH, type TextPartName } from "@unite/contracts";
 import type { Body, LocalEntity } from "@unite/sync";
 import { MessageSquareIcon } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -14,7 +14,6 @@ import { toast } from "@/components/ui/toast";
 import { useCommentMarks } from "@/hooks/use-comment-marks";
 import type { Place } from "@/hooks/use-comments";
 import { useComments } from "@/hooks/use-comments";
-import { useLinks } from "@/hooks/use-links";
 import { useList, useSync } from "@/hooks/use-sync";
 import { useRecordsIn } from "@/hooks/use-text-files";
 import { connectAwareness, drawCursor } from "@/lib/awareness";
@@ -23,7 +22,8 @@ import { editorDictionary } from "@/lib/editor-language";
 import { problemOf, showableUrl } from "@/lib/files";
 import { t } from "@/lib/i18n";
 import { rememberedActor } from "@/lib/session";
-import { openLink, RecordLinkStyle, recordItems } from "./editor-links";
+import { timeAt, timeReferences } from "@/lib/time-references";
+import { openLink, peopleItems, RecordLinkStyle, recordItems } from "./editor-links";
 import { EditorMenu } from "./editor-menu";
 import { EditorView, editorSchema, isWordStart } from "./editor-view";
 import { colorOf } from "./presence";
@@ -31,49 +31,46 @@ import { colorOf } from "./presence";
 interface EditorProps {
   body: Body;
   entity: LocalEntity;
+  /** Which of its texts. Most have only one. */
+  part?: TextPartName;
+  /** Somebody clicked on a time such as [16:45]. Without it, these are ordinary text. */
+  onTime?: ((at: number) => void) | undefined;
   /** The place somebody is writing a comment about. */
   draft: Place | undefined;
   /** Somebody wants to comment on a paragraph. */
   onComment: (draft: Place) => void;
 }
 
-export default function Editor({ body, entity, draft, onComment }: EditorProps) {
+export default function Editor(props: EditorProps) {
+  const { body, entity, part = "notes" } = props;
   const entityId = entity.id;
   const client = useSync();
   const [connection, setConnection] = useState<ReturnType<typeof connectAwareness>>();
 
   useEffect(() => {
-    const opened = connectAwareness(client, body.doc, entityId);
+    const opened = connectAwareness(client, body.doc, entityId, fragmentNameOf(part));
     setConnection(opened);
     return () => {
       setConnection(undefined);
       opened.disconnect();
     };
-  }, [client, body, entityId]);
+  }, [client, body, entityId, part]);
 
-  return (
-    connection && (
-      <Surface
-        body={body}
-        entity={entity}
-        draft={draft}
-        onComment={onComment}
-        awareness={connection.awareness}
-      />
-    )
-  );
+  return connection && <Surface {...props} part={part} awareness={connection.awareness} />;
 }
 
 interface SurfaceProps extends EditorProps {
+  part: TextPartName;
   awareness: ReturnType<typeof connectAwareness>["awareness"];
 }
 
-function Surface({ body, awareness, entity, draft, onComment }: SurfaceProps) {
+function Surface(props: SurfaceProps) {
+  const { body, part, awareness, entity, draft, onComment, onTime } = props;
   const entityId = entity.id;
-  const { refer } = useLinks(entity);
   const records = useRecordsIn(body.doc);
   const client = useSync();
   const { actors } = client;
+  const hasTimes = onTime !== undefined;
   const actor = rememberedActor();
   const keep = async (file: File) => {
     try {
@@ -86,19 +83,20 @@ function Surface({ body, awareness, entity, draft, onComment }: SurfaceProps) {
   const editor = useCreateBlockNote(
     withCollaboration({
       schema: editorSchema,
+      extensions: hasTimes ? [timeReferences] : [],
       dictionary: editorDictionary,
       links: { onClick: openLink },
       uploadFile: keep,
       resolveFileUrl: (url) => showableUrl(client, url),
       collaboration: {
-        fragment: body.doc.getXmlFragment(BODY_FRAGMENT),
+        fragment: body.doc.getXmlFragment(fragmentNameOf(part)),
         user: { name: actor?.name ?? "", color: colorOf(actors, actor?.id ?? "") },
         provider: { awareness },
         renderCursor: drawCursor,
         showCursorLabels: "always",
       },
     }),
-    [body, awareness],
+    [body, part, awareness, hasTimes],
   );
   const { comments } = useComments(entityId);
   const files = useList("file")
@@ -137,7 +135,7 @@ function Surface({ body, awareness, entity, draft, onComment }: SurfaceProps) {
     } else commentOn(isEmpty && prevBlock ? prevBlock.id : block.id);
   }
 
-  return (
+  const view = (
     <EditorView
       editor={editor}
       onFile={keep}
@@ -176,9 +174,22 @@ function Surface({ body, awareness, entity, draft, onComment }: SurfaceProps) {
             ],
             query,
           ),
-          ...recordItems(client, editor, query, (id) => id === entityId, refer),
+          ...peopleItems(actors, editor, query),
+          ...recordItems(client, editor, query, (id) => id === entityId),
         ]}
       />
     </EditorView>
+  );
+  if (!onTime) return view;
+  return (
+    // What can be clicked is in the text, and the same place is in the transcript
+    <div
+      onClickCapture={({ target }) => {
+        const at = timeAt(target);
+        if (at !== undefined) onTime(at);
+      }}
+    >
+      {view}
+    </div>
   );
 }

@@ -55,6 +55,12 @@ This is only needed for `@claude` and for tasks you assign to it. It needs the c
 
 Without a webhook, a comment with `@claude` says that nothing can wake your Claude.
 
+### Large files
+
+To send a file from where it works, Claude uploads it to unite directly. In a hosted environment, somebody has to allow the domain of unite
+for that, such as `unite.example.org`, in the network settings of Claude. Without it, only files up to a few
+megabytes can come along in the message.
+
 ## What happens with a comment
 
 unite saves the comment together with the request, so none gets lost, and calls your scheduled task. The call

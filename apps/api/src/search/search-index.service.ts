@@ -3,7 +3,7 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from "@nestjs/common";
-import { cleanText, describeData, type EntityType, hasBody, isSearchable } from "@unite/contracts";
+import { cleanText, describeData, type EntityType, hasDoc, isSearchable } from "@unite/contracts";
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import type { Subscription } from "rxjs";
 import { HelperCrashedError, HelperStoppedError } from "../background/helper.js";
@@ -105,9 +105,9 @@ export class SearchIndexService implements OnApplicationBootstrap, OnApplication
     const { title, text } = describeData(data);
     let picture = false;
     let content = text;
-    if (hasBody(type)) {
+    if (hasDoc(type)) {
       const blocks = readBlocks(await currentBody(tx, id));
-      content = blocks.map(({ runs }) => plainText(runs)).join("\n");
+      content = [text, ...blocks.map(({ runs }) => plainText(runs))].filter(Boolean).join("\n");
     }
     if ("hash" in data) {
       const [known] = await tx.select().from(blob).where(eq(blob.hash, data.hash));

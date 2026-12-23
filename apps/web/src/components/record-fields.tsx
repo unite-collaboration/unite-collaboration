@@ -1,22 +1,31 @@
+import type { EntityType, UpdateData } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
-import { ArrowUpRightIcon } from "lucide-react";
+import { ArrowUpRightIcon, SmilePlusIcon } from "lucide-react";
 import { useId } from "react";
+import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { useEntity } from "@/hooks/use-sync";
-import { type Field as AnyField, fieldOf, fieldsOf } from "@/lib/fields";
+import { useClient, useEntity } from "@/hooks/use-sync";
+import {
+  type Field as AnyField,
+  fieldOf,
+  fieldsOf,
+  isTitle,
+  isUseful,
+  labelFor,
+  titleFieldOf,
+} from "@/lib/fields";
 import { t } from "@/lib/i18n";
 import { hrefOf, titleOf } from "@/lib/links";
+import { EmojiPicker } from "./emoji-picker";
 import { FieldInput } from "./field-input";
 import { LinkButton } from "./link-button";
 import { LongLine } from "./long-line";
 import { Mark } from "./presence";
 import { QuietInput } from "./quiet-input";
-import { RecordBadge } from "./record-badge";
+import { emojiOf, RecordBadge } from "./record-badge";
 
 const readField = (entity: LocalEntity, name: string) =>
   (entity.data as unknown as Record<string, unknown>)[name];
-
-const isTitle = ({ name }: AnyField) => name === "title" || name === "name";
 
 /** A file may be shown in the text of what it belongs to, so it stays there. */
 const isSettled = (entity: LocalEntity, { name }: AnyField) =>
@@ -25,11 +34,7 @@ const isSettled = (entity: LocalEntity, { name }: AnyField) =>
 /** Everything short there is to say about a record, one below the other. */
 export function RecordFields({ entity }: { entity: LocalEntity }) {
   const fields = fieldsOf(entity.type).filter(
-    (field) =>
-      !isTitle(field) &&
-      field.kind !== "long text" &&
-      // Follows the status by itself.
-      (field.name !== "closedAt" || readField(entity, field.name)),
+    (field) => !isTitle(field) && field.kind !== "long text" && isUseful(field, entity.data),
   );
   return (
     <div className="@container w-full">
@@ -48,7 +53,9 @@ function Property({ entity, field }: { entity: LocalEntity; field: AnyField }) {
   if (target) {
     return (
       <div className="flex min-h-9 items-center gap-3 text-sm">
-        <span className="w-26 @md:w-44 shrink-0 text-muted-foreground">{field.label}</span>
+        <span className="w-34 @md:w-44 shrink-0 text-muted-foreground">
+          {labelFor(field, entity.data)}
+        </span>
         <a
           href={hrefOf(target)}
           data-record={target.id}
@@ -61,8 +68,8 @@ function Property({ entity, field }: { entity: LocalEntity; field: AnyField }) {
   }
   return (
     <Field orientation="horizontal" className="*:data-[slot=field-label]:flex-none">
-      <FieldLabel htmlFor={id} className="w-26 @md:w-44 font-normal text-muted-foreground">
-        {field.label}
+      <FieldLabel htmlFor={id} className="w-34 @md:w-44 font-normal text-muted-foreground">
+        {labelFor(field, entity.data)}
       </FieldLabel>
       <div className="flex min-w-0 flex-1 items-center gap-1">
         <div className="min-w-0 flex-1">
@@ -104,21 +111,61 @@ function addressOf({ name }: AnyField, value: unknown) {
 
 /** The title of a record, written right where it stands. */
 export function TitleField({ entity }: { entity: LocalEntity }) {
-  const field = fieldsOf(entity.type).find(isTitle);
+  const field = titleFieldOf(entity.type);
   if (!field) return null;
   return (
-    <LongLine
-      entity={entity}
-      field={field}
-      className="min-h-0 px-0 py-1 font-semibold text-2xl tracking-tight focus-visible:border-transparent focus-visible:ring-0 md:text-2xl"
-    />
+    <div className="flex items-start gap-1.5">
+      <IconField entity={entity} />
+      <LongLine
+        entity={entity}
+        field={field}
+        className="min-h-0 px-0 py-1 font-semibold text-2xl tracking-tight focus-visible:border-transparent focus-visible:ring-0 md:text-2xl"
+      />
+    </div>
   );
 }
 
-/** What a file is about. Everything else has a text of its own. */
-export function DescriptionField({ entity }: { entity: LocalEntity }) {
+/** The emoji in front of the title, for what can have one. */
+function IconField({ entity }: { entity: LocalEntity }) {
+  const client = useClient();
+  if (!("icon" in entity.data)) return null;
+  const emoji = emojiOf(entity);
+  const change = (icon: string) =>
+    void client.update(entity.type, entity.id, { icon } as UpdateData<EntityType>);
+  return (
+    <EmojiPicker
+      value={emoji}
+      onChange={change}
+      isOptional
+      trigger={
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="mt-1 shrink-0 text-2xl"
+          aria-label={emoji ? t("Change the emoji") : t("Add an emoji")}
+          title={emoji ? t("Change the emoji") : t("Add an emoji")}
+        />
+      }
+    >
+      {emoji || <SmilePlusIcon className="text-muted-foreground/60" />}
+    </EmojiPicker>
+  );
+}
+
+interface LongFieldProps {
+  entity: LocalEntity;
+  name: string;
+  placeholder?: string;
+}
+
+/** Something that takes a few sentences, such as where an opportunity stands. */
+export function LongField({
+  entity,
+  name,
+  placeholder = t("Write something down"),
+}: LongFieldProps) {
   const id = useId();
-  const field = fieldOf(entity.type, "description");
+  const field = fieldOf(entity.type, name);
   if (!field) return null;
   return (
     <Field>
@@ -131,7 +178,7 @@ export function DescriptionField({ entity }: { entity: LocalEntity }) {
           id={id}
           entity={entity}
           field={field}
-          placeholder={t("Write something down")}
+          placeholder={placeholder}
           className="rounded-xl border-transparent bg-transparent py-1 leading-relaxed hover:bg-muted/50 focus-visible:border-transparent focus-visible:bg-muted/50 focus-visible:ring-0 dark:bg-transparent"
         />
         <Mark id={entity.id} field={field.name} />

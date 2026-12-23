@@ -18,6 +18,7 @@ const task = (title: string, data: Partial<EntityDataByType["task"]> = {}, day?:
     status: "next" as const,
     projectId: null,
     aboutId: null,
+    waitingFor: "",
     assigneeId: null,
     dueOn: null,
     closedAt: day ? at(day) : null,

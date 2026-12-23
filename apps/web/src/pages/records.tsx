@@ -16,6 +16,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/in
 import { useSorting } from "@/hooks/use-sorting";
 import { useList } from "@/hooks/use-sync";
 import { useToday } from "@/hooks/use-today";
+import { useWeight } from "@/hooks/use-weight";
 import { fieldOf } from "@/lib/fields";
 import { t } from "@/lib/i18n";
 import { sectionOf } from "@/lib/links";
@@ -29,6 +30,10 @@ const purposes: Partial<Record<EntityType, string>> = {
   project: t("Bring tasks, documents and meetings that belong together into one place."),
   meeting: t("Plan who meets when, and write down together what comes out of it."),
   document: t("Write together, and put documents inside each other."),
+  goal: t("What you want to reach, and how everybody can tell that you have."),
+  decision: t("What applies, and which questions are still open."),
+  idea: t("What could be built. The one most companies ask for is at the top."),
+  feedback: t("What people say about the product, who said it and where."),
   company: t("Everyone you work with, and everything that belongs to them."),
   contact: t("The people behind the companies, or on their own."),
   opportunity: t("What could become a contract, from the first talk to the decision."),
@@ -53,9 +58,10 @@ export function RecordsPage({ type }: { type: EntityType }) {
   const { view, find } = filter;
   const only = boardOf(type) && !view ? "" : filter.only;
   const today = useToday();
+  const weightOf = useWeight(type);
   const rows = useMemo(
-    () => arrange(type, all, { view, only, find }, today),
-    [type, all, view, only, find, today],
+    () => arrange(type, all, { view, only, find }, today, weightOf),
+    [type, all, view, only, find, today, weightOf],
   );
   const entities = useMemo(() => rows.map(({ entity }) => entity), [rows]);
   const depths = useMemo(

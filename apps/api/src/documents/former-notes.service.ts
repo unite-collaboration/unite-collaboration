@@ -39,7 +39,7 @@ export class FormerNotesService implements OnApplicationBootstrap, OnApplication
       .limit(1);
     if (!note) return false;
     // In a field, every line stood alone. Markdown would put them together.
-    const blocks = await fromMarkdown(note.text.replace(/(?<!\n)\n(?!\n)/g, "  \n"));
+    const blocks = fromMarkdown(note.text.replace(/(?<!\n)\n(?!\n)/g, "  \n"));
     await this.sync.adoptText(note.entityId, blocks, (tx) =>
       tx.delete(formerNote).where(eq(formerNote.entityId, note.entityId)),
     );

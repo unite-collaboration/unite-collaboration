@@ -194,7 +194,8 @@ export class AlertsService implements OnApplicationBootstrap, OnApplicationShutd
       const news = [];
       for (const { notification: entry } of rows) {
         const recipient = actors.find(({ id }) => id === entry.recipientId);
-        if (!recipient || recipient.disabled) continue;
+        // Nobody gets an email from a place they have never been to.
+        if (!recipient || recipient.disabled || recipient.invited) continue;
         const about = await readVisible(tx, entry.aboutId, recipient);
         if (!about) continue;
         const { reason, byId, commentId } = newest ?? entry;

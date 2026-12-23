@@ -22,6 +22,7 @@ function page(cursor: number, title: string): PullResponse {
       status: "inbox",
       projectId: null,
       aboutId: null,
+      waitingFor: "",
       closedAt: null,
       assigneeId: null,
       dueOn: null,

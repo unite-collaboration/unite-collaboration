@@ -1,23 +1,40 @@
-import { fileUrl } from "@unite/contracts";
-import { XmlElement, type XmlFragment, XmlText } from "yjs";
+import { fileUrl, fragmentNameOf, textParts } from "@unite/contracts";
+import { type Doc, XmlElement, type XmlFragment, XmlText } from "yjs";
+
+/** All texts of a record. What a type does not have is empty. */
+const textsIn = (doc: Doc) => textParts.map((part) => doc.getXmlFragment(fragmentNameOf(part)));
 
 /** Every address of a picture or a file in a text. */
-export function urlsIn(fragment: XmlFragment): string[] {
+export function urlsIn(doc: Doc): string[] {
   const urls: string[] = [];
-  visit(fragment, (element) => {
-    const url = element.getAttribute("url");
-    if (url) urls.push(url);
-  });
+  for (const text of textsIn(doc)) {
+    visit(text, (element) => {
+      const url = element.getAttribute("url");
+      if (url) urls.push(url);
+    });
+  }
   return urls;
 }
 
 /** Once a file has got its place in the workspace, the text follows it there. */
-export function replaceUrls(fragment: XmlFragment, ids: ReadonlyMap<string, string>) {
-  visit(fragment, (element) => {
-    const id = ids.get(element.getAttribute("url") ?? "");
-    if (id) element.setAttribute("url", fileUrl(id));
-  });
+export function replaceUrls(doc: Doc, ids: ReadonlyMap<string, string>) {
+  for (const text of textsIn(doc)) {
+    visit(text, (element) => {
+      const id = ids.get(element.getAttribute("url") ?? "");
+      if (id) element.setAttribute("url", fileUrl(id));
+    });
+  }
 }
+
+/** Which text a block is in. */
+export const partOfBlock = (doc: Doc, blockId: string) =>
+  textParts.find((part) => {
+    let isThere = false;
+    visit(doc.getXmlFragment(fragmentNameOf(part)), (element) => {
+      isThere ||= element.getAttribute("id") === blockId;
+    });
+    return isThere;
+  });
 
 function visit(node: XmlFragment, see: (element: XmlElement) => void) {
   for (const child of node.toArray()) {
@@ -30,8 +47,8 @@ function visit(node: XmlFragment, see: (element: XmlElement) => void) {
 /** The record a link leads to, if it is one in here. */
 export const recordIdOf = (href: string) => /^\/?#\/[a-z-]+\/([0-9a-f-]{36})$/.exec(href)?.[1];
 
-/** Every record that is mentioned in a text. */
-export function recordsIn(fragment: XmlFragment): string[] {
+/** Every record that a link in a text leads to. */
+export function recordsIn(doc: Doc): string[] {
   const ids = new Set<string>();
   const read = (node: XmlFragment) => {
     for (const child of node.toArray()) {
@@ -46,6 +63,6 @@ export function recordsIn(fragment: XmlFragment): string[] {
       }
     }
   };
-  read(fragment);
+  for (const text of textsIn(doc)) read(text);
   return [...ids];
 }

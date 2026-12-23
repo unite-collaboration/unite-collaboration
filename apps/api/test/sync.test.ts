@@ -65,7 +65,7 @@ describe("offline work", () => {
     a.goOffline();
     const projectId = await a.client.create("project", { name: "Website" });
     const id = await a.client.create("task", { title: "Draft", projectId });
-    await a.client.update("task", id, { status: "next" });
+    await a.client.update("task", id, { status: "next", assigneeId: anna.actor.id });
     expect(task(a, id)).toMatchObject({ pending: true, data: { status: "next", projectId } });
 
     a.goOnline();
@@ -142,7 +142,7 @@ describe("conflicts", () => {
     a.goOffline();
     b.goOffline();
     await a.client.update("task", id, { title: "From Anna" });
-    await b.client.update("task", id, { status: "waiting" });
+    await b.client.update("task", id, { status: "waiting", assigneeId: anna.actor.id });
     a.goOnline();
     b.goOnline();
     for (const each of [a, b]) {
@@ -292,6 +292,7 @@ describe("server", () => {
     const id = await a.client.create("task", {
       title: "Keep",
       status: "someday",
+      assigneeId: anna.actor.id,
       dueOn: "2030-01-01",
     });
     await a.client.update("task", id, { title: "Kept" });
@@ -305,7 +306,11 @@ describe("server", () => {
   it("restores earlier versions and deleted records", async () => {
     const [a, b] = [await device(anna), await device(ben)];
     const id = await sharedTask(a, b, "First");
-    await a.client.update("task", id, { title: "Second", status: "done" });
+    await a.client.update("task", id, {
+      title: "Second",
+      status: "done",
+      assigneeId: anna.actor.id,
+    });
     await a.client.delete("task", id);
     await eventually(() => expect(task(b, id)).toBeUndefined());
     await a.client.restore("task", id, 1);

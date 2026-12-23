@@ -16,8 +16,12 @@ export const sections = {
   contacts: "contact",
   opportunities: "opportunity",
   proposals: "proposal",
+  goals: "goal",
   meetings: "meeting",
+  decisions: "decision",
   documents: "document",
+  ideas: "idea",
+  feedback: "feedback",
   payments: "payment",
   "recurring-payments": "recurring_payment",
   files: "file",
@@ -31,7 +35,10 @@ export const hrefOf = ({ type, id }: Pick<Entity, "type" | "id">) =>
   `#/${sectionByType.get(type) ?? "tasks"}/${id}`;
 
 /** The page where something is shown. Comments, for example, are on that of what they are about. */
-export function hrefOfPlace(client: SyncClient, hit: Pick<SearchHit, "type" | "id">): string {
+export function hrefOfPlace(
+  client: SyncClient,
+  hit: Pick<SearchHit, "type" | "id" | "at">,
+): string {
   if (sectionByType.has(hit.type)) return hrefOf(hit);
   if (hit.type === "conversation") return `#/messages/${hit.id}`;
   const entity = client.get(hit.id);
@@ -39,8 +46,13 @@ export function hrefOfPlace(client: SyncClient, hit: Pick<SearchHit, "type" | "i
   const place = whole && client.get(whole.id);
   if (!place) return "#/today";
   const href = hrefOfPlace(client, place);
+  if (hit.type === "transcript") return hrefOfTime(place.id, hit.at);
   return hit.type === "comment" ? `${href}?panel=comments` : href;
 }
+
+/** What was said in a meeting, at a certain time if it is known. */
+export const hrefOfTime = (meetingId: string, at?: number | null) =>
+  `${hrefOf({ type: "meeting", id: meetingId })}?part=transcript${at == null ? "" : `&at=${at}`}`;
 
 export const sectionOf = (type: EntityType) => sectionByType.get(type);
 
@@ -55,11 +67,17 @@ export const typeNames: Record<EntityType, string> = {
   company: t("Company"),
   contact: t("Contact"),
   opportunity: t("Opportunity"),
+  opportunity_contact: t("Person in the opportunity"),
+  goal: t("Goal"),
   project: t("Project"),
   task: t("Task"),
   document: t("Document"),
   meeting: t("Meeting"),
   attendee: t("Attendee"),
+  transcript: t("Transcript"),
+  idea: t("Idea"),
+  feedback: t("Feedback"),
+  decision: t("Decision"),
   reference: t("Reference"),
   proposal: t("Proposal"),
   line_item: t("Line item"),
@@ -84,10 +102,14 @@ export const newNames: Partial<Record<EntityType, string>> = {
   company: t("New company"),
   contact: t("New contact"),
   opportunity: t("New opportunity"),
+  goal: t("New goal"),
   project: t("New project"),
   task: t("New task"),
   document: t("New document"),
   meeting: t("New meeting"),
+  decision: t("New decision"),
+  idea: t("New idea"),
+  feedback: t("New feedback"),
   proposal: t("New proposal"),
   recurring_payment: t("New recurring payment"),
   payment: t("New payment"),

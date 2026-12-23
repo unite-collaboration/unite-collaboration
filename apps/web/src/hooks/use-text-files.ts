@@ -1,7 +1,7 @@
-import { BODY_FRAGMENT, type TypeWithBody } from "@unite/contracts";
+import type { TypeWithBody } from "@unite/contracts";
 import type { Body } from "@unite/sync";
 import { useEffect, useState } from "react";
-import type { Doc, XmlFragment } from "yjs";
+import type { Doc } from "yjs";
 import { fileIdOf } from "@/lib/files";
 import { recordsIn, urlsIn } from "@/lib/text-files";
 import { useSync } from "./use-sync";
@@ -11,17 +11,14 @@ const NONE: ReadonlySet<string> = new Set();
 /** The addresses of all files in a text, also while somebody is writing it. */
 export const useUrlsIn = (doc: Doc | undefined) => useFound(doc, urlsIn);
 
-/** The records that are mentioned in a text. */
+/** The records that links in a text lead to. */
 export const useRecordsIn = (doc: Doc | undefined) => useFound(doc, recordsIn);
 
-function useFound(
-  doc: Doc | undefined,
-  find: (fragment: XmlFragment) => string[],
-): ReadonlySet<string> {
+function useFound(doc: Doc | undefined, find: (doc: Doc) => string[]): ReadonlySet<string> {
   const [found, setFound] = useState("");
   useEffect(() => {
     if (!doc) return;
-    const read = () => setFound(find(doc.getXmlFragment(BODY_FRAGMENT)).join("\n"));
+    const read = () => setFound(find(doc).join("\n"));
     read();
     doc.on("update", read);
     return () => doc.off("update", read);

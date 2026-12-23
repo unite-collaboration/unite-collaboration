@@ -14,12 +14,16 @@ Tasks follow [Getting Things Done](https://en.wikipedia.org/wiki/Getting_Things_
 | `someday` | A good idea, but not now                |
 | `done`    | Finished                                |
 
-A task needs only a title. It can belong to a project, be about any other record, such as a proposal or a
-meeting, and be given to a person or to your own Claude.
+In the inbox, a task needs only a title. Everywhere else, it needs somebody who does it: one person, or your own
+Claude. If you take one out of the inbox, unite asks who that is. A task can belong to a project, and be about any
+other record, such as an opportunity.
 
-## Board or table
+A task on the `waiting` list says whom or what it waits for. Its day is then not a deadline, but when to ask again.
 
-Tasks are shown as a board or as a table. Both can be limited to a person, a project, and what is due today
+## Board, dates or table
+
+Tasks are shown as a board, by date, or as a table. _By date_ has four parts: today and overdue, the next 7 days,
+later, and without a date. Nobody has to plan that by hand: on its day, a task is under today by itself. All of them can be limited to a person, a project, and what is due today
 or in the next 7 days, including everything overdue. The table can also show just one status. Point at a column and an empty card appears: click it and
 type. A task you add there gets the same person, project
 and day. What you finish today stays in sight until tomorrow.
@@ -42,7 +46,7 @@ Nothing changes its place while you are editing.
 unite notes when a task or project was done, an opportunity was won or lost, and a proposal was answered.
 Opening it again removes that.
 
-A meeting is `created`, then `prepared`, and `debriefed` once its text and the tasks from it are done. People
+A [meeting](/docs/using/meetings/) is `created`, then `prepared`, and `debriefed` once its result and the tasks from it are done. People
 and agents set that themselves: unite does not guess it from the date.
 
 Attendees can be members, contacts, or just a name. Members are shown with their face and lead to your messages with them,
@@ -54,7 +58,8 @@ The _Details_ on the right say what a record belongs to, such as the project of 
 
 What is in the _Details_ is not repeated in the _Links_. _Links_ shows everything else around it, and any number of it: what belongs to it, what it is about, and where it comes up. A
 daily meeting can be linked to every project, opportunity and task you talked about, and each of those shows the meeting in
-turn. Press _Link something_ to find a record or to make a new one, or mention it with `@` in the text. If what you choose
+turn. Press _Link something_ to find a record or to make a new one, or mention it with `@` in the text: what is only
+mentioned has an @ and is linked for as long as the text says so. If what you choose
 could belong here and belongs to nothing yet, it does from then on. The cross only removes the link, not the record.
 
 Wherever another record is mentioned, it is a badge with the icon of its list, in the colour of its status.
@@ -97,5 +102,5 @@ who is in it. Agents look the same.
 
 ## Your day
 
-_Today_ puts together what matters to you: tasks that are overdue, due today or next, meetings of the next
+_Today_ puts together what matters to you: tasks that are overdue, due today or in the next 7 days, and those that come next without a date, meetings of the next
 seven days, and what is new in your inbox.

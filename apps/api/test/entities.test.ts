@@ -106,8 +106,24 @@ describe("every type", () => {
       contactId,
       dueOn: "2026-06-30",
     });
+    await make("opportunity_contact", { opportunityId, contactId, role: "champion", note: "Mia" });
+    const goalId = await make("goal", {
+      title: "Ten customers",
+      measuredBy: "Contracts",
+      targetOn: "2026-12-31",
+      ownerId,
+    });
+    await make("project", { name: "Launch", area: "sales", goalId, opportunityId, icon: "🚀" });
     await make("task", { title: "Call", projectId, aboutId: contactId, dueOn: "2026-02-01" });
-    await make("document", { title: "Notes", companyId, contactId, projectId });
+    await make("task", {
+      title: "Contract",
+      status: "waiting",
+      waitingFor: "Their lawyer",
+      assigneeId: ownerId,
+      dueOn: "2026-02-09",
+    });
+    await make("document", { title: "Notes", companyId, contactId, projectId, icon: "📝" });
+    await make("document", { title: "About the deal", aboutId: opportunityId });
     const meetingId = await make("meeting", {
       title: "Kick-off",
       startsAt: "2026-02-03T10:00:00+01:00",
@@ -120,6 +136,26 @@ describe("every type", () => {
     await make("attendee", { meetingId, actorId: ben.actor.id });
     await make("attendee", { meetingId, name: "Somebody new" });
     await make("reference", { fromId: meetingId, toId: opportunityId });
+    await make("meeting", { title: "Long ago", type: "retro", on: "2024-05-01" });
+    await make("transcript", { meetingId });
+    const ideaId = await make("idea", { title: "Export", need: "Reports", product: "App", goalId });
+    const feedbackId = await make("feedback", {
+      statement: "I copy it by hand",
+      companyId,
+      contactId,
+      meetingId,
+      at: 1_005,
+      saidOn: "2026-02-03",
+      important: true,
+    });
+    await make("reference", { fromId: feedbackId, toId: ideaId, kind: "source" });
+    const supersededById = await make("decision", {
+      statement: "Export as a table",
+      status: "decided",
+      decidedOn: "2026-02-04",
+      meetingId,
+    });
+    await make("decision", { statement: "Export as a document", supersededById });
     const proposalId = await make("proposal", {
       title: "Offer",
       opportunityId,
@@ -286,6 +322,15 @@ describe("every relation", () => {
     company: () => ({ name: "Company" }),
     contact: () => ({ name: "Contact" }),
     opportunity: () => ({ name: "Opportunity" }),
+    opportunity_contact: async () => ({
+      opportunityId: await make("opportunity"),
+      contactId: await make("contact"),
+    }),
+    goal: () => ({ title: "Goal" }),
+    transcript: async () => ({ meetingId: await make("meeting") }),
+    idea: () => ({ title: "Idea" }),
+    feedback: () => ({ statement: "Feedback" }),
+    decision: () => ({ statement: "Decision" }),
     project: () => ({ name: "Project" }),
     task: () => ({ title: "Task" }),
     document: () => ({ title: "Document" }),
@@ -566,10 +611,17 @@ describe("limits", () => {
     const meetingId = await client.create("meeting", { title: "Meeting" });
     const proposalId = await client.create("proposal", { title: "Proposal" });
     const conversationId = await client.create("conversation", {});
+    const opportunityId = await client.create("opportunity", { name: "Opportunity" });
+    const contactId = await client.create("contact", { name: "Contact" });
     const minimal: { [T in EntityType]?: object } = {
       company: { name: "x" },
       contact: { name: "x" },
       opportunity: { name: "x" },
+      opportunity_contact: { opportunityId, contactId },
+      goal: { title: "x" },
+      idea: { title: "x" },
+      feedback: { statement: "x" },
+      decision: { statement: "x", status: "decided" },
       project: { name: "x" },
       task: { title: "x" },
       document: { title: "x" },
@@ -706,8 +758,8 @@ describe("closing", () => {
     const dealId = await a.client.create("opportunity", { name: "Deal" });
     await settle();
     a.goOffline();
-    await a.client.update("task", taskId, { status: "done" });
-    await a.client.update("opportunity", dealId, { stage: "lost" });
+    await a.client.update("task", taskId, { status: "done", assigneeId: anna.actor.id });
+    await a.client.update("opportunity", dealId, { stage: "lost", lostReason: "Too expensive" });
     const [task, deal] = [closedAt(a, taskId), closedAt(a, dealId)];
     expect(task && deal).toBeTruthy();
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -724,7 +776,7 @@ describe("closing", () => {
   });
 
   it("does not contradict itself when two change the status at once", async () => {
-    const id = await a.client.create("task", { title: "Both" });
+    const id = await a.client.create("task", { title: "Both", assigneeId: anna.actor.id });
     await settle();
     a.goOffline();
     b.goOffline();
@@ -743,6 +795,7 @@ describe("closing", () => {
     const id = await a.client.create("task", {
       title: "Tomorrow",
       status: "done",
+      assigneeId: anna.actor.id,
       closedAt: "2100-01-01T00:00:00Z",
     });
     await settle();
@@ -752,7 +805,11 @@ describe("closing", () => {
 
 describe("a new version of the app", () => {
   it("loads what it did not know about before, and works without a connection until then", async () => {
-    const id = await a.client.create("task", { title: "Before", status: "next" });
+    const id = await a.client.create("task", {
+      title: "Before",
+      status: "next",
+      assigneeId: anna.actor.id,
+    });
     const gone = await a.client.create("task", { title: "Gone" });
     await settle();
     const store = (device: Device) =>
@@ -1241,7 +1298,8 @@ describe("chaos", () => {
       );
       const { rows: trashed } = await workspace.sql.query(
         `select id from entity where deleted_at is not null and deleted_with is null
-        and type not in ('notification', 'attendee', 'line_item', 'balance') order by id`,
+        and type not in ('notification', 'attendee', 'line_item', 'balance', 'transcript',
+          'opportunity_contact', 'reference') order by id`,
       );
       // Not everybody sees what is private.
       const secret = ["notification", "conversation", "participant", "message"];

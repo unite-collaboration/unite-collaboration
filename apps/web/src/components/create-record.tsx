@@ -1,4 +1,10 @@
-import { type EntityType, entityDefinitions, hasBody } from "@unite/contracts";
+import {
+  type EntityData,
+  type EntityType,
+  entityDefinitions,
+  hasBody,
+  missingFor,
+} from "@unite/contracts";
 import { PaperclipIcon, PlusIcon, XIcon } from "lucide-react";
 import { type FormEvent, type KeyboardEvent, lazy, Suspense, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -18,11 +24,20 @@ import { Textarea } from "@/components/ui/textarea";
 import { type DraftFile, useCreate } from "@/hooks/use-create";
 import { useUrlsIn } from "@/hooks/use-text-files";
 import { today } from "@/hooks/use-today";
-import { type Field as AnyField, fieldsOf, fromInput, toInput } from "@/lib/fields";
+import {
+  type Field as AnyField,
+  fieldsOf,
+  fromInput,
+  isTitle,
+  isUseful,
+  labelFor,
+  titleFieldOf,
+  toInput,
+} from "@/lib/fields";
 import { describeSize } from "@/lib/files";
 import { t } from "@/lib/i18n";
 import { newNameOf } from "@/lib/links";
-import { AnyInput } from "./field-input";
+import { AnyInput, maxLengthOf } from "./field-input";
 import { DropZone } from "./file-drop";
 
 /** The editor is large, so it only comes when somebody makes something. */
@@ -31,13 +46,19 @@ const DraftEditor = lazy(() => import("./draft-editor"));
 /** What people think of first. Everything else follows below. */
 const first: Partial<Record<EntityType, string[]>> = {
   task: ["status", "assigneeId", "dueOn", "projectId"],
-  meeting: ["startsAt", "endsAt", "location"],
+  meeting: ["type", "startsAt", "endsAt", "on", "location"],
+  project: ["status", "ownerId", "area"],
+  idea: ["need"],
+  feedback: ["companyId", "contactId", "meetingId", "at"],
   payment: ["direction", "amount", "dueOn"],
   recurring_payment: ["direction", "amount", "rhythm", "startsOn"],
 };
 
 /** Follow from something else, or make no sense before there is a record. */
-const later = new Set(["closedAt", "recurringId", "recurringOn", "settledUntil"]);
+const later = new Set(["recurringId", "recurringOn", "settledUntil"]);
+/** To be accepted, an idea needs something it leads to. */
+const isLater = (type: EntityType, { name }: AnyField) =>
+  later.has(name) || (type === "idea" && name === "status");
 
 const suggested = (type: EntityType): Record<string, string> => {
   if (type === "payment") return { direction: "in", dueOn: today() };
@@ -45,20 +66,20 @@ const suggested = (type: EntityType): Record<string, string> => {
   return { direction: "out", rhythm: "monthly", startsOn: today() };
 };
 
-const isTitle = ({ name }: AnyField) => name === "title" || name === "name";
-
 function fieldsToFill(type: EntityType) {
   const names = first[type] ?? [];
   const rank = ({ name }: AnyField) => (names.includes(name) ? names.indexOf(name) : names.length);
   return fieldsOf(type)
-    .filter((field) => !isTitle(field) && !later.has(field.name))
+    .filter((field) => !isTitle(field) && !isLater(type, field))
     .toSorted((a, b) => rank(a) - rank(b));
 }
 
-interface CreateDialogProps {
+export interface CreateDialogProps {
   type: EntityType;
   /** What the new record already knows, for example the company it was added to. */
   preset?: Record<string, unknown> | undefined;
+  /** The record it comes out of, such as the meeting where a task came up. */
+  sourceId?: string | undefined;
   /** What is in the fields to begin with, as somebody would type it. */
   suggest?: Record<string, string>;
   title?: string;
@@ -98,7 +119,8 @@ export function CreateDialog({
   );
 }
 
-interface CreateFormProps extends Pick<CreateDialogProps, "type" | "preset" | "suggest"> {
+interface CreateFormProps
+  extends Pick<CreateDialogProps, "type" | "preset" | "suggest" | "sourceId"> {
   start: { current: HTMLTextAreaElement | null };
   onCreated?: ((id: string) => void) | undefined;
   onDone: () => void;
@@ -117,11 +139,12 @@ function startValues({
   >;
 }
 
-function CreateForm({ type, preset = {}, suggest, start, onCreated, onDone }: CreateFormProps) {
+function CreateForm(props: CreateFormProps) {
+  const { type, preset = {}, sourceId, suggest, start, onCreated, onDone } = props;
   const [values, setValues] = useState(() => startValues({ type, preset, suggest }));
   const [files, setFiles] = useState<DraftFile[]>([]);
   const [isChecked, setIsChecked] = useState(false);
-  const { create, draft, isBusy } = useCreate(type);
+  const { create, draft, isBusy } = useCreate(type, sourceId);
   const inText = useUrlsIn(draft);
   const add = (file: File) => {
     const url = URL.createObjectURL(file);
@@ -130,12 +153,25 @@ function CreateForm({ type, preset = {}, suggest, start, onCreated, onDone }: Cr
   };
   /** While the drawer closes, the shortcut would still make the same thing again. */
   const isSent = useRef(false);
-  const title = fieldsOf(type).find(isTitle);
-  const fields = fieldsToFill(type);
+  const title = titleFieldOf(type);
   const change = (name: string, value: string) =>
     setValues((current) => ({ ...current, [name]: value }));
   const read = (field: AnyField) => fromInput(field, values[field.name] ?? "");
-  const isWrong = (field: AnyField) => isChecked && read(field) === undefined;
+  /** All of it the way it would be made. */
+  const known = {
+    ...entityDefinitions[type].defaults,
+    ...preset,
+    ...Object.fromEntries(
+      fieldsOf(type).flatMap((field) => {
+        const value = read(field);
+        return value === undefined ? [] : [[field.name, value]];
+      }),
+    ),
+  } as EntityData;
+  const missing = missingFor(type, known);
+  const fields = fieldsToFill(type).filter((field) => isUseful(field, known));
+  const isWrong = (field: AnyField) =>
+    isChecked && (read(field) === undefined || field.name === missing?.field);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -145,7 +181,7 @@ function CreateForm({ type, preset = {}, suggest, start, onCreated, onDone }: Cr
       field.name,
       read(field),
     ]);
-    if (entries.some(([, value]) => value === undefined)) {
+    if (missing || entries.some(([, value]) => value === undefined)) {
       setIsChecked(true);
       if (title && isEmpty(values[title.name])) start.current?.focus();
       return;
@@ -179,7 +215,7 @@ function CreateForm({ type, preset = {}, suggest, start, onCreated, onDone }: Cr
             <Textarea
               ref={start}
               rows={1}
-              maxLength={500}
+              maxLength={maxLengthOf(type, title)}
               aria-label={title.label}
               aria-invalid={isWrong(title)}
               placeholder={title.label}
@@ -207,7 +243,7 @@ function CreateForm({ type, preset = {}, suggest, start, onCreated, onDone }: Cr
                 htmlFor={`new-${type}-${field.name}`}
                 className="w-28 font-normal text-muted-foreground sm:w-36"
               >
-                {field.label}
+                {labelFor(field, known)}
               </FieldLabel>
               <div className="min-w-0 flex-1">
                 <AnyInput
@@ -218,6 +254,13 @@ function CreateForm({ type, preset = {}, suggest, start, onCreated, onDone }: Cr
                   aria-invalid={isWrong(field)}
                   onChange={({ target }) => change(field.name, target.value)}
                 />
+                {isChecked && field.name === missing?.field && (
+                  <FieldError className="pt-1">
+                    {missing.field === "assigneeId"
+                      ? t("Outside of the inbox, every task has somebody who does it.")
+                      : t("Say why it was lost.")}
+                  </FieldError>
+                )}
               </div>
             </Field>
           ))}
@@ -225,7 +268,11 @@ function CreateForm({ type, preset = {}, suggest, start, onCreated, onDone }: Cr
         {hasBody(type) && (
           <div className="min-h-36 border-t pt-5">
             <Suspense>
-              <DraftEditor doc={draft} onFile={add} />
+              <DraftEditor
+                doc={draft}
+                part={type === "meeting" ? "preparation" : "notes"}
+                onFile={add}
+              />
             </Suspense>
           </div>
         )}

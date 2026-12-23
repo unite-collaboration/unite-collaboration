@@ -7,17 +7,27 @@ description: Write together, put documents inside each other, and link them to y
 Documents, tasks, projects, meetings and most other records have a text that several people and agents can write at the same time.
 You see the cursors of the others with their names, and what they type appears as they type it.
 
-Type `/`, or press the plus next to a line, for headings, lists, tables, pictures and files. You can also paste or drop
+Type `/`, or press the plus next to a line, for headings, lists, tables, toggles, callouts, pictures and files. You can also paste or drop
 them. Whatever you put into the text is in the _Files_ of the record as well, and files that are there already are offered
 under `/`, too.
 
 The dots next to a line move a whole block, delete it, or comment on it.
 
+Two of them can have anything inside, also each other:
+
+- A **toggle** is a list item or a heading that folds away what is below it.
+- A **callout** stands out, with an emoji and one of six colours. Both are changed right there.
+
+Documents and projects can have an emoji in front of their title, which is shown wherever they are mentioned.
+
 ## Mention other records
 
 Type `@` and a part of its name to mention a project, a task, a contact or any other record. It becomes a small badge
-that leads there, and both records are [linked](/docs/using/tasks-and-lists/#what-belongs-together) from then on. Write
+that leads there and always shows its current title, for a task also its status. Both records are
+[linked](/docs/using/tasks-and-lists/#what-belongs-together) for as long as the text says so. Write
 the minutes of a meeting this way, and every project you talked about knows of it.
+
+Choose a member instead, and they find it in their inbox.
 
 ## Find your way
 
@@ -29,7 +39,7 @@ contact of each document, and lets you change them.
 
 A document can be inside another one, as deep as you like, and has its place among the others there. Set
 _Inside_ to move it, along with everything inside it, or drag it in the list: up and down to change its place,
-to the side to move it into or out of another one. It can belong to a company, a contact or a project, or
+to the side to move it into or out of another one. It can belong to a company, a contact, a project or any other record, or
 to nothing: general knowledge needs no owner. What a document belongs to says nothing about those inside it.
 
 ## Write at the same time

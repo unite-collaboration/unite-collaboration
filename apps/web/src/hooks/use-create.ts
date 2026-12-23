@@ -1,7 +1,7 @@
 import {
-  BODY_FRAGMENT,
   type CreateData,
   EMPTY_BODY,
+  EMPTY_PARTS,
   type EntityType,
   hasBody,
 } from "@unite/contracts";
@@ -12,15 +12,17 @@ import { toast } from "@/components/ui/toast";
 import { addFiles } from "@/lib/files";
 import { t } from "@/lib/i18n";
 import { hrefOf } from "@/lib/links";
-import { recordsIn, replaceUrls } from "@/lib/text-files";
+import { replaceUrls } from "@/lib/text-files";
 import { useClient } from "./use-sync";
 
-const EMPTY = Uint8Array.from(atob(EMPTY_BODY), (letter) => letter.charCodeAt(0));
+const EMPTY = [EMPTY_BODY, EMPTY_PARTS].map((start) =>
+  Uint8Array.from(atob(start), (letter) => letter.charCodeAt(0)),
+);
 
 /** A text that belongs to nothing yet. */
 function emptyText() {
   const doc = new Doc();
-  applyUpdate(doc, EMPTY);
+  for (const start of EMPTY) applyUpdate(doc, start);
   return doc;
 }
 
@@ -38,8 +40,11 @@ async function keepText(client: SyncClient, type: EntityType, id: string, draft:
   body.close();
 }
 
-/** Makes a record together with its text and its files. `draft` is the text until then. */
-export function useCreate(type: EntityType) {
+/**
+ * Makes a record together with its text and its files. `draft` is the text until then, and `sourceId` what it
+ * comes out of.
+ */
+export function useCreate(type: EntityType, sourceId?: string) {
   const client = useClient();
   const [draft] = useState(emptyText);
   const [isWritten, setIsWritten] = useState(false);
@@ -70,13 +75,13 @@ export function useCreate(type: EntityType) {
             if (url) added.set(url, fileId);
           },
         );
-        if (added.size) replaceUrls(draft.getXmlFragment(BODY_FRAGMENT), added);
+        if (added.size) replaceUrls(draft, added);
         if (isWritten) await keepText(client, type, id, draft);
-        for (const toId of recordsIn(draft.getXmlFragment(BODY_FRAGMENT))) {
-          if (client.get(toId)) await client.create("reference", { fromId: id, toId });
+        if (sourceId) {
+          await client.create("reference", { fromId: id, toId: sourceId, kind: "source" });
         }
         if (problem) toast.add({ type: "error", title: problem });
-        else if (tells) tell(type, id, String(data.title ?? data.name ?? ""));
+        else if (tells) tell(type, id, String(data.title ?? data.name ?? data.statement ?? ""));
         return id;
       } finally {
         setIsBusy(false);

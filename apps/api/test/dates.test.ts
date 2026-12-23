@@ -46,11 +46,19 @@ it("keeps the dates of every type, when creating and when changing", async () =>
   const proposal = await call("create_proposal", { title: "Old" });
   const project = await call("create_project", { name: "Old" });
   const conversation = await call("create_conversation", {});
+  const opportunity = await call("create_opportunity", { name: "Old" });
+  const contact = await call("create_contact", { name: "Old" });
   const money = { title: "Old", direction: "in", amount: 1 };
   const fields: Record<string, object> = {
     company: { name: "A" },
     contact: { name: "A" },
     opportunity: { name: "A" },
+    opportunity_contact: { opportunityId: opportunity.id, contactId: contact.id },
+    goal: { title: "A" },
+    transcript: { meetingId: meeting.id },
+    idea: { title: "A" },
+    feedback: { statement: "A" },
+    decision: { statement: "A" },
     project: { name: "A" },
     task: { title: "A" },
     document: { title: "A", markdown: "Some text" },
@@ -175,7 +183,7 @@ it("imports with dates, in order, without calling anyone", async () => {
 
 it("offers the dates in every tool that writes records", async () => {
   const { tools } = await mcp.listTools();
-  const writing = tools.filter(({ name }) => /^(create|update)_(?!many)/.test(name));
+  const writing = tools.filter(({ name }) => /^(create|update)_(?!many|member)/.test(name));
   expect(writing.length).toBeGreaterThan(2 * (Object.keys(entityDefinitions).length - 3));
   for (const { name, inputSchema } of writing) {
     expect(Object.keys(inputSchema.properties ?? {}), name).toEqual(

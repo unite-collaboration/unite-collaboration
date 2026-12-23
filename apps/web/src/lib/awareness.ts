@@ -15,9 +15,9 @@ const LEAVE_MS = 1_500;
 
 /**
  * Connects the editor's cursors with the presence everyone already has, so that there is one answer
- * to who is where. People and agents show up in the same way.
+ * to who is where. People and agents show up in the same way. `field` is what this text is called.
  */
-export function connectAwareness(client: SyncClient, doc: Doc, entityId: string) {
+export function connectAwareness(client: SyncClient, doc: Doc, entityId: string, field: string) {
   const awareness = new Awareness(doc);
   const numbers = new Map<string, number>();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -27,12 +27,12 @@ export function connectAwareness(client: SyncClient, doc: Doc, entityId: string)
     const cursor = awareness.getLocalState()?.cursor;
     // They are at a field or at another record by now, and that has been said already.
     const own = client.ownFocus;
-    if (!cursor && (own?.entityId !== entityId || own.field !== "body")) return;
+    if (!cursor && (own?.entityId !== entityId || own.field !== field)) return;
     client.setFocus(
       cursor
         ? {
             entityId,
-            field: "body",
+            field,
             activity: "editing",
             // The editor hands over class instances. Others get plain data.
             cursor: JSON.parse(JSON.stringify(cursor)),
@@ -54,7 +54,7 @@ export function connectAwareness(client: SyncClient, doc: Doc, entityId: string)
     const states = awareness.getStates();
     const present = new Map<number, object>();
     for (const { sessionId, actorId, focus } of client.presence) {
-      if (focus?.entityId !== entityId || !focus.cursor) continue;
+      if (focus?.entityId !== entityId || focus.field !== field || !focus.cursor) continue;
       if (actorId === client.actorId) continue;
       const number = numbers.get(sessionId) ?? -1 - numbers.size;
       numbers.set(sessionId, number);

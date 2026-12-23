@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
+import { Questions } from "@/components/questions";
 import { RecordDrawer } from "@/components/record-drawer";
 import { Search } from "@/components/search";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -53,14 +54,16 @@ function Frame() {
   }, []);
 
   return (
-    <SidebarProvider defaultOpen={!document.cookie.includes("sidebar_state=false")}>
-      <AppSidebar onSearch={() => setIsSearching(true)} />
-      <SidebarInset className="min-w-0">
-        <CurrentPage />
-      </SidebarInset>
-      <RecordDrawer />
-      <Search open={isSearching} onOpenChange={setIsSearching} />
-    </SidebarProvider>
+    <Questions>
+      <SidebarProvider defaultOpen={!document.cookie.includes("sidebar_state=false")}>
+        <AppSidebar onSearch={() => setIsSearching(true)} />
+        <SidebarInset className="min-w-0">
+          <CurrentPage />
+        </SidebarInset>
+        <RecordDrawer />
+        <Search open={isSearching} onOpenChange={setIsSearching} />
+      </SidebarProvider>
+    </Questions>
   );
 }
 

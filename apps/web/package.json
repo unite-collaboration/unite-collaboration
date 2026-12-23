@@ -24,6 +24,8 @@
     "cmdk": "^1.1.1",
     "cn": "^0.5.2",
     "lucide-react": "catalog:",
+    "prosemirror-state": "catalog:",
+    "prosemirror-view": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "recharts": "3.8.0",

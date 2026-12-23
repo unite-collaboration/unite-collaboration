@@ -1,9 +1,10 @@
-import type { EntityType } from "@unite/contracts";
+import type { EntityDataByType, EntityType } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import {
   ArrowDownLeftIcon,
   ArrowRightCircleIcon,
   ArrowUpRightIcon,
+  BoxIcon,
   CircleCheckIcon,
   CircleDashedIcon,
   CirclePauseIcon,
@@ -16,13 +17,21 @@ import {
   HandshakeIcon,
   InboxIcon,
   type LucideIcon,
+  MegaphoneIcon,
+  OctagonXIcon,
   PencilLineIcon,
+  ReplaceIcon,
+  RotateCcwIcon,
   SearchCheckIcon,
   SendIcon,
+  SignatureIcon,
   SparklesIcon,
+  SunIcon,
   TrophyIcon,
   TruckIcon,
   UserCheckIcon,
+  UserIcon,
+  UsersIcon,
 } from "lucide-react";
 
 export type Tone = "gray" | "blue" | "violet" | "amber" | "green" | "red";
@@ -44,6 +53,13 @@ const looks: Record<string, Record<string, Look>> = {
     waiting: { tone: "amber", icon: ClockIcon },
     someday: { tone: "violet", icon: CloudIcon },
     done: { tone: "green", icon: CircleCheckIcon },
+    // Ideas and decisions
+    open: { tone: "gray", icon: CircleDashedIcon },
+    decided: { tone: "green", icon: CircleCheckIcon },
+    superseded: { tone: "gray", icon: ReplaceIcon },
+    // Goals
+    reached: { tone: "green", icon: TrophyIcon },
+    dropped: { tone: "red", icon: CircleXIcon },
     // Projects
     planned: { tone: "gray", icon: CircleDashedIcon },
     active: { tone: "blue", icon: CirclePlayIcon },
@@ -72,6 +88,24 @@ const looks: Record<string, Record<string, Look>> = {
     partner: { tone: "violet", icon: HandshakeIcon },
     supplier: { tone: "amber", icon: TruckIcon },
   },
+  type: {
+    daily: { tone: "amber", icon: SunIcon },
+    retro: { tone: "violet", icon: RotateCcwIcon },
+    internal: { tone: "gray", icon: UsersIcon },
+    external: { tone: "blue", icon: HandshakeIcon },
+  },
+  role: {
+    champion: { tone: "green", icon: MegaphoneIcon },
+    decider: { tone: "blue", icon: SignatureIcon },
+    blocker: { tone: "red", icon: OctagonXIcon },
+    user: { tone: "gray", icon: UserIcon },
+  },
+  area: {
+    product: { tone: "violet", icon: BoxIcon },
+    sales: { tone: "green", icon: HandshakeIcon },
+    communication: { tone: "blue", icon: MegaphoneIcon },
+    organisation: { tone: "gray", icon: UsersIcon },
+  },
   direction: {
     in: { tone: "green", icon: ArrowDownLeftIcon },
     out: { tone: "gray", icon: ArrowUpRightIcon },
@@ -89,7 +123,14 @@ const states: Partial<Record<EntityType, string>> = {
   proposal: "status",
   opportunity: "stage",
   company: "kind",
+  goal: "status",
+  idea: "status",
+  decision: "status",
 };
+
+/** What no longer applies. It is crossed out wherever it is mentioned, so that nobody goes by it. */
+export const isOutdated = ({ type, data }: Pick<LocalEntity, "type" | "data">) =>
+  type === "decision" && (data as EntityDataByType["decision"]).status === "superseded";
 
 export function stateOf({ type, data }: Pick<LocalEntity, "type" | "data">) {
   const field = states[type];

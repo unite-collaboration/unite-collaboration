@@ -1,5 +1,5 @@
 import { ConflictException, Injectable } from "@nestjs/common";
-import { type Account, type AccountSettings, personNameSchema } from "@unite/contracts";
+import { type Account, type AccountSettings, type Actor, personNameSchema } from "@unite/contracts";
 import { eq, inArray, or, sql } from "drizzle-orm";
 import { ActorsService } from "../actors/actors.service.js";
 import type { Database, Transaction } from "../database/database.js";
@@ -33,7 +33,7 @@ export class AccountsService {
     if (!mayJoin(person)) throw new SignInError("not-a-member");
     const result = await this.db.transaction(async (tx) => {
       await lockAccounts(tx);
-      const { actorId, hasAccount } = await this.whoIs(tx, person, question.actorId);
+      const { actorId, hasAccount, isFirst } = await this.whoIs(tx, person, question.actorId);
       const current = await lockEnabled(tx, actorId);
       if (!current) throw new SignInError("disabled");
       // People change their name at Google. Without one there, they keep what they have.
@@ -58,7 +58,7 @@ export class AccountsService {
             .returning();
       return {
         actorId,
-        isNews: !hasAccount || isRenamed,
+        isNews: isFirst || isRenamed,
         lasts: saved?.refreshToken != null,
         token: await this.access.open(tx, actorId, userAgent, question.previousHash),
       };
@@ -66,6 +66,26 @@ export class AccountsService {
     if (result.isNews) this.sync.announce();
     if (person.picture) void this.photos.takeFromGoogle(result.actorId, person.picture);
     return result;
+  }
+
+  /**
+   * Adds somebody before they sign in, so that they can already be responsible for something. They get no
+   * email. Whoever signs in with this address first is them, if `MEMBERS` lets them in. Adding somebody
+   * again changes nothing.
+   */
+  async invite(email: string, name: string): Promise<Actor> {
+    const { actorId, isNew } = await this.db.transaction(async (tx) => {
+      await lockAccounts(tx);
+      const [known] = await tx.select().from(account).where(eq(account.email, email));
+      if (known) return { actorId: known.actorId, isNew: false };
+      const { id } = await this.actors.createPerson(tx, name);
+      await tx.insert(account).values({ actorId: id, email });
+      return { actorId: id, isNew: true };
+    });
+    if (isNew) this.sync.announce();
+    const found = await this.actors.find(actorId);
+    if (!found) throw new Error(`There is no actor ${actorId}`);
+    return found;
   }
 
   /** Null for people from before there were accounts, until they have one. */
@@ -149,19 +169,19 @@ export class AccountsService {
       rows.find(({ googleId }) => googleId === null);
     if (known) {
       if (expected && known.actorId !== expected) throw new SignInError("other-account");
-      return { actorId: known.actorId, hasAccount: true };
+      return { actorId: known.actorId, hasAccount: true, isFirst: known.googleId === null };
     }
     if (rows.length) throw new SignInError("other-account");
     if (expected) {
       // Somebody from before people signed in with Google. They may have used another address then.
       const [own] = await tx.select().from(account).where(eq(account.actorId, expected));
       if (own?.googleId) throw new SignInError("other-account");
-      return { actorId: expected, hasAccount: own !== undefined };
+      return { actorId: expected, hasAccount: own !== undefined, isFirst: true };
     }
     // Whoever has no name at Google.
     const called = (email.split("@")[0] ?? email).slice(0, 100);
     const { id: actorId } = await this.actors.createPerson(tx, called);
-    return { actorId, hasAccount: false };
+    return { actorId, hasAccount: false, isFirst: true };
   }
 }
 

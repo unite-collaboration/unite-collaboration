@@ -15,9 +15,10 @@ import {
 import { type Actor, hashSchema } from "@unite/contracts";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { CurrentActor } from "../actors/auth.guard.js";
+import { CurrentActor, Public } from "../actors/auth.guard.js";
 import { FilesService, StorageError, UploadError } from "./files.service.js";
 import type { StoredObject } from "./storage.service.js";
+import { UploadsService } from "./uploads.service.js";
 
 /** Types a browser may show. Anything else is downloaded: a web page could act as whoever opens it. */
 const SHOWN =
@@ -25,7 +26,10 @@ const SHOWN =
 
 @Controller()
 export class FilesController {
-  constructor(private readonly files: FilesService) {}
+  constructor(
+    private readonly files: FilesService,
+    private readonly uploads: UploadsService,
+  ) {}
 
   @Put("blobs/:hash")
   @HttpCode(204)
@@ -38,6 +42,22 @@ export class FilesController {
     }
     try {
       await this.files.upload(hash, request.body);
+    } catch (error) {
+      if (error instanceof UploadError) throw new BadRequestException(error.message);
+      if (error instanceof StorageError) throw new BadGatewayException(error.message);
+      throw error;
+    }
+  }
+
+  /** For whoever was given an address by `create_upload`. The address is all it takes, and works once. */
+  @Public()
+  @Put("uploads/:secret")
+  async uploadOnce(@Param("secret") secret: string, @Req() request: FastifyRequest) {
+    if (!(request.body instanceof Readable)) {
+      throw new BadRequestException("Send the content as application/octet-stream");
+    }
+    try {
+      return await this.uploads.take(secret, request.body);
     } catch (error) {
       if (error instanceof UploadError) throw new BadRequestException(error.message);
       if (error instanceof StorageError) throw new BadGatewayException(error.message);

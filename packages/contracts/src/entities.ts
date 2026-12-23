@@ -69,6 +69,19 @@ export const paymentCategories = [
   "other",
 ] as const;
 export const paymentRhythms = ["monthly", "quarterly", "yearly"] as const;
+/** What a meeting is, which decides what it is good for. */
+export const meetingTypes = ["daily", "retro", "internal", "external"] as const;
+export const projectAreas = ["product", "sales", "communication", "organisation"] as const;
+export const goalStatuses = ["draft", "active", "reached", "dropped"] as const;
+export const ideaStatuses = ["open", "accepted", "dropped"] as const;
+export const decisionStatuses = ["open", "decided", "superseded"] as const;
+/** What somebody has to say in an opportunity. */
+export const contactRoles = ["champion", "decider", "blocker", "user"] as const;
+/**
+ * Why two records are connected. `mentioned` follows from the text by itself. `source` says that `fromId`
+ * came out of `toId`, such as a task out of a meeting.
+ */
+export const referenceKinds = ["related", "source", "mentioned"] as const;
 export const notificationReasons = ["mentioned", "assigned", "commented"] as const;
 
 /** Files are named after what is in them, so the same file is stored only once. */
@@ -87,6 +100,8 @@ const companyFields = z.strictObject({
   phone: shortText,
   address: shortText,
   vatId: shortText.describe("VAT identification number"),
+  industry: shortText.describe("What the company does, such as regional newspapers"),
+  region: shortText.describe("Where it works, such as a country or a state"),
 });
 
 const contactFields = z.strictObject({
@@ -111,7 +126,34 @@ const opportunityFields = z.strictObject({
   amount: amount.nullable(),
   probability: percent.nullable().describe("Chance of winning it, in percent"),
   closesOn: day.nullable().describe("When a decision is expected"),
+  summary: text(5_000).describe(
+    "Where it stands, in two or three sentences, with what is in the way. Overwritten each time: the history keeps what it said before.",
+  ),
+  trigger: shortText.describe("Why right now"),
+  lostReason: shortText.describe("Why it was lost. Needed for the stage lost."),
   closedAt,
+});
+
+/** Somebody who has a say in an opportunity. There can be several of each kind. */
+const opportunityContactFields = z.strictObject({
+  opportunityId: id,
+  contactId: id,
+  role: z
+    .enum(contactRoles)
+    .nullable()
+    .describe("champion speaks for us, decider signs, blocker is against it, user works with it"),
+  note: shortText,
+});
+
+const icon = text(32).describe("An emoji in front of the title, or nothing");
+
+const goalFields = z.strictObject({
+  title: line,
+  status: z.enum(goalStatuses),
+  measuredBy: shortText.describe("How everybody can tell that it is reached"),
+  targetOn: day.nullable().describe("When it should be reached"),
+  reviewOn: day.nullable().describe("When to look at it again"),
+  ownerId: id.nullable().describe("Actor responsible for it"),
 });
 
 const projectFields = z.strictObject({
@@ -119,7 +161,11 @@ const projectFields = z.strictObject({
   status: z.enum(projectStatuses),
   companyId: id.nullable(),
   contactId: id.nullable(),
-  ownerId: id.nullable().describe("Actor responsible for it"),
+  ownerId: id.nullable().describe("The one actor responsible for it"),
+  area: z.enum(projectAreas).nullable(),
+  goalId: id.nullable().describe("Goal it contributes to"),
+  opportunityId: id.nullable().describe("Opportunity it came out of, once that was won"),
+  icon,
   startsOn: day.nullable(),
   dueOn: day.nullable(),
   closedAt,
@@ -132,10 +178,15 @@ const taskFields = z.strictObject({
   aboutId: id
     .nullable()
     .describe(
-      "Company, contact, opportunity, proposal, meeting, document or payment the task is about",
+      "Any other record the task is about, such as an opportunity. For a project, there is projectId.",
     ),
-  assigneeId: id.nullable().describe("Actor responsible for the task"),
-  dueOn: day.nullable(),
+  assigneeId: id
+    .nullable()
+    .describe("The one actor responsible for the task. Only in the inbox it may be nobody."),
+  dueOn: day
+    .nullable()
+    .describe("For status waiting: when to ask again. It appears under Today on that day."),
+  waitingFor: shortText.describe("Whom or what it waits for, with status waiting"),
   closedAt,
   position,
 });
@@ -146,9 +197,13 @@ const documentFields = z.strictObject({
     .nullable()
     .describe("Document this one is inside of, as deep as you like. Null for the top level."),
   position,
+  icon,
   companyId: id.nullable(),
   contactId: id.nullable(),
   projectId: id.nullable(),
+  aboutId: id
+    .nullable()
+    .describe("Any other record it belongs to, such as an opportunity or a meeting"),
 });
 
 const meetingFields = z.strictObject({
@@ -156,6 +211,10 @@ const meetingFields = z.strictObject({
   status: z
     .enum(meetingStatuses)
     .describe("created, then prepared, and debriefed once notes and tasks are done afterwards"),
+  type: z.enum(meetingTypes).nullable(),
+  on: day
+    .nullable()
+    .describe("The day, if the time is not known. Empty as soon as there is a startsAt."),
   startsAt: moment.nullable(),
   endsAt: moment.nullable(),
   location: shortText,
@@ -171,7 +230,59 @@ const attendeeFields = z.strictObject({
   name: line.nullable().describe("Set for somebody who is not a contact and need not become one"),
 });
 
+/**
+ * The recording of a meeting: a list of `Utterance`, which is in the Yjs document. It is a record of its own,
+ * so that it can be deleted without the meeting, and does not have to be loaded with it.
+ */
+const transcriptFields = z.strictObject({ meetingId: id });
+
+/** An idea, and which need it meets. What becomes of it are projects and tasks. */
+const ideaFields = z.strictObject({
+  title: line,
+  status: z
+    .enum(ideaStatuses)
+    .describe("To be accepted, there has to be a project or a task it leads to"),
+  need: text(2_000).describe("Which need it meets"),
+  product: shortText.describe("Which product it is for"),
+  goalId: id.nullable().describe("Goal it contributes to"),
+});
+
+/** What somebody said about the product. Connected with any number of ideas by references, or with none. */
+const feedbackFields = z.strictObject({
+  statement: text(1_000).regex(/\S/, "Must not be empty").describe("What was said"),
+  companyId: id.nullable().describe("Who is behind it"),
+  contactId: id.nullable().describe("Who said it"),
+  meetingId: id.nullable().describe("Where it was said"),
+  at: z
+    .int()
+    .min(0)
+    .max(1e6)
+    .nullable()
+    .describe("Where in the transcript of that meeting, in seconds"),
+  source: shortText.describe("Where it is from, if not from a meeting"),
+  saidOn: day.nullable(),
+  important: z.boolean(),
+});
+
+/** Something that applies, or a question that is still open. */
+const decisionFields = z.strictObject({
+  statement: text(1_000)
+    .regex(/\S/, "Must not be empty")
+    .describe("What was decided, or the question as long as it is open"),
+  status: z.enum(decisionStatuses),
+  decidedOn: day.nullable().describe("Set by itself when it is decided"),
+  meetingId: id.nullable().describe("Where it was decided or came up"),
+  supersededById: id
+    .nullable()
+    .describe("Decision that applies instead. Makes this one superseded by itself."),
+});
+
 const referenceFields = z.strictObject({
+  kind: z
+    .enum(referenceKinds)
+    .describe(
+      "related, or source if fromId came out of toId. mentioned follows from the text and cannot be set.",
+    ),
   fromId: id.describe("Record that mentions the other one, for example a meeting"),
   toId: id.describe("Record it is about, for example a project that was talked about there"),
 });
@@ -339,11 +450,17 @@ export interface EntityDataByType {
   company: z.infer<typeof companyFields>;
   contact: z.infer<typeof contactFields>;
   opportunity: z.infer<typeof opportunityFields>;
+  opportunity_contact: z.infer<typeof opportunityContactFields>;
+  goal: z.infer<typeof goalFields>;
   project: z.infer<typeof projectFields>;
   task: z.infer<typeof taskFields>;
   document: z.infer<typeof documentFields>;
   meeting: z.infer<typeof meetingFields>;
   attendee: z.infer<typeof attendeeFields>;
+  transcript: z.infer<typeof transcriptFields>;
+  idea: z.infer<typeof ideaFields>;
+  feedback: z.infer<typeof feedbackFields>;
+  decision: z.infer<typeof decisionFields>;
   reference: z.infer<typeof referenceFields>;
   proposal: z.infer<typeof proposalFields>;
   line_item: z.infer<typeof lineItemFields>;
@@ -375,6 +492,8 @@ export const entityDefinitions = {
       phone: "",
       address: "",
       vatId: "",
+      industry: "",
+      region: "",
     },
   },
   contact: {
@@ -394,6 +513,26 @@ export const entityDefinitions = {
       amount: null,
       probability: null,
       closesOn: null,
+      summary: "",
+      trigger: "",
+      lostReason: "",
+    },
+  },
+  opportunity_contact: {
+    create: opportunityContactFields.partial({ role: true, note: true }),
+    // Somebody else is another entry.
+    update: opportunityContactFields.pick({ role: true, note: true }).partial(),
+    defaults: { role: null, note: "" },
+  },
+  goal: {
+    create: goalFields.partial().required({ title: true }),
+    update: goalFields.partial(),
+    defaults: {
+      status: "active",
+      measuredBy: "",
+      targetOn: null,
+      reviewOn: null,
+      ownerId: null,
     },
   },
   project: {
@@ -405,6 +544,10 @@ export const entityDefinitions = {
       companyId: null,
       contactId: null,
       ownerId: null,
+      area: null,
+      goalId: null,
+      opportunityId: null,
+      icon: "",
       startsOn: null,
       dueOn: null,
     },
@@ -419,6 +562,7 @@ export const entityDefinitions = {
       aboutId: null,
       assigneeId: null,
       dueOn: null,
+      waitingFor: "",
       position: FIRST_POSITION,
     },
   },
@@ -428,9 +572,11 @@ export const entityDefinitions = {
     defaults: {
       parentId: null,
       position: FIRST_POSITION,
+      icon: "",
       companyId: null,
       contactId: null,
       projectId: null,
+      aboutId: null,
     },
   },
   meeting: {
@@ -438,6 +584,8 @@ export const entityDefinitions = {
     update: meetingFields.partial(),
     defaults: {
       status: "created",
+      type: null,
+      on: null,
       startsAt: null,
       endsAt: null,
       location: "",
@@ -456,13 +604,44 @@ export const entityDefinitions = {
     update: z.strictObject({}),
     defaults: { actorId: null, contactId: null, name: null },
   },
-  reference: {
-    create: referenceFields.refine(({ fromId, toId }) => fromId !== toId, {
-      message: "Nothing refers to itself",
-    }),
-    // Another record is another entry.
+  transcript: {
+    create: transcriptFields,
     update: z.strictObject({}),
     defaults: {},
+  },
+  idea: {
+    create: ideaFields.partial().required({ title: true }),
+    update: ideaFields.partial(),
+    defaults: { status: "open", need: "", product: "", goalId: null },
+  },
+  feedback: {
+    create: feedbackFields.partial().required({ statement: true }),
+    update: feedbackFields.partial(),
+    defaults: {
+      companyId: null,
+      contactId: null,
+      meetingId: null,
+      at: null,
+      source: "",
+      saidOn: null,
+      important: false,
+    },
+  },
+  decision: {
+    create: decisionFields.partial().required({ statement: true }),
+    update: decisionFields.partial(),
+    defaults: { status: "open", decidedOn: null, meetingId: null, supersededById: null },
+  },
+  reference: {
+    create: referenceFields
+      .partial({ kind: true })
+      .refine(({ fromId, toId }) => fromId !== toId, { message: "Nothing refers to itself" })
+      .refine(({ kind }) => kind !== "mentioned", {
+        message: "Mention it in the text, then this follows by itself",
+      }),
+    // Another record is another entry.
+    update: z.strictObject({}),
+    defaults: { kind: "related" },
   },
   proposal: {
     create: proposalFields.omit({ number: true }).partial().required({ title: true }),
@@ -605,6 +784,12 @@ export interface Entity<T extends EntityType = EntityType> {
   deleted: boolean;
   /** Went into the trash together with this entity, and comes back together with it. */
   deletedWith?: string;
+  /** What it is called where it came from. No two records have the same. */
+  externalId?: string;
+  /** Where it can still be seen there. */
+  sourceUrl?: string;
+  /** The import that brought it here. */
+  importId?: string;
   data: EntityDataByType[T];
   /** What the server found out about a file. */
   content?: FileContent;
@@ -649,6 +834,8 @@ export interface Actor {
   ownerId: string | null;
   /** Can no longer sign in. The name still appears in the history. */
   disabled: boolean;
+  /** Somebody added them, and they have not signed in yet. */
+  invited?: boolean;
   /** Changes with the picture, see `photoUrl`. Null for whoever has none. */
   photo: string | null;
 }
@@ -690,10 +877,19 @@ export const typesWithBody = [
   "task",
   "recurring_payment",
   "payment",
+  "goal",
+  "idea",
+  "feedback",
+  "decision",
 ] as const;
 export type TypeWithBody = (typeof typesWithBody)[number];
 export const hasBody = (type: EntityType): type is TypeWithBody =>
   (typesWithBody as readonly EntityType[]).includes(type);
+
+/** Types with a Yjs document. In that of a transcript, there is a list instead of a text. */
+export const typesWithDoc = [...typesWithBody, "transcript"] as const;
+export const hasDoc = (type: EntityType): type is (typeof typesWithDoc)[number] =>
+  (typesWithDoc as readonly EntityType[]).includes(type);
 
 /** Name of the XML fragment inside the Yjs document. */
 export const BODY_FRAGMENT = "body";

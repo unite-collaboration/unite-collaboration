@@ -1,11 +1,17 @@
 import {
-  BODY_FRAGMENT,
   cutSnippet,
   describeData,
   EMPTY_BODY,
+  EMPTY_PARTS,
   type Entity,
+  fragmentNameOf,
   isSearchable,
+  mentionConfig,
+  placeOfWords,
+  readUtterance,
   type SearchHit,
+  textParts,
+  UTTERANCES,
 } from "@unite/contracts";
 import * as Y from "yjs";
 import { fromBase64 } from "./base64.js";
@@ -31,7 +37,12 @@ export function searchLocally(
       const [inTitle, inText] = [title.toLowerCase(), text.toLowerCase()];
       if (!words.every((word) => inTitle.includes(word) || inText.includes(word))) return [];
       const score = words.filter((word) => inTitle.includes(word)).length;
-      const targetId = "targetId" in entity.data ? entity.data.targetId : null;
+      const targetId =
+        "targetId" in entity.data
+          ? entity.data.targetId
+          : entity.type === "transcript" && "meetingId" in entity.data
+            ? entity.data.meetingId
+            : null;
       const hit: SearchHit = {
         id: entity.id,
         type: entity.type,
@@ -46,19 +57,38 @@ export function searchLocally(
     .map(({ hit }) => hit);
 }
 
-/** The text of a document, one line per block. */
+/** Where in a transcript these words are, in seconds. */
+export function placeOf(updates: string[], words: string[]) {
+  const doc = new Y.Doc();
+  for (const update of updates) Y.applyUpdate(doc, fromBase64(update));
+  const all = doc.getArray(UTTERANCES).toArray();
+  return placeOfWords(
+    all.flatMap((entry) => readUtterance(entry) ?? []),
+    words,
+  );
+}
+
+/** All texts of a record, one line per block. Of a transcript, one line per utterance. */
 export function toPlainText(updates: string[]): string {
   const doc = new Y.Doc();
-  for (const update of [EMPTY_BODY, ...updates]) Y.applyUpdate(doc, fromBase64(update));
+  for (const update of [EMPTY_BODY, EMPTY_PARTS, ...updates]) {
+    Y.applyUpdate(doc, fromBase64(update));
+  }
   const lines: string[] = [];
+  /** Names stand between pieces of text, so the pieces go together on one line. */
   const visit = (node: Y.XmlFragment) => {
+    let line = "";
     for (const child of node.toArray()) {
       if (child instanceof Y.XmlText) {
         const parts = child.toDelta() as { insert: unknown }[];
-        lines.push(parts.map(({ insert }) => (typeof insert === "string" ? insert : "")).join(""));
+        line += parts.map(({ insert }) => (typeof insert === "string" ? insert : "")).join("");
+      } else if (child instanceof Y.XmlElement && child.nodeName === mentionConfig.type) {
+        line += child.getAttribute("title") ?? "";
       } else if (child instanceof Y.XmlFragment) visit(child);
     }
+    if (line) lines.push(line);
   };
-  visit(doc.getXmlFragment(BODY_FRAGMENT));
+  for (const part of textParts) visit(doc.getXmlFragment(fragmentNameOf(part)));
+  for (const entry of doc.getArray(UTTERANCES)) lines.push(readUtterance(entry)?.text ?? "");
   return lines.join("\n");
 }

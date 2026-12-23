@@ -12,6 +12,7 @@ import {
   linksOf,
   type Mutation,
   type MutationResult,
+  missingFor,
   type Presence,
   type PullResponse,
   parseMutation,
@@ -201,6 +202,8 @@ export class DemoServer {
     if (mutation.op === "update") {
       if (before.deleted) throw new Error("It was deleted meanwhile");
       const data = combine(type, before.data, mutation.data, now);
+      const missing = missingFor(type, data, before.data);
+      if (missing) throw new Error(missing.message);
       this.save({ ...before, ...touched, data, ...this.requestFor(actorId, data, before.data) });
     }
     if (mutation.op === "delete" && !before.deleted) {

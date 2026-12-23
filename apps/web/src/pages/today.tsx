@@ -3,6 +3,7 @@ import type { LocalEntity } from "@unite/sync";
 import {
   AlarmClockIcon,
   ArrowRightCircleIcon,
+  CalendarDaysIcon,
   ListTodoIcon,
   type LucideIcon,
   SunIcon,
@@ -22,6 +23,7 @@ import type { Tone } from "@/lib/choices";
 import { describeDay, fieldOf, timeOf } from "@/lib/fields";
 import { locale, n, t } from "@/lib/i18n";
 import { hrefOf, titleOf } from "@/lib/links";
+import { startOfMeeting } from "@/lib/meetings";
 import { places } from "@/lib/navigation";
 import { rememberedActor } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -32,7 +34,7 @@ const MAX_MEETINGS = 6;
 /** The start: what this person has to do, whom they meet, and what is new. */
 export function TodayPage() {
   const overview = useOverview();
-  const { today, overdue, due, next, meetings, finish } = overview;
+  const { today, overdue, due, soon, next, meetings, finish } = overview;
   const { items } = useInbox();
   const day = new Date(`${today}T00:00:00`).toLocaleDateString(locale, {
     weekday: "long",
@@ -42,7 +44,8 @@ export function TodayPage() {
   const groups: { title: string; icon: LucideIcon; tone: Tone; tasks: typeof due }[] = [
     { title: t("Overdue"), icon: AlarmClockIcon, tone: "red", tasks: overdue },
     { title: t("Due today"), icon: SunIcon, tone: "amber", tasks: due },
-    { title: t("Next"), icon: ArrowRightCircleIcon, tone: "blue", tasks: next },
+    { title: t("Next 7 days"), icon: CalendarDaysIcon, tone: "blue", tasks: soon },
+    { title: t("Next, without a date"), icon: ArrowRightCircleIcon, tone: "gray", tasks: next },
   ];
   const shown = groups.filter(({ tasks }) => tasks.length > 0);
   const count = shown.reduce((sum, { tasks }) => sum + tasks.length, 0);
@@ -59,7 +62,12 @@ export function TodayPage() {
         <p className="text-muted-foreground text-sm">{summaryOf(overview)}</p>
       </div>
       <div className="grid flex-1 content-start items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Topic icon={ListTodoIcon} title={t("My tasks")} count={count} href="#/tasks?who=me">
+        <Topic
+          icon={ListTodoIcon}
+          title={t("My tasks")}
+          count={count}
+          href="#/tasks?view=days&who=me"
+        >
           {shown.length === 0 && (
             <Nothing icon={SunIcon} title={t("Nothing to do")}>
               {t("Tasks that are due, or that are on your list of what comes next, appear here.")}
@@ -110,7 +118,7 @@ interface TaskItemProps {
 
 function TaskItem({ task, isToday, onFinish }: TaskItemProps) {
   const isDone = task.data.status === "done";
-  const names = isToday ? ["projectId"] : ["projectId", "dueOn"];
+  const names = ["aboutId", "projectId", ...(isToday ? [] : ["dueOn"])];
   const fields = names.flatMap((name) => fieldOf("task", name) ?? []);
   return (
     <li
@@ -161,7 +169,7 @@ const nameOfDay = (day: string, today: string) =>
 function Agenda({ meetings, today }: { meetings: readonly Meeting[]; today: string }) {
   const days = new Map<string, Meeting[]>();
   for (const meeting of meetings) {
-    const day = dayOf(meeting.data.startsAt ?? "");
+    const day = dayOf(startOfMeeting(meeting.data) ?? "");
     days.set(day, [...(days.get(day) ?? []), meeting]);
   }
   return [...days].map(([day, inside]) => (
@@ -174,7 +182,7 @@ function Agenda({ meetings, today }: { meetings: readonly Meeting[]; today: stri
               className="flex items-center gap-3 px-4 py-2.5 outline-none transition-colors hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
             >
               <span className="w-16 shrink-0 whitespace-nowrap text-muted-foreground tabular-nums">
-                {timeOf(meeting.data.startsAt ?? "")}
+                {meeting.data.startsAt ? timeOf(meeting.data.startsAt) : t("All day")}
               </span>
               <span className="wrap-anywhere min-w-0 flex-1 font-medium">{titleOf(meeting)}</span>
               <Visitors id={meeting.id} />
@@ -188,7 +196,7 @@ function Agenda({ meetings, today }: { meetings: readonly Meeting[]; today: stri
 
 /** The day in one line. */
 function summaryOf({ overdue, due, meetings, today }: ReturnType<typeof useOverview>) {
-  const later = meetings.filter(({ data }) => dayOf(data.startsAt ?? "") === today).length;
+  const later = meetings.filter(({ data }) => dayOf(startOfMeeting(data) ?? "") === today).length;
   const parts = [
     overdue.length > 0 && t("{n} overdue", { n: overdue.length }),
     due.length > 0 && t("{n} due today", { n: due.length }),

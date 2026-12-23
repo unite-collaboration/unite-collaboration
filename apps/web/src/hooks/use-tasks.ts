@@ -10,12 +10,14 @@ import {
 import { useMemo } from "react";
 import { useAddress } from "@/lib/route";
 import { rememberedActor } from "@/lib/session";
+import { useChange } from "./use-change";
 import { useClient, useList } from "./use-sync";
 import { useToday } from "./use-today";
 
 /** The tasks somebody wants to see, in order, and how to add one that belongs there. */
 export function useTasks({ assigneeId, projectId, dueWithin }: TaskFilter) {
   const client = useClient();
+  const change = useChange();
   const all = useList("task");
   const today = useToday();
   const filter = useMemo(
@@ -31,7 +33,8 @@ export function useTasks({ assigneeId, projectId, dueWithin }: TaskFilter) {
     /** Puts a task on a list, right after another one or at the top. */
     place: async (id: string, status: TaskStatus, afterId: string | null) => {
       const siblings = all.filter((task) => task.id !== id && task.data.status === status);
-      await client.update("task", id, { status, position: positionAfter(siblings, afterId) });
+      const position = positionAfter(siblings, afterId);
+      await change({ id, type: "task" }, { status, position });
     },
     add: (title: string, status: TaskStatus = "inbox") => {
       const data = taskFor(filter, today);
@@ -39,6 +42,8 @@ export function useTasks({ assigneeId, projectId, dueWithin }: TaskFilter) {
       const assignee = client.actors.find(({ id }) => id === data.assigneeId);
       // While looking at the tasks of somebody else's Claude: a new one cannot go there.
       if (assignee && me && !canAssignTo(assignee, me)) delete data.assigneeId;
+      // Whoever writes it on such a list means to do it, unless they say otherwise.
+      if (status !== "inbox" && me) data.assigneeId ??= me.id;
       return client.create("task", { title, status, ...data });
     },
   };
@@ -46,7 +51,7 @@ export function useTasks({ assigneeId, projectId, dueWithin }: TaskFilter) {
 
 /** What the filters can be set to. A person can also be chosen by id. */
 export interface TaskView {
-  view: "board" | "table";
+  view: "board" | "days" | "table";
   who: string;
   when: "" | "today" | "week";
   project: string;
@@ -61,8 +66,9 @@ export function useTaskView() {
   const { query } = useAddress();
   const params = new URLSearchParams(query);
   const when = params.get("when");
+  const view = params.get("view");
   const current: TaskView = {
-    view: params.get("view") === "table" ? "table" : "board",
+    view: view === "table" || view === "days" ? view : "board",
     who: params.get("who") ?? "",
     when: when === "today" || when === "week" ? when : "",
     project: params.get("project") ?? "",
@@ -91,7 +97,7 @@ export function useTaskView() {
 
 export function searchOf({ view, status, ...filters }: Partial<TaskView>) {
   const params = new URLSearchParams();
-  if (view === "table") params.set("view", view);
+  if (view && view !== "board") params.set("view", view);
   if (view === "table" && status) params.set("status", status);
   for (const [name, value] of Object.entries(filters)) if (value) params.set(name, value);
   return params.size ? `?${params}` : "";

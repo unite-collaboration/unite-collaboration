@@ -78,7 +78,11 @@ it("tells an agent what people are doing", async () => {
 });
 
 it("lets an agent find, inspect and undo changes", async () => {
-  const created = await call<Entity<"task">>("create_task", { title: "100% sure", status: "next" });
+  const created = await call<Entity<"task">>("create_task", {
+    title: "100% sure",
+    status: "next",
+    assigneeId: agent.actor.id,
+  });
   expect(await call("find", { type: "task", text: "0% s", status: "next" })).toMatchObject([
     { id: created.id },
   ]);
@@ -100,17 +104,17 @@ it("lets an agent write in a document next to a person", async () => {
   interface Read extends Entity<"document"> {
     blocks: { id: string; revision: string; markdown: string }[];
   }
-  const created = await call<Read>("create_document", {
+  const { id } = await call<Entity>("create_document", {
     title: "Offer",
     markdown: "# Offer\n\nWe build your website.\n\n- Design\n- Code",
   });
+  const created = await call<Read>("get", { id });
   expect(created.blocks.map(({ markdown }) => markdown)).toEqual([
     "# Offer",
     "We build your website.",
     "* Design",
     "* Code",
   ]);
-  const { id } = created;
   await vi.waitFor(() => expect(screen.client.get(id)).toBeDefined());
   const body = await screen.client.openBody("document", id);
   const [, sentence, design] = created.blocks;
@@ -356,8 +360,14 @@ it("writes a long text at once", async () => {
     markdown: markdown.join("\n\n"),
   });
   expect(performance.now() - started).toBeLessThan(15_000);
-  const { blocks } = await call<{ blocks: object[] }>("get", { id });
-  expect(blocks).toHaveLength(1_500);
+  let [count, offset] = [0, 0 as number | undefined];
+  while (offset !== undefined) {
+    type Page = { blocks: object[]; nextOffset?: number };
+    const page: Page = await call("get", { id, offset });
+    count += page.blocks.length;
+    offset = page.nextOffset;
+  }
+  expect(count).toBe(1_500);
 }, 30_000);
 
 it("knows what is paid of a proposal, and what money was for", async () => {

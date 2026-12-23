@@ -4,26 +4,52 @@ import {
   LinkToolbar,
   type LinkToolbarProps,
 } from "@blocknote/react";
+import { type Actor, canBeMentioned, displayName, MEMBER } from "@unite/contracts";
 import type { SyncClient } from "@unite/sync";
 import { useLayoutEffect, useRef, useState } from "react";
 import { stateOf } from "@/lib/choices";
-import { t } from "@/lib/i18n";
-import { hrefOf, sections, titleOf, typeNames } from "@/lib/links";
+import { language, t } from "@/lib/i18n";
+import { sections, titleOf, typeNames } from "@/lib/links";
 import { typeIcons } from "@/lib/navigation";
 import { findRecords } from "@/lib/records";
 import { recordIdOf } from "@/lib/text-files";
+import { Person } from "./presence";
 import { kindOf, RecordIcon } from "./record-badge";
 
 const MAX_OFFERED = 8;
 
-/** Records to mention in a text. In there, they are ordinary links, which the server and agents know, too. */
+// biome-ignore lint/suspicious/noExplicitAny: every schema makes a type of its own
+type AnyEditor = BlockNoteEditor<any, any, any>;
+
+function insertMention(editor: AnyEditor, entity: string, id: string, title: string) {
+  const mention = { type: "mention", props: { entity, id, title } };
+  editor.insertInlineContent([mention, " "] as never);
+}
+
+/** Members to name in a text. They hear of it. */
+export function peopleItems(
+  actors: readonly Actor[],
+  editor: AnyEditor,
+  query: string,
+): DefaultReactSuggestionItem[] {
+  const words = query.toLowerCase();
+  return actors
+    .filter((actor) => canBeMentioned(actor) && actor.name.toLowerCase().includes(words))
+    .slice(0, MAX_OFFERED)
+    .map((actor) => ({
+      title: displayName(actor, actors, language),
+      icon: <Person actor={actor} />,
+      group: t("People"),
+      onItemClick: () => insertMention(editor, MEMBER, actor.id, actor.name),
+    }));
+}
+
+/** Records to name in a text. The server connects the two as long as the text does. */
 export function recordItems(
   client: SyncClient,
-  // biome-ignore lint/suspicious/noExplicitAny: every schema makes a type of its own
-  editor: BlockNoteEditor<any, any, any>,
+  editor: AnyEditor,
   query: string,
-  isLeftOut: (id: string) => boolean,
-  onMention: (id: string) => void,
+  isLeftOut: (id: string) => boolean = () => false,
 ): DefaultReactSuggestionItem[] {
   return findRecords(client, query, isLeftOut)
     .slice(0, MAX_OFFERED)
@@ -32,12 +58,8 @@ export function recordItems(
       // Titles are not unique, and the menu needs to tell them apart.
       subtext: kindOf(entity),
       icon: <RecordIcon entity={entity} />,
-      group: t("Link something"),
-      onItemClick: () => {
-        const link = { type: "link", href: `/${hrefOf(entity)}`, content: titleOf(entity) };
-        editor.insertInlineContent([link, " "] as never);
-        onMention(entity.id);
-      },
+      group: t("Mention something"),
+      onItemClick: () => insertMention(editor, entity.type, entity.id, titleOf(entity)),
     }));
 }
 
@@ -54,7 +76,7 @@ export const OtherLinkToolbar = (props: LinkToolbarProps) =>
   recordIdOf(props.url) ? null : <LinkToolbar {...props} />;
 
 /**
- * Makes links to records look the way records do everywhere: with the icon of their list, in the colour of
+ * Texts from before there were mentions have links instead. Makes those look the way records do everywhere: with the icon of their list, in the colour of
  * their status. Only a style, so that the text stays an ordinary one.
  */
 export function RecordLinkStyle({ client, ids }: { client: SyncClient; ids: readonly string[] }) {

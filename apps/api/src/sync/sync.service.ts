@@ -15,7 +15,9 @@ import {
   keepProgress,
   type Mutation,
   type MutationResult,
+  missingFor,
   modernize,
+  type Origin,
   type PullResponse,
   parseMutation,
   TRASH_DAYS,
@@ -44,8 +46,14 @@ import {
   notification,
   withdrawn,
 } from "../database/schema.js";
-import { isValidUpdate, loadBody, readBlocks } from "../documents/body.js";
-import { type Block, replaceBlocks, toBlocks } from "../documents/body-editor.js";
+import { isValidUpdate, loadBody, readBlocks, removesText } from "../documents/body.js";
+import {
+  type Block,
+  contentOf,
+  copyContent,
+  replaceBlocks,
+  toBlocks,
+} from "../documents/body-editor.js";
 import { notify } from "../notifications/notify.js";
 import {
   appendUpdate,
@@ -71,10 +79,13 @@ import { type EntityRow, readData, toEntities, updateData } from "./entity-table
 import { lockFeed, nextSeq } from "./feed.js";
 import { addChange, compareVersions, joins, type VersionRow } from "./history.js";
 import { insertEntity } from "./insert.js";
+import { followMentions, mentionsIn } from "./mentions.js";
+import { checkOrigin, isAccepted, originChanges } from "./origin.js";
 import { Rejection } from "./rejection.js";
 import { audienceOf, isVisibleTo, withdrawnFrom } from "./visibility.js";
 
 const PAGE_SIZE = 1_000;
+const REMOVED_AT_ONCE = 200;
 const PAGE_TEXT_LENGTH = 4_000_000;
 const FOREIGN_KEY_VIOLATION = "23503";
 /** Postgres error classes for values it cannot store and for broken rules. */
@@ -143,6 +154,36 @@ export class SyncService {
       await appendUpdate(tx, entityId, moved.seq, update);
     });
     this.changed.next();
+  }
+
+  /**
+   * Puts everything that came with an import into the trash, and nothing else: what others have added to
+   * it since stays, unless it is a part of it, such as a comment. Returns how many records that were.
+   */
+  async removeImport(author: Actor, importId: string): Promise<number> {
+    let count = 0;
+    for (;;) {
+      const removed = await this.db.transaction(async (tx) => {
+        await lockFeed(tx);
+        const rows = await tx
+          .select()
+          .from(entity)
+          .where(and(eq(entity.importId, importId), isNull(entity.deletedAt), isVisibleTo(author)))
+          .limit(REMOVED_AT_ONCE);
+        for (const { id } of rows) {
+          // It may have gone together with one before it.
+          const [row] = await tx.select().from(entity).where(eq(entity.id, id));
+          const data = row && (await readData(tx, row.type, [id])).get(id);
+          if (!row || !data || row.deletedAt) continue;
+          await trashTree(tx, id, importId);
+          await this.record(tx, author.id, row, { operation: "delete", data, fields: [] });
+        }
+        return rows.length;
+      });
+      count += removed;
+      if (removed) this.changed.next();
+      if (removed < REMOVED_AT_ONCE) return count;
+    }
   }
 
   /** Gives up content that no file has. See `releaseContent`. */
@@ -378,10 +419,13 @@ export class SyncService {
     }
     if (change.op === "edit") return this.edit(tx, actorId, current, before, change);
     if (change.op === "restore") {
-      return this.restore(tx, author, current, before, change.version);
+      return this.restore(tx, author, current, before, change.version, change.importId);
     }
     if (change.op === "delete") {
       if (current.deletedAt) return;
+      if ("kind" in before && before.kind === "mentioned") {
+        throw new Rejection("This follows from the text. It goes when the mention there goes");
+      }
       await trashTree(tx, current.id);
       await this.record(tx, actorId, current, { operation: "delete", data: before, fields: [] });
       if (isParticipation(current, before)) await conversations.left(tx, before);
@@ -398,16 +442,28 @@ export class SyncService {
     if (await isLoop(tx, current.id, combined)) {
       throw new Rejection("A document cannot be inside itself, or inside one that it contains");
     }
+    if ("supersededById" in combined && combined.supersededById === current.id) {
+      throw new Rejection("A decision cannot be superseded by itself");
+    }
     const data = await tidy(tx, combined, before);
+    const missing = missingFor(change.type, data, before);
+    if (missing) throw new Rejection(missing.message);
+    if (!(await isAccepted(tx, current.id, change.type, data, before))) {
+      throw new Rejection("An accepted idea leads somewhere: connect it with a project or a task");
+    }
     await this.checkAudience(tx, current, data);
     if (current.type === "task") await checkAssignee(tx, author, data, before);
     const fields = changedFields(before, data);
     const dates = datesAfter(current, change.dates, new Date(), fields.length > 0);
     if (change.dates) fields.push(...correctedDates(current, dates, fields.length > 0));
+    await checkOrigin(tx, current.id, change.origin);
+    const origin = originChanges(current, change.origin);
+    fields.push(...Object.keys(origin));
     if (!fields.length) return;
     await updateData(tx, change.type, change.entityId, data);
-    await this.record(tx, actorId, current, { operation: "update", data, fields, dates });
-    await this.tellOthers(tx, actorId, change, data, before);
+    await this.record(tx, actorId, current, { operation: "update", data, fields, dates, origin });
+    // A date of its own means that it comes from elsewhere, which is not news.
+    await this.tellOthers(tx, actorId, change, data, before, Boolean(change.dates?.updatedAt));
   }
 
   /** What was said in private must not get out by hanging it on something else, nor the reverse. */
@@ -426,9 +482,11 @@ export class SyncService {
     { type, entityId }: Pick<Mutation, "type" | "entityId">,
     data: EntityData,
     before?: EntityData,
+    isQuiet = false,
   ) {
+    if (type === "task") await noteAssignment(tx, actorId, entityId, data, before, isQuiet);
+    if (isQuiet) return;
     if (type === "comment") await noteMention(tx, actorId, entityId, data);
-    if (type === "task") await noteAssignment(tx, actorId, entityId, data, before);
     await notify(tx, actorId, type, entityId, data, before);
   }
 
@@ -444,6 +502,7 @@ export class SyncService {
     if (!isValidUpdate(body)) throw new Rejection("The text is damaged");
     if (!(await noteAuthor(tx, current.id, actorId, body))) return;
     const operation = current.deletedAt ? "restore" : "update";
+    const mentioned = await mentionsIn(tx, current, body);
     if (current.deletedAt) await this.bringBack(tx, actorId, current);
     await this.record(tx, actorId, current, {
       operation,
@@ -452,6 +511,10 @@ export class SyncService {
       body,
       dates: datesAfter(current, change.dates, new Date(), true),
     });
+    if (mentioned) {
+      const isNews = !change.dates?.updatedAt;
+      await followMentions(tx, actorId, current.id, mentioned, isNews);
+    }
   }
 
   private async restore(
@@ -460,6 +523,7 @@ export class SyncService {
     current: EntityRow,
     before: EntityData,
     version: number,
+    importId?: string,
   ) {
     const actorId = author.id;
     const [target] = await tx
@@ -484,10 +548,10 @@ export class SyncService {
     }
     let body: Buffer | undefined;
     if (hasBody(current.type) && version !== current.version) {
-      const blocks = toBlocks(await this.bodyAt(tx, target));
+      const then = await this.bodyAt(tx, target);
       const doc = await currentBody(tx, current.id);
-      if (!isDeepStrictEqual(toBlocks(doc), blocks)) {
-        body = Buffer.from(replaceBlocks(doc, blocks));
+      if (!isDeepStrictEqual(contentOf(doc, current.type), contentOf(then, current.type))) {
+        body = Buffer.from(copyContent(doc, then, current.type));
         await noteAuthor(tx, current.id, actorId, body);
         fields.push(BODY_FIELD);
       }
@@ -499,7 +563,11 @@ export class SyncService {
     }
     if (current.deletedAt) await this.bringBack(tx, actorId, current);
     await updateData(tx, current.type, current.id, data);
-    await this.record(tx, actorId, current, { operation: "restore", data, fields, body });
+    const mentioned = body && (await mentionsIn(tx, current, body));
+    const origin = importId ? { importId } : {};
+    await this.record(tx, actorId, current, { operation: "restore", data, fields, body, origin });
+    // Whoever was named back then has heard of it.
+    if (mentioned) await followMentions(tx, actorId, current.id, mentioned, false);
     if (isBack) await conversations.joined(tx, data);
   }
 
@@ -538,14 +606,26 @@ export class SyncService {
     if (type === "participant" && !(await conversations.mayJoin(tx, id, tidied as Participation)))
       return;
     const data = await complete(tx, type, change.data, tidied);
+    const { origin } = change;
+    // What comes from elsewhere is not news: an import must not fill every inbox or wake every agent.
+    const isNews = !change.dates?.createdAt && !origin?.createdById && !origin?.importId;
+    const isOld = !isNews && type === "task" && "closedAt" in data && data.closedAt !== null;
+    const missing = isOld ? undefined : missingFor(type, data);
+    if (missing) throw new Rejection(missing.message);
+    if (isNews && !(await isAccepted(tx, id, type, data))) {
+      throw new Rejection("An idea can be accepted once it is connected with a project or a task");
+    }
     const audience = await audienceOf(tx, type, id, data);
-    const isNew = await insertEntity(tx, actorId, type, id, data, audience, dates);
+    if (audience && origin?.createdById) {
+      throw new Rejection("In a conversation, everybody speaks for themselves");
+    }
+    await checkOrigin(tx, id, origin);
+    const isNew = await insertEntity(tx, actorId, type, id, data, audience, dates, origin);
     if (!isNew) throw new Rejection("A record with this id already exists");
     // Whoever wrote this did not know yet. It is kept, and comes back together with the other one.
     const whole = await trashedWholeOf(tx, { id, type });
     if (whole) await trashWith(tx, id, whole);
-    // What comes from elsewhere is not news: an import must not fill every inbox or wake every agent.
-    else if (!change.dates?.createdAt) await this.tellOthers(tx, actorId, change, data);
+    else if (isNews) await this.tellOthers(tx, actorId, change, data);
     if (type === "conversation") await conversations.open(tx, author, id);
     if (type === "participant") await conversations.joined(tx, data as Participation);
   }
@@ -597,12 +677,16 @@ export class SyncService {
         seq: nextSeq,
         updatedBy: actorId,
         ...dates,
+        ...change.origin,
         deletedAt: operation === "delete" ? now : null,
         deletedWith: null,
       })
       .where(eq(entity.id, current.id))
       .returning({ seq: entity.seq });
-    if (body && moved) await appendUpdate(tx, current.id, moved.seq, body);
+    if (!body || !moved) return;
+    // Something private that somebody takes out of a recording must not stay anywhere.
+    const isFinal = current.type === "transcript" && removesText(body);
+    await appendUpdate(tx, current.id, moved.seq, body, isFinal);
   }
 
   /** The newest version has no copy of the text: it is the current one. */
@@ -620,6 +704,7 @@ interface Change {
   body?: Buffer | undefined;
   /** If left out, it was changed now. */
   dates?: Moments;
+  origin?: Omit<Origin, "createdById">;
 }
 
 type Participation = EntityDataByType["participant"];

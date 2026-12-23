@@ -25,6 +25,7 @@ interface Referrer extends Record<string, unknown> {
   kind: Relation["kind"];
   deleted: boolean;
   deleted_with: string | null;
+  import_id: string | null;
 }
 
 /**
@@ -43,7 +44,8 @@ async function referrersOf(tx: Transaction, ids: string[]): Promise<Referrer[]> 
     sql`select id, 'part' as kind from entity where audience = any(${list}) and id <> audience`,
   );
   const { rows } = await tx.execute<Referrer>(sql`
-    select link.id, link.kind, entity.deleted_at is not null as deleted, entity.deleted_with
+    select link.id, link.kind, entity.deleted_at is not null as deleted, entity.deleted_with,
+      entity.import_id
     from (${sql.join(links, sql` union all `)}) link join entity on entity.id = link.id`);
   return rows;
 }
@@ -59,9 +61,14 @@ async function collect(tx: Transaction, start: string, follows: (referrer: Refer
   return found;
 }
 
-/** Puts the parts and members of an entity into the trash with it. */
-export async function trashTree(tx: Transaction, id: string) {
-  const tree = await collect(tx, id, ({ kind, deleted }) => kind !== "link" && !deleted);
+/**
+ * Puts the parts and members of an entity into the trash with it. With `importId`, members that did not
+ * come with that import stay.
+ */
+export async function trashTree(tx: Transaction, id: string, importId?: string) {
+  const goes = ({ kind, import_id }: Referrer) =>
+    kind === "part" || (kind === "member" && (!importId || import_id === importId));
+  const tree = await collect(tx, id, (referrer) => goes(referrer) && !referrer.deleted);
   tree.delete(id);
   if (!tree.size) return;
   await tx

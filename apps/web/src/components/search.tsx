@@ -1,4 +1,4 @@
-import type { EntityType, SearchHit } from "@unite/contracts";
+import { describeTime, type EntityType, type SearchHit } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { SearchXIcon } from "lucide-react";
 import { useState } from "react";
@@ -181,7 +181,10 @@ function Hit({ hit, onOpen }: { hit: SearchHit; onOpen: (href: string) => void }
           <span className="truncate text-muted-foreground text-xs">{hit.snippet}</span>
         )}
       </span>
-      <CommandShortcut className="tracking-normal">{typeNames[hit.type]}</CommandShortcut>
+      <CommandShortcut className="tracking-normal">
+        {typeNames[hit.type]}
+        {hit.at !== undefined && hit.at !== null && `, ${describeTime(hit.at)}`}
+      </CommandShortcut>
     </CommandItem>
   );
 }

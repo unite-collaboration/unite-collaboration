@@ -4,6 +4,7 @@ import { useField } from "@/hooks/use-field";
 import type { Field } from "@/lib/fields";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { maxLengthOf } from "./field-input";
 import { Mark } from "./presence";
 
 interface LongLineProps {
@@ -20,7 +21,7 @@ export function LongLine({ entity, field, className }: LongLineProps) {
       <Textarea
         {...input}
         rows={1}
-        maxLength={500}
+        maxLength={maxLengthOf(entity.type, field)}
         aria-label={field.label}
         aria-invalid={!isValid}
         placeholder={t("Untitled")}

@@ -8,6 +8,10 @@ People sign in with Google. Whoever is in [`MEMBERS`](/docs/self-hosting/google/
 signing in for the first time. _Settings_, _Members_ shows who that is. All they need is the address of unite. Everyone can see and change everything
 except private conversations: there are no permissions yet.
 
+An agent can add somebody who has not signed in yet, so that they can already have tasks. _Settings_, _Members_ shows them
+as invited. This gives nobody access: they still have to be in `MEMBERS`, and take over what is there when they sign in
+with that address, confirmed by Google, for the first time.
+
 A person belongs to their Google account, not to its address. If Google gives the account another address, nothing changes
 here. If somebody gets an address that was used by another person before, they do not become that person.
 

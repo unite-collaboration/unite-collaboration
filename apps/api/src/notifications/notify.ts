@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { type EntityData, type EntityDataByType, type EntityType } from "@unite/contracts";
+import type { EntityData, EntityDataByType, EntityType } from "@unite/contracts";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Transaction } from "../database/database.js";
 import { actor, comment, entity, notification } from "../database/schema.js";
@@ -24,23 +24,8 @@ export async function notify(
   data: EntityData,
   before?: EntityData,
 ) {
-  const tell = async (recipients: Iterable<string | null | undefined>, news: News) => {
-    const wanted = [...new Set(recipients)].filter((each) => typeof each === "string");
-    const recipientIds = wanted.filter((each) => each !== actorId);
-    if (!recipientIds.length) return;
-    const people = await tx
-      .select({ id: actor.id })
-      .from(actor)
-      .where(and(inArray(actor.id, recipientIds), isNull(actor.disabledAt)));
-    const [about] = await tx.select().from(entity).where(eq(entity.id, news.aboutId));
-    const viewers = await viewersOf(tx, about?.audience ?? null);
-    const reached = new Set(people.map((person) => person.id));
-    for (const recipientId of recipientIds) {
-      // Nobody hears of a conversation they are not part of.
-      if (!reached.has(recipientId) || (viewers && !viewers.has(recipientId))) continue;
-      await deliver(tx, { ...news, recipientId, byId: actorId, done: false });
-    }
-  };
+  const tell = (recipients: Iterable<string | null | undefined>, news: News) =>
+    tellPeople(tx, actorId, recipients, news);
 
   if ("mentions" in data) {
     const aboutId = "targetId" in data ? data.targetId : data.conversationId;
@@ -60,6 +45,37 @@ export async function notify(
     responsible !== (before && responsibleFor(before))
   ) {
     await tell([responsible], { reason: "assigned", aboutId: id, commentId: null });
+  }
+}
+
+/** Whom somebody has just named in a text. */
+export const notifyMentioned = (
+  tx: Transaction,
+  actorId: string,
+  aboutId: string,
+  people: string[],
+) => tellPeople(tx, actorId, people, { reason: "mentioned", aboutId, commentId: null });
+
+async function tellPeople(
+  tx: Transaction,
+  actorId: string,
+  recipients: Iterable<string | null | undefined>,
+  news: News,
+) {
+  const wanted = [...new Set(recipients)].filter((each) => typeof each === "string");
+  const recipientIds = wanted.filter((each) => each !== actorId);
+  if (!recipientIds.length) return;
+  const people = await tx
+    .select({ id: actor.id })
+    .from(actor)
+    .where(and(inArray(actor.id, recipientIds), isNull(actor.disabledAt)));
+  const [about] = await tx.select().from(entity).where(eq(entity.id, news.aboutId));
+  const viewers = await viewersOf(tx, about?.audience ?? null);
+  const reached = new Set(people.map((person) => person.id));
+  for (const recipientId of recipientIds) {
+    // Nobody hears of a conversation they are not part of.
+    if (!reached.has(recipientId) || (viewers && !viewers.has(recipientId))) continue;
+    await deliver(tx, { ...news, recipientId, byId: actorId, done: false });
   }
 }
 

@@ -1,7 +1,9 @@
 import {
   type Actor,
   addDays,
+  describeTime,
   displayName,
+  type EntityData,
   type EntityType,
   entityDefinitions,
   moneyFields,
@@ -15,6 +17,8 @@ import { titleOf } from "./links";
 /** How a field is shown and edited. Derived from the contracts, so that it is always complete. */
 export type FieldKind =
   | { kind: "text" | "long text" | "number" | "money" | "day" | "moment" | "actor" }
+  /** Something that is so or not, and a place in a recording. */
+  | { kind: "flag" | "time" }
   | { kind: "choice"; options: readonly string[] }
   | { kind: "link"; to: readonly EntityType[] };
 
@@ -41,6 +45,18 @@ const labels: Record<string, string> = {
   on: "Day",
   body: "Text",
   closedAt: "Closed",
+  goalId: "Goal",
+  supersededById: "Superseded by",
+  measuredBy: "Reached when",
+  targetOn: "Reach by",
+  reviewOn: "Look at again",
+  at: "At",
+  saidOn: "Said on",
+  need: "Which need it meets",
+  product: "For which product",
+  lostReason: "Lost because",
+  trigger: "Why now",
+  summary: "Where it stands",
 };
 
 /** "settledUntil" becomes "Settled until", and "companyId" becomes "Company". */
@@ -69,22 +85,70 @@ function describeField(type: EntityType, name: string, optional: unknown): Field
   const own = { name, label: labelOf(name), required };
   if (relation) return { ...own, kind: "link", to: relation.to };
   if (schema.def.type === "enum") return { ...own, kind: "choice", options: schema.options ?? [] };
+  if (schema.def.type === "boolean") return { ...own, kind: "flag" };
+  if (name === "at") return { ...own, kind: "time" };
   if (schema.def.type === "number") {
     return { ...own, kind: moneyFields.includes(name) ? "money" : "number" };
   }
   if (schema.format === "uuid") return { ...own, kind: "actor" };
   if (schema.format === "date") return { ...own, kind: "day" };
   if (schema.format === "datetime") return { ...own, kind: "moment" };
-  const isTitle = name === "title" || name === "name";
   return {
     ...own,
-    required: isTitle,
+    required: isTitle(own),
     kind: (schema.maxLength ?? 0) > 1_000 ? "long text" : "text",
   };
 }
 
+/** What a record is called: whole sentences in the case of a decision, or of what somebody said. */
+export const isTitle = ({ name }: Pick<Field, "name">) =>
+  name === "title" || name === "name" || name === "statement";
+
+/** Of a type, the one that is its title. */
+export const titleFieldOf = (type: EntityType) => fieldsOf(type).find(isTitle);
+
+/**
+ * Whether a field says anything the way things are. Whom a task waits for only matters while it waits, and
+ * a meeting that has a time needs no day.
+ */
+export function isUseful({ name }: Pick<Field, "name">, data: EntityData): boolean {
+  const values = data as unknown as Record<string, unknown>;
+  if (values[name]) return true;
+  switch (name) {
+    // Follow by themselves.
+    case "closedAt":
+    case "decidedOn":
+      return false;
+    case "waitingFor":
+      return values.status === "waiting";
+    case "lostReason":
+      return values.stage === "lost";
+    case "supersededById":
+      return values.status === "superseded";
+    case "on":
+      return !values.startsAt;
+    case "at":
+      return Boolean(values.meetingId);
+    default:
+      return true;
+  }
+}
+
+/** Whether a card has to say it. Whom a task waited for is history once it goes on. */
+export function isWorthShowing({ name }: Pick<Field, "name">, data: EntityData): boolean {
+  const values = data as unknown as Record<string, unknown>;
+  if (name === "waitingFor" && values.status !== "waiting") return false;
+  return values[name] != null && values[name] !== "";
+}
+
+/** A name that depends on how things are: what a waiting task has is not a deadline. */
+export const labelFor = ({ name, label }: Field, data: EntityData) =>
+  name === "dueOn" && "waitingFor" in data && data.status === "waiting"
+    ? translate("Ask again")
+    : label;
+
 /** Follow from what people do elsewhere: they drag something, or write a name. */
-const internal = ["position", "mentions"];
+const internal = ["position", "mentions", "icon"];
 const known = new Map<EntityType, Field[]>();
 
 /** The fields of a type that can be edited, in the order of the contracts. */
@@ -107,6 +171,8 @@ export const fieldOf = (type: EntityType, name: string) =>
 export function toInput({ kind }: Field, value: unknown): string {
   if (value === null || value === undefined) return "";
   if (kind === "money") return (Number(value) / 100).toFixed(2);
+  if (kind === "flag") return value ? "true" : "";
+  if (kind === "time") return describeTime(Number(value));
   if (kind !== "moment") return String(value);
   const time = new Date(String(value));
   return new Date(time.getTime() - time.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
@@ -116,7 +182,9 @@ export function toInput({ kind }: Field, value: unknown): string {
 export function fromInput(field: Field, text: string): unknown {
   const { kind, required } = field;
   if (kind === "text" || kind === "long text") return required && !text.trim() ? undefined : text;
+  if (kind === "flag") return text === "true";
   if (!text) return required ? undefined : null;
+  if (kind === "time") return readTime(text);
   if (kind === "number" || kind === "money") {
     const number = Number(text.replace(",", "."));
     if (!Number.isFinite(number)) return undefined;
@@ -125,6 +193,16 @@ export function fromInput(field: Field, text: string): unknown {
   // Somebody is still typing the year: "0002" on the way to "2027".
   if ((kind === "day" || kind === "moment") && text < "1900") return undefined;
   return kind === "moment" ? new Date(text).toISOString() : text;
+}
+
+/** "16:45" is 1005 seconds. */
+function readTime(text: string): number | undefined {
+  if (!/^\d{1,3}(:[0-5]?\d){0,2}$/.test(text.trim())) return undefined;
+  const parts = text.trim().split(":").map(Number);
+  // A number alone are minutes, as people say it.
+  return parts.length === 1
+    ? (parts[0] ?? 0) * 60
+    : parts.reduce((sum, part) => sum * 60 + part, 0);
 }
 
 /** In the currency of the workspace. */
@@ -162,9 +240,12 @@ export function describeDay(day: string, today: string): string {
   return dateOf(new Date(`${day}T00:00:00`));
 }
 
+/** Words that mean something else on a button. */
+const optionNames: Record<string, string> = { open: "Not decided yet" };
+
 /** "in" becomes "In". */
 export const nameOfOption = (option: string) =>
-  translate(option.charAt(0).toUpperCase() + option.slice(1));
+  translate(optionNames[option] ?? option.charAt(0).toUpperCase() + option.slice(1));
 
 /** Numbers that are a part of something. */
 const percents = new Set(["probability", "discount", "taxRate"]);
@@ -181,6 +262,10 @@ export function describeValue(
       return formatMoney(client, Number(value));
     case "number":
       return percents.has(field.name) ? `${value}%` : Number(value).toLocaleString(locale);
+    case "time":
+      return describeTime(Number(value));
+    case "flag":
+      return value ? field.label : "";
     case "day":
       return dateOf(new Date(`${value}T00:00:00`));
     case "moment":

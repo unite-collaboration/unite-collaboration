@@ -1,10 +1,12 @@
 import { displayName, type EntityDataByType, isOverdue } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
+import { StarIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useActors, useClient, useEntity } from "@/hooks/use-sync";
 import { useToday } from "@/hooks/use-today";
 import { describeDay, describeValue, type Field } from "@/lib/fields";
 import { language, t } from "@/lib/i18n";
+import { readField } from "@/lib/lists";
 import { Choice } from "./choice";
 import { Live, NamedPerson, Person } from "./presence";
 import { RecordBadge } from "./record-badge";
@@ -18,7 +20,7 @@ interface ValueProps {
 
 /** A value in an overview. Always up to date, and marked while somebody edits it. */
 export function Value({ entity, field, empty = "" }: ValueProps) {
-  const value = (entity.data as unknown as Record<string, unknown>)[field.name];
+  const value = readField(entity, field);
   if (isEmpty(value) && !empty) return null;
   return (
     <Live id={entity.id} field={field.name}>
@@ -27,7 +29,7 @@ export function Value({ entity, field, empty = "" }: ValueProps) {
   );
 }
 
-const isEmpty = (value: unknown) => value === null || value === "";
+const isEmpty = (value: unknown) => value === null || value === "" || value === false;
 
 /** The same without the mark, also for what is not saved yet. */
 export function Plain({ entity, field, value, empty }: ValueProps & { value: unknown }) {
@@ -47,6 +49,17 @@ export function Shown({ field, value }: { field: Field; value: unknown }) {
       return <ActorName id={String(value)} />;
     case "day":
       return <Day day={String(value)} />;
+    case "moment":
+      // Of a meeting, sometimes only the day is known.
+      return String(value).length === "2027-01-31".length ? (
+        <Day day={String(value)} />
+      ) : (
+        describeValue(client, field, value)
+      );
+    case "flag":
+      return value ? (
+        <StarIcon aria-label={field.label} className="inline size-4 text-tone-amber" />
+      ) : null;
     case "choice":
       return <Choice field={field.name} option={String(value)} />;
     default:

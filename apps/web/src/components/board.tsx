@@ -10,11 +10,13 @@ import { Item, ItemContent, ItemFooter, ItemTitle } from "@/components/ui/item";
 import { useBoard } from "@/hooks/use-board";
 import { useAnnouncements, useDragSensors } from "@/hooks/use-drag";
 import { badgeTones, columnTones, type Look, textTones } from "@/lib/choices";
-import { type Field, fieldOf } from "@/lib/fields";
+import { type Field, fieldOf, isWorthShowing } from "@/lib/fields";
 import { t } from "@/lib/i18n";
-import { hrefOf, titleOf } from "@/lib/links";
+import { hrefOf } from "@/lib/links";
 import { cn } from "@/lib/utils";
+import { NextStep } from "./next-step";
 import { useOutline, Visitors } from "./presence";
+import { RecordTitle } from "./record-badge";
 import { PersonOf, Value } from "./value";
 
 /** Cards per column, until somebody asks for more. */
@@ -244,7 +246,7 @@ const Card = memo(function Card(props: CardProps) {
   const { entity, details, search, linkRef, describedBy } = props;
   const { id, type } = entity;
   const fields = details.split(",").flatMap((name) => fieldOf(type, name) ?? []);
-  const known = fields.filter(({ name }) => read(entity, name) != null);
+  const known = fields.filter((field) => isWorthShowing(field, entity.data));
   return (
     <Item
       variant="outline"
@@ -262,10 +264,13 @@ const Card = memo(function Card(props: CardProps) {
       }
     >
       <ItemContent>
-        <ItemTitle className="line-clamp-3 wrap-anywhere">{titleOf(entity)}</ItemTitle>
+        <ItemTitle className="line-clamp-3 wrap-anywhere">
+          <RecordTitle entity={entity} />
+        </ItemTitle>
       </ItemContent>
       {/* On the edge, so that nobody takes it for whose card it is. */}
       <Visitors id={id} className="absolute -top-2 right-3 z-10" />
+      {type === "opportunity" && <NextStep id={id} className="basis-full text-xs" />}
       {known.length > 0 && (
         <ItemFooter className="min-w-0 items-end text-muted-foreground text-xs">
           <span className="flex min-w-0 flex-1 flex-wrap gap-x-3 gap-y-1 *:min-w-0 *:max-w-full">

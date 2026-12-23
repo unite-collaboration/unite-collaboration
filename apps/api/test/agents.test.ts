@@ -124,7 +124,7 @@ it("lets Claude work on a comment, in the name of whoever wrote it", async () =>
   await reaches(id, "working");
   expect(await use("get_requests")).toEqual([]);
 
-  await use("update_task", { id: targetId, status: "next" });
+  await use("update_task", { id: targetId, status: "next", assigneeId: anna.actor.id });
   await use("answer_request", { requestId: id, answer: "Sorted. @claude" });
   await reaches(id, "done");
   await expect(use("answer_request", { requestId: id, answer: "Again" })).rejects.toThrow(
@@ -392,7 +392,7 @@ describe("a task", () => {
     await settle();
     expect((await rowOf(id)).state).toBe("done");
     // Assigning it once more is asking once more.
-    await screen.client.update("task", id, { assigneeId: null });
+    await screen.client.update("task", id, { status: "inbox", assigneeId: null });
     await settle();
     expect(await rowOf(id)).toBeUndefined();
     await screen.client.update("task", id, { assigneeId: own() });

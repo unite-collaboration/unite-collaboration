@@ -722,6 +722,10 @@ describe("a file that belongs to something", () => {
         "recurring_payment",
         { title: "x", direction: "in", amount: 1, rhythm: "yearly", startsOn: "2026-01-01" },
       ],
+      ["goal", { title: "x" }],
+      ["idea", { title: "x" }],
+      ["feedback", { statement: "x" }],
+      ["decision", { statement: "x" }],
     ];
     const conversationId = await client.create("conversation", {});
     targets.push(["message", { conversationId, body: "x" }]);

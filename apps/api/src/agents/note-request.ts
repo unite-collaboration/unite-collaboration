@@ -76,6 +76,7 @@ export async function noteAssignment(
   taskId: string,
   data: EntityData,
   before?: EntityData,
+  isQuiet = false,
 ) {
   const { assigneeId, status } = data as Task;
   const isAssigned = assigneeId !== ((before as Task | undefined)?.assigneeId ?? null);
@@ -86,7 +87,7 @@ export async function noteAssignment(
       .delete(agentRequest)
       .where(and(eq(agentRequest.entityId, taskId), isAssigned ? undefined : notBegun));
   }
-  if (!isAssigned || !assigneeId || isDone) return;
+  if (isQuiet || !isAssigned || !assigneeId || isDone) return;
   const agentId = await findConnected(tx, authorId, eq(agent.id, assigneeId));
   if (agentId) await request(tx, authorId, taskId, agentId);
 }

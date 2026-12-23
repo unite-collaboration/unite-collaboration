@@ -1,4 +1,3 @@
-import type { EntityType } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { ChevronRightIcon, FileTextIcon, NotebookTextIcon, PlusIcon } from "lucide-react";
 import { memo, useCallback, useState } from "react";
@@ -12,7 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useSteady } from "@/hooks/use-steady";
-import { useEntity } from "@/hooks/use-sync";
+import { useClient, useEntity } from "@/hooks/use-sync";
 import { fieldOf } from "@/lib/fields";
 import { t } from "@/lib/i18n";
 import { hrefOf, titleOf, typeNames } from "@/lib/links";
@@ -21,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { Ago } from "./ago";
 import { CreateDialog } from "./create-record";
 import { Visitors } from "./presence";
+import { emojiOf, RecordTitle } from "./record-badge";
 import { SortableRow } from "./sortable-rows";
 import { TableFrame } from "./table-frame";
 import { PersonOf, Value } from "./value";
@@ -153,8 +153,12 @@ const DocumentRow = memo(function DocumentRow(props: DocumentRowProps) {
             href={hrefOf(document) + search}
             className="flex min-w-0 flex-1 items-center gap-2 self-stretch rounded-lg px-1.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
-            <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-            <span className="truncate font-medium">{title}</span>
+            {!emojiOf(document) && (
+              <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+            )}
+            <span className="truncate font-medium">
+              <RecordTitle entity={document} />
+            </span>
             <Visitors id={id} />
             {isFound && <Around document={document as LocalEntity<"document">} />}
           </a>
@@ -207,29 +211,26 @@ function Around({ document }: { document: LocalEntity<"document"> }) {
   );
 }
 
-const owners: Record<string, EntityType> = {
-  projectId: "project",
-  companyId: "company",
-  contactId: "contact",
-};
+const owners = ["projectId", "companyId", "contactId", "aboutId"];
 
 function BelongsTo({ document }: { document: LocalEntity }) {
+  const client = useClient();
   const data = document.data as unknown as Record<string, string | null>;
   return (
     <span className="flex items-center gap-3 text-muted-foreground text-xs empty:hidden">
-      {Object.entries(owners).map(([name, type]) => {
-        const id = data[name];
+      {owners.map((name) => {
+        const owner = client.get(data[name] ?? "");
         const field = fieldOf("document", name);
-        const Icon = typeIcons[type];
-        if (!id || !field || !Icon) return null;
+        const Icon = owner && typeIcons[owner.type];
+        if (!owner || !field || !Icon) return null;
         return (
           <a
             key={name}
-            href={hrefOf({ type, id })}
+            href={hrefOf(owner)}
             className="flex min-w-0 items-center gap-1.5 rounded-sm outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
             <Icon aria-hidden="true" className="size-3.5 shrink-0" />
-            <span className="sr-only">{typeNames[type]}: </span>
+            <span className="sr-only">{typeNames[owner.type]}: </span>
             <span className="truncate">
               <Value entity={document} field={field} />
             </span>
