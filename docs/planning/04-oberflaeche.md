@@ -103,9 +103,11 @@ Anwesenheit hat genau ein Zeichen: das **Fähnchen**, der Vorname in Weiß auf d
 Text genauso aus wie an einer Karte. Ein Gesicht heißt immer etwas anderes, etwa wer zuständig ist.
 
 - **Seitenleiste:** am Bereich, den jemand offen hat, auch ohne Eintrag, etwa Liquidität. Mehrere werden gezählt.
+  Eingeklappt stehen am Symbol nur die Initialen.
+- **Nachrichten:** In der Personenliste ist der Name selbst das Fähnchen, solange jemand da ist.
 - **Kopfzeile:** nur wer dieselbe Seite offen hat. Wer geht, verschwindet dort und steht am neuen Bereich.
 - **Eintrag:** in Zeilen hinter dem Titel, auf Karten an der Kante, dazu ein Rahmen in der Farbe. Anklicken, Aufnehmen
-  und Verschieben zählt schon.
+  und Verschieben zählt schon. Wer an einer Position schreibt, ist auch am Angebot.
 - **Feld und Tabellenzelle:** Rahmen und Fähnchen an der Oberkante, ohne dass sich etwas verschiebt.
 
 Ein Stift im Fähnchen heißt: bearbeitet gerade. Ein Tab im Hintergrund zählt nicht als da. Niemand sieht sich selbst, auch

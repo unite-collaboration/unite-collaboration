@@ -222,6 +222,13 @@
 .bn-container.bn-container .bn-block-outer {
   line-height: 1.6;
 }
+/* An empty checkbox has nothing but its border, so that has to be easier to see than the one of an input. */
+:root {
+  --checkbox: color-mix(in oklab, var(--muted-foreground) 65%, transparent);
+}
+[data-slot="checkbox"]:not([data-checked], :focus-visible, [aria-invalid="true"]) {
+  border-color: var(--checkbox);
+}
 /* The same as the checkbox of every form. */
 .bn-container .bn-editor input[type="checkbox"] {
   appearance: none;
@@ -230,7 +237,7 @@
   width: 1rem;
   height: 1rem;
   margin: 0.25rem 0.5rem 0 0;
-  border: 1px solid var(--input);
+  border: 1px solid var(--checkbox);
   border-radius: 6px;
   background: transparent;
   cursor: pointer;

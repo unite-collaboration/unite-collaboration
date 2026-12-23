@@ -11,7 +11,7 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import { FieldInput } from "@/components/field-input";
 import { Nothing } from "@/components/nothing";
 import { Page } from "@/components/page";
-import { Mark, Person } from "@/components/presence";
+import { Mark, NameFlag, Person } from "@/components/presence";
 import { Thread } from "@/components/thread";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -122,7 +122,8 @@ function People({ colleagues, groups, open }: PeopleProps) {
                 conversation={conversation}
                 href={`#/messages/${conversation.id || actor.id}`}
                 isOpen={conversation === open}
-                picture={<Person actor={actor} size="default" isHere={isHere} />}
+                picture={<Person actor={actor} size="default" />}
+                {...(isHere && { name: <NameFlag actor={actor} /> })}
               />
             </li>
           ))}
@@ -180,9 +181,11 @@ interface EntryProps {
   href: string;
   isOpen: boolean;
   picture: ReactNode;
+  /** Instead of the title. */
+  name?: ReactNode;
 }
 
-function Entry({ conversation, href, isOpen, picture }: EntryProps) {
+function Entry({ conversation, href, isOpen, picture, name }: EntryProps) {
   const { title, people, latest, unread } = conversation;
   const me = rememberedActor()?.id;
   const actors = useActors();
@@ -201,7 +204,9 @@ function Entry({ conversation, href, isOpen, picture }: EntryProps) {
       <ItemMedia className="relative size-8">{picture}</ItemMedia>
       <ItemContent className="min-w-0">
         <ItemTitle className={cn("w-full", unread === 0 && "font-normal")}>
-          <span className="min-w-0 flex-1 truncate">{title}</span>
+          <span className="flex min-w-0 flex-1">
+            {name ?? <span className="truncate">{title}</span>}
+          </span>
           {at && (
             <time dateTime={at} className="font-normal text-muted-foreground text-xs">
               {dayOf(at) === today ? timeOf(at) : describeDay(dayOf(at), today)}

@@ -1,7 +1,7 @@
 import { type Actor, displayName, type Presence, photoUrl } from "@unite/contracts";
 import { BotIcon, PencilIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { Avatar, AvatarBadge, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useActors, useClient, usePresence } from "@/hooks/use-sync";
 import { labelOf } from "@/lib/fields";
@@ -65,12 +65,10 @@ const initialsOf = (name: string) =>
 interface PersonProps {
   actor: Actor;
   size?: "sm" | "default" | "lg";
-  /** With a dot for being in the workspace right now. */
-  isHere?: boolean;
 }
 
 /** Somebody's face. The name has to stand next to it, or use `NamedPerson`. */
-export function Person({ actor, size = "sm", isHere = false }: PersonProps) {
+export function Person({ actor, size = "sm" }: PersonProps) {
   const actors = useActors();
   return (
     <Avatar size={size} aria-hidden="true">
@@ -78,7 +76,6 @@ export function Person({ actor, size = "sm", isHere = false }: PersonProps) {
       <AvatarFallback className="text-white" style={{ backgroundColor: colorOf(actors, actor.id) }}>
         {actor.kind === "agent" ? <BotIcon className="size-3.5" /> : initialsOf(actor.name)}
       </AvatarFallback>
-      {isHere && <AvatarBadge className="bg-tone-green" />}
     </Avatar>
   );
 }
@@ -126,6 +123,8 @@ export function nameOnFlag(actors: readonly Actor[], actorId: string) {
 const flagStyle =
   "person-flag inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[5px] font-medium text-white";
 const flagSizes = {
+  /** Only the initials, where there is room for no more than an icon. */
+  xs: "h-3.5 rounded-[4px] px-1 text-[0.5625rem] leading-none",
   sm: "h-4 px-1.5 text-[0.6875rem] leading-none",
   default: "h-6 rounded-lg px-2 text-xs",
 };
@@ -153,9 +152,28 @@ export function Flag({ presence: { actorId, focus }, size = "sm" }: FlagProps) {
       className={cn(flagStyle, flagSizes[size])}
       style={{ backgroundColor: toneOf(colorOf(actors, actor.id)) }}
     >
-      {isEditing && <PencilIcon aria-hidden="true" className="size-2.5 shrink-0" />}
-      <span className="max-w-28 truncate">{shortNameOf(actor, actors)}</span>
+      {isEditing && size !== "xs" && (
+        <PencilIcon aria-hidden="true" className="size-2.5 shrink-0" />
+      )}
+      <span className="max-w-28 truncate">
+        {size === "xs" ? initialsOf(actor.name) : shortNameOf(actor, actors)}
+      </span>
       <span className="sr-only">{note}</span>
+    </span>
+  );
+}
+
+/** In a list of people, the name itself is the flag of those who are here. */
+export function NameFlag({ actor }: { actor: Actor }) {
+  const actors = useActors();
+  return (
+    <span
+      data-flag={actor.id}
+      className={cn(flagStyle, "h-5 min-w-0 max-w-full shrink px-1.5 text-sm")}
+      style={{ backgroundColor: toneOf(colorOf(actors, actor.id)) }}
+    >
+      <span className="truncate">{displayName(actor, actors, language)}</span>
+      <span className="sr-only">{t(" is here")}</span>
     </span>
   );
 }

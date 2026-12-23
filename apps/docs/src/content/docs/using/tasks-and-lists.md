@@ -84,7 +84,8 @@ The arrows at its top turn it into a page.
 Whoever is somewhere right now is shown by a small flag: their name on their colour. It looks the same everywhere, also
 at their cursor in a text. A face means something else, such as who is responsible.
 
-- **In the sidebar**, next to the part of the app they have open.
+- **In the sidebar**, next to the part of the app they have open. When it is folded, by their initials.
+- **In your messages**, the name of whoever is here.
 - **At the top of a page**, if they have the same page open.
 - **At a record** in lists and on the board, as soon as they click it, open it or move it. A card gets a frame in their
   colour, too.

@@ -72,6 +72,7 @@ export interface Colleague {
   actor: Actor;
   /** What the two have said to each other. A new one if that is nothing yet. */
   conversation: Conversation;
+  /** Somewhere in the workspace right now. */
   isHere: boolean;
 }
 

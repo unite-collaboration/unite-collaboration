@@ -53,9 +53,31 @@ export function useEntity<T extends EntityType>(
 export const useList = <T extends EntityType>(type: T): readonly LocalEntity<T>[] =>
   useTopic(type, (client) => client.list(type));
 
-/** Everyone who is at this entity, or at one field of it, from wherever in the app. */
-export const usePresence = (entityId: string, field?: string): readonly Presence[] =>
-  useTopic(`presence:${entityId}`, (client) => client.presenceAt(entityId, field));
+const NOBODY: readonly Presence[] = [];
+
+/**
+ * Everyone who is at this entity, or at one field of it, from wherever in the app. Whoever is at a line of a
+ * proposal is at the proposal.
+ */
+export function usePresence(entityId: string, field?: string): readonly Presence[] {
+  const topic: Topic = `presence:${entityId}`;
+  const present = useTopic(topic, (client) => client.presenceAt(entityId, field));
+  const client = useClient();
+  const hasLines = field === undefined && client.get(entityId)?.type === "proposal";
+  const everyone = useTopic(hasLines ? "presence" : topic, ({ presence }) =>
+    hasLines ? presence : NOBODY,
+  );
+  if (!hasLines) return present;
+  const atLines = everyone.flatMap((each): Presence[] => {
+    const { focus } = each;
+    const line = client.get(focus?.entityId ?? "");
+    if (!focus || line?.type !== "line_item") return [];
+    if ((line as LocalEntity<"line_item">).data.proposalId !== entityId) return [];
+    // The proposal may have a field of the same name, which is not the one they are at.
+    return [{ ...each, focus: { entityId, field: null, activity: focus.activity } }];
+  });
+  return atLines.length ? [...present, ...atLines] : present;
+}
 
 export const useActors = () => useTopic("status", (client) => client.actors);
 

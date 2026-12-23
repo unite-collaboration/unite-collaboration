@@ -55,6 +55,12 @@ export function NavMain({ current, news }: NavMainProps) {
                       count > 0 && "right-9",
                     )}
                   />
+                  <Flags
+                    present={people.get(name) ?? []}
+                    size="xs"
+                    max={1}
+                    className="pointer-events-none absolute -top-0.5 -right-1 hidden gap-px group-data-[collapsible=icon]:inline-flex"
+                  />
                   {count > 0 && (
                     <SidebarMenuBadge>
                       {count}
