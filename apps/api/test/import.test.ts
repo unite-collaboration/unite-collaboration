@@ -3,7 +3,9 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { Actor, Entity } from "@unite/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { ActorsService } from "../src/actors/actors.service.js";
 import { UploadsService } from "../src/files/uploads.service.js";
+import { SyncService } from "../src/sync/sync.service.js";
 import { Browser, join, newUser, query, workspace } from "./accounts.js";
 import { eventually, type Member } from "./workspace.js";
 
@@ -213,6 +215,22 @@ describe("an import", () => {
     expect(imported).toMatchObject({ createdBy: ben.actor.id, importId: "claims" });
     const own = await call("create_task", { title: "Mine", createdById: anna.actor.id });
     expect(own.createdBy).toBe(anna.actor.id);
+
+    // Also not the agent of that person.
+    const claude = await workspace.app.get(ActorsService).createAgent("Claude", anna.actor.id);
+    const change = {
+      id: randomUUID(),
+      op: "create",
+      type: "task",
+      entityId: randomUUID(),
+      data: { title: "Said by Anna" },
+      origin: { createdById: anna.actor.id },
+    };
+    const [result] = await workspace.app.get(SyncService).push(claude.actor.id, [change]);
+    expect(result).toMatchObject({
+      status: "rejected",
+      reason: expect.stringContaining("importId"),
+    });
   });
 
   it("can be taken back as a whole, without anything else, and come again", async () => {

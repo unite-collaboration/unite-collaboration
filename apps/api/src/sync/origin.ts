@@ -10,7 +10,7 @@ export async function checkOrigin(
   tx: Transaction,
   id: string,
   origin: Origin = {},
-  by?: Pick<Actor, "id" | "ownerId">,
+  by?: Pick<Actor, "id">,
 ) {
   const { externalId, createdById, importId } = origin;
   if (externalId) {
@@ -20,8 +20,9 @@ export async function checkOrigin(
       .where(and(eq(entity.externalId, externalId), ne(entity.id, id)));
     if (taken) throw new Rejection("Another record has this externalId already");
   }
-  if (createdById && createdById !== by?.id && createdById !== by?.ownerId) {
-    // Nobody can put words into the mouth of others without it being plain to see.
+  if (createdById && createdById !== by?.id) {
+    // Nobody can put words into the mouth of others without it being plain to see, nor can an agent
+    // into that of the person it works for.
     if (!importId) throw new Rejection("createdById of somebody else needs an importId");
     const [author] = await tx.select().from(actor).where(eq(actor.id, createdById));
     if (!author) throw new Rejection("createdById is no member");
