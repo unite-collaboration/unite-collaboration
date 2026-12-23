@@ -2,6 +2,9 @@ import { displayName, TRASH_DAYS } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { RotateCcwIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
+import { Nothing } from "@/components/nothing";
+import { Page } from "@/components/page";
+import { Thumbnail } from "@/components/thumbnail";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,14 +25,11 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
+import { useActors } from "@/hooks/use-sync";
+import { useTrash } from "@/hooks/use-trash";
+import { titleOf, typeNames } from "@/lib/links";
+import { typeIcons } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
-import { Nothing } from "../components/nothing";
-import { Page } from "../components/page";
-import { Thumbnail } from "../components/thumbnail";
-import { titleOf, typeNames } from "../links";
-import { typeIcons } from "../navigation";
-import { useActors } from "../use-sync";
-import { useTrash } from "../use-trash";
 
 export function TrashPage() {
   const { items, restore, erase } = useTrash();

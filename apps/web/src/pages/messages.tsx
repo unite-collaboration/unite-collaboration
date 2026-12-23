@@ -8,6 +8,11 @@ import {
   UsersIcon,
 } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { FieldInput } from "@/components/field-input";
+import { Nothing } from "@/components/nothing";
+import { Page } from "@/components/page";
+import { Person } from "@/components/presence";
+import { Thread } from "@/components/thread";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -38,17 +43,16 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
+import {
+  type Conversation,
+  useConversationActions,
+  useConversations,
+} from "@/hooks/use-conversations";
+import { useActors } from "@/hooks/use-sync";
+import { dayOf, useToday } from "@/hooks/use-today";
+import { describeDay, fieldOf, timeOf } from "@/lib/fields";
+import { rememberedActor } from "@/lib/session";
 import { cn } from "@/lib/utils";
-import { FieldInput } from "../components/field-input";
-import { Nothing } from "../components/nothing";
-import { Page } from "../components/page";
-import { Thread } from "../components/thread";
-import { describeDay, fieldOf, timeOf } from "../fields";
-import { Person } from "../presence";
-import { rememberedActor } from "../session";
-import { type Conversation, useConversationActions, useConversations } from "../use-conversations";
-import { useActors } from "../use-sync";
-import { dayOf, useToday } from "../use-today";
 
 /** Conversations on the left, the open one on the right. On a phone, one after the other. */
 export function MessagesPage({ id }: { id?: string | undefined }) {

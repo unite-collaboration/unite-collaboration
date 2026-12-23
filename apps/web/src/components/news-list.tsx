@@ -9,10 +9,10 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
-import { Person } from "../presence";
-import { useInbox } from "../use-inbox";
-import { useActors } from "../use-sync";
+import { useInbox } from "@/hooks/use-inbox";
+import { useActors } from "@/hooks/use-sync";
 import { Ago } from "./ago";
+import { Person } from "./presence";
 
 type News = ReturnType<typeof useInbox>["items"];
 

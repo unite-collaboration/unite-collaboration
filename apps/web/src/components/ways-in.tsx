@@ -10,10 +10,10 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
-import { accountApi } from "../account";
-import { day, nameOf } from "../devices";
-import { passkeyApi, passkeysWork } from "../passkeys";
-import { useAction } from "../use-action";
+import { useAction } from "@/hooks/use-action";
+import { accountApi } from "@/lib/account";
+import { day, nameOf } from "@/lib/devices";
+import { passkeyApi, passkeysWork } from "@/lib/passkeys";
 import { ActionButton, LabeledInput, Message } from "./form";
 import { NewPassword } from "./new-password";
 import { ProvenChange } from "./proof";

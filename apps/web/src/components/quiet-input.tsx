@@ -1,9 +1,9 @@
 import type { LocalEntity } from "@unite/sync";
+import { useField } from "@/hooks/use-field";
+import { type Field, fromInput } from "@/lib/fields";
 import { cn } from "@/lib/utils";
-import { type Field, fromInput } from "../fields";
-import { useOutline } from "../presence";
-import { useField } from "../use-field";
 import { AnyInput } from "./field-input";
+import { useOutline } from "./presence";
 import { Plain } from "./value";
 
 /** Looks like text until somebody points at it or is in it. */
@@ -47,7 +47,7 @@ export function QuietInput({ entity, field, id }: QuietInputProps) {
         <span
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute inset-y-0 left-[calc(--spacing(2)+1px)] flex items-center text-sm",
+            "pointer-events-none absolute inset-y-0 left-[calc(--spacing(2)+1px)] flex items-center text-base md:text-sm",
             // Room for the arrow or the calendar.
             field.kind === "money" || field.kind === "number" ? "right-2" : "right-7",
             isTyped(field) && "peer-focus:hidden",

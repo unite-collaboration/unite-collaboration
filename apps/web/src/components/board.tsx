@@ -7,18 +7,18 @@ import { createPortal } from "react-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Item, ItemContent, ItemFooter, ItemTitle } from "@/components/ui/item";
+import { useBoard } from "@/hooks/use-board";
+import { useAnnouncements, useDragSensors } from "@/hooks/use-drag";
+import { type Field, fieldOf } from "@/lib/fields";
+import { hrefOf, titleOf } from "@/lib/links";
 import { cn } from "@/lib/utils";
-import { type Field, fieldOf } from "../fields";
-import { hrefOf, titleOf } from "../links";
-import { Live, useOutline, Visitors } from "../presence";
-import { useBoard } from "../use-board";
-import { useAnnouncements, useDragSensors } from "../use-drag";
+import { Live, useOutline, Visitors } from "./presence";
 import { PersonOf, Value } from "./value";
 
 /** Cards per column, until somebody asks for more. */
 const STEP = 50;
 
-export interface BoardColumn {
+interface BoardColumn {
   id: string;
   title: string;
   /** For example what everything in it is worth. */
@@ -64,7 +64,8 @@ export function Board({ columns, details, search = "", isOrdered = false, onMove
     >
       <div
         className={cn(
-          "-mx-4 grid min-h-0 flex-1 auto-cols-[82%] grid-flow-col grid-rows-[minmax(0,1fr)] gap-3 overflow-x-auto px-4 sm:auto-cols-[minmax(13rem,1fr)]",
+          // `relative` keeps what only screen readers see inside of what scrolls.
+          "relative -mx-4 grid min-h-0 flex-1 auto-cols-[82%] grid-flow-col grid-rows-[minmax(0,1fr)] gap-3 overflow-x-auto px-4 sm:auto-cols-[minmax(13rem,1fr)]",
           !active && "snap-x snap-mandatory scroll-px-4 sm:snap-none",
         )}
       >

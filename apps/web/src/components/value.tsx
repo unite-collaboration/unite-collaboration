@@ -3,11 +3,11 @@ import type { LocalEntity } from "@unite/sync";
 import { ArrowDownLeftIcon, ArrowUpRightIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
-import { describeDay, describeValue, type Field } from "../fields";
-import { titleOf } from "../links";
-import { Live, NamedPerson, Person } from "../presence";
-import { useActors, useClient, useEntity } from "../use-sync";
-import { useToday } from "../use-today";
+import { useActors, useClient, useEntity } from "@/hooks/use-sync";
+import { useToday } from "@/hooks/use-today";
+import { describeDay, describeValue, type Field } from "@/lib/fields";
+import { titleOf } from "@/lib/links";
+import { Live, NamedPerson, Person } from "./presence";
 
 interface ValueProps {
   entity: LocalEntity;

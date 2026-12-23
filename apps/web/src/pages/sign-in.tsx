@@ -1,15 +1,15 @@
 import type { Actor } from "@unite/contracts";
 import { InfoIcon, KeyRoundIcon } from "lucide-react";
 import { useState } from "react";
+import { Entrance } from "@/components/entrance";
+import { ActionButton, LabeledInput, Message, onSubmit } from "@/components/form";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldSeparator } from "@/components/ui/field";
-import { accountApi } from "../account";
-import { Entrance } from "../components/entrance";
-import { ActionButton, LabeledInput, Message, onSubmit } from "../components/form";
-import { passkeyApi, passkeysWork } from "../passkeys";
-import { signIn, wasErased } from "../session";
-import { useAction } from "../use-action";
+import { useAction } from "@/hooks/use-action";
+import { accountApi } from "@/lib/account";
+import { passkeyApi, passkeysWork } from "@/lib/passkeys";
+import { signIn, wasErased } from "@/lib/session";
 
 export function SignIn({ onSignIn }: { onSignIn: (actor: Actor) => void }) {
   const [forgot, setForgot] = useState(false);

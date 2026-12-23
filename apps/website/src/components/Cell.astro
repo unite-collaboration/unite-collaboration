@@ -1,0 +1,56 @@
+---
+/** A cell with words, with a part of the app, or with nothing but a pattern. */
+interface Props {
+  class?: string;
+  /** Cells with a pattern only are for large screens: on a phone they would be in the way. */
+  pattern?: "dots" | "arcs" | "lines";
+}
+const { class: className, pattern } = Astro.props;
+
+/** Thin lines only, in a box of 400 by 400 that is cut to the size of the cell. */
+const paths = {
+  arcs: Array.from({ length: 16 }, (_, index) => {
+    const radius = (index + 1) * 26;
+    return `M${400 - radius} 400A${radius} ${radius} 0 0 1 400 ${400 - radius}`;
+  }),
+  lines: Array.from({ length: 33 }, (_, index) => {
+    const height = 120 + 55 * Math.sin(index / 3.2) + index * 4;
+    return `M${index * 12.5} 400V${400 - height}`;
+  }),
+};
+---
+
+{
+  pattern ? (
+    <div
+      aria-hidden="true"
+      class:list={["relative min-h-40 overflow-hidden bg-background max-lg:hidden", className]}
+    >
+      {pattern === "dots" ? (
+        <div class="dots absolute inset-0" />
+      ) : (
+        <svg
+          viewBox="0 0 400 400"
+          preserveAspectRatio="xMaxYMax slice"
+          fill="none"
+          class="absolute inset-0 size-full"
+        >
+          <defs>
+            <radialGradient id={`${pattern}-tone`} gradientUnits="userSpaceOnUse" cx="400" cy="400" r="420">
+              <stop style="stop-color: var(--tone)" />
+              <stop offset="0.75" style="stop-color: var(--line)" />
+            </radialGradient>
+          </defs>
+          {paths[pattern].map((path) => (
+            <path d={path} stroke={`url(#${pattern}-tone)`} vector-effect="non-scaling-stroke" />
+          ))}
+        </svg>
+      )}
+      <slot />
+    </div>
+  ) : (
+    <div class:list={["min-w-0 bg-background", className]}>
+      <slot />
+    </div>
+  )
+}

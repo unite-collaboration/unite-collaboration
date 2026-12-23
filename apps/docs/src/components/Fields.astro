@@ -1,0 +1,98 @@
+---
+import { type EntityType, entityDefinitions, relations } from "@unite/contracts";
+import { z } from "zod";
+
+/** The fields of a type, read from the schemas that the server and the devices check with. */
+interface Props {
+  type: EntityType;
+}
+
+interface Property {
+  type?: string;
+  format?: string;
+  enum?: string[];
+  description?: string;
+  anyOf?: Property[];
+  items?: Property;
+}
+
+const { type } = Astro.props;
+const { create, update, defaults } = entityDefinitions[type];
+const schemaOf = (schema: z.ZodType) =>
+  z.toJSONSchema(schema, { io: "input", unrepresentable: "any" }) as {
+    properties?: Record<string, Property>;
+    required?: string[];
+  };
+const created = schemaOf(create);
+const updated = schemaOf(update).properties ?? {};
+const links = relations[type] as Record<string, { to: readonly string[] } | undefined>;
+
+function kindOf(field: string, property: Property): string {
+  const options = property.anyOf?.filter((each) => each.type !== "null");
+  if (options?.[0]) return kindOf(field, options[0]);
+  const to = links[field]?.to;
+  if (to) return to.length > 1 ? "link" : `link to ${to[0]?.replace("_", " ")}`;
+  if (property.enum) return "choice";
+  if (property.format === "uuid") return "link to member";
+  if (property.format === "date") return "day";
+  if (property.format === "date-time") return "moment";
+  if (property.type === "integer") return "whole number";
+  if (property.type === "boolean") return "yes or no";
+  if (property.type === "array") return "list";
+  return property.type === "number" ? "number" : "text";
+}
+const choicesOf = (property: Property): string[] =>
+  property.enum ?? property.anyOf?.flatMap(choicesOf) ?? [];
+
+const fields = Object.entries({ ...updated, ...created.properties }).map(([name, property]) => ({
+  name,
+  kind: kindOf(name, property),
+  choices: choicesOf(property),
+  description:
+    property.description ?? property.anyOf?.find((each) => each.description)?.description,
+  isRequired: created.required?.includes(name) ?? false,
+  isFixed: !(name in updated),
+  initial: (defaults as Record<string, unknown>)[name],
+}));
+---
+
+<table>
+  <thead>
+    <tr>
+      <th>Field</th>
+      <th>Kind</th>
+      <th>Meaning</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      fields.map(({ name, kind, choices, description, isRequired, isFixed, initial }) => (
+        <tr>
+          <td>
+            <code>{name}</code>
+          </td>
+          <td>{kind}</td>
+          <td>
+            {isRequired && <strong>Required. </strong>}
+            {description && `${description.replace(/\.$/, "")}. `}
+            {choices.length > 0 &&
+              choices.map((choice, index) => (
+                <>
+                  {index > 0 && ", "}
+                  <code>{choice}</code>
+                </>
+              ))}
+            {choices.length > 0 && ". "}
+            {(typeof initial === "number" || (typeof initial === "string" && initial)) &&
+              name !== "position" && (
+                <>
+                  Starts as <code>{initial}</code>.{" "}
+                </>
+              )}
+            {isFixed && "Cannot be changed later."}
+          </td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>

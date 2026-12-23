@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
+    "build:site": "turbo run build --filter=@unite/website --filter=@unite/docs && rm -rf apps/website/dist/docs && cp -R apps/docs/dist apps/website/dist/docs",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "lint": "biome check .",

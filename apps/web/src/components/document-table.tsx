@@ -2,8 +2,8 @@ import { arrayMove } from "@dnd-kit/sortable";
 import { placeInOutline, positionAfter, rowsWhileDragging } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { useState } from "react";
-import { unfoldedRows, useFolded } from "../use-folded";
-import { useClient } from "../use-sync";
+import { unfoldedRows, useFolded } from "@/hooks/use-folded";
+import { useClient } from "@/hooks/use-sync";
 import { DocumentRows } from "./document-rows";
 import { type Drop, SortableRows } from "./sortable-rows";
 

@@ -4,7 +4,7 @@ import type { Transaction } from "../database/database.js";
 import { alert } from "../database/schema.js";
 
 /** How long somebody has to open something before it also comes as an email. */
-export const EMAIL_AFTER_MINUTES = 60;
+const EMAIL_AFTER_MINUTES = 60;
 
 export type News = Pick<EntityDataByType["notification"], "reason" | "byId" | "commentId">;
 

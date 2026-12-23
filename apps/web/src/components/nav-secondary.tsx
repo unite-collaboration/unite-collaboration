@@ -6,7 +6,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { type PlaceName, places, secondary } from "../navigation";
+import { type PlaceName, places, secondary } from "@/lib/navigation";
 
 export function NavSecondary({
   current,

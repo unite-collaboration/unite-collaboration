@@ -1,0 +1,26 @@
+---
+import { docs, repository } from "../links";
+import Logo from "./Logo.astro";
+
+const links = [
+  { title: "Documentation", href: docs },
+  { title: "Self-hosting", href: `${docs}self-hosting/install/` },
+  { title: "Source code", href: repository },
+  { title: "MIT license", href: `${repository}/blob/main/LICENSE` },
+];
+---
+
+<footer class="border-t">
+  <div
+    class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-4 border-x px-5 py-8 text-muted-foreground text-sm sm:px-8"
+  >
+    <span class="mr-auto text-foreground"><Logo /></span>
+    {
+      links.map(({ title, href }) => (
+        <a href={href} class="hover:text-foreground">
+          {title}
+        </a>
+      ))
+    }
+  </div>
+</footer>

@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect } from "react";
-import { Logo } from "@/components/logo";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Logo } from "./logo";
 
 interface EntranceProps {
   title: string;

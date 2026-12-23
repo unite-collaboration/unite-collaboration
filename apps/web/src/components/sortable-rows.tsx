@@ -10,8 +10,8 @@ import { GripVerticalIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
+import { useAnnouncements, useDragSensors } from "@/hooks/use-drag";
 import { cn } from "@/lib/utils";
-import { useAnnouncements, useDragSensors } from "../use-drag";
 
 /** How far to move something sideways to put it one level deeper. */
 const STEP_PX = 24;

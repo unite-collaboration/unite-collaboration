@@ -1,0 +1,129 @@
+---
+import { getEntry } from "astro:content";
+
+/** What to read first in each part. The titles and descriptions are those of the pages. */
+const sections = [
+  {
+    title: "Using unite",
+    tone: "violet",
+    pages: ["using/tasks-and-lists", "using/documents", "using/offline"],
+  },
+  { title: "Agents", tone: "rose", pages: ["agents/claude", "agents/connect", "agents/import"] },
+  {
+    title: "Self-hosting",
+    tone: "amber",
+    pages: ["self-hosting/install", "self-hosting/people", "self-hosting/backup"],
+  },
+  {
+    title: "Reference",
+    tone: "emerald",
+    pages: ["reference/records", "reference/mcp-tools", "reference/configuration"],
+  },
+];
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+const filled = await Promise.all(
+  sections.map(async ({ title, tone, pages }) => ({
+    title,
+    tone,
+    pages: await Promise.all(
+      pages.map(async (id) => {
+        const page = await getEntry("docs", id);
+        if (!page) throw new Error(`There is no page ${id}`);
+        return { href: `${base}/${id}/`, ...page.data };
+      }),
+    ),
+  })),
+);
+---
+
+<div class="sections not-content">
+  {
+    filled.map(({ title, tone, pages }) => (
+      <section class={tone}>
+        <h2>{title}</h2>
+        <ul>
+          {pages.map((page) => (
+            <li>
+              <a href={page.href}>
+                <strong>{page.title}</strong>
+                <span>{page.description}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</div>
+
+<style>
+  .sections {
+    display: grid;
+    gap: 1rem;
+  }
+  @media (min-width: 50rem) {
+    .sections {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  /* The colours of the logo, see `docs/brand`. */
+  section {
+    padding: 1.5rem 0.75rem 0.75rem;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 1.5rem;
+    background: var(--sl-color-bg);
+  }
+  .violet {
+    --tone: #8b5cf6;
+  }
+  .rose {
+    --tone: #f43f5e;
+  }
+  .amber {
+    --tone: #fbbf24;
+  }
+  .emerald {
+    --tone: #34d399;
+  }
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-inline: 0.75rem;
+    font-family: "Syne Variable", var(--sl-font);
+    font-size: 1.375rem;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  h2::before {
+    content: "";
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    background: var(--tone);
+  }
+  ul {
+    margin-top: 0.75rem;
+    padding: 0;
+    list-style: none;
+  }
+  a {
+    display: flex;
+    flex-direction: column;
+    padding: 0.625rem 0.75rem;
+    border-radius: 0.875rem;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+    line-height: 1.5;
+    text-decoration: none;
+  }
+  a:hover {
+    background: var(--sl-color-gray-6);
+  }
+  strong {
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-base);
+    font-weight: 500;
+  }
+</style>

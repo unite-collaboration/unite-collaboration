@@ -1,12 +1,12 @@
 import type { LocalEntity } from "@unite/sync";
 import { useMemo } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { type PreviewLine, usePreview } from "@/hooks/use-preview";
+import { useSync } from "@/hooks/use-sync";
+import { hrefOf, titleOf } from "@/lib/links";
 import { cn } from "@/lib/utils";
-import { hrefOf, titleOf } from "../links";
-import { Live, useOutline, Visitors } from "../presence";
-import { type PreviewLine, usePreview } from "../use-preview";
-import { useSync } from "../use-sync";
 import { Ago } from "./ago";
+import { Live, useOutline, Visitors } from "./presence";
 import { PersonOf } from "./value";
 
 const MAX_CARDS = 4;

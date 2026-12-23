@@ -11,10 +11,15 @@
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.0",
-    "astro": "^7.5.0"
+    "@fontsource-variable/syne": "catalog:",
+    "@fontsource-variable/inter": "catalog:",
+    "@unite/contracts": "workspace:*",
+    "astro": "catalog:",
+    "starlight-links-validator": "^0.27.2",
+    "zod": "catalog:"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.12",
+    "@astrojs/check": "catalog:",
     "typescript": "catalog:"
   }
 }

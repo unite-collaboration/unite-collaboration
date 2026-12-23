@@ -1,12 +1,12 @@
 import { CheckCheckIcon, InboxIcon } from "lucide-react";
 import { useEffect } from "react";
+import { NewsList } from "@/components/news-list";
+import { Nothing } from "@/components/nothing";
+import { Page } from "@/components/page";
+import { Section } from "@/components/section";
 import { Button } from "@/components/ui/button";
-import { NewsList } from "../components/news-list";
-import { Nothing } from "../components/nothing";
-import { Page } from "../components/page";
-import { Section } from "../components/section";
-import { useInbox } from "../use-inbox";
-import { dayOf, useToday } from "../use-today";
+import { useInbox } from "@/hooks/use-inbox";
+import { dayOf, useToday } from "@/hooks/use-today";
 
 /** What others want from this person. What is dealt with goes away, so that empty means finished. */
 export function InboxPage() {

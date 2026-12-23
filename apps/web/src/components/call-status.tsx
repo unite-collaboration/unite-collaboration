@@ -3,7 +3,7 @@ import { BotIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { agentApi } from "../agent";
+import { agentApi } from "@/lib/agent";
 import { LinkButton } from "./link-button";
 
 const states: Record<AgentRequest["state"], string> = {

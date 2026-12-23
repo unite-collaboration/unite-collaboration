@@ -43,7 +43,8 @@ Die Suche (⌘K) führt zu jedem Ort und jedem Eintrag und legt Neues an.
   auf- und zuklappen, verschieben, darin Neues anlegen, und wer wann zuletzt daran war. Projekt, Firma und
   Kontakt ändert man in der Tabelle daneben.
 - **Files** erkennt man am Bild, deshalb eine Galerie.
-- **Liquidity:** Kontostand, tiefster Punkt, Ein- und Ausgänge, dann der Verlauf über 13 Wochen.
+- **Liquidity:** Kontostand, tiefster Punkt, Ein- und Ausgänge, dann der Verlauf über 13 Wochen. Die
+  schwächste Woche ist markiert.
 - **Settings:** erst, was mich betrifft, dann, was alle betrifft.
 
 ## Seite eines Eintrags
@@ -74,7 +75,7 @@ weiterhin.
 - **Board:** in eine andere Spalte ändert Status oder Phase. Nur bei Tasks zählt auch der Platz in der Spalte,
   alle anderen ordnen sich nach Datum.
 - **Dokumente:** nach oben und unten der Platz, zur Seite die Ebene. Was darin liegt, kommt mit.
-- **Positionen:** die Reihenfolge im Proposal.
+- **Positionen:** die Reihenfolge im Proposal. Wo es eng ist, stehen die Zahlen unter dem Titel.
 
 ## Noch nicht dabei
 

@@ -1,28 +1,26 @@
-import type { EntityType, UpdateData } from "@unite/contracts";
+import type { EntityType } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { SearchIcon, SearchXIcon } from "lucide-react";
 import { useMemo } from "react";
+import { CreateButton } from "@/components/create-record";
+import { DocumentRows } from "@/components/document-rows";
+import { DocumentTable } from "@/components/document-table";
+import { Nothing } from "@/components/nothing";
+import { Page } from "@/components/page";
+import { RecentDocuments } from "@/components/recent-documents";
+import { RecordBoard } from "@/components/record-board";
+import { RecordTable } from "@/components/record-table";
+import { Toolbar, Views } from "@/components/toolbar";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { Board } from "../components/board";
-import { AddToColumn, CreateButton } from "../components/create-record";
-import { DocumentRows } from "../components/document-rows";
-import { DocumentTable } from "../components/document-table";
-import { Nothing } from "../components/nothing";
-import { Page } from "../components/page";
-import { RecentDocuments } from "../components/recent-documents";
-import { RecordTable } from "../components/record-table";
-import { Toolbar, Views } from "../components/toolbar";
-import { fieldOf, nameOfOption } from "../fields";
-import { sectionOf } from "../links";
-import { arrange, boardOf, filterOf, type ListFilter, viewsOf } from "../lists";
-import { type PlaceName, places } from "../navigation";
-import { setQuery, useAddress } from "../route";
-import { useMoney } from "../use-settings";
-import { useSorting } from "../use-sorting";
-import { useClient, useList } from "../use-sync";
-import { useToday } from "../use-today";
-import { useWorth } from "../use-worth";
+import { useSorting } from "@/hooks/use-sorting";
+import { useList } from "@/hooks/use-sync";
+import { useToday } from "@/hooks/use-today";
+import { fieldOf, nameOfOption } from "@/lib/fields";
+import { sectionOf } from "@/lib/links";
+import { arrange, boardOf, filterOf, type ListFilter, viewsOf } from "@/lib/lists";
+import { type PlaceName, places } from "@/lib/navigation";
+import { setQuery, useAddress } from "@/lib/route";
 
 /** What belongs into each list, for as long as it is empty. */
 const purposes: Partial<Record<EntityType, string>> = {
@@ -175,44 +173,3 @@ function ListToolbar({ type, filter, isBoard }: ListToolbarProps) {
     </Toolbar>
   );
 }
-
-interface RecordBoardProps {
-  type: EntityType;
-  entities: readonly LocalEntity[];
-  search: string;
-}
-
-/** How far each record is, and what every step is worth. */
-function RecordBoard({ type, entities, search }: RecordBoardProps) {
-  const client = useClient();
-  const money = useMoney();
-  const worthOf = useWorth(type);
-  const board = boardOf(type);
-  const step = fieldOf(type, board?.by ?? "");
-  if (!board || step?.kind !== "choice") return null;
-  const columns = step.options.map((option) => {
-    const inside = entities.filter(({ data }) => read(data, board.by) === option);
-    const sum = inside.reduce((total, entity) => total + worthOf(entity), 0);
-    const title = nameOfOption(option);
-    return {
-      id: option,
-      title,
-      entities: inside,
-      note: sum > 0 ? money(sum, 0) : undefined,
-      footer: <AddToColumn type={type} preset={{ [board.by]: option }} column={title} />,
-    };
-  });
-  return (
-    <Board
-      columns={columns}
-      details={board.details}
-      search={search}
-      onMove={(id, option) =>
-        client.update(type, id, { [board.by]: option } as UpdateData<EntityType>)
-      }
-    />
-  );
-}
-
-const read = (data: LocalEntity["data"], field: string) =>
-  (data as unknown as Record<string, unknown>)[field];

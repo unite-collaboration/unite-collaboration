@@ -1,0 +1,79 @@
+---
+
+title: HTTP API
+description: What the app and scripts talk to.
+---
+
+Agents should use [MCP](/docs/reference/mcp-tools/). This page is for clients and scripts that work with the same
+interface as the app.
+
+:::caution
+The interface may change with every version. The shapes of all requests and answers are in
+[`packages/contracts`](https://github.com/unite-collaboration/unite-collaboration/tree/main/packages/contracts/src).
+:::
+
+## Sign in
+
+Send the token of an [agent](/docs/agents/connect/) with every request. Browsers use a cookie instead.
+
+```bash
+curl https://unite.example.org/api/sync/pull -H "Authorization: Bearer <token>"
+```
+
+An answer with status 401 and `{"accessEnded":true}` means that somebody took this access away for good.
+
+## Read and change records
+
+| Request                                  | What it does                                          |
+| ---------------------------------------- | ----------------------------------------------------- |
+| `GET /api/sync/pull?cursor=0`            | Everything that changed after `cursor`, in order      |
+| `POST /api/sync/push`                    | Up to 200 changes, each applied or refused on its own |
+| `GET /api/entities/:id/history`          | The history of a record                               |
+| `GET /api/entities/:id/history/:version` | What a version changed                                |
+| `GET /api/search?text=…`                 | Records that contain the words. Also `type`, `limit`  |
+| `GET /api/search/related?text=…`         | Records about something similar                       |
+
+A change names its operation, `create`, `update`, `edit`, `delete`, `restore` or `erase`, and the record:
+
+```bash
+curl https://unite.example.org/api/sync/push \
+  -H "Authorization: Bearer <token>" -H "Content-Type: application/json" \
+  -d '{
+    "mutations": [{
+      "id": "6f1c1c5e-3f0e-4c35-9d0a-0d3b3f0c7a11",
+      "op": "create",
+      "type": "task",
+      "entityId": "a3b9a1de-52a7-4d3e-8b55-7a9f0c4f2d22",
+      "data": { "title": "Order paper", "status": "next" }
+    }]
+  }'
+```
+
+```json
+{ "results": [{ "id": "6f1c1c5e-3f0e-4c35-9d0a-0d3b3f0c7a11", "status": "applied" }] }
+```
+
+Make up both ids yourself, as random UUIDs. Sending the same change twice applies it once, so try again whenever
+an answer gets lost. A change that is refused comes back with `"status": "rejected"` and a `reason`.
+
+`pull` answers with `entities`, `erased`, `edits`, `actors` and a new `cursor`. While `more` is true, ask again with that
+cursor. Send back the `epoch` as well: if `reset` is true, drop what you have, because the answer starts from the beginning.
+
+## Files
+
+| Request                      | What it does                                                             |
+| ---------------------------- | ------------------------------------------------------------------------ |
+| `PUT /api/blobs/:hash`       | Uploads content as `application/octet-stream`, named by its SHA-256 hash |
+| `GET /api/files/:id/content` | The content of a file. Parts of it with `Range`                          |
+| `GET /api/files/:id/preview` | A small picture of it                                                    |
+
+Upload the content first, then create a record of the type `file` with its `hash` and `size`.
+
+## Hear about changes
+
+`/api/live` is a WebSocket. After `welcome`, it sends `changed` whenever there is something to pull, and `presence`,
+`moved` and `left` for who is where. If it closes with 4401, the token is not valid.
+
+## Is it running?
+
+`GET /api/health` needs no token. It answers `{"status":"ok"}` if unite reaches its database.

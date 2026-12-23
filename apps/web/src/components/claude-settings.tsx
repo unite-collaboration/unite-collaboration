@@ -12,7 +12,7 @@ import {
   InputGroupInput,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
-import { useAgentConnection } from "../use-agent-connection";
+import { useAgentConnection } from "@/hooks/use-agent-connection";
 import { ActionButton, LabeledInput, Message } from "./form";
 import { SettingsCard } from "./settings-card";
 

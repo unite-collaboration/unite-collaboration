@@ -19,14 +19,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import type { Sorting } from "@/hooks/use-sorting";
+import { useSteady } from "@/hooks/use-steady";
+import { type Field, fieldOf, fieldsOf } from "@/lib/fields";
+import { hrefOf, titleOf, typeNames } from "@/lib/links";
+import { columnsOf } from "@/lib/lists";
 import { cn } from "@/lib/utils";
-import { type Field, fieldOf, fieldsOf } from "../fields";
-import { hrefOf, titleOf, typeNames } from "../links";
-import { columnsOf } from "../lists";
-import { Visitors } from "../presence";
-import type { Sorting } from "../use-sorting";
-import { useSteady } from "../use-steady";
 import { FieldInput } from "./field-input";
+import { Visitors } from "./presence";
 import { ProposalTotal } from "./proposal-total";
 import { Value } from "./value";
 

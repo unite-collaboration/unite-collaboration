@@ -2,9 +2,9 @@ import { TriangleAlertIcon, UploadIcon } from "lucide-react";
 import { type ChangeEvent, type ReactNode, useRef, useState } from "react";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { useClient } from "@/hooks/use-sync";
+import { addFiles } from "@/lib/files";
 import { cn } from "@/lib/utils";
-import { addFiles } from "../files";
-import { useClient } from "../use-sync";
 
 /** Adds files, and remembers what went wrong. `targetId` is what they belong to. */
 export function useAddFiles(targetId?: string) {

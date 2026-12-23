@@ -8,9 +8,9 @@ import {
 import type { LocalEntity } from "@unite/sync";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { describeValue, fieldOf, labelOf } from "../fields";
-import { colorOf, Person } from "../presence";
-import { useSync } from "../use-sync";
+import { useSync } from "@/hooks/use-sync";
+import { describeValue, fieldOf, labelOf } from "@/lib/fields";
+import { colorOf, Person } from "./presence";
 
 /** While someone is writing the history changes all the time. Reading it does not need that. */
 const REFRESH_MS = 1_500;

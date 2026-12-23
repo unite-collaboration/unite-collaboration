@@ -11,8 +11,8 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { titleOf } from "../links";
-import { useSync } from "../use-sync";
+import { useSync } from "@/hooks/use-sync";
+import { titleOf } from "@/lib/links";
 import { Section } from "./section";
 
 /** Who takes part: members, contacts, or just a name. */

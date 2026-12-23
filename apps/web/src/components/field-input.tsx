@@ -10,12 +10,12 @@ import type { ComponentProps, CSSProperties } from "react";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { type Field, nameOfOption } from "../fields";
-import { titleOf } from "../links";
-import { useOutline } from "../presence";
-import { rememberedActor } from "../session";
-import { useField } from "../use-field";
-import { useActors, useSync } from "../use-sync";
+import { useField } from "@/hooks/use-field";
+import { useActors, useSync } from "@/hooks/use-sync";
+import { type Field, nameOfOption } from "@/lib/fields";
+import { titleOf } from "@/lib/links";
+import { rememberedActor } from "@/lib/session";
+import { useOutline } from "./presence";
 
 interface FieldInputProps {
   entity: LocalEntity;

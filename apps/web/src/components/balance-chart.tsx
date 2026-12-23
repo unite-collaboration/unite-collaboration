@@ -14,9 +14,9 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import { shortDay } from "../fields";
-import type { useForecast } from "../use-forecast";
-import { useMoney } from "../use-settings";
+import type { useForecast } from "@/hooks/use-forecast";
+import { useMoney } from "@/hooks/use-settings";
+import { shortDay } from "@/lib/fields";
 
 const chartConfig = {
   balance: { label: "Balance", color: "var(--primary)" },

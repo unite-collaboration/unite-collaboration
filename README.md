@@ -21,22 +21,22 @@ docker compose -f deploy/compose.yaml exec app node dist/cli.js invite you@examp
 ```
 
 Open the printed link and choose a passkey or password. To run it for others, read the
-[self-hosting guide](apps/docs/src/content/docs/self-hosting.md). To let an agent work with you, read
-[Connect an agent](apps/docs/src/content/docs/agents.md).
+[self-hosting guide](apps/docs/src/content/docs/self-hosting/install.md). To let an agent work with you, read
+[Connect an agent](apps/docs/src/content/docs/agents/connect.md).
 
 ## Repository
 
-| Path                     | What it is                                  |
-| ------------------------ | ------------------------------------------- |
-| `apps/api`               | Backend: NestJS on Fastify                  |
-| `apps/web`               | Client: React, Vite, Tailwind               |
-| `apps/website`           | Public website: Astro                       |
-| `apps/docs`              | User and self-hosting docs: Astro Starlight |
-| `apps/macos`, `apps/ios` | Native shells, planned for phase 2          |
-| `packages/contracts`     | Zod schemas shared by backend and client    |
-| `packages/sync`          | Offline-first client: local copy and queue  |
-| `deploy`                 | Compose file for self-hosting               |
-| `docs/planning`          | Research, stack evaluation, plan            |
+| Path                     | What it is                                   |
+| ------------------------ | -------------------------------------------- |
+| `apps/api`               | Backend: NestJS on Fastify                   |
+| `apps/web`               | Client: React, Vite, Tailwind                |
+| `apps/website`           | Public website: Astro, with parts of the app |
+| `apps/docs`              | Documentation: Astro Starlight               |
+| `apps/macos`, `apps/ios` | Native shells, planned for phase 2           |
+| `packages/contracts`     | Zod schemas shared by backend and client     |
+| `packages/sync`          | Offline-first client: local copy and queue   |
+| `deploy`                 | Compose file for self-hosting                |
+| `docs/planning`          | Research, stack evaluation, plan             |
 
 ## Development
 
@@ -59,10 +59,13 @@ the same services, with a temporary database.
 | Web     | http://localhost:5173            |
 | API     | http://localhost:3000/api/health |
 | Website | http://localhost:4321            |
-| Docs    | http://localhost:4322            |
+| Docs    | http://localhost:4322/docs/      |
 
 Before pushing, run what CI runs: `pnpm lint && pnpm typecheck && pnpm test && pnpm build`.
 `pnpm format` fixes formatting and simple lint errors.
+
+`pnpm build:site` builds the website, with the documentation in `docs/`, into `apps/website/dist`. More about
+the code is in [Development](apps/docs/src/content/docs/development).
 
 ## License
 

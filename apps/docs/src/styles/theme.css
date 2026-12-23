@@ -1,0 +1,136 @@
+/* The colours of the app, see `apps/web/src/index.css`. Starlight turns its greys around for light. */
+:root {
+  --sl-font: "Inter Variable";
+  --sl-color-white: oklch(0.985 0 0);
+  --sl-color-gray-1: oklch(0.922 0 0);
+  --sl-color-gray-2: oklch(0.82 0 0);
+  --sl-color-gray-3: oklch(0.708 0 0);
+  --sl-color-gray-4: oklch(0.439 0 0);
+  --sl-color-gray-5: oklch(0.32 0 0);
+  --sl-color-gray-6: oklch(0.235 0 0);
+  --sl-color-black: oklch(0.145 0 0);
+  --sl-color-accent-low: oklch(0.269 0 0);
+  --sl-color-accent: oklch(0.922 0 0);
+  --sl-color-accent-high: oklch(0.985 0 0);
+  --sl-color-bg-nav: color-mix(in oklab, var(--sl-color-black) 85%, transparent);
+  --sl-color-bg-sidebar: var(--sl-color-black);
+  --sl-color-bg-inline-code: var(--sl-color-gray-6);
+  --sl-color-text-invert: var(--sl-color-black);
+  --sl-color-hairline: oklch(0.27 0 0);
+  --sl-color-hairline-light: oklch(0.27 0 0);
+  --sl-color-hairline-shade: oklch(0.27 0 0);
+  --line: oklch(0.22 0 0);
+  --sl-line-height: 1.7;
+  --sl-text-h1: 2.25rem;
+  --sl-text-h2: 1.5rem;
+  --sl-text-h3: 1.1875rem;
+  --sl-text-h4: 1rem;
+}
+
+:root[data-theme="light"] {
+  --sl-color-white: oklch(0.145 0 0);
+  --sl-color-gray-1: oklch(0.205 0 0);
+  --sl-color-gray-2: oklch(0.32 0 0);
+  --sl-color-gray-3: oklch(0.51 0 0);
+  --sl-color-gray-4: oklch(0.6 0 0);
+  --sl-color-gray-5: oklch(0.87 0 0);
+  --sl-color-gray-6: oklch(0.965 0 0);
+  --sl-color-gray-7: oklch(0.985 0 0);
+  --sl-color-black: oklch(1 0 0);
+  --sl-color-accent-low: oklch(0.94 0 0);
+  --sl-color-accent: oklch(0.205 0 0);
+  --sl-color-accent-high: oklch(0.205 0 0);
+  --sl-color-hairline: oklch(0.922 0 0);
+  --sl-color-hairline-light: oklch(0.922 0 0);
+  --sl-color-hairline-shade: oklch(0.922 0 0);
+  --line: oklch(0.945 0 0);
+}
+
+body {
+  font-feature-settings: "cv11", "ss03";
+}
+
+header.header {
+  backdrop-filter: blur(12px);
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.02em;
+}
+
+/* Lines as on the website, behind the start page. */
+:root:not([data-has-sidebar]) .main-frame {
+  position: relative;
+  isolation: isolate;
+}
+:root:not([data-has-sidebar]) .main-frame::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 42rem;
+  background-image:
+    linear-gradient(to right, var(--line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+  background-size: 4rem 4rem;
+  background-position: calc(50% + 2rem) 3.5rem;
+  mask-image: radial-gradient(ellipse 75% 85% at 50% 25%, black 25%, transparent 100%);
+}
+
+.hero {
+  grid-template-columns: 1fr;
+  padding-block: 5rem 2rem;
+}
+.hero h1 {
+  font-size: clamp(2.5rem, 7vw, 4rem);
+  font-family: "Syne Variable", var(--sl-font);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.hero .tagline {
+  color: var(--sl-color-gray-3);
+}
+.sl-link-button {
+  border-radius: 0.625rem;
+  font-size: var(--sl-text-sm);
+  font-weight: 500;
+}
+
+/* The page that is open: quiet, like in the sidebar of the app. */
+.sidebar-content a {
+  border-radius: 0.5rem;
+}
+.sidebar-content a[aria-current="page"],
+.sidebar-content a[aria-current="page"]:hover {
+  background: var(--sl-color-accent-low);
+  color: var(--sl-color-white);
+  font-weight: 500;
+}
+
+.pagination-links a {
+  border-radius: 0.75rem;
+  box-shadow: none;
+}
+
+.sl-markdown-content a:not(:where(.not-content *)) {
+  text-decoration-color: var(--sl-color-gray-4);
+  text-underline-offset: 0.2em;
+}
+.sl-markdown-content a:hover:not(:where(.not-content *)) {
+  text-decoration-color: currentColor;
+}
+.sl-markdown-content code:not(:where(.not-content *)) {
+  border-radius: 0.375rem;
+}
+.sl-markdown-content table:not(:where(.not-content *)) {
+  font-size: var(--sl-text-sm);
+}
+.starlight-aside {
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 0.625rem;
+}
+site-search button {
+  border-radius: 0.625rem;
+}

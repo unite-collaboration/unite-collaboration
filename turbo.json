@@ -13,7 +13,7 @@
     "PUSH_ORIGINS"
   ],
   "tasks": {
-    "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
+    "build": { "dependsOn": ["^build"], "outputs": ["dist/**"], "env": ["SITE_URL"] },
     "typecheck": { "dependsOn": ["^build"] },
     "test": { "dependsOn": ["^build"], "env": ["DATABASE_URL", "S3_*", "CHAOS_SEEDS"] },
     "dev": { "dependsOn": ["^build"], "cache": false, "persistent": true }

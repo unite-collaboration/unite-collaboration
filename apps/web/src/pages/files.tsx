@@ -1,17 +1,17 @@
 import type { LocalEntity } from "@unite/sync";
 import { PaperclipIcon, SearchIcon, SearchXIcon } from "lucide-react";
+import { Ago } from "@/components/ago";
+import { AddFilesButton, FileDrop, useAddFiles } from "@/components/file-drop";
+import { Nothing } from "@/components/nothing";
+import { Page } from "@/components/page";
+import { Visitors } from "@/components/presence";
+import { Thumbnail } from "@/components/thumbnail";
+import { Toolbar } from "@/components/toolbar";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
-import { Ago } from "../components/ago";
-import { AddFilesButton, FileDrop, useAddFiles } from "../components/file-drop";
-import { Nothing } from "../components/nothing";
-import { Page } from "../components/page";
-import { Thumbnail } from "../components/thumbnail";
-import { Toolbar } from "../components/toolbar";
-import { describeSize, describeState } from "../files";
-import { hrefOf } from "../links";
-import { Visitors } from "../presence";
-import { setQuery, useAddress } from "../route";
-import { useList } from "../use-sync";
+import { useList } from "@/hooks/use-sync";
+import { describeSize, describeState } from "@/lib/files";
+import { hrefOf } from "@/lib/links";
+import { setQuery, useAddress } from "@/lib/route";
 
 /** All files, newest first, recognised by what they look like. */
 export function FilesPage() {

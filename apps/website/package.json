@@ -10,10 +10,24 @@
     "typecheck": "astro check"
   },
   "dependencies": {
-    "astro": "^7.5.0"
+    "@astrojs/react": "^7.1.11",
+    "@fontsource-variable/syne": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "@unite/contracts": "workspace:*",
+    "@unite/sync": "workspace:*",
+    "@unite/web": "workspace:*",
+    "astro": "catalog:",
+    "fake-indexeddb": "catalog:",
+    "lucide-react": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tailwindcss": "catalog:"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.12",
+    "@astrojs/check": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
     "typescript": "catalog:"
   }
 }

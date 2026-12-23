@@ -49,7 +49,7 @@ Zur Einordnung: Variante und Szenarien stammen vom selben Entwickler, das begün
 Bei RxDB haben wir die Ursache der fehlenden Schritte vermutet (Anlegen und Löschen werden offline
 zusammengefasst), aber nicht nachgewiesen. Electric wurde nicht getestet.
 
-Wie der Sync funktioniert, steht in der [Dokumentation](../../apps/docs/src/content/docs/sync.md).
+Wie der Sync funktioniert, steht in der [Dokumentation](../../apps/docs/src/content/docs/development/sync.md).
 
 ## ORM: Drizzle
 

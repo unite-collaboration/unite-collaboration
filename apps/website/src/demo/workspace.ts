@@ -1,0 +1,357 @@
+import {
+  type Actor,
+  addDays,
+  type CreateData,
+  type Entity,
+  type EntityData,
+  type EntityType,
+  entityDefinitions,
+  lastPosition,
+  SETTINGS_ID,
+  withClosing,
+} from "@unite/contracts";
+import { today } from "@/hooks/use-today";
+
+/** The same on every visit, so that a link to a record keeps working. */
+const idOf = (number: number) =>
+  `00000000-0000-4000-8000-${(0x1000 + number).toString(16).padStart(12, "0")}`;
+
+const person = (number: number, name: string): Actor => ({
+  id: idOf(number),
+  kind: "human",
+  name,
+  ownerId: null,
+  disabled: false,
+});
+
+/** Whoever visits the website is Robin. Everybody and everything here is made up. */
+export const robin = person(1, "Robin Falk");
+export const mia = person(2, "Mia Sommer");
+export const jonas = person(3, "Jonas Adler");
+export const nora = person(4, "Nora Lind");
+export const claude: Actor = {
+  id: idOf(5),
+  kind: "agent",
+  name: "Claude",
+  ownerId: robin.id,
+  disabled: false,
+};
+export const actors = [robin, mia, jonas, nora, claude];
+
+/** Records other parts of the demo point to. */
+export interface Landmarks {
+  proposal: string;
+  discussed: string;
+  conversation: string;
+  /** Tasks that Mia and Claude work on while somebody looks. */
+  miaAt: string;
+  claudeAt: string;
+}
+
+/** A small design studio, with dates around today. */
+export function makeWorkspace(): { entities: Entity[]; landmarks: Landmarks } {
+  const entities: Entity[] = [];
+  const day = (days: number) => addDays(today(), days);
+  const before = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+  let count = 100;
+  let position: string | null = null;
+
+  function add<T extends EntityType>(
+    type: T,
+    data: CreateData<T>,
+    { by = robin, hours = 200 - entities.length }: { by?: Actor; hours?: number } = {},
+  ): string {
+    const id = type === "settings" ? SETTINGS_ID : idOf(count++);
+    const at = before(hours);
+    const isPlaced = "position" in entityDefinitions[type].defaults;
+    if (isPlaced) position = lastPosition(position ? [position] : []);
+    const whole = {
+      ...entityDefinitions[type].defaults,
+      ...(isPlaced && { position }),
+      ...data,
+    } as EntityData;
+    entities.push({
+      id,
+      type,
+      version: 1,
+      createdBy: by.id,
+      createdAt: at,
+      updatedBy: by.id,
+      updatedAt: at,
+      deleted: false,
+      data: withClosing(type, whole, at),
+    });
+    return id;
+  }
+
+  add("settings", { currency: "EUR", taxRate: 20, nextProposalNumber: 27 });
+
+  const theatre = add("company", { name: "Lumen Theatre", kind: "customer" });
+  const press = add("company", { name: "Paper Boat Press", kind: "customer" });
+  const bikes = add("company", { name: "Tidewater Bikes", kind: "customer" });
+  const tea = add("company", { name: "Moss & Fern Tea", kind: "lead" });
+  const kites = add("company", { name: "Kite Energy", kind: "lead" });
+
+  const season = add("project", {
+    name: "Season programme",
+    status: "active",
+    companyId: theatre,
+    ownerId: mia.id,
+    dueOn: day(24),
+  });
+  const shop = add("project", {
+    name: "Online shop",
+    status: "active",
+    companyId: bikes,
+    ownerId: jonas.id,
+    dueOn: day(41),
+  });
+  const covers = add("project", {
+    name: "Cover series",
+    status: "active",
+    companyId: press,
+    ownerId: robin.id,
+    dueOn: day(12),
+  });
+  add("project", {
+    name: "Shop window",
+    status: "planned",
+    companyId: tea,
+    ownerId: nora.id,
+    dueOn: day(66),
+  });
+  const studio = add("project", {
+    name: "Our own website",
+    status: "planned",
+    ownerId: robin.id,
+    dueOn: day(80),
+  });
+  add("project", {
+    name: "Lobby signs",
+    status: "paused",
+    companyId: theatre,
+    ownerId: nora.id,
+  });
+  add("project", { name: "Festival poster", status: "done", companyId: theatre, ownerId: mia.id });
+  add("project", { name: "Bike catalogue", status: "done", companyId: bikes, ownerId: jonas.id });
+
+  add("task", {
+    title: "Ask the printer about recycled paper",
+    status: "inbox",
+    projectId: season,
+  });
+  add("task", { title: "Idea: postcards for the opening night", status: "inbox" });
+  const discussed = add("task", {
+    title: "Choose three directions for the cover series",
+    status: "next",
+    projectId: covers,
+    assigneeId: robin.id,
+    dueOn: day(1),
+    notes: "The author likes the paper cut-outs. The publisher wants something louder.",
+  });
+  const miaAt = add("task", {
+    title: "Set the type for the programme",
+    status: "next",
+    projectId: season,
+    assigneeId: mia.id,
+    dueOn: day(4),
+  });
+  add("task", {
+    title: "Take pictures of the new city bike",
+    status: "next",
+    projectId: shop,
+    assigneeId: jonas.id,
+    dueOn: day(-1),
+  });
+  const claudeAt = add("task", {
+    title: "Summarise the interviews with customers",
+    status: "next",
+    projectId: shop,
+    assigneeId: claude.id,
+    dueOn: day(0),
+  });
+  add("task", {
+    title: "Approval of the colours",
+    status: "waiting",
+    projectId: season,
+    assigneeId: mia.id,
+    dueOn: day(2),
+  });
+  add("task", {
+    title: "Texts from the publisher",
+    status: "waiting",
+    projectId: covers,
+    assigneeId: robin.id,
+  });
+  add("task", { title: "Learn letterpress", status: "someday", assigneeId: nora.id });
+  add("task", { title: "Redraw our own logo", status: "someday", projectId: studio });
+  add("task", {
+    title: "Send the first sketches",
+    status: "done",
+    projectId: covers,
+    assigneeId: robin.id,
+  });
+  add("task", {
+    title: "Compare three shop systems",
+    status: "done",
+    projectId: shop,
+    assigneeId: claude.id,
+  });
+
+  add("task", {
+    title: "Write the offer for the tea shop window",
+    status: "next",
+    assigneeId: robin.id,
+    dueOn: day(-2),
+  });
+  add("task", {
+    title: "Call the bookbinder",
+    status: "next",
+    projectId: covers,
+    assigneeId: robin.id,
+    dueOn: day(0),
+  });
+  add("task", {
+    title: "Prepare the talk with the theatre",
+    status: "next",
+    assigneeId: robin.id,
+    dueOn: day(0),
+  });
+
+  const meet = (title: string, days: number, hour: number, companyId: string | null) => {
+    const startsAt = new Date(`${day(days)}T00:00:00`);
+    startsAt.setHours(hour);
+    add("meeting", { title, startsAt: startsAt.toISOString(), companyId });
+  };
+  meet("Weekly", 1, 9, null);
+  meet("Colours with the theatre", 2, 14, theatre);
+  meet("First talk about packaging", 5, 11, tea);
+  add("contact", {
+    name: "Ida Brandt",
+    role: "Director",
+    companyId: theatre,
+    email: "ida@example.org",
+  });
+  add("contact", {
+    name: "Tom Hale",
+    role: "Publisher",
+    companyId: press,
+    email: "tom@example.org",
+  });
+  add("contact", { name: "Lea Moor", role: "Owner", companyId: tea, email: "lea@example.org" });
+
+  add(
+    "comment",
+    { targetId: discussed, body: "The second one is my favourite. Is it too quiet?" },
+    {
+      by: mia,
+      hours: 5,
+    },
+  );
+
+  const conversation = add("conversation", { name: "Studio" }, { by: mia, hours: 30 });
+  for (const { id } of [robin, mia, jonas]) {
+    // Robin has read everything.
+    const readAt = id === robin.id ? before(0) : null;
+    add("participant", { conversationId: conversation, actorId: id, readAt });
+  }
+  const say = (by: Actor, hours: number, body: string) =>
+    add("message", { conversationId: conversation, body }, { by, hours });
+  say(jonas, 3, "The keys for the new studio are here.");
+  say(mia, 2.9, "Wonderful! Shall we have a look at it tomorrow, after the weekly?");
+  say(robin, 2.8, "I am in. I bring the coffee.");
+
+  const deal = (
+    name: string,
+    stage: CreateData<"opportunity">["stage"],
+    companyId: string,
+    euros: number,
+    closes: number,
+    owner: Actor,
+  ) =>
+    add("opportunity", {
+      name,
+      stage,
+      companyId,
+      amount: euros * 100,
+      closesOn: day(closes),
+      ownerId: owner.id,
+    });
+  deal("Packaging for winter teas", "lead", tea, 8_400, 50, nora);
+  deal("Annual report", "lead", kites, 14_000, 62, jonas);
+  deal("Brand for the charging stations", "qualified", kites, 26_500, 38, robin);
+  const next = deal("Next season", "proposal", theatre, 18_900, 16, mia);
+  deal("Children's books", "negotiation", press, 11_200, 9, robin);
+  deal("Service manual", "won", bikes, 6_800, -6, jonas);
+  deal("Trade fair stand", "lost", kites, 31_000, -20, robin);
+
+  const proposal = add("proposal", {
+    title: "Next season",
+    status: "draft",
+    companyId: theatre,
+    opportunityId: next,
+    validUntil: day(30),
+    discount: 5,
+  });
+  const offer = entities.find(({ id }) => id === proposal);
+  if (offer) offer.data = { ...offer.data, number: 26 } as EntityData;
+  const item = (title: string, quantity: number, unit: string, euros: number, taxRate = 20) =>
+    add("line_item", {
+      proposalId: proposal,
+      title,
+      quantity,
+      unit,
+      unitPrice: euros * 100,
+      taxRate,
+    });
+  item("Concept and key visual", 6, "days", 960);
+  item("Programme, 48 pages", 48, "pages", 85);
+  item("Posters", 5, "pieces", 640);
+
+  const outline = (
+    title: string,
+    parentId: string | null = null,
+    projectId: string | null = null,
+  ) => add("document", { title, parentId, projectId });
+  const handbook = outline("Handbook");
+  outline("How we work", handbook);
+  const starting = outline("Starting here", handbook);
+  outline("First week", starting);
+  const programme = outline("Season programme", null, season);
+  outline("Interview with the director", programme, season);
+  outline("Paper and colours", programme, season);
+  outline("Ideas for later");
+
+  const inform = (reason: "assigned" | "commented", aboutId: string, by: Actor, hours: number) =>
+    add("notification", { recipientId: robin.id, reason, aboutId, byId: by.id }, { by, hours });
+  inform("commented", discussed, mia, 5);
+  inform("assigned", covers, jonas, 26);
+
+  add("balance", { on: day(-2), amount: 3_860_000 });
+  const monthly = (title: string, euros: number, starts: number, category: string) =>
+    add("recurring_payment", {
+      title,
+      direction: "out",
+      amount: euros * 100,
+      rhythm: "monthly",
+      startsOn: day(starts),
+      category: category as "rent",
+    });
+  monthly("Salaries", 14_200, 8, "personnel");
+  monthly("Studio rent", 1_950, 10, "rent");
+  monthly("Software", 340, 15, "software");
+  const payment = (
+    title: string,
+    direction: "in" | "out",
+    euros: number,
+    due: number,
+    companyId: string | null = null,
+  ) => add("payment", { title, direction, amount: euros * 100, dueOn: day(due), companyId });
+  payment("Cover series, first half", "in", 9_600, 13, press);
+  payment("Programme, first half", "in", 12_800, 27, theatre);
+  payment("Printer", "out", 4_300, 34);
+  payment("Online shop, final payment", "in", 24_000, 58, bikes);
+  payment("Income tax", "out", 5_200, 45);
+
+  return { entities, landmarks: { proposal, discussed, conversation, miaAt, claudeAt } };
+}

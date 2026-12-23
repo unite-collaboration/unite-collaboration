@@ -11,10 +11,10 @@ import {
   CommandList,
   CommandShortcut,
 } from "@/components/ui/command";
-import { hrefOfPlace, sections, typeNames } from "../links";
-import { type PlaceName, places, typeIcons } from "../navigation";
-import { useSearch } from "../use-search";
-import { useClient } from "../use-sync";
+import { useSearch } from "@/hooks/use-search";
+import { useClient } from "@/hooks/use-sync";
+import { hrefOfPlace, sections, typeNames } from "@/lib/links";
+import { type PlaceName, places, typeIcons } from "@/lib/navigation";
 import { CreateDialog } from "./create-record";
 import { Thumbnail } from "./thumbnail";
 

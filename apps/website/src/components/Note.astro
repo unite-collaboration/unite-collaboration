@@ -1,0 +1,12 @@
+---
+/** A few words next to a part of the app. */
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+---
+
+<div class="flex flex-col gap-2 p-5 sm:p-8">
+  <h3 class="text-balance font-display font-semibold text-xl tracking-tight sm:text-2xl">{title}</h3>
+  <p class="max-w-sm text-pretty text-muted-foreground"><slot /></p>
+</div>

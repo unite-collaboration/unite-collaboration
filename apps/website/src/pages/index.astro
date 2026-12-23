@@ -1,19 +1,170 @@
 ---
-const title = "unite collaboration";
+import { ArrowRightIcon } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import Beams from "../components/Beams.astro";
+import Cell from "../components/Cell.astro";
+import Grid from "../components/Grid.astro";
+import Note from "../components/Note.astro";
+import Piece from "../components/Piece.astro";
+import Row from "../components/Row.astro";
+import Selected from "../components/Selected.astro";
+import Title from "../components/Title.astro";
+import { Demo } from "../demo/demo";
+import Layout from "../layouts/Layout.astro";
+import { docs, repository } from "../links";
+
+const commands = `git clone ${repository}.git
+cd unite-collaboration
+cp deploy/.env.example deploy/.env   # then fill it in
+docker compose -f deploy/compose.yaml up -d --build --wait`;
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" href="/favicon.ico" sizes="48x48" />
-    <link rel="icon" href="/logo.png" type="image/png" sizes="192x192" />
-    <title>{title}</title>
-  </head>
-  <body>
-    <img src="/logo.png" alt="" width="96" height="96" />
-    <h1>{title}</h1>
-    <p>An open source workspace for teams and their agents. In early development.</p>
-  </body>
-</html>
+<Layout
+  title="unite – one workspace for people and agents"
+  description="An open source workspace for tasks, documents, meetings, customers and money. It runs on your server, works offline, and agents take part like everybody else."
+>
+  <div class="relative">
+    <Beams />
+    <div class="relative mx-auto max-w-7xl border-x">
+      <div class="flex flex-col items-center gap-6 px-5 pt-20 pb-14 text-center sm:pt-28 sm:pb-16">
+        <h1
+          class="max-w-4xl text-balance font-display font-semibold text-4xl leading-tight tracking-tight sm:text-7xl sm:leading-[1.1]"
+        >
+          One workspace for <Selected tone="rose" by="Mia">people</Selected> and <Selected
+            tone="violet"
+            by="Claude">agents</Selected
+          >
+        </h1>
+        <p class="max-w-xl text-pretty text-lg text-muted-foreground">
+          Tasks, documents, meetings, customers and money in one open source tool. It runs on your
+          server and works without a connection.
+        </p>
+        <div class="flex flex-wrap justify-center gap-3">
+          <a href={`${docs}self-hosting/install/`} class={buttonVariants({ size: "lg" })}>
+            Host it yourself
+            <ArrowRightIcon data-icon="inline-end" />
+          </a>
+          <a href={docs} class={buttonVariants({ size: "lg", variant: "outline" })}>
+            Read the docs
+          </a>
+        </div>
+      </div>
+      <div class="relative px-2 pb-4 sm:px-8">
+        <div aria-hidden="true" class="glow absolute inset-x-10 top-0 h-40 sm:inset-x-20"></div>
+        <Piece
+          piece="app"
+          label="unite, with invented data"
+          class="relative h-[42rem] rounded-2xl border shadow-2xl shadow-foreground/10"
+        />
+      </div>
+      <p class="px-5 pb-12 text-center text-muted-foreground text-sm">
+        No screenshot: this is the real app with invented data. Go ahead and click.
+      </p>
+    </div>
+  </div>
+
+  <Row id="you" tone="violet">
+    <Grid>
+      <Cell class="lg:col-span-8"><Title label="For you">Begin with what is waiting for you</Title></Cell>
+      <Cell pattern="arcs" class="lg:col-span-4" />
+      <Cell class="flex flex-col lg:col-span-5">
+        <Note title="Empty means finished">
+          Your inbox has what others want from you. Tick it off, and it is gone.
+        </Note>
+        <Piece piece="inbox" label="Inbox" class="mt-auto h-56" />
+      </Cell>
+      <Cell class="lg:col-span-7">
+        <Piece piece="messages" label="Messages" class="h-[27rem]" />
+      </Cell>
+    </Grid>
+  </Row>
+
+  <Row id="work" tone="rose">
+    <Grid>
+      <Cell pattern="dots" class="lg:col-span-3" />
+      <Cell class="lg:col-span-9"><Title label="Work">Work with people and agents alike</Title></Cell>
+      <Cell class="lg:col-span-8">
+        <Piece piece="comments" label="Comments on a task" class="h-[26rem]" />
+      </Cell>
+      <Cell class="flex flex-col justify-end lg:col-span-4">
+        <Note title="Just write @claude">
+          It answers in the thread, with your rights and on your plan. Here the answer is prepared, in the
+          app it is real.
+        </Note>
+      </Cell>
+      <Cell class="lg:col-span-12">
+        <Piece piece="projects" label="Overview of projects" class="h-[30rem] sm:px-4 sm:py-3" />
+      </Cell>
+    </Grid>
+  </Row>
+
+  <Row id="customers" tone="amber">
+    <Grid>
+      <Cell class="lg:col-span-7">
+        <Title label="Customers">From the first talk to the signed offer</Title>
+      </Cell>
+      <Cell class="relative flex items-end p-5 sm:p-8 lg:col-span-5">
+        <div aria-hidden="true" class="dots absolute inset-x-0 top-0 h-1/2 max-lg:hidden"></div>
+        <Piece piece="worth" label="What the open deals are worth" class="relative h-28 w-full sm:h-32" />
+      </Cell>
+      <Cell class="lg:col-span-12">
+        <Piece piece="pipeline" label="Pipeline of opportunities" class="h-[27rem] sm:px-4 sm:py-3" />
+      </Cell>
+      <Cell class="flex flex-col lg:col-span-4">
+        <Note title="The offer adds itself up">
+          Change a quantity or the order, and the total follows.
+        </Note>
+        <div aria-hidden="true" class="hatched min-h-24 flex-1 border-t max-lg:hidden"></div>
+      </Cell>
+      <Cell class="lg:col-span-8">
+        <Piece piece="proposal" label="Line items of a proposal" class="h-[27rem]" />
+      </Cell>
+    </Grid>
+  </Row>
+
+  <Row id="finance" tone="emerald">
+    <Grid>
+      <Cell class="lg:col-span-8">
+        <Title label="Finance">Know whether the money lasts</Title>
+      </Cell>
+      <Cell pattern="lines" class="lg:col-span-4" />
+      <Cell class="flex flex-col lg:col-span-7">
+        <Piece piece="lowest" label="Lowest point of the forecast" class="h-36 px-5 pt-6 sm:h-44 sm:px-8 sm:pt-8" />
+        <Piece piece="liquidity" label="Liquidity forecast" class="h-[25rem] [--chart-1:var(--tone)] [--primary:var(--tone)]" />
+      </Cell>
+      <Cell class="flex flex-col lg:col-span-5">
+        <Note title="Move a payment">
+          Change a date or an amount, and watch the curve and the number.
+        </Note>
+        <Piece piece="payments" label="Open payments" class="mt-auto h-[24rem]" />
+      </Cell>
+    </Grid>
+  </Row>
+
+  <Row id="host" tone="violet">
+    <Grid>
+      <Cell class="lg:col-span-6">
+        <Title label="Self-hosting">Your server, your data</Title>
+      </Cell>
+      <Cell class="flex min-w-0 items-center lg:col-span-6">
+        <div class="hatched flex size-full items-center p-5 sm:p-8">
+          <pre
+            class="w-full overflow-x-auto rounded-2xl border bg-card p-5 font-mono text-[0.8rem] leading-relaxed"
+            tabindex="0"><code>{commands}</code></pre>
+        </div>
+      </Cell>
+      <Cell class="flex flex-wrap items-center justify-between gap-6 p-5 sm:p-8 lg:col-span-12">
+        <p class="max-w-xl text-pretty text-muted-foreground">
+          One container, Postgres and an S3 bucket. unite is MIT licensed and in early development, so
+          follow along or join in.
+        </p>
+        <a href={repository} class={buttonVariants({ size: "lg", variant: "outline" })}>
+          Follow it on GitHub
+          <ArrowRightIcon data-icon="inline-end" />
+        </a>
+      </Cell>
+    </Grid>
+  </Row>
+
+  <Demo piece="record" client:idle />
+</Layout>

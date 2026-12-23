@@ -11,15 +11,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useSteady } from "@/hooks/use-steady";
+import { useEntity } from "@/hooks/use-sync";
+import { fieldOf } from "@/lib/fields";
+import { hrefOf, titleOf, typeNames } from "@/lib/links";
+import { typeIcons } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
-import { fieldOf } from "../fields";
-import { hrefOf, titleOf, typeNames } from "../links";
-import { typeIcons } from "../navigation";
-import { Live, Visitors } from "../presence";
-import { useSteady } from "../use-steady";
-import { useEntity } from "../use-sync";
 import { Ago } from "./ago";
 import { CreateDialog } from "./create-record";
+import { Live, Visitors } from "./presence";
 import { SortableRow } from "./sortable-rows";
 import { PersonOf, Value } from "./value";
 
