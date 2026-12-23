@@ -19,7 +19,12 @@ export function NavMain({ current, news }: NavMainProps) {
     <nav aria-label="Main">
       {navigation.map(({ label, places: names }) => (
         <SidebarGroup key={label ?? ""} className="py-1">
-          {label && <SidebarGroupLabel>{label}</SidebarGroupLabel>}
+          {label && (
+            // Low enough for everything to fit on a small laptop.
+            <SidebarGroupLabel className="h-6 group-data-[collapsible=icon]:-mt-6">
+              {label}
+            </SidebarGroupLabel>
+          )}
           <SidebarMenu className="gap-0">
             {names.map((name) => {
               const { title, icon: Icon } = places[name];

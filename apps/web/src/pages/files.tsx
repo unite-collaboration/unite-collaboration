@@ -1,6 +1,7 @@
 import type { LocalEntity } from "@unite/sync";
 import { PaperclipIcon, SearchIcon, SearchXIcon } from "lucide-react";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Ago } from "../components/ago";
 import { AddFilesButton, FileDrop, useAddFiles } from "../components/file-drop";
 import { Nothing } from "../components/nothing";
 import { Page } from "../components/page";
@@ -77,7 +78,7 @@ function FileCard({ file }: { file: LocalEntity<"file"> }) {
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-medium group-hover:underline">{file.data.name}</span>
           <span className="text-muted-foreground text-xs">
-            {describeState(file) ?? describeSize(file.data.size)}
+            {describeState(file) ?? describeSize(file.data.size)}, <Ago at={file.createdAt} />
           </span>
         </span>
         <Visitors id={file.id} />

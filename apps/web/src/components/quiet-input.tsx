@@ -16,7 +16,7 @@ const quietUntilFocus =
   "peer not-focus:text-transparent pointer-fine:not-hover:not-focus:[&::-webkit-calendar-picker-indicator]:opacity-0";
 
 const isSelect = ({ kind }: Field) => kind === "choice" || kind === "actor" || kind === "link";
-const isTyped = ({ kind }: Field) => kind === "day" || kind === "moment" || kind === "money";
+const isTyped = ({ kind }: Field) => ["day", "moment", "money", "number"].includes(kind);
 
 interface QuietInputProps {
   entity: LocalEntity;
@@ -49,7 +49,7 @@ export function QuietInput({ entity, field, id }: QuietInputProps) {
           className={cn(
             "pointer-events-none absolute inset-y-0 left-[calc(--spacing(2)+1px)] flex items-center text-sm",
             // Room for the arrow or the calendar.
-            field.kind === "money" ? "right-2" : "right-7",
+            field.kind === "money" || field.kind === "number" ? "right-2" : "right-7",
             isTyped(field) && "peer-focus:hidden",
           )}
         >

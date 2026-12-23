@@ -197,6 +197,13 @@ function Parts({ parts }: { parts: TextPart[] }) {
 }
 
 function formatPeriod(start: string, end: string) {
-  const format = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+  const isLongAgo = new Date(start).getFullYear() !== new Date().getFullYear();
+  const format = new Intl.DateTimeFormat(undefined, {
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+    ...(isLongAgo && { year: "numeric" }),
+  });
   return format.formatRange(new Date(start), new Date(end));
 }

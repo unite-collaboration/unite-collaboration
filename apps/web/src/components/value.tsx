@@ -1,5 +1,6 @@
 import { displayName, type EntityDataByType, isOverdue } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
+import { ArrowDownLeftIcon, ArrowUpRightIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { describeDay, describeValue, type Field } from "../fields";
@@ -46,7 +47,13 @@ function Text({ field, value }: { field: Field; value: unknown }) {
     case "day":
       return <Day day={String(value)} />;
     case "choice":
-      return <Badge variant="outline">{describeValue(client, field, value)}</Badge>;
+      return (
+        <Badge variant="outline">
+          {field.name === "direction" &&
+            (value === "in" ? <ArrowDownLeftIcon /> : <ArrowUpRightIcon />)}
+          {describeValue(client, field, value)}
+        </Badge>
+      );
     default:
       return describeValue(client, field, value);
   }

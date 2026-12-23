@@ -86,28 +86,31 @@ export function LineItems({ proposalId }: { proposalId: string }) {
         <p className="text-muted-foreground">Nothing is offered yet.</p>
       ) : (
         <SortableRows ids={shown.map(({ id }) => id)} onDrop={(drop) => void move(drop)}>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-8">
-                  <span className="sr-only">Move</span>
-                </TableHead>
-                {columns.map(({ name, label }) => (
-                  <TableHead key={name} className="pr-0 text-muted-foreground">
-                    {label}
+          {/* Where a row does not fit, the numbers are below the title. */}
+          <div className="@container">
+            <Table className="@max-lg:block">
+              <TableHeader className="@max-lg:sr-only">
+                <TableRow>
+                  <TableHead className="w-8">
+                    <span className="sr-only">Move</span>
                   </TableHead>
+                  {columns.map(({ name, label }) => (
+                    <TableHead key={name} className="pr-0 text-muted-foreground">
+                      {label}
+                    </TableHead>
+                  ))}
+                  <TableHead>
+                    <span className="sr-only">Remove</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="@max-lg:block">
+                {shown.map((item) => (
+                  <LineItem key={item.id} item={item as LocalEntity} />
                 ))}
-                <TableHead>
-                  <span className="sr-only">Remove</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {shown.map((item) => (
-                <LineItem key={item.id} item={item as LocalEntity} />
-              ))}
-            </TableBody>
-          </Table>
+              </TableBody>
+            </Table>
+          </div>
         </SortableRows>
       )}
       {items.length > 0 && (
@@ -127,10 +130,12 @@ export function LineItems({ proposalId }: { proposalId: string }) {
   );
 }
 
-const widthOf: Record<string, string> = {
-  title: "w-2/5 min-w-40",
+const placeOf: Record<string, string> = {
+  title: "w-2/5 min-w-40 @max-lg:col-span-3 @max-lg:w-auto",
+  quantity: "min-w-16 @max-lg:col-start-2",
   unit: "min-w-20",
   unitPrice: "min-w-28",
+  taxRate: "min-w-16",
 };
 
 const description = fieldOf("line_item", "description");
@@ -141,11 +146,19 @@ function LineItem({ item }: { item: LocalEntity }) {
   const { title, description: text } = item.data as EntityDataByType["line_item"];
   const [isDescribed, setIsDescribed] = useState(false);
   return (
-    <SortableRow id={item.id} name={title}>
+    <SortableRow
+      id={item.id}
+      name={title}
+      className="@max-lg:grid @max-lg:grid-cols-[2.75rem_3fr_4fr_5fr_4.5rem] @max-lg:py-1.5"
+    >
       {columns.map((field) => (
         <TableCell
           key={field.name}
-          className={cn("px-1 py-1.5 align-top", widthOf[field.name] ?? "min-w-16")}
+          className={cn(
+            "px-1 py-1.5 align-top",
+            "@max-lg:min-w-0 @max-lg:py-0.5",
+            placeOf[field.name],
+          )}
         >
           <QuietInput entity={item} field={field} />
           {field.name === "title" && description && (text || isDescribed) && (
@@ -158,7 +171,7 @@ function LineItem({ item }: { item: LocalEntity }) {
           )}
         </TableCell>
       ))}
-      <TableCell className="px-0 py-2 align-top">
+      <TableCell className="px-0 py-2 align-top @max-lg:col-start-5 @max-lg:row-start-1 @max-lg:py-1">
         <div className="flex justify-end text-muted-foreground pointer-fine:opacity-0 focus-within:opacity-100 group-hover/row:opacity-100">
           {!text && !isDescribed && (
             <Button

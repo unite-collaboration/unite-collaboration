@@ -162,6 +162,9 @@ export function describeDay(day: string, today: string): string {
 /** "in" becomes "In". */
 export const nameOfOption = (option: string) => option.charAt(0).toUpperCase() + option.slice(1);
 
+/** Numbers that are a part of something. */
+const percents = new Set(["probability", "discount", "taxRate"]);
+
 /** A value the way people read it. */
 export function describeValue(
   client: SyncClient,
@@ -172,6 +175,8 @@ export function describeValue(
   switch (field?.kind) {
     case "money":
       return formatMoney(client, Number(value));
+    case "number":
+      return percents.has(field.name) ? `${value}%` : String(value);
     case "day":
       return dateOf(new Date(`${value}T00:00:00`));
     case "moment":

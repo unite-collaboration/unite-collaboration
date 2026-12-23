@@ -1,5 +1,6 @@
 import { ChartLineIcon, LandmarkIcon } from "lucide-react";
 import { type FormEvent, lazy, Suspense, useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -85,24 +86,33 @@ export function LiquidityPage() {
         ))}
       </div>
       <Suspense fallback={<Skeleton className="h-92 rounded-2xl" />}>
-        <BalanceChart weeks={weeks} />
+        <BalanceChart weeks={weeks} lowest={lowest} />
       </Suspense>
       <Section title="Week by week">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Week from</TableHead>
-              <TableHead className="text-right">In</TableHead>
-              <TableHead className="text-right">Out</TableHead>
-              <TableHead className="text-right">Balance</TableHead>
+              <TableHead className="text-muted-foreground">Week from</TableHead>
+              <TableHead className="text-right text-muted-foreground">In</TableHead>
+              <TableHead className="text-right text-muted-foreground">Out</TableHead>
+              <TableHead className="text-right text-muted-foreground">Balance</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody className="tabular-nums">
             {weeks.map((week) => (
               <TableRow key={week.from}>
-                <TableCell>{new Date(`${week.from}T00:00:00`).toLocaleDateString()}</TableCell>
-                <TableCell className="text-right">{week.in ? money(week.in) : "–"}</TableCell>
-                <TableCell className="text-right">{week.out ? money(week.out) : "–"}</TableCell>
+                <TableCell>
+                  {shortDay(week.from)}
+                  {week.from === lowest.from && (
+                    <Badge variant="secondary" className="ml-2">
+                      Lowest
+                    </Badge>
+                  )}
+                </TableCell>
+                <TableCell className="text-right">{week.in ? `+${money(week.in)}` : ""}</TableCell>
+                <TableCell className="text-right text-muted-foreground">
+                  {week.out ? `−${money(week.out)}` : ""}
+                </TableCell>
                 <TableCell
                   className={cn("text-right font-medium", week.balance < 0 && "text-destructive")}
                 >

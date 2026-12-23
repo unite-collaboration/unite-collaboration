@@ -1,4 +1,12 @@
-import { Area, AreaChart, CartesianGrid, ReferenceLine, XAxis, YAxis } from "recharts";
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ReferenceDot,
+  ReferenceLine,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   type ChartConfig,
@@ -17,9 +25,8 @@ const chartConfig = {
 /** After the block `chart-area-interactive` of shadcn. */
 export default function BalanceChart({
   weeks,
-}: {
-  weeks: ReturnType<typeof useForecast>["weeks"];
-}) {
+  lowest,
+}: Pick<ReturnType<typeof useForecast>, "weeks" | "lowest">) {
   const money = useMoney();
   return (
     <Card>
@@ -72,6 +79,14 @@ export default function BalanceChart({
               stroke="var(--color-balance)"
               strokeWidth={2}
               isAnimationActive={false}
+            />
+            <ReferenceDot
+              x={lowest.from}
+              y={lowest.balance}
+              r={5}
+              fill={lowest.balance < 0 ? "var(--destructive)" : "var(--color-balance)"}
+              stroke="var(--card)"
+              strokeWidth={2}
             />
           </AreaChart>
         </ChartContainer>
