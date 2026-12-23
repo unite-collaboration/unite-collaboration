@@ -9,6 +9,7 @@ import {
   FieldDescription,
   FieldGroup,
   FieldLabel,
+  FieldTitle,
 } from "@/components/ui/field";
 import {
   Item,
@@ -19,6 +20,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { accountApi } from "../account";
@@ -30,8 +32,10 @@ import { SettingsCard } from "../components/settings-card";
 import { SignOutDialog, useSignOut } from "../components/sign-out-dialog";
 import { WaysIn } from "../components/ways-in";
 import { day, nameOf } from "../devices";
+import { nameOfOption } from "../fields";
 import { Person } from "../presence";
 import { rememberedActor } from "../session";
+import { setTheme, type Theme, themes, useTheme } from "../theme";
 import { useAction } from "../use-action";
 import { useLoaded } from "../use-loaded";
 import { usePush } from "../use-push";
@@ -40,6 +44,7 @@ import { useActors, useList } from "../use-sync";
 /** First what is about this person, then what is about everyone. */
 const sections: { id: string; title: string; content: () => ReactNode }[] = [
   { id: "account", title: "Account", content: AccountSection },
+  { id: "appearance", title: "Appearance", content: AppearanceSection },
   { id: "notifications", title: "Notifications", content: NotificationsSection },
   { id: "devices", title: "Devices", content: DevicesSection },
   { id: "claude", title: "Your Claude", content: ClaudeSettings },
@@ -128,6 +133,37 @@ function AccountSection() {
       )}
       {account && <WaysIn account={account} onChange={reload} />}
     </>
+  );
+}
+
+const themeNotes: Record<Theme, string> = {
+  system: "Like the rest of this device",
+  light: "Dark text on white",
+  dark: "Easier on the eyes at night",
+};
+
+function AppearanceSection() {
+  return (
+    <SettingsCard title="Theme" description="Only for this device.">
+      <RadioGroup
+        value={useTheme()}
+        onValueChange={(theme) => setTheme(theme as Theme)}
+        aria-label="Theme"
+        className="grid gap-3 sm:grid-cols-3"
+      >
+        {themes.map((theme) => (
+          <FieldLabel key={theme} htmlFor={`theme-${theme}`}>
+            <Field orientation="horizontal">
+              <FieldContent>
+                <FieldTitle>{nameOfOption(theme)}</FieldTitle>
+                <FieldDescription>{themeNotes[theme]}</FieldDescription>
+              </FieldContent>
+              <RadioGroupItem value={theme} id={`theme-${theme}`} />
+            </Field>
+          </FieldLabel>
+        ))}
+      </RadioGroup>
+    </SettingsCard>
   );
 }
 

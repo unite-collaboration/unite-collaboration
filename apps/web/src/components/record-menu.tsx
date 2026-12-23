@@ -8,28 +8,17 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { toast } from "@/components/ui/toast";
 import { sectionOf, titleOf, typeNames } from "../links";
-import { useClient } from "../use-sync";
+import { useRemove } from "../use-remove";
 
 /** What is rarely needed, at the top right of every record. */
 export function RecordMenu({ entity }: { entity: LocalEntity }) {
-  const client = useClient();
+  const removeIt = useRemove();
   const name = typeNames[entity.type].toLowerCase();
 
   async function remove() {
-    const title = titleOf(entity);
     location.hash = `#/${sectionOf(entity.type) ?? "today"}`;
-    await client.delete(entity.type, entity.id);
-    toast.add({
-      title: `“${title}” is in the trash`,
-      actionProps: {
-        children: "Open trash",
-        onClick: () => {
-          location.hash = "#/trash";
-        },
-      },
-    });
+    await removeIt(entity, `“${titleOf(entity)}” is in the trash`);
   }
 
   return (

@@ -22,7 +22,7 @@ function localUrl(client: SyncClient, id: string, kind: "content" | "preview") {
 
 /** Stands in a document where a file was that has been deleted. */
 const DELETED_PICTURE = `data:image/svg+xml,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="90"><rect width="600" height="90" rx="16" fill="#f4f4f5"/><text x="300" y="51" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#71717a">This file was deleted</text></svg>',
+  '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="90"><rect width="600" height="90" rx="16" fill="#71717a" fill-opacity=".15"/><text x="300" y="51" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#85858f">This file was deleted</text></svg>',
 )}`;
 
 /**

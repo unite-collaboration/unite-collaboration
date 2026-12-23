@@ -129,8 +129,7 @@ Verlauf, Dateien, Anwesenheit, Benachrichtigungen und Agents fragen alle dort na
 - **Reihenfolge:** Tasks, Dokumente und Positionen haben einen Platz, der sich zwischen zwei andere schieben lässt, ohne
   sie zu ändern. Im Board zählt nur noch diese Reihenfolge; was fällig ist, zeigt der Filter.
 
-Bei Bedarf später: Unteraufgaben und wiederkehrende Tasks. In der Oberfläche fehlt noch, Dokumente und
-Positionen mit der Maus zu verschieben.
+Bei Bedarf später: Unteraufgaben und wiederkehrende Tasks.
 
 ## Anmeldung
 

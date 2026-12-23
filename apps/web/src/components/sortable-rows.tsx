@@ -1,0 +1,121 @@
+import { closestCenter, DndContext, type DragMoveEvent, KeyboardCode } from "@dnd-kit/core";
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { GripVerticalIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { TableCell, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
+import { useAnnouncements, useDragSensors } from "../use-drag";
+
+/** How far to move something sideways to put it one level deeper. */
+const STEP_PX = 24;
+
+type Coordinates = typeof sortableKeyboardCoordinates;
+
+/** Up and down goes from row to row, and sideways from level to level. */
+const withLevels: Coordinates = (event, args) => {
+  const { x, y } = args.currentCoordinates;
+  if (event.code === KeyboardCode.Right) return { x: x + STEP_PX, y };
+  if (event.code === KeyboardCode.Left) return { x: x - STEP_PX, y };
+  const next = sortableKeyboardCoordinates(event, args);
+  return next && { x, y: next.y };
+};
+
+export interface Drop {
+  id: string;
+  overId: string;
+  /** How many levels to the right. Below zero, to the left. */
+  steps: number;
+}
+
+interface SortableRowsProps {
+  ids: string[];
+  /** Whether rows can be inside each other. */
+  hasLevels?: boolean;
+  onDrag?: (drop: Drop | undefined) => void;
+  onDrop: (drop: Drop) => unknown;
+  /** The table with a `SortableRow` for each of the ids. */
+  children: ReactNode;
+}
+
+/** Around a table whose rows people put in order themselves, after the block `dashboard-01` of shadcn. */
+export function SortableRows({
+  ids,
+  hasLevels = false,
+  onDrag,
+  onDrop,
+  children,
+}: SortableRowsProps) {
+  const read = ({ active, over, delta }: DragMoveEvent): Drop | undefined =>
+    over
+      ? {
+          id: String(active.id),
+          overId: String(over.id),
+          steps: hasLevels ? Math.round(delta.x / STEP_PX) : 0,
+        }
+      : undefined;
+  return (
+    <DndContext
+      sensors={useDragSensors(hasLevels ? withLevels : sortableKeyboardCoordinates)}
+      collisionDetection={closestCenter}
+      accessibility={useAnnouncements()}
+      onDragStart={({ active }) =>
+        onDrag?.({ id: String(active.id), overId: String(active.id), steps: 0 })
+      }
+      onDragMove={(event) => onDrag?.(read(event))}
+      onDragCancel={() => onDrag?.(undefined)}
+      onDragEnd={(event) => {
+        const drop = read(event);
+        if (drop && (drop.id !== drop.overId || drop.steps)) onDrop(drop);
+        onDrag?.(undefined);
+      }}
+    >
+      <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+        {children}
+      </SortableContext>
+    </DndContext>
+  );
+}
+
+interface SortableRowProps {
+  id: string;
+  /** What the row is about, for those who cannot see it. */
+  name: string;
+  children: ReactNode;
+}
+
+/** A row with a handle in front. */
+export function SortableRow({ id, name, children }: SortableRowProps) {
+  const { attributes, listeners, transform, transition, isDragging, ...sortable } = useSortable({
+    id,
+  });
+  return (
+    <TableRow
+      ref={sortable.setNodeRef}
+      className={cn(isDragging && "relative z-10 bg-muted")}
+      // Rows only go up and down. How far to the side is told by the indentation.
+      style={{ transform: CSS.Translate.toString(transform && { ...transform, x: 0 }), transition }}
+    >
+      <TableCell className="w-8 pr-0">
+        <Button
+          ref={sortable.setActivatorNodeRef}
+          variant="ghost"
+          size="icon-xs"
+          className="cursor-grab touch-none text-muted-foreground"
+          {...attributes}
+          {...listeners}
+          aria-label={`Move ${name}`}
+        >
+          <GripVerticalIcon />
+        </Button>
+      </TableCell>
+      {children}
+    </TableRow>
+  );
+}

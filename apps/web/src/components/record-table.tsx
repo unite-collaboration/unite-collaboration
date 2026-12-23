@@ -1,5 +1,6 @@
 import type { EntityType } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
+import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import {
   type FocusEvent,
   type KeyboardEvent,
@@ -23,9 +24,11 @@ import { type Field, fieldOf, fieldsOf } from "../fields";
 import { hrefOf, titleOf, typeNames } from "../links";
 import { columnsOf } from "../lists";
 import { Visitors } from "../presence";
+import type { Sorting } from "../use-sorting";
 import { useSteady } from "../use-steady";
 import { FieldInput } from "./field-input";
 import { ProposalTotal } from "./proposal-total";
+import { SortableRow } from "./sortable-rows";
 import { Value } from "./value";
 
 interface RecordTableProps {
@@ -37,10 +40,22 @@ interface RecordTableProps {
   search?: string;
   /** How far to indent each record. */
   depths?: ReadonlyMap<string, number> | undefined;
+  /** How the list is sorted, if people can choose that. */
+  sorting?: Sorting;
+  /** Whether rows can be moved by hand. Needs `SortableRows` around it. */
+  isSortable?: boolean;
 }
 
 /** Records of a type. The title opens one, everything else is edited right here, live. */
-export function RecordTable({ type, entities, columns, search = "", depths }: RecordTableProps) {
+export function RecordTable({
+  type,
+  entities,
+  columns,
+  search = "",
+  depths,
+  sorting,
+  isSortable = false,
+}: RecordTableProps) {
   const { shown, hidden, showMore, hold, release } = useSteady(entities);
   const title = fieldsOf(type).find(({ name }) => name === "title" || name === "name");
   const names = (columns ?? columnsOf(type)).join();
@@ -52,11 +67,13 @@ export function RecordTable({ type, entities, columns, search = "", depths }: Re
       <Table aria-label={typeNames[type]}>
         <TableHeader>
           <TableRow>
-            <TableHead>{title.label}</TableHead>
-            {fieldsNamed(type, names).map((field) => (
-              <TableHead key={field.name} className={cn(isAmount(field) && "text-right")}>
-                {field.label}
+            {isSortable && (
+              <TableHead className="w-8">
+                <span className="sr-only">Move</span>
               </TableHead>
+            )}
+            {[title, ...fieldsNamed(type, names)].map((field) => (
+              <ColumnHead key={field.name} field={field} sorting={sorting} />
             ))}
             {type === "proposal" && <TableHead className="text-right">Total</TableHead>}
           </TableRow>
@@ -73,6 +90,7 @@ export function RecordTable({ type, entities, columns, search = "", depths }: Re
               columns={names}
               search={search}
               depth={depths?.get(entity.id) ?? 0}
+              isSortable={isSortable}
             />
           ))}
         </TableBody>
@@ -83,6 +101,35 @@ export function RecordTable({ type, entities, columns, search = "", depths }: Re
         </Button>
       )}
     </div>
+  );
+}
+
+function ColumnHead({ field, sorting }: { field: Field; sorting: Sorting | undefined }) {
+  const className = cn(isAmount(field) && "text-right");
+  if (!sorting) return <TableHead className={className}>{field.label}</TableHead>;
+  const isSorted = sorting.by === field.name;
+  const direction = sorting.isDescending ? "descending" : "ascending";
+  const Icon = sorting.isDescending ? ArrowDownIcon : ArrowUpIcon;
+  return (
+    <TableHead className={className} aria-sort={isSorted ? direction : "none"}>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="group/head -mx-2 h-7 px-2"
+        onClick={() => sorting.toggle(field.name)}
+      >
+        {field.label}
+        <Icon
+          data-icon="inline-end"
+          aria-hidden="true"
+          className={cn(
+            "text-muted-foreground",
+            !isSorted &&
+              "opacity-0 group-hover/head:opacity-50 group-focus-visible/head:opacity-50",
+          )}
+        />
+      </Button>
+    </TableHead>
   );
 }
 
@@ -98,11 +145,13 @@ interface RowProps {
   columns: string;
   search: string;
   depth: number;
+  isSortable: boolean;
 }
 
-const Row = memo(function Row({ entity, title, columns, search, depth }: RowProps) {
-  return (
-    <TableRow>
+const Row = memo(function Row(props: RowProps) {
+  const { entity, title, columns, search, depth, isSortable } = props;
+  const cells = (
+    <>
       <TableCell className="min-w-56 whitespace-normal">
         <span
           className="flex items-center gap-2"
@@ -121,10 +170,16 @@ const Row = memo(function Row({ entity, title, columns, search, depth }: RowProp
       ))}
       {entity.type === "proposal" && (
         <TableCell className="text-right tabular-nums">
-          <ProposalTotal proposal={entity as LocalEntity<"proposal">} />
+          <ProposalTotal proposal={entity} />
         </TableCell>
       )}
-    </TableRow>
+    </>
+  );
+  if (!isSortable) return <TableRow>{cells}</TableRow>;
+  return (
+    <SortableRow id={entity.id} name={titleOf(entity)}>
+      {cells}
+    </SortableRow>
   );
 });
 

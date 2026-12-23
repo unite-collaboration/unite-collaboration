@@ -22,7 +22,13 @@ The filters are part of the address, so you can bookmark "My tasks, today" or se
 tasks" always means the person looking.
 
 Within a list, tasks keep the order people give them, and new ones go to the end. The order is the same for
-everyone. On the board, drag a task to where it belongs. Agents can move tasks, too.
+everyone. Agents can move tasks, too.
+
+Projects, opportunities and proposals have a board as well. Drag a card to another column to change its status
+or stage. On a phone, hold it for a moment first. With the keyboard, press Space, move with the arrows, and
+press Space again; Escape puts it back.
+
+Click the head of a column to sort a table by it, again to turn the order around, and once more to go back.
 
 In any table, click a value to change it, or use Tab and Enter. The title opens the record, where you can rename it.
 Nothing changes its place while you are editing.
@@ -36,7 +42,8 @@ and agents set that themselves: unite does not guess it from the date.
 ## Nest documents
 
 A document can be inside another one, as deep as you like, and has its place among the others there. Set
-_Inside_ to move it, along with everything inside it. It can belong to a company, a contact or a project, or
+_Inside_ to move it, along with everything inside it, or drag it in the list: up and down to change its place,
+to the side to move it into or out of another one. It can belong to a company, a contact or a project, or
 to nothing: general knowledge needs no owner. What a document belongs to says nothing about those inside it.
 
 ## Mention people
@@ -63,7 +70,8 @@ A mention stays with the person, also when they get another name later.
   is paid in parts, each part is a payment of its own. Agents see how much of a proposal is paid, planned and
   still without a payment.
 - **Recurring payments** are one record for all their dates. If one date turns out differently, add a payment
-  for that date only. The forecast then counts it instead, and an amount of 0 skips the date.
+  for that date only, with the pencil next to it. The forecast then counts it instead, and an amount of 0 skips
+  the date. _Paid as planned_ settles the next one.
 
 ## Private conversations
 
@@ -71,6 +79,7 @@ Everything in unite is visible to everybody, except conversations and your inbox
 in a conversation see it, with its messages, files and the comments on them. Others cannot find it either,
 and do not see who is looking at it.
 
+- Attach files with the plus, by dropping them, or by pasting a picture.
 - Whoever is added sees everything that was said before.
 - When somebody leaves, the conversation disappears from their devices.
 - Your own agent sees what you see. Nobody else's does.

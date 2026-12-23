@@ -30,11 +30,13 @@ Die Suche (⌘K) führt zu jedem Ort und jedem Eintrag und legt Neues an.
 - **Today** beantwortet morgens: Was muss ich tun, wen treffe ich, was ist neu? Überfälliges zuerst, abhaken
   direkt hier.
 - **Inbox** ist fertig, wenn sie leer ist. Öffnen erledigt einen Eintrag.
-- **Messages:** links die Unterhaltungen, rechts die offene. Am Telefon nacheinander.
+- **Messages:** links die Unterhaltungen, rechts die offene. Am Telefon nacheinander. Dateien, Antworten auf
+  einzelne Nachrichten, Ändern und Löschen der eigenen.
 - **Tasks:** Board zum Planen, Tabelle zum Abarbeiten. Filter nach Person, Termin und Projekt.
-- **Listen** zeigen zuerst, was offen ist; Erledigtes ist ein Reiter weiter. Jeder Wert ist in der Tabelle
-  änderbar. Dokumente sind eingerückt, wie sie ineinander liegen.
-- **Opportunities** ist ein Board nach Phase, mit der Summe je Spalte.
+- **Projects, Opportunities und Proposals:** Board nach Status oder Phase, mit der Summe je Spalte, wo es um
+  Geld geht. Daneben dieselbe Tabelle wie überall.
+- **Listen** ohne Board zeigen zuerst, was offen ist; Erledigtes ist ein Reiter weiter. Jeder Wert ist in der
+  Tabelle änderbar, jede Spalte sortiert. Dokumente sind eingerückt, wie sie ineinander liegen.
 - **Files** erkennt man am Bild, deshalb eine Galerie.
 - **Liquidity:** Kontostand, tiefster Punkt, Ein- und Ausgänge, dann der Verlauf über 13 Wochen.
 - **Settings:** erst, was mich betrifft, dann, was alle betrifft.
@@ -42,12 +44,25 @@ Die Suche (⌘K) führt zu jedem Ort und jedem Eintrag und legt Neues an.
 ## Seite eines Eintrags
 
 Links, worum es geht: Titel, das Wichtigste der Art (Tasks eines Projekts, Positionen eines Proposals,
-Teilnehmende eines Meetings), Text oder Notizen, und was dazugehört. Neues von dort aus ist schon verknüpft.
+Teilnehmende eines Meetings, nächste Termine einer wiederkehrenden Zahlung), Text oder Notizen, und was dazugehört. Neues von dort aus ist schon verknüpft.
 
 Rechts, was jeder Eintrag hat, immer gleich: Details, Comments, Files, History.
 
+## Hell und dunkel
+
+Von sich aus wie das Gerät, umstellbar im eigenen Menü und in den Settings. Das gilt für das Gerät, nicht für
+die Person, und verschwindet beim Abmelden. Farben kommen immer aus dem Theme, nie fest aus einer Komponente.
+
+## Verschieben
+
+Mit der Maus, am Telefon nach kurzem Halten, mit der Tastatur über Leertaste und Pfeile. Ein Klick öffnet
+weiterhin.
+
+- **Board:** in eine andere Spalte ändert Status oder Phase. Nur bei Tasks zählt auch der Platz in der Spalte,
+  alle anderen ordnen sich nach Datum.
+- **Dokumente:** nach oben und unten der Platz, zur Seite die Ebene. Was darin liegt, kommt mit.
+- **Positionen:** die Reihenfolge im Proposal.
+
 ## Noch nicht dabei
 
-- Dunkles Design. Die Farben dafür sind da, aber nicht geprüft.
-- Dokumente und Positionen mit der Maus verschieben.
-- Dateien an Nachrichten hängen und auf einzelne Nachrichten antworten.
+- Kalender und E-Mail. Sie gehören zu Phase 2 im [Plan](03-plan.md).

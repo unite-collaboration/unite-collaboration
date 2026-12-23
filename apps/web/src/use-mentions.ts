@@ -13,14 +13,17 @@ export interface Suggestion {
 const MAX_SUGGESTIONS = 6;
 
 /** Suggests whom to mention while somebody writes a name after an @. */
-export function useMentions(input: { current: HTMLInputElement | HTMLTextAreaElement | null }) {
+export function useMentions(
+  input: { current: HTMLInputElement | HTMLTextAreaElement | null },
+  hasClaude: boolean,
+) {
   const actors = useActors();
   const [query, setQuery] = useState<string>();
   const [index, setIndex] = useState(0);
   const own = rememberedActor()?.id;
 
   const all: Suggestion[] = [
-    { name: "claude", label: "Claude" },
+    ...(hasClaude ? [{ name: "claude", label: "Claude" }] : []),
     ...actors
       .filter((actor) => canBeMentioned(actor) && actor.id !== own)
       .map((actor) => ({ name: actor.name, label: displayName(actor, actors), actor })),

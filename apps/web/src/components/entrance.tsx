@@ -1,5 +1,5 @@
 import { LayersIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface EntranceProps {
@@ -10,6 +10,9 @@ interface EntranceProps {
 
 /** The frame of everything people see before they are in, after the block `login-01` of shadcn. */
 export function Entrance({ title, description, children }: EntranceProps) {
+  useEffect(() => {
+    document.title = "unite";
+  }, []);
   return (
     <main className="flex min-h-svh w-full items-center justify-center bg-muted/50 p-6 md:p-10">
       <div className="flex w-full max-w-sm flex-col gap-6">

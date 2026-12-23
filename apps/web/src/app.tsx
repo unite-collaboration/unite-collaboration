@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Toaster } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Entrance } from "./components/entrance";
+import { Failure } from "./components/failure";
 import { isLinkPage, LinkPage } from "./pages/link";
 import { SignIn } from "./pages/sign-in";
 import { useAddress } from "./route";
@@ -14,7 +15,9 @@ import { SyncProvider } from "./use-sync";
 export function App() {
   return (
     <TooltipProvider>
-      <Entry />
+      <Failure>
+        <Entry />
+      </Failure>
       <Toaster />
     </TooltipProvider>
   );

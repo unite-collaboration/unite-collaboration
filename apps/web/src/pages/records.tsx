@@ -1,23 +1,26 @@
-import type { EntityDataByType, EntityType, opportunityStages } from "@unite/contracts";
+import type { EntityType, UpdateData } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { SearchIcon, SearchXIcon } from "lucide-react";
 import { useMemo } from "react";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Board } from "../components/board";
-import { CreateButton } from "../components/create-record";
+import { AddToColumn, CreateButton } from "../components/create-record";
+import { DocumentTable } from "../components/document-table";
 import { Nothing } from "../components/nothing";
 import { Page } from "../components/page";
 import { RecordTable } from "../components/record-table";
 import { Toolbar, Views } from "../components/toolbar";
 import { fieldOf, nameOfOption } from "../fields";
 import { sectionOf } from "../links";
-import { arrange, filterOf, type ListFilter, viewsOf } from "../lists";
+import { arrange, boardOf, filterOf, type ListFilter, viewsOf } from "../lists";
 import { type PlaceName, places } from "../navigation";
 import { setQuery, useAddress } from "../route";
 import { useMoney } from "../use-settings";
+import { useSorting } from "../use-sorting";
 import { useClient, useList } from "../use-sync";
 import { useToday } from "../use-today";
+import { useWorth } from "../use-worth";
 
 /** What belongs into each list, for as long as it is empty. */
 const purposes: Partial<Record<EntityType, string>> = {
@@ -45,7 +48,8 @@ function useListFilter(): ListFilter {
 export function RecordsPage({ type }: { type: EntityType }) {
   const all = useList(type) as readonly LocalEntity[];
   const filter = useListFilter();
-  const { view, only, find } = filter;
+  const { view, find } = filter;
+  const only = boardOf(type) && !view ? "" : filter.only;
   const today = useToday();
   const rows = useMemo(
     () => arrange(type, all, { view, only, find }, today),
@@ -59,11 +63,18 @@ export function RecordsPage({ type }: { type: EntityType }) {
   const { title, icon } = places[sectionOf(type) as PlaceName];
   const { query } = useAddress();
   const search = query && `?${query}`;
-  const isBoard = type === "opportunity" && !view;
+  const isBoard = boardOf(type) !== undefined && !view;
+  const { sorted, sorting } = useSorting(type, entities);
+  // The order by hand is only there when everything is.
+  const isOutline = type === "document" && !find && !sorting.by;
 
   return (
-    <Page title={title} actions={<CreateButton type={type} />}>
-      {all.length > 0 && <ListToolbar type={type} filter={filter} />}
+    <Page
+      title={title}
+      layout={isBoard && all.length > 0 ? "screen" : "wide"}
+      actions={<CreateButton type={type} />}
+    >
+      {all.length > 0 && <ListToolbar type={type} filter={filter} isBoard={isBoard} />}
       {all.length === 0 ? (
         <Nothing
           icon={icon}
@@ -73,9 +84,17 @@ export function RecordsPage({ type }: { type: EntityType }) {
           {purposes[type]}
         </Nothing>
       ) : isBoard ? (
-        <Pipeline opportunities={entities as LocalEntity<"opportunity">[]} search={search} />
+        <RecordBoard type={type} entities={entities} search={search} />
+      ) : isOutline ? (
+        <DocumentTable entities={entities} depths={depths} search={search} />
       ) : entities.length ? (
-        <RecordTable type={type} entities={entities} depths={depths} search={search} />
+        <RecordTable
+          type={type}
+          entities={sorted}
+          depths={sorting.by ? undefined : depths}
+          search={search}
+          sorting={sorting}
+        />
       ) : (
         <Nothing icon={SearchXIcon} title="Nothing here">
           Nothing in this list matches what you are looking for.
@@ -85,7 +104,13 @@ export function RecordsPage({ type }: { type: EntityType }) {
   );
 }
 
-function ListToolbar({ type, filter }: { type: EntityType; filter: ListFilter }) {
+interface ListToolbarProps {
+  type: EntityType;
+  filter: ListFilter;
+  isBoard: boolean;
+}
+
+function ListToolbar({ type, filter, isBoard }: ListToolbarProps) {
   const views = viewsOf(type);
   const field = fieldOf(type, filterOf(type) ?? "");
   return (
@@ -94,7 +119,8 @@ function ListToolbar({ type, filter }: { type: EntityType; filter: ListFilter })
         <Views views={views} current={filter.view} onChange={(view) => setQuery({ view })} />
       )}
       <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
-        {field?.kind === "choice" && (
+        {/* A board shows every step next to the others. */}
+        {!isBoard && field?.kind === "choice" && (
           <NativeSelect
             size="sm"
             aria-label={field.label}
@@ -126,41 +152,43 @@ function ListToolbar({ type, filter }: { type: EntityType; filter: ListFilter })
   );
 }
 
-type Stage = (typeof opportunityStages)[number];
-
-/** How far each opportunity is, and what every step is worth. */
-function Pipeline({
-  opportunities,
-  search,
-}: {
-  opportunities: LocalEntity<"opportunity">[];
+interface RecordBoardProps {
+  type: EntityType;
+  entities: readonly LocalEntity[];
   search: string;
-}) {
+}
+
+/** How far each record is, and what every step is worth. */
+function RecordBoard({ type, entities, search }: RecordBoardProps) {
   const client = useClient();
   const money = useMoney();
-  const stage = fieldOf("opportunity", "stage");
-  if (stage?.kind !== "choice") return null;
-  const columns = stage.options.map((option) => {
-    const entities = opportunities.filter(({ data }) => data.stage === option);
-    const sum = entities.reduce((total, { data }) => total + (data.amount ?? 0), 0);
+  const worthOf = useWorth(type);
+  const board = boardOf(type);
+  const step = fieldOf(type, board?.by ?? "");
+  if (!board || step?.kind !== "choice") return null;
+  const columns = step.options.map((option) => {
+    const inside = entities.filter(({ data }) => read(data, board.by) === option);
+    const sum = inside.reduce((total, entity) => total + worthOf(entity), 0);
+    const title = nameOfOption(option);
     return {
       id: option,
-      title: nameOfOption(option),
-      entities,
-      ...(sum > 0 && { note: money(sum, 0) }),
+      title,
+      entities: inside,
+      note: sum > 0 ? money(sum, 0) : undefined,
+      footer: <AddToColumn type={type} preset={{ [board.by]: option }} column={title} />,
     };
   });
   return (
     <Board
       columns={columns}
-      details={["companyId", "amount", "closesOn", "ownerId"]}
+      details={board.details}
       search={search}
-      onMove={(id, stage) => {
-        const before = client.get(id)?.data as EntityDataByType["opportunity"] | undefined;
-        if (before?.stage !== stage) {
-          void client.update("opportunity", id, { stage: stage as Stage });
-        }
-      }}
+      onMove={(id, option) =>
+        client.update(type, id, { [board.by]: option } as UpdateData<EntityType>)
+      }
     />
   );
 }
+
+const read = (data: LocalEntity["data"], field: string) =>
+  (data as unknown as Record<string, unknown>)[field];

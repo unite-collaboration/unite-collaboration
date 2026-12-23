@@ -77,6 +77,8 @@ marked open there is not decided.
 - User interface: shadcn with Base UI, preset `bbVJxYW`. Add components with
   `pnpm dlx shadcn@latest add <name>` in `apps/web`, and use theme colours, not fixed ones.
   Its skill is in `.claude/skills/shadcn`. Stay close to its official blocks.
+- Whatever people move by hand goes through `useBoard` or `SortableRows`, so that mouse, touch and keyboard work alike.
+  Light and dark are decided in `public/theme.js` and changed only through `theme.ts`.
 - MIT license: do not copy code from GPL or AGPL projects, and do not use BlockNote's `xl-*` packages.
 - Entities and their fields are fixed on purpose. Do not add custom fields.
 - No TanStack libraries.

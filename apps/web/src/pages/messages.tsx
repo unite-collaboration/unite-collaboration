@@ -1,9 +1,14 @@
 import { displayName } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
-import { LogOutIcon, MessagesSquareIcon, MoreHorizontalIcon, PlusIcon } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
+import {
+  LogOutIcon,
+  MessagesSquareIcon,
+  MoreHorizontalIcon,
+  PlusIcon,
+  UsersIcon,
+} from "lucide-react";
+import { type FormEvent, useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -20,6 +25,7 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
@@ -32,20 +38,12 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
-import { Message, MessageAvatar, MessageContent, MessageHeader } from "@/components/ui/message";
-import {
-  MessageScroller,
-  MessageScrollerButton,
-  MessageScrollerContent,
-  MessageScrollerItem,
-  MessageScrollerProvider,
-  MessageScrollerViewport,
-} from "@/components/ui/message-scroller";
 import { cn } from "@/lib/utils";
-import { MentionInput } from "../components/mention-input";
+import { FieldInput } from "../components/field-input";
 import { Nothing } from "../components/nothing";
 import { Page } from "../components/page";
-import { WithMentions } from "../components/with-mentions";
+import { Thread } from "../components/thread";
+import { fieldOf } from "../fields";
 import { Person } from "../presence";
 import { rememberedActor } from "../session";
 import { type Conversation, useConversationActions, useConversations } from "../use-conversations";
@@ -126,7 +124,9 @@ function ConversationItem({
       )}
       <ItemContent className="min-w-0">
         <ItemTitle className={cn(unread === 0 && "font-normal")}>{title}</ItemTitle>
-        <ItemDescription className="line-clamp-1">{latest?.data.body}</ItemDescription>
+        <ItemDescription className="line-clamp-1">
+          {latest && (latest.data.body || "Sent a file")}
+        </ItemDescription>
       </ItemContent>
       {unread > 0 && (
         <ItemActions>
@@ -140,112 +140,101 @@ function ConversationItem({
   );
 }
 
-function Thread({ conversation }: { conversation: Conversation }) {
-  const { id, title, messages, unread } = conversation;
-  const { send, read } = useConversationActions();
-  const latest = messages.at(-1)?.id;
-  useEffect(() => {
-    const look = () => document.visibilityState === "visible" && read(conversation);
-    look();
-    document.addEventListener("visibilitychange", look);
-    return () => document.removeEventListener("visibilitychange", look);
-  }, [latest, unread]);
-
-  return (
-    <section aria-label={title} className="flex min-w-0 flex-1 flex-col gap-4">
-      <MessageScrollerProvider autoScroll defaultScrollPosition="end">
-        <MessageScroller className="flex-1">
-          <MessageScrollerViewport>
-            <MessageScrollerContent className="mx-auto w-full max-w-3xl justify-end gap-3 py-2">
-              {messages.map((message, index) => (
-                <MessageScrollerItem key={message.id} messageId={message.id}>
-                  <OneMessage message={message} before={messages[index - 1]} />
-                </MessageScrollerItem>
-              ))}
-            </MessageScrollerContent>
-          </MessageScrollerViewport>
-          <MessageScrollerButton />
-        </MessageScroller>
-      </MessageScrollerProvider>
-      <div className="mx-auto w-full max-w-3xl">
-        <MentionInput
-          label="Message"
-          placeholder={`Message ${title}`}
-          onSend={(text) => send(id, text)}
-        />
-      </div>
-    </section>
-  );
-}
-
-/** Messages of the same person within this time belong together. */
-const PAUSE_MS = 5 * 60_000;
-
-function OneMessage({
-  message,
-  before,
-}: {
-  message: LocalEntity<"message">;
-  before: LocalEntity<"message"> | undefined;
-}) {
-  const actors = useActors();
-  const { createdBy, createdAt, data } = message;
-  const author = actors.find(({ id }) => id === createdBy);
-  const isOwn = createdBy === rememberedActor()?.id;
-  const goesOn =
-    before?.createdBy === createdBy &&
-    Date.parse(createdAt) - Date.parse(before.createdAt) < PAUSE_MS;
-  return (
-    <Message align={isOwn ? "end" : "start"}>
-      {!isOwn && (
-        <MessageAvatar className={cn("bg-transparent", goesOn && "invisible")}>
-          {author && <Person actor={author} size="default" />}
-        </MessageAvatar>
-      )}
-      <MessageContent className="gap-1">
-        {!goesOn && (
-          <MessageHeader className="gap-2">
-            {!isOwn && author && <span>{displayName(author, actors)}</span>}
-            <time dateTime={createdAt} className="font-normal">
-              {new Date(createdAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}
-            </time>
-          </MessageHeader>
-        )}
-        <Bubble variant={isOwn ? "default" : "muted"}>
-          <BubbleContent className="whitespace-pre-wrap">
-            <WithMentions text={data.body} known={data.mentions} />
-          </BubbleContent>
-        </Bubble>
-      </MessageContent>
-    </Message>
-  );
-}
-
 function ConversationMenu({ conversation }: { conversation: Conversation }) {
   const { leave } = useConversationActions();
+  const [isOpen, setIsOpen] = useState(false);
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={<Button variant="ghost" size="icon-sm" aria-label="More actions" />}
-      >
-        <MoreHorizontalIcon />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-48">
-        <DropdownMenuGroup>
-          <DropdownMenuItem
-            variant="destructive"
-            onClick={() => {
-              location.hash = "#/messages";
-              leave(conversation);
-            }}
-          >
-            <LogOutIcon />
-            Leave conversation
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={<Button variant="ghost" size="icon-sm" aria-label="More actions" />}
+        >
+          <MoreHorizontalIcon />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-48">
+          <DropdownMenuGroup>
+            <DropdownMenuItem onClick={() => setIsOpen(true)}>
+              <UsersIcon />
+              Name and people
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => {
+                location.hash = "#/messages";
+                leave(conversation);
+              }}
+            >
+              <LogOutIcon />
+              Leave conversation
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Name and people</DialogTitle>
+            <DialogDescription>
+              Whoever you add can read everything that was said before.
+            </DialogDescription>
+          </DialogHeader>
+          <ConversationPeople conversation={conversation} />
+          <DialogFooter>
+            <DialogClose render={<Button />}>Done</DialogClose>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
+}
+
+function ConversationPeople({ conversation }: { conversation: Conversation }) {
+  const { id, entity, people } = conversation;
+  const { invite } = useConversationActions();
+  const actors = useActors();
+  const name = fieldOf("conversation", "name");
+  const others = useColleagues().filter((actor) => !people.some((each) => each.id === actor.id));
+  return (
+    <FieldGroup>
+      {name && (
+        <Field>
+          <FieldLabel htmlFor="conversation-name">Name</FieldLabel>
+          <FieldInput id="conversation-name" entity={entity as LocalEntity} field={name} />
+        </Field>
+      )}
+      <ul aria-label="Taking part" className="flex max-h-64 flex-col gap-2 overflow-y-auto">
+        {people.map((actor) => (
+          <li key={actor.id} className="flex min-h-8 items-center gap-2 text-sm">
+            <Person actor={actor} size="default" />
+            {displayName(actor, actors)}
+          </li>
+        ))}
+        {others.map((actor) => (
+          <li key={actor.id} className="flex min-h-8 items-center gap-2 text-sm">
+            <Person actor={actor} size="default" />
+            <span className="flex-1 text-muted-foreground">{displayName(actor, actors)}</span>
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label={`Add ${displayName(actor, actors)}`}
+              onClick={() => invite(id, actor.id)}
+            >
+              Add
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </FieldGroup>
+  );
+}
+
+/** Everyone this person can write to. */
+function useColleagues() {
+  const me = rememberedActor()?.id;
+  return useActors().filter(({ id, kind, disabled }) => id !== me && kind === "human" && !disabled);
 }
 
 function NewConversation() {
@@ -272,11 +261,8 @@ function NewConversation() {
 function ConversationForm({ onDone }: { onDone: () => void }) {
   const { start } = useConversationActions();
   const actors = useActors();
-  const me = rememberedActor()?.id;
   const [chosen, setChosen] = useState<string[]>([]);
-  const others = actors.filter(
-    ({ id, kind, disabled }) => id !== me && kind === "human" && !disabled,
-  );
+  const others = useColleagues();
 
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

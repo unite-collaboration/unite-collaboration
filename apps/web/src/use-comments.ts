@@ -26,6 +26,10 @@ export function useComments(targetId: string) {
       const body = text.trim();
       if (body) void client.create("comment", { targetId, body, ...more });
     },
+    edit: (id: string, text: string) => {
+      const body = text.trim();
+      if (body) void client.update("comment", id, { body });
+    },
     resolve: (id: string, resolved: boolean) =>
       void client.update("comment", id, {
         resolvedAt: resolved ? new Date().toISOString() : null,

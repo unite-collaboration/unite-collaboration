@@ -12,6 +12,7 @@ import { markBlocks, textOfBlock } from "./blocks";
 import { showableUrl } from "./files";
 import { colorOf } from "./presence";
 import { rememberedActor } from "./session";
+import { useIsDark } from "./theme";
 import type { Place } from "./use-comments";
 import { useComments } from "./use-comments";
 import { useSync } from "./use-sync";
@@ -81,7 +82,7 @@ function Surface({ body, awareness, entityId, onComment }: SurfaceProps) {
   }
 
   return (
-    <BlockNoteView editor={editor} theme="light" aria-label="Text">
+    <BlockNoteView editor={editor} theme={useIsDark() ? "dark" : "light"} aria-label="Text">
       <style>{markBlocks(comments.flatMap(({ data }) => data.blockId ?? []))}</style>
       <SuggestionMenuController
         triggerCharacter="@"

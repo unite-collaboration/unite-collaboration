@@ -1,15 +1,31 @@
 import { callsAgent, displayName } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
-import { CheckIcon, ReplyIcon, RotateCcwIcon, XIcon } from "lucide-react";
+import {
+  CheckIcon,
+  MoreHorizontalIcon,
+  PencilIcon,
+  ReplyIcon,
+  RotateCcwIcon,
+  Trash2Icon,
+  XIcon,
+} from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
 import { useOwnAgent } from "../agent";
 import { showBlock } from "../blocks";
 import { Person } from "../presence";
 import { rememberedActor } from "../session";
 import { type Place, useComments } from "../use-comments";
+import { useRemove } from "../use-remove";
 import { useActors } from "../use-sync";
 import { CallStatus } from "./call-status";
 import { MentionInput } from "./mention-input";
@@ -24,7 +40,7 @@ interface CommentsProps {
   onDraftDone: () => void;
 }
 
-type Actions = Pick<ReturnType<typeof useComments>, "add" | "resolve">;
+type Actions = Pick<ReturnType<typeof useComments>, "add" | "edit" | "resolve">;
 
 export function Comments({ targetId, draft, onDraftDone }: CommentsProps) {
   const { threads, ...actions } = useComments(targetId);
@@ -87,16 +103,16 @@ interface ThreadProps extends Actions {
   answers: LocalEntity<"comment">[];
 }
 
-function Thread({ first, answers, add, resolve }: ThreadProps) {
+function Thread({ first, answers, add, edit, resolve }: ThreadProps) {
   const [isAnswering, setIsAnswering] = useState(false);
   const isResolved = first.data.resolvedAt !== null;
   return (
     <div className="flex flex-col gap-3">
-      <Comment comment={first} />
+      <Comment comment={first} onEdit={edit} />
       {answers.length > 0 && (
         <div className="flex flex-col gap-3 pl-8">
           {answers.map((answer) => (
-            <Comment key={answer.id} comment={answer} />
+            <Comment key={answer.id} comment={answer} onEdit={edit} />
           ))}
         </div>
       )}
@@ -144,7 +160,13 @@ const Quote = ({ children }: { children: ReactNode }) => (
 const timeOf = (at: string) =>
   new Date(at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 
-function Comment({ comment }: { comment: LocalEntity<"comment"> }) {
+interface CommentProps {
+  comment: LocalEntity<"comment">;
+  onEdit: Actions["edit"];
+}
+
+function Comment({ comment, onEdit }: CommentProps) {
+  const [isEditing, setIsEditing] = useState(false);
   const [isLost, setIsLost] = useState(false);
   const { blockId, quote, body, mentions } = comment.data;
   const actors = useActors();
@@ -158,6 +180,9 @@ function Comment({ comment }: { comment: LocalEntity<"comment"> }) {
           <time className="text-muted-foreground text-xs" dateTime={comment.createdAt}>
             {timeOf(comment.createdAt)}
           </time>
+          {comment.createdBy === rememberedActor()?.id && (
+            <CommentMenu comment={comment} onEdit={() => setIsEditing(true)} />
+          )}
         </header>
         {blockId && (
           <button
@@ -172,12 +197,68 @@ function Comment({ comment }: { comment: LocalEntity<"comment"> }) {
             </Quote>
           </button>
         )}
-        <p className="wrap-anywhere whitespace-pre-wrap">
-          <WithMentions text={body} known={mentions} />
-        </p>
+        {isEditing ? (
+          <MentionInput
+            ref={(element) => element?.focus()}
+            label={`Change ${comment.id}`}
+            placeholder="Comment"
+            defaultValue={body}
+            onSend={(text) => {
+              onEdit(comment.id, text);
+              setIsEditing(false);
+            }}
+            onEscape={() => setIsEditing(false)}
+          />
+        ) : (
+          <p className="wrap-anywhere whitespace-pre-wrap">
+            <WithMentions text={body} known={mentions} />
+          </p>
+        )}
         <CommentCall comment={comment} />
       </div>
     </article>
+  );
+}
+
+/** Only for whoever wrote it. */
+function CommentMenu({
+  comment,
+  onEdit,
+}: {
+  comment: CommentProps["comment"];
+  onEdit: () => void;
+}) {
+  const remove = useRemove();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label="Comment actions"
+            className="ml-auto text-muted-foreground"
+          />
+        }
+      >
+        <MoreHorizontalIcon />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuGroup>
+          <DropdownMenuItem onClick={onEdit}>
+            <PencilIcon />
+            Edit
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            variant="destructive"
+            onClick={() => void remove(comment, "Comment deleted")}
+          >
+            <Trash2Icon />
+            Delete
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

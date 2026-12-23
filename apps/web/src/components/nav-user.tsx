@@ -1,10 +1,22 @@
-import { BellIcon, BotIcon, ChevronsUpDownIcon, LogOutIcon, UserIcon } from "lucide-react";
+import {
+  BellIcon,
+  BotIcon,
+  ChevronsUpDownIcon,
+  LogOutIcon,
+  SunMoonIcon,
+  UserIcon,
+} from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -13,8 +25,10 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { nameOfOption } from "../fields";
 import { Person } from "../presence";
 import { rememberedActor } from "../session";
+import { setTheme, type Theme, themes, useTheme } from "../theme";
 import { useActors } from "../use-sync";
 import { SignOutDialog, useSignOut } from "./sign-out-dialog";
 
@@ -54,6 +68,7 @@ export function NavUser() {
                   {title}
                 </DropdownMenuItem>
               ))}
+              <ThemeMenu />
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
@@ -67,5 +82,28 @@ export function NavUser() {
         <SignOutDialog {...signOut} />
       </SidebarMenuItem>
     </SidebarMenu>
+  );
+}
+
+function ThemeMenu() {
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>
+        <SunMoonIcon />
+        Theme
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent>
+        <DropdownMenuRadioGroup
+          value={useTheme()}
+          onValueChange={(theme) => setTheme(theme as Theme)}
+        >
+          {themes.map((theme) => (
+            <DropdownMenuRadioItem key={theme} value={theme}>
+              {nameOfOption(theme)}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
   );
 }

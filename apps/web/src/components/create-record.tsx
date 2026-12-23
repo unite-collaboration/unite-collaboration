@@ -6,6 +6,7 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -38,36 +39,55 @@ interface CreateDialogProps {
   type: EntityType;
   /** What the new record already knows, for example the company it was added to. */
   preset?: Record<string, unknown> | undefined;
+  /** What is in the fields to begin with. */
+  suggest?: Record<string, string>;
+  title?: string;
+  description?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
 /** The one way to make something new: say what it is called, and go on from there. */
-export function CreateDialog({ type, open, onOpenChange, preset }: CreateDialogProps) {
+export function CreateDialog({
+  type,
+  open,
+  onOpenChange,
+  preset,
+  suggest,
+  title = `New ${typeNames[type].toLowerCase()}`,
+  description,
+}: CreateDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>New {typeNames[type].toLowerCase()}</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
+          {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
-        <CreateForm type={type} preset={preset} onDone={() => onOpenChange(false)} />
+        <CreateForm
+          type={type}
+          preset={preset}
+          suggest={suggest}
+          onDone={() => onOpenChange(false)}
+        />
       </DialogContent>
     </Dialog>
   );
 }
 
 interface CreateFormProps extends Pick<CreateDialogProps, "type" | "preset"> {
+  suggest: Record<string, string> | undefined;
   onDone: () => void;
 }
 
-function CreateForm({ type, preset = {}, onDone }: CreateFormProps) {
+function CreateForm({ type, preset = {}, suggest, onDone }: CreateFormProps) {
   const client = useClient();
-  const [values, setValues] = useState(() => suggested(type));
+  const [values, setValues] = useState(() => ({ ...suggested(type), ...suggest }));
   const [isChecked, setIsChecked] = useState(false);
   const title = fieldsOf(type).find(({ name }) => name === "title" || name === "name");
   const others = (asked[type] ?? []).filter((name) => !(name in preset));
   const fields = [
-    ...(title ? [title] : []),
+    ...(title && !(title.name in preset) ? [title] : []),
     ...others.flatMap((name) => fieldOf(type, name) ?? []),
   ];
 
@@ -126,6 +146,31 @@ export function CreateButton({ type, preset }: Pick<CreateDialogProps, "type" | 
       <Button size="sm" onClick={() => setOpen(true)}>
         <PlusIcon data-icon="inline-start" />
         New {typeNames[type].toLowerCase()}
+      </Button>
+      <CreateDialog type={type} preset={preset} open={open} onOpenChange={setOpen} />
+    </>
+  );
+}
+
+/** At the end of a column of a board. */
+export function AddToColumn({
+  type,
+  preset,
+  column,
+}: Pick<CreateDialogProps, "type" | "preset"> & { column: string }) {
+  const [open, setOpen] = useState(false);
+  const name = typeNames[type].toLowerCase();
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="sm"
+        aria-label={`Add ${name} to ${column}`}
+        className="justify-start self-start text-muted-foreground"
+        onClick={() => setOpen(true)}
+      >
+        <PlusIcon data-icon="inline-start" />
+        Add {name}
       </Button>
       <CreateDialog type={type} preset={preset} open={open} onOpenChange={setOpen} />
     </>

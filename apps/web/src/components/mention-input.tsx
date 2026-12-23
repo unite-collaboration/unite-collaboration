@@ -1,5 +1,12 @@
 import { BotIcon, SendHorizontalIcon, UserIcon } from "lucide-react";
-import { type FormEvent, type Ref, useImperativeHandle, useRef } from "react";
+import {
+  type ClipboardEvent,
+  type FormEvent,
+  type ReactNode,
+  type Ref,
+  useImperativeHandle,
+  useRef,
+} from "react";
 import {
   InputGroup,
   InputGroupAddon,
@@ -11,21 +18,41 @@ import { useMentions } from "../use-mentions";
 interface MentionInputProps {
   label: string;
   placeholder: string;
+  /** What is there to begin with, when something is changed. */
+  defaultValue?: string;
+  /** Whether Claude can be called here. */
+  hasClaude?: boolean;
+  /** Whether there is something to send without a text, such as a file. */
+  canBeEmpty?: boolean;
+  /** Left of the text. */
+  before?: ReactNode;
   onSend: (text: string) => void;
+  onPaste?: (event: ClipboardEvent) => void;
   onEscape?: (() => void) | undefined;
   ref?: Ref<HTMLTextAreaElement>;
 }
 
 /** Where people write to each other. Enter sends, Shift and Enter starts a new line, @ mentions. */
-export function MentionInput({ label, placeholder, onSend, onEscape, ref }: MentionInputProps) {
+export function MentionInput({
+  label,
+  placeholder,
+  defaultValue = "",
+  hasClaude = true,
+  canBeEmpty = false,
+  before,
+  onSend,
+  onPaste,
+  onEscape,
+  ref,
+}: MentionInputProps) {
   const input = useRef<HTMLTextAreaElement>(null);
-  const mentions = useMentions(input);
+  const mentions = useMentions(input, hasClaude);
   const listId = `mentions-${label.replace(/\W/g, "-")}`;
   useImperativeHandle(ref, () => input.current as HTMLTextAreaElement);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!input.current?.value.trim()) return;
+    if (!input.current || (!input.current.value.trim() && !canBeEmpty)) return;
     onSend(input.current.value);
     input.current.value = "";
     mentions.close();
@@ -60,8 +87,11 @@ export function MentionInput({ label, placeholder, onSend, onEscape, ref }: Ment
         </div>
       )}
       <InputGroup>
+        {before && <InputGroupAddon align="inline-start">{before}</InputGroupAddon>}
         <InputGroupTextarea
           ref={input}
+          defaultValue={defaultValue}
+          onPaste={onPaste}
           rows={1}
           maxLength={100_000}
           aria-label={label}

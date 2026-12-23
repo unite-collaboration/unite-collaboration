@@ -88,6 +88,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -124,6 +125,8 @@
 /* The text starts where the title does. The handles of the blocks are to the left of it. */
 .bn-container .bn-editor {
   padding-inline: 0;
+  background: transparent;
+  color: var(--foreground);
 }
 
 @layer base {

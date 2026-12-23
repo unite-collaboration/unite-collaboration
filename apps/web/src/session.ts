@@ -1,6 +1,7 @@
 import type { Actor } from "@unite/contracts";
 import { request } from "./api";
 import { forgetPush } from "./push";
+import { setTheme } from "./theme";
 
 const KEY = "unite:actor";
 const ERASED_KEY = "unite:erased";
@@ -31,6 +32,7 @@ export async function leave(actorId: string) {
   await forgetPush().catch(() => {});
   // Another tab may have been faster, and somebody else may have signed in there.
   if (rememberedActor()?.id === actorId) localStorage.removeItem(KEY);
+  setTheme("system");
   // Whether the sidebar was open.
   // biome-ignore lint/suspicious/noDocumentCookie: the sidebar writes it the same way
   document.cookie = "sidebar_state=; path=/; max-age=0";

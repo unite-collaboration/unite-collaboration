@@ -1,5 +1,9 @@
+import { DndContext, DragOverlay, MeasuringStrategy, useDroppable } from "@dnd-kit/core";
+import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import type { LocalEntity } from "@unite/sync";
-import { type DragEvent, memo, type ReactNode, useState } from "react";
+import { memo, type ReactNode, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Item, ItemContent, ItemFooter, ItemTitle } from "@/components/ui/item";
@@ -7,17 +11,18 @@ import { cn } from "@/lib/utils";
 import { fieldOf } from "../fields";
 import { hrefOf, titleOf } from "../links";
 import { Live, useOutline, Visitors } from "../presence";
+import { useBoard } from "../use-board";
+import { useAnnouncements, useDragSensors } from "../use-drag";
 import { Value } from "./value";
 
 /** Cards per column, until somebody asks for more. */
 const STEP = 50;
-const DRAG_TYPE = "application/x-unite-record";
 
 export interface BoardColumn {
   id: string;
   title: string;
   /** For example what everything in it is worth. */
-  note?: string;
+  note?: string | undefined;
   entities: readonly LocalEntity[];
   footer?: ReactNode;
 }
@@ -28,103 +33,138 @@ interface BoardProps {
   details: string[];
   /** Added to the links, to keep the filter of the page. */
   search?: string;
+  /** Whether people decide about the order within a column. */
+  isOrdered?: boolean;
   /** `afterId` is the card above the place where it was dropped, or null at the top. */
-  onMove: (id: string, columnId: string, afterId: string | null) => void;
+  onMove: (id: string, columnId: string, afterId: string | null) => Promise<unknown>;
 }
 
-export function Board({ columns, details, search = "", onMove }: BoardProps) {
+/**
+ * Columns with cards that can be dragged with the mouse, a finger or the keyboard. Every column scrolls by
+ * itself, so that its name and the way to add something always stay in sight.
+ */
+export function Board({ columns, details, search = "", isOrdered = false, onMove }: BoardProps) {
+  const entities = useMemo(
+    () => new Map(columns.flatMap((column) => column.entities.map((each) => [each.id, each]))),
+    [columns],
+  );
+  const { cards, activeId, handlers } = useBoard({
+    cards: Object.fromEntries(columns.map((each) => [each.id, each.entities.map(({ id }) => id)])),
+    isOrdered,
+    onMove,
+  });
+  const names = details.join();
+  const active = activeId === undefined ? undefined : entities.get(activeId);
   return (
-    <div className="grid flex-1 auto-cols-[minmax(15rem,1fr)] grid-flow-col gap-3 md:auto-cols-[minmax(11rem,1fr)] overflow-x-auto pb-2">
-      {columns.map((column) => (
-        <Column
-          key={column.id}
-          column={column}
-          details={details.join()}
-          search={search}
-          onMove={onMove}
-        />
-      ))}
-    </div>
+    <DndContext
+      sensors={useDragSensors()}
+      measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
+      accessibility={useAnnouncements(new Map(columns.map(({ id, title }) => [id, title])))}
+      {...handlers}
+    >
+      <div
+        className={cn(
+          "-mx-4 grid min-h-0 flex-1 auto-cols-[82%] grid-flow-col grid-rows-[minmax(0,1fr)] gap-3 overflow-x-auto px-4 sm:auto-cols-[minmax(13rem,1fr)]",
+          !active && "snap-x snap-mandatory scroll-px-4 sm:snap-none",
+        )}
+      >
+        {columns.map((column) => (
+          <Column
+            key={column.id}
+            column={column}
+            cards={(cards[column.id] ?? []).flatMap((id) => entities.get(id) ?? [])}
+            details={names}
+            search={search}
+          />
+        ))}
+      </div>
+      {createPortal(
+        <DragOverlay>
+          {active && (
+            <div className="rotate-2 cursor-grabbing rounded-2xl shadow-lg">
+              <Card entity={active} details={names} search={search} />
+            </div>
+          )}
+        </DragOverlay>,
+        document.body,
+      )}
+    </DndContext>
   );
 }
 
 interface ColumnProps {
   column: BoardColumn;
+  cards: LocalEntity[];
   details: string;
   search: string;
-  onMove: BoardProps["onMove"];
 }
 
-function Column({ column, details, search, onMove }: ColumnProps) {
+function Column({ column: { id, title, note, footer }, cards, details, search }: ColumnProps) {
   const [count, setCount] = useState(STEP);
-  /** Where a card would go: after this one, at the top (null), or nowhere (undefined). */
-  const [after, setAfter] = useState<string | null>();
-  const { id, title, note, entities, footer } = column;
-  const shown = entities.slice(0, count);
-
-  function over(event: DragEvent) {
-    if (!event.dataTransfer.types.includes(DRAG_TYPE)) return;
-    event.preventDefault();
-    const cards = [...event.currentTarget.querySelectorAll<HTMLElement>("[data-card]")];
-    const above = cards.filter((card) => {
-      const { top, height } = card.getBoundingClientRect();
-      return top + height / 2 < event.clientY;
-    });
-    setAfter(above.at(-1)?.dataset.card ?? null);
-  }
-
-  function drop(event: DragEvent) {
-    const dropped = event.dataTransfer.getData(DRAG_TYPE);
-    if (!dropped) return;
-    event.preventDefault();
-    setAfter(undefined);
-    // On its own place, or right below it, nothing changes.
-    if (after !== dropped) onMove(dropped, id, after ?? null);
-  }
-
+  const { setNodeRef, isOver } = useDroppable({ id });
+  const shown = cards.slice(0, count);
   return (
     <section
+      ref={setNodeRef}
       aria-label={title}
-      className="flex min-w-0 flex-col gap-2 rounded-2xl bg-muted/50 p-2"
-      onDragOver={over}
-      onDragLeave={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setAfter(undefined);
-      }}
-      onDrop={drop}
+      className={cn(
+        "flex min-h-0 min-w-0 snap-start flex-col rounded-2xl bg-muted/50 transition-colors",
+        isOver && "bg-muted",
+      )}
     >
-      <header className="flex items-center gap-1.5 px-2 py-1 text-sm">
+      <header className="flex items-center gap-1.5 px-4 pt-3 pb-2 text-sm">
         <h2 className="truncate font-medium">{title}</h2>
-        <Badge variant="secondary">{entities.length}</Badge>
+        <Badge variant="secondary">{cards.length}</Badge>
         {note && <span className="ml-auto text-muted-foreground text-xs tabular-nums">{note}</span>}
       </header>
-      <DropLine active={after === null} />
-      {shown.map((entity) => (
-        <div key={entity.id} data-card={entity.id} className="flex flex-col gap-2">
-          <Card entity={entity} details={details} search={search} />
-          <DropLine active={after === entity.id} />
+      <SortableContext items={shown.map((card) => card.id)} strategy={verticalListSortingStrategy}>
+        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 py-1">
+          {shown.map((entity) => (
+            <SortableCard key={entity.id} entity={entity} details={details} search={search} />
+          ))}
+          {cards.length > count && (
+            <Button variant="ghost" size="sm" onClick={() => setCount(count + STEP)}>
+              Show more ({cards.length - count})
+            </Button>
+          )}
         </div>
-      ))}
-      {entities.length > count && (
-        <Button variant="ghost" size="sm" onClick={() => setCount(count + STEP)}>
-          Show more ({entities.length - count})
-        </Button>
-      )}
-      {footer}
+      </SortableContext>
+      {footer && <div className="flex flex-col p-2">{footer}</div>}
     </section>
   );
 }
-
-const DropLine = ({ active }: { active: boolean }) => (
-  <div aria-hidden="true" className={cn("-my-1.5 h-1 rounded-full", active && "bg-ring")} />
-);
 
 interface CardProps {
   entity: LocalEntity;
   details: string;
   search: string;
+  /** What has the focus when a card is moved with the keyboard, and how that works. */
+  linkRef?: (element: HTMLElement | null) => void;
+  describedBy?: string;
 }
 
-const Card = memo(function Card({ entity, details, search }: CardProps) {
+function SortableCard(props: CardProps) {
+  const { attributes, listeners, transform, transition, isDragging, ...sortable } = useSortable({
+    id: props.entity.id,
+  });
+  return (
+    <div
+      ref={sortable.setNodeRef}
+      className={cn("touch-manipulation rounded-2xl", isDragging && "opacity-40")}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      {...listeners}
+    >
+      <Card
+        {...props}
+        linkRef={sortable.setActivatorNodeRef}
+        describedBy={attributes["aria-describedby"]}
+      />
+    </div>
+  );
+}
+
+const Card = memo(function Card(props: CardProps) {
+  const { entity, details, search, linkRef, describedBy } = props;
   const { id, type } = entity;
   const fields = details.split(",").flatMap((name) => fieldOf(type, name) ?? []);
   const isSet = (name: string) => (entity.data as unknown as Record<string, unknown>)[name] != null;
@@ -133,16 +173,15 @@ const Card = memo(function Card({ entity, details, search }: CardProps) {
     <Item
       variant="outline"
       size="xs"
-      className="bg-card"
+      className="bg-card [-webkit-touch-callout:none]"
       style={useOutline(id)}
+      // The browser would drag the address instead of the card.
       render={
         <a
+          ref={linkRef}
+          aria-describedby={describedBy}
           href={hrefOf(entity) + search}
-          draggable
-          onDragStart={(event) => {
-            event.dataTransfer.setData(DRAG_TYPE, id);
-            event.dataTransfer.effectAllowed = "move";
-          }}
+          draggable={false}
         />
       }
     >

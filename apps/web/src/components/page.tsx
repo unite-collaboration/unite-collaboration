@@ -1,5 +1,5 @@
 import { ChevronLeftIcon, CloudOffIcon, RefreshCwIcon, TriangleAlertIcon } from "lucide-react";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, useEffect } from "react";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -40,8 +40,11 @@ interface PageProps {
 /** The frame of every page: where you are, what you can do, and what it is about. */
 export function Page({ title, parents = [], actions, layout = "wide", children }: PageProps) {
   const parent = parents.at(-1);
+  useEffect(() => {
+    document.title = title ? `${title} – unite` : "unite";
+  }, [title]);
   return (
-    <div className={cn("flex min-w-0 flex-1 flex-col", layout === "screen" && "h-svh")}>
+    <div className={cn("flex min-w-0 flex-col", layout === "screen" ? "h-svh" : "flex-1")}>
       <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-2 bg-background px-4">
         <SidebarTrigger className="-ml-1" />
         <Separator

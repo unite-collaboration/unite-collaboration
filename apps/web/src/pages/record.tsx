@@ -23,12 +23,14 @@ import { ProjectTasks } from "../components/project-tasks";
 import { NotesField, TitleField } from "../components/record-fields";
 import { RecordMenu } from "../components/record-menu";
 import { RecordPanel } from "../components/record-panel";
+import { RecurringDates } from "../components/recurring-dates";
 import { Related } from "../components/related";
 import { hrefOf, sectionOf, titleOf, typeNames } from "../links";
 import { type PlaceName, places } from "../navigation";
 import { Visitors } from "../presence";
 import { useAddress } from "../route";
 import { useClient, useEntity, useList, useViewing } from "../use-sync";
+import { today } from "../use-today";
 
 /**
  * The page of any record. What it is about is on the left, and what every record has is on the right.
@@ -79,6 +81,7 @@ function Existing({ entity, list }: { entity: LocalEntity; list: Crumb }) {
         <>
           {type === "file" && <FileActions file={entity as LocalEntity<"file">} />}
           {type === "task" && <FinishTask task={entity as LocalEntity<"task">} />}
+          {type === "payment" && <SettlePayment payment={entity as LocalEntity<"payment">} />}
           <RecordMenu entity={entity} />
         </>
       }
@@ -121,6 +124,9 @@ function Content({
     <>
       {type === "meeting" && <Attendees meetingId={id} />}
       {type === "proposal" && <LineItems proposalId={id} />}
+      {type === "recurring_payment" && (
+        <RecurringDates entity={entity as LocalEntity<"recurring_payment">} />
+      )}
       {type === "project" && <ProjectTasks projectId={id} />}
       {hasBody(type) ? (
         <BodyEditor type={type as TypeWithBody} id={id} onComment={onComment} />
@@ -151,6 +157,17 @@ function FinishTask({ task }: { task: LocalEntity<"task"> }) {
     >
       {isDone ? <RotateCcwIcon data-icon="inline-start" /> : <CheckIcon data-icon="inline-start" />}
       {isDone ? "Open again" : "Mark as done"}
+    </Button>
+  );
+}
+
+function SettlePayment({ payment: { id, data } }: { payment: LocalEntity<"payment"> }) {
+  const client = useClient();
+  if (data.paidOn) return null;
+  return (
+    <Button size="sm" onClick={() => void client.update("payment", id, { paidOn: today() })}>
+      <CheckIcon data-icon="inline-start" />
+      Mark as paid
     </Button>
   );
 }
