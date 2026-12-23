@@ -8,8 +8,11 @@ import { hrefOf, titleOf } from "../links";
 import { useOutline, Visitors } from "../presence";
 import { useField } from "../use-field";
 import { useEntity } from "../use-sync";
+import { Ago } from "./ago";
 import { FieldInput } from "./field-input";
 import { LinkButton } from "./link-button";
+import { QuietInput } from "./quiet-input";
+import { PersonOf } from "./value";
 
 const readField = (entity: LocalEntity, name: string) =>
   (entity.data as unknown as Record<string, unknown>)[name];
@@ -26,11 +29,19 @@ export function RecordFields({ entity }: { entity: LocalEntity }) {
       (field.name !== "closedAt" || readField(entity, field.name)),
   );
   return (
-    <FieldGroup className="gap-3">
-      {fields.map((field) => (
-        <Property key={field.name} entity={entity} field={field} />
-      ))}
-    </FieldGroup>
+    <div className="flex flex-col gap-4">
+      <FieldGroup className="gap-1">
+        {fields.map((field) => (
+          <Property key={field.name} entity={entity} field={field} />
+        ))}
+      </FieldGroup>
+      <p className="flex items-center gap-2 border-t pt-4 text-muted-foreground text-xs">
+        <PersonOf id={entity.updatedBy} />
+        <span>
+          Edited <Ago at={entity.updatedAt} />
+        </span>
+      </p>
+    </div>
   );
 }
 
@@ -38,12 +49,12 @@ function Property({ entity, field }: { entity: LocalEntity; field: AnyField }) {
   const id = useId();
   return (
     <Field orientation="horizontal" className="*:data-[slot=field-label]:flex-none">
-      <FieldLabel htmlFor={id} className="w-28 font-normal text-muted-foreground">
+      <FieldLabel htmlFor={id} className="w-20 font-normal text-muted-foreground">
         {field.label}
       </FieldLabel>
       <div className="flex min-w-0 flex-1 items-center gap-1">
         <div className="min-w-0 flex-1">
-          <FieldInput id={id} entity={entity} field={field} />
+          <QuietInput id={id} entity={entity} field={field} />
         </div>
         <Visitors id={entity.id} field={field.name} />
         <Follow field={field} value={readField(entity, field.name)} />
@@ -116,11 +127,18 @@ export function NotesField({ entity }: { entity: LocalEntity }) {
   if (!field) return null;
   return (
     <Field>
-      <FieldLabel htmlFor={id}>
+      <FieldLabel htmlFor={id} className="text-muted-foreground">
         {field.label}
         <Visitors id={entity.id} field={field.name} />
       </FieldLabel>
-      <FieldInput id={id} entity={entity} field={field} className="min-h-28" />
+      <FieldInput
+        id={id}
+        entity={entity}
+        field={field}
+        placeholder="Write something down"
+        // The text starts where the title does.
+        className="-mx-3 w-auto! rounded-xl border-transparent bg-transparent py-1 leading-relaxed hover:bg-muted/50 focus-visible:border-transparent focus-visible:bg-muted/50 focus-visible:ring-0 dark:bg-transparent"
+      />
     </Field>
   );
 }

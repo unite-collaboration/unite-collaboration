@@ -17,6 +17,7 @@ import { fieldOf } from "../fields";
 import { useMoney } from "../use-settings";
 import { useClient, useEntity, useList } from "../use-sync";
 import { FieldInput } from "./field-input";
+import { QuietInput } from "./quiet-input";
 import { Section } from "./section";
 import { type Drop, SortableRow, SortableRows } from "./sortable-rows";
 
@@ -92,7 +93,9 @@ export function LineItems({ proposalId }: { proposalId: string }) {
                   <span className="sr-only">Move</span>
                 </TableHead>
                 {columns.map(({ name, label }) => (
-                  <TableHead key={name}>{label}</TableHead>
+                  <TableHead key={name} className="pr-0 text-muted-foreground">
+                    {label}
+                  </TableHead>
                 ))}
                 <TableHead>
                   <span className="sr-only">Remove</span>
@@ -124,6 +127,12 @@ export function LineItems({ proposalId }: { proposalId: string }) {
   );
 }
 
+const widthOf: Record<string, string> = {
+  title: "w-2/5 min-w-40",
+  unit: "min-w-20",
+  unitPrice: "min-w-28",
+};
+
 const description = fieldOf("line_item", "description");
 
 /** One thing that is offered. What it includes can be written below its title. */
@@ -136,20 +145,21 @@ function LineItem({ item }: { item: LocalEntity }) {
       {columns.map((field) => (
         <TableCell
           key={field.name}
-          className={cn("align-top", field.name === "title" ? "w-1/2 min-w-48" : "min-w-24")}
+          className={cn("px-1 py-1.5 align-top", widthOf[field.name] ?? "min-w-16")}
         >
-          <FieldInput entity={item} field={field} />
+          <QuietInput entity={item} field={field} />
           {field.name === "title" && description && (text || isDescribed) && (
             <FieldInput
               entity={item}
               field={description}
-              className="mt-2 min-h-9 whitespace-pre-wrap"
+              placeholder="What it includes"
+              className="min-h-9 whitespace-pre-wrap rounded-lg border-transparent bg-transparent px-2 py-1 text-muted-foreground hover:bg-muted dark:bg-transparent"
             />
           )}
         </TableCell>
       ))}
-      <TableCell className="align-top">
-        <div className="flex">
+      <TableCell className="px-0 py-2 align-top">
+        <div className="flex justify-end text-muted-foreground pointer-fine:opacity-0 focus-within:opacity-100 group-hover/row:opacity-100">
           {!text && !isDescribed && (
             <Button
               variant="ghost"

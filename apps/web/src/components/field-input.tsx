@@ -22,10 +22,12 @@ interface FieldInputProps {
   field: Field;
   id?: string;
   className?: string;
+  /** What is there as long as nothing is, where people can write. */
+  placeholder?: string;
 }
 
 /** The input for a field of a record, saved while somebody types. Fits into a form and into a table. */
-export function FieldInput({ entity, field, id, className }: FieldInputProps) {
+export function FieldInput({ entity, field, id, className, placeholder }: FieldInputProps) {
   const { isValid, ...input } = useField(entity, field);
   return (
     <AnyInput
@@ -34,6 +36,7 @@ export function FieldInput({ entity, field, id, className }: FieldInputProps) {
       current={entity.data[field.name as keyof typeof entity.data]}
       id={id}
       className={className}
+      placeholder={placeholder}
       style={useOutline(entity.id, field.name)}
       aria-invalid={!isValid}
       aria-label={id ? undefined : field.label}
@@ -45,7 +48,7 @@ export function FieldInput({ entity, field, id, className }: FieldInputProps) {
 interface AnyInputProps
   extends Pick<
     ComponentProps<"input">,
-    "id" | "className" | "aria-invalid" | "aria-label" | "autoFocus"
+    "id" | "className" | "placeholder" | "aria-invalid" | "aria-label" | "autoFocus"
   > {
   type: EntityType;
   field: Field;
@@ -61,7 +64,7 @@ interface AnyInputProps
 const inputTypes = { day: "date", moment: "datetime-local" } as const;
 
 /** The right kind of input for a field, whether the record exists already or not. */
-export function AnyInput({ type, field, current, ...props }: AnyInputProps) {
+export function AnyInput({ type, field, current, placeholder, ...props }: AnyInputProps) {
   switch (field.kind) {
     case "choice":
     case "actor":
@@ -73,12 +76,19 @@ export function AnyInput({ type, field, current, ...props }: AnyInputProps) {
         </NativeSelect>
       );
     case "long text":
-      return <Textarea rows={4} maxLength={100_000} {...props} />;
+      return <Textarea rows={4} maxLength={100_000} placeholder={placeholder} {...props} />;
     case "number":
     case "money":
-      return <Input inputMode="decimal" autoComplete="off" {...props} />;
+      return <Input inputMode="decimal" autoComplete="off" placeholder={placeholder} {...props} />;
     case "text":
-      return <Input maxLength={maxLengthOf(type, field)} autoComplete="off" {...props} />;
+      return (
+        <Input
+          maxLength={maxLengthOf(type, field)}
+          autoComplete="off"
+          placeholder={placeholder}
+          {...props}
+        />
+      );
     default:
       return <Input type={inputTypes[field.kind]} {...props} />;
   }
