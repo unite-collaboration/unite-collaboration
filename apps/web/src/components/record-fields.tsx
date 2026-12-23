@@ -2,15 +2,14 @@ import type { LocalEntity } from "@unite/sync";
 import { ArrowUpRightIcon } from "lucide-react";
 import { useId } from "react";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Textarea } from "@/components/ui/textarea";
-import { useField } from "@/hooks/use-field";
 import { useEntity } from "@/hooks/use-sync";
 import { type Field as AnyField, fieldOf, fieldsOf } from "@/lib/fields";
 import { hrefOf, titleOf } from "@/lib/links";
 import { Ago } from "./ago";
 import { FieldInput } from "./field-input";
 import { LinkButton } from "./link-button";
-import { useOutline, Visitors } from "./presence";
+import { LongLine } from "./long-line";
+import { Visitors } from "./presence";
 import { QuietInput } from "./quiet-input";
 import { PersonOf } from "./value";
 
@@ -94,28 +93,12 @@ function addressOf({ name }: AnyField, value: unknown) {
 /** The title of a record, written right where it stands. */
 export function TitleField({ entity }: { entity: LocalEntity }) {
   const field = fieldsOf(entity.type).find(isTitle);
-  return field ? <Title entity={entity} field={field} /> : null;
-}
-
-function Title({ entity, field }: { entity: LocalEntity; field: AnyField }) {
-  const { isValid, onChange, ...input } = useField(entity, field);
+  if (!field) return null;
   return (
-    <Textarea
-      {...input}
-      rows={1}
-      maxLength={500}
-      aria-label={field.label}
-      aria-invalid={!isValid}
-      placeholder="Untitled"
-      style={useOutline(entity.id, field.name)}
-      // One line that may be long: it wraps, but has no paragraphs.
-      onChange={(event) => onChange({ target: { value: event.target.value.replace(/\n/g, " ") } })}
-      onKeyDown={(event) => {
-        if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
-        event.preventDefault();
-        event.currentTarget.blur();
-      }}
-      className="min-h-0 resize-none rounded-lg border-transparent bg-transparent px-0 py-1 font-semibold text-2xl tracking-tight focus-visible:border-transparent focus-visible:ring-0 md:text-2xl"
+    <LongLine
+      entity={entity}
+      field={field}
+      className="min-h-0 px-0 py-1 font-semibold text-2xl tracking-tight focus-visible:border-transparent focus-visible:ring-0 md:text-2xl"
     />
   );
 }

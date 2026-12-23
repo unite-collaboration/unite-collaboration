@@ -14,7 +14,7 @@ export function Entrance({ title, description, children }: EntranceProps) {
     document.title = "unite";
   }, []);
   return (
-    <main className="flex min-h-svh w-full items-center justify-center bg-muted/50 p-6 md:p-10">
+    <main className="flex min-h-svh w-full items-center justify-center bg-muted/50 p-6 dark:bg-background md:p-10">
       <div className="flex w-full max-w-sm flex-col gap-6">
         <Logo className="size-14 self-center" />
         <Card>

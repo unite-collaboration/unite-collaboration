@@ -145,7 +145,10 @@ export function CreateButton({ type, preset }: Pick<CreateDialogProps, "type" | 
     <>
       <Button size="sm" onClick={() => setOpen(true)}>
         <PlusIcon data-icon="inline-start" />
-        New {typeNames[type].toLowerCase()}
+        {/* On a phone, the title of the page needs the room. */}
+        <span>
+          New<span className="max-sm:sr-only"> {typeNames[type].toLowerCase()}</span>
+        </span>
       </Button>
       <CreateDialog type={type} preset={preset} open={open} onOpenChange={setOpen} />
     </>

@@ -17,6 +17,7 @@ import { useClient, useEntity, useList } from "@/hooks/use-sync";
 import { fieldOf } from "@/lib/fields";
 import { cn } from "@/lib/utils";
 import { FieldInput } from "./field-input";
+import { LongLine } from "./long-line";
 import { QuietInput } from "./quiet-input";
 import { Section } from "./section";
 import { type Drop, SortableRow, SortableRows } from "./sortable-rows";
@@ -160,7 +161,15 @@ function LineItem({ item }: { item: LocalEntity }) {
             placeOf[field.name],
           )}
         >
-          <QuietInput entity={item} field={field} />
+          {field.name === "title" ? (
+            <LongLine
+              entity={item}
+              field={field}
+              className="min-h-9 px-2 py-1.5 hover:bg-muted dark:bg-transparent dark:hover:bg-muted"
+            />
+          ) : (
+            <QuietInput entity={item} field={field} />
+          )}
           {field.name === "title" && description && (text || isDescribed) && (
             <FieldInput
               entity={item}

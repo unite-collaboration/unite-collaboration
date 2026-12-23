@@ -109,9 +109,11 @@ function Connection() {
       {(isOffline || pendingCount > 0) && (
         <Badge variant="outline">
           {isOffline ? <CloudOffIcon /> : <RefreshCwIcon />}
-          {isOffline && "Offline"}
-          {isOffline && pendingCount > 0 && ", "}
-          {pendingCount > 0 && `${pendingCount} to sync`}
+          <span className="max-sm:sr-only">
+            {isOffline && "Offline"}
+            {isOffline && pendingCount > 0 && ", "}
+            {pendingCount > 0 && `${pendingCount} to sync`}
+          </span>
         </Badge>
       )}
     </div>
