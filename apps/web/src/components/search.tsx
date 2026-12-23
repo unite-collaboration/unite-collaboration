@@ -1,5 +1,6 @@
 import type { EntityType, SearchHit } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
+import { SearchXIcon } from "lucide-react";
 import { useState } from "react";
 import {
   Command,
@@ -17,6 +18,7 @@ import { t } from "@/lib/i18n";
 import { hrefOfPlace, newNameOf, sections, typeNames } from "@/lib/links";
 import { type PlaceName, places, typeIcons } from "@/lib/navigation";
 import { CreateDialog } from "./create-record";
+import { Nothing } from "./nothing";
 import { Thumbnail } from "./thumbnail";
 
 interface SearchProps {
@@ -74,6 +76,9 @@ function Results({ onDone, onCreate }: ResultsProps) {
       .split(" ")
       .some((_, index, all) => all.slice(index).join(" ").startsWith(words)),
   );
+  const offlineHint = offline && t("Offline: only what is on this device, and only exact words.");
+  const isEmpty =
+    matches?.length === 0 && !related.length && !goTo.length && !create.length && query !== "";
   const open = (href: string) => {
     onDone();
     location.hash = href;
@@ -88,7 +93,8 @@ function Results({ onDone, onCreate }: ResultsProps) {
         maxLength={500}
         onValueChange={setText}
       />
-      <CommandList className="max-h-[min(70vh,36rem)]">
+      {/* Never much smaller than before somebody typed, so that the window does not jump. */}
+      <CommandList className="max-h-[min(70vh,36rem)] min-h-[min(50vh,24rem)]">
         {goTo.length > 0 && (
           <CommandGroup heading={t("Go to")} className={tiles}>
             {goTo.map(([name, { title, icon: Icon }]) => (
@@ -134,9 +140,24 @@ function Results({ onDone, onCreate }: ResultsProps) {
             ))}
           </CommandGroup>
         )}
-        <div role="status" className="px-4 py-3 text-muted-foreground text-sm empty:hidden">
-          {matches?.length === 0 && `${t("Nothing contains these words.")} `}
-          {offline && t("Offline: only what is on this device, and only exact words.")}
+        <div role="status">
+          {isEmpty ? (
+            <div className="flex min-h-[min(50vh,24rem)]">
+              <Nothing
+                icon={SearchXIcon}
+                title={t("Nothing found for “{text}”", {
+                  text: query.length > 40 ? `${query.slice(0, 40)}…` : query,
+                })}
+              >
+                {offlineHint || t("Try other or fewer words.")}
+              </Nothing>
+            </div>
+          ) : (
+            <p className="px-4 py-3 text-muted-foreground text-sm empty:hidden">
+              {matches?.length === 0 && `${t("Nothing contains these words.")} `}
+              {offlineHint}
+            </p>
+          )}
         </div>
       </CommandList>
     </Command>

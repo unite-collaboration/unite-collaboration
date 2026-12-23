@@ -19,7 +19,8 @@ at the top, in the field it is editing and in the history.
 
 ## Set it up
 
-There are two connections, one for each direction. _Settings_, _Your Claude_ has everything you need to copy.
+There are two connections, one for each direction. _Settings_, _Your Claude_ leads you through them in three steps and has
+everything you need to copy. A step that works gets a green check.
 
 ### MCP: your Claude works in unite
 
@@ -49,7 +50,8 @@ This is only needed for `@claude` and for tasks you assign to it. It needs the c
 3. Choose _API_ as the trigger. If Claude asks for a repository, choose any: it is not used.
 4. In the advanced settings, unite has to be among the connectors.
 5. Create the task. Enter its _Fire URL_ and its token in unite and press _Connect_. Claude shows the token only once.
-6. Press _Test_ in unite. After a minute or two, your Claude appears at the top.
+6. Press _Test now_ in unite. After a minute or two, your Claude has come and the last step has its check. If it does not
+   come within ten minutes, unite says so.
 
 Without a webhook, a comment with `@claude` says that nothing can wake your Claude.
 

@@ -5,7 +5,7 @@ import {
   type OnApplicationShutdown,
 } from "@nestjs/common";
 import type { Actor, AgentConnection, AgentRequest, ConnectAgent } from "@unite/contracts";
-import { and, asc, eq, exists, gt, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, eq, exists, gt, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Subscription } from "rxjs";
 import { lockAccounts } from "../accounts/accounts.service.js";
@@ -38,6 +38,9 @@ const WORK_MINUTES = 30;
 const MAX_ATTEMPTS = 6;
 const NO_WEBHOOK = "Without a webhook, nothing can wake Claude. It can be added in the settings";
 
+/** What is known about one webhook says nothing about the next. */
+const NEVER_CALLED = { lastCalledAt: null, answeredAt: null, problem: null };
+
 type RequestState = AgentRequest["state"];
 const minutesFromNow = (minutes: number) => sql`now() + ${minutes} * interval '1 minute'`;
 
@@ -68,7 +71,7 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
   async connection(ownerId: string): Promise<AgentConnection | undefined> {
     const found = await this.findConnection(ownerId);
     if (!found) return undefined;
-    const { webhookToken: _, lastCalledAt, ...connection } = found;
+    const { webhookToken: _, lastCalledAt, answeredAt, ...connection } = found;
     const grants = await this.db
       .select()
       .from(agentGrant)
@@ -77,6 +80,7 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
     return {
       ...connection,
       lastCalledAt: lastCalledAt?.toISOString() ?? null,
+      answeredAt: answeredAt?.toISOString() ?? null,
       grants: grants.map(({ id, clientName, createdAt, lastUsedAt }) => ({
         id,
         name: clientName,
@@ -96,7 +100,7 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
       const agentId = await this.activate(tx, ownerId);
       await tx
         .update(agentConnection)
-        .set({ webhookUrl: input.webhookUrl, webhookToken, problem: null })
+        .set({ webhookUrl: input.webhookUrl, webhookToken, ...NEVER_CALLED })
         .where(eq(agentConnection.agentId, agentId));
     });
     this.sync.announce();
@@ -121,7 +125,7 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
     if (!known) return;
     await this.db
       .update(agentConnection)
-      .set({ webhookUrl: null, webhookToken: null, problem: null })
+      .set({ webhookUrl: null, webhookToken: null, ...NEVER_CALLED })
       .where(eq(agentConnection.agentId, known.agentId));
     await this.disconnectIfUnused(ownerId);
   }
@@ -164,7 +168,7 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
     const known = await this.findConnection(ownerId);
     if (!known) return { result: "refused", problem: "No agent is connected" };
     const text =
-      "This is a connection test. Call the tool who_is_here of unite, then stop. Change nothing.";
+      "This is a connection test. Call the tool get_requests of unite. If it returns nothing, stop.";
     return this.call(known, text);
   }
 
@@ -190,6 +194,10 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
 
   /** Hands out what is waiting. Each request goes to one session only. */
   async takeRequests(agent: Actor) {
+    await this.db
+      .update(agentConnection)
+      .set({ answeredAt: new Date() })
+      .where(and(eq(agentConnection.agentId, agent.id), isNotNull(agentConnection.lastCalledAt)));
     const taken = await this.db
       .update(agentRequest)
       .set({ state: "working", problem: null, dueAt: minutesFromNow(WORK_MINUTES) })
@@ -335,12 +343,12 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
   ): Promise<Outcome> {
     // Nothing is wrong with the connection, so this is only said where somebody asked for it.
     if (!webhookUrl || !webhookToken) return { result: "refused", problem: NO_WEBHOOK };
+    const isThis = eq(agentConnection.agentId, agentId);
+    // Before the call, because the agent can come while it is still going on.
+    await this.db.update(agentConnection).set({ lastCalledAt: new Date() }).where(isThis);
     const outcome = await callWebhook({ webhookUrl, webhookToken }, text);
     const problem = outcome.result === "started" ? null : outcome.problem;
-    await this.db
-      .update(agentConnection)
-      .set({ lastCalledAt: new Date(), problem })
-      .where(eq(agentConnection.agentId, agentId));
+    await this.db.update(agentConnection).set({ problem }).where(isThis);
     return outcome;
   }
 
@@ -372,6 +380,7 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
         webhookUrl: agentConnection.webhookUrl,
         webhookToken: agentConnection.webhookToken,
         lastCalledAt: agentConnection.lastCalledAt,
+        answeredAt: agentConnection.answeredAt,
         problem: agentConnection.problem,
         hasToken: sql<boolean>`${actor.tokenHash} is not null`,
       })

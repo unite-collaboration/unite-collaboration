@@ -26,6 +26,8 @@ export interface AgentConnection {
   /** Null as long as the agent only comes by itself, through MCP, and nothing can wake it. */
   webhookUrl: string | null;
   lastCalledAt: string | null;
+  /** When the agent last came after a call. Only this shows that calling it works from end to end. */
+  answeredAt: string | null;
   /** Why the last call did not work. */
   problem: string | null;
 }

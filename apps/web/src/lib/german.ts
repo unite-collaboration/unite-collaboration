@@ -468,6 +468,8 @@ export const german = {
   "About something similar": "Zu ähnlichen Themen",
   "Go to": "Gehe zu",
   Matches: "Treffer",
+  "Nothing found for “{text}”": "Nichts gefunden zu „{text}“",
+  "Try other or fewer words.": "Versuch es mit anderen oder weniger Wörtern.",
   "Nothing contains these words.": "Nichts enthält diese Wörter.",
   "Offline: only what is on this device, and only exact words.":
     "Offline: nur was auf diesem Gerät ist, und nur genaue Wörter.",
@@ -548,15 +550,34 @@ export const german = {
     "Du meldest dich mit {email} an, und dein Name kommt von dort. Was unite sonst noch darf, entscheidest du. Bisher wird hier noch nichts davon verwendet.",
 
   // Claude
-  "With MCP, your Claude can read and write in unite whenever you ask it to. That is enough to begin with. With a webhook, unite can also wake it.":
-    "Über MCP kann dein Claude in unite lesen und schreiben, wann immer du ihn darum bittest. Das genügt für den Anfang. Mit einem Webhook kann unite ihn außerdem wecken.",
-  "MCP: your Claude works in unite": "MCP: Dein Claude arbeitet in unite",
-  "Webhook: unite wakes your Claude": "Webhook: unite weckt deinen Claude",
-  "Only needed for @claude and for tasks you assign to it. For this, Claude has a scheduled task, which used to be called a routine.":
-    "Nur nötig für @claude und für Aufgaben, die du ihm gibst. Dafür gibt es bei Claude eine geplante Aufgabe („Scheduled task“), früher Routine genannt.",
-  Optional: "Optional",
-  "In the advanced settings, unite has to be among the connectors. Set up MCP first.":
-    "In den erweiterten Einstellungen muss unite bei den Connectors dabei sein. Richte dafür zuerst MCP ein.",
+  "Everything works": "Alles funktioniert",
+  "Let Claude into unite": "Claude in unite hineinlassen",
+  "Claude can then read and write here whenever you ask it to":
+    "Claude kann hier dann lesen und schreiben, wann immer du ihn darum bittest",
+  "Let unite wake Claude": "unite Claude wecken lassen",
+  "The scheduled task of Claude is connected": "Die geplante Aufgabe von Claude ist verbunden",
+  "Only needed for @claude and for tasks you assign to it":
+    "Nur nötig für @claude und für Aufgaben, die du ihm gibst",
+  "Test it": "Testen",
+  "As soon as the first two are done": "Sobald die ersten beiden erledigt sind",
+  "unite wakes Claude, and Claude reports back. That takes a minute or two. Nothing is changed.":
+    "unite weckt Claude, und Claude meldet sich zurück. Das dauert ein bis zwei Minuten. Dabei wird nichts geändert.",
+  "Check in the scheduled task whether unite is among its connectors, and whether the prompt is the one from step 2.":
+    "Schau in der geplanten Aufgabe nach, ob unite bei den Connectors dabei ist und ob der Prompt der aus Schritt 2 ist.",
+  "Test now": "Jetzt testen",
+  "Test again": "Noch einmal testen",
+  "Not tested yet": "Noch nicht getestet",
+  "Claude was called and is on its way …": "Claude wurde gerufen und ist unterwegs …",
+  "Claude was called but did not come": "Claude wurde gerufen, ist aber nicht gekommen",
+  "Claude came when it was called": "Claude ist gekommen, als er gerufen wurde",
+  "Does not work": "Funktioniert nicht",
+  "In the advanced settings, unite has to be among the connectors.":
+    "In den erweiterten Einstellungen muss unite bei den Connectors dabei sein.",
+  "Enter this address. Leave everything else empty.":
+    "Trag diese Adresse ein. Lass alles andere leer.",
+  "Run this once in a terminal:": "Führ das einmal im Terminal aus:",
+  "Enter /mcp in Claude Code, choose unite and sign in.":
+    "Gib in Claude Code /mcp ein, wähle unite und melde dich an.",
   "Without a webhook, nothing can wake Claude. It can be added in the settings":
     "Ohne Webhook kann nichts Claude wecken. Du kannst ihn in den Einstellungen hinzufügen",
   "The agent was disconnected": "Claude wurde getrennt",
@@ -583,13 +604,7 @@ export const german = {
   "Webhook address (Fire URL)": "Webhook-Adresse (Fire URL)",
   "Open the connectors of Claude, press “Add” and then “Add custom connector”.":
     "Öffne bei Claude die Connectors, klick auf „Add“ und dann auf „Add custom connector“.",
-  "Also in Claude Code": "Auch in Claude Code",
   Command: "Befehl",
-  "Connect it and press Test. Claude then appears as somebody who is here.":
-    "Klick auf Verbinden und dann auf Testen. Claude erscheint dann als anwesend.",
-  "Give Claude this address. It then sends you here, and you decide whether it may come in.":
-    "Gib Claude diese Adresse. Er schickt dich dann hierher, und du entscheidest, ob er hineindarf.",
-  "Not connected": "Nicht verbunden",
   "Disconnect everything": "Alles trennen",
   "Last active": "Zuletzt aktiv",
   "Access token": "Zugangstoken",
@@ -597,12 +612,8 @@ export const german = {
     "Von früher. Wer ihn hat, kann als dein Claude handeln.",
   "With a Team or Enterprise plan, an owner of it does this once for everybody, in the settings of the organization.":
     "Bei einem Team- oder Enterprise-Plan macht das ein Owner einmal für alle, in den Einstellungen der Organisation.",
-  "Enter the address from above. Leave everything else empty.":
-    "Trag die Adresse von oben ein. Lass alles andere leer.",
   "Press “Connect” at unite there, and allow it here. Everybody does this themselves.":
     "Klick dort bei unite auf „Connect“ und erlaub es hier. Das macht jede Person für sich.",
-  "Run this once in a terminal. Then enter /mcp in Claude Code, choose unite and sign in.":
-    "Führ das einmal im Terminal aus. Gib dann in Claude Code /mcp ein, wähle unite und melde dich an.",
   "Let {name} into unite?": "{name} in unite hineinlassen?",
   "It can then read and change whatever you can, your private conversations included. Everyone sees that it was your Claude.":
     "Er kann dann alles lesen und ändern, was du kannst, auch in deinen privaten Unterhaltungen. Alle sehen, dass es dein Claude war.",
@@ -622,27 +633,18 @@ export const german = {
     "Diese Anfrage ist unvollständig. Fang in Claude noch einmal an.",
   "unite does not know the program that asks. Only Claude can be connected.":
     "unite kennt das Programm nicht, das hier anfragt. Nur Claude lässt sich verbinden.",
-  "How to set it up": "So richtest du es ein",
   Prompt: "Prompt",
   "Stored. Leave empty to keep it.": "Gespeichert. Leer lassen, um ihn zu behalten.",
-  Test: "Testen",
-  "The last call did not work": "Der letzte Aufruf hat nicht funktioniert",
   "Token of the webhook": "Token des Webhooks",
   "Write @claude in a comment, or assign a task to your own Claude, and it takes over. It may do what you may do, and everyone sees that it was your Claude.":
     "Schreib @claude in einen Kommentar oder gib deinem eigenen Claude eine Aufgabe, und er übernimmt. Er darf, was du darfst, und alle sehen, dass es dein Claude war.",
   Connect: "Verbinden",
   "Connect your Claude": "Verbinde deinen Claude,",
-  Connected: "Verbunden",
   Disconnect: "Trennen",
   "Claude did not answer": "Claude hat nicht geantwortet",
   "Claude is being called": "Claude wird gerufen",
   "Claude is starting": "Claude startet",
   "Claude is working on it": "Claude arbeitet daran",
-  "Claude was started. In a minute or two it should appear at the top.":
-    "Claude wurde gestartet. In ein bis zwei Minuten sollte er oben erscheinen.",
-  "Disconnected. Your Claude has no access any more.":
-    "Getrennt. Dein Claude hat keinen Zugang mehr.",
-  "Saved.": "Gespeichert.",
   "The address has to start with https://api.anthropic.com/":
     "Die Adresse muss mit https://api.anthropic.com/ beginnen",
   "The token of the webhook is missing": "Der Token des Webhooks fehlt",

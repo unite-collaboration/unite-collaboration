@@ -969,6 +969,8 @@ export const agentConnection = pgTable(
     /** Has to be sent along, so it cannot be hashed. All it can do is start the agent. */
     webhookToken: text("webhook_token"),
     lastCalledAt: moment("last_called_at"),
+    /** When it last asked what there is to do after it was called. */
+    answeredAt: moment("answered_at"),
     problem: text(),
   },
   (table) => [

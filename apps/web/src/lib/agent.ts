@@ -10,6 +10,23 @@ export function useOwnAgent() {
   return actors.find(({ ownerId, disabled }) => ownerId === own && !disabled);
 }
 
+/** How long Claude may take to come after it was called. Starting it takes a minute or two. */
+const PATIENCE_MS = 10 * 60_000;
+
+export type WakeState = "untested" | "waiting" | "works" | "silent" | "failed";
+
+/** Whether unite can wake Claude. A call that went out is not enough: Claude has to have come. */
+export function wakeStateOf(
+  connection: AgentConnection | null | undefined,
+  now = Date.now(),
+): WakeState {
+  if (!connection?.webhookUrl || !connection.lastCalledAt) return "untested";
+  const { lastCalledAt, answeredAt, problem } = connection;
+  if (problem) return "failed";
+  if (answeredAt && answeredAt >= lastCalledAt) return "works";
+  return now - Date.parse(lastCalledAt) < PATIENCE_MS ? "waiting" : "silent";
+}
+
 export const agentApi = {
   get: () => request<{ connection: AgentConnection | null }>("GET", "agent"),
   connect: (input: ConnectAgent) => request<AgentConnection>("PUT", "agent", input),

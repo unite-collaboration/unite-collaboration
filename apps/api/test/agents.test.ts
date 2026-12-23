@@ -276,6 +276,26 @@ it("explains wrong settings instead of trying again", async () => {
   expect(await (await manage(anna, "POST", "/test")).json()).toMatchObject({ result: "refused" });
 });
 
+it("knows whether Claude has come after it was called", async () => {
+  type Known = { connection: { lastCalledAt: string; answeredAt: string | null } };
+  const known = async () => ((await (await manage(anna, "GET")).json()) as Known).connection;
+  await manage(anna, "PUT", "", { webhookUrl, webhookToken: "secret-1" });
+  // Coming by itself says nothing about whether it can be called.
+  await use("get_requests");
+  expect(await known()).toMatchObject({ lastCalledAt: null, answeredAt: null });
+  expect(await (await manage(anna, "POST", "/test")).json()).toMatchObject({ result: "started" });
+  expect(calls[0]?.text).toContain("get_requests");
+  expect((await known()).answeredAt).toBeNull();
+  await use("who_is_here");
+  expect((await known()).answeredAt).toBeNull();
+  await use("get_requests");
+  const { lastCalledAt, answeredAt } = await known();
+  expect(answeredAt && answeredAt >= lastCalledAt).toBe(true);
+  // Another webhook has to show that it works, too.
+  await manage(anna, "PUT", "", { webhookUrl, webhookToken: "secret-1" });
+  expect(await known()).toMatchObject({ lastCalledAt: null, answeredAt: null });
+});
+
 it("does not wait for ever for an agent that disappears", async () => {
   const never = await mention();
   await reaches(never.id, "called");
