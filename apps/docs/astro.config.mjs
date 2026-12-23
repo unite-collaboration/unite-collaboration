@@ -14,7 +14,7 @@ export default defineConfig({
     starlight({
       title: "unite",
       description: "Documentation of unite, the open source workspace for people and agents.",
-      favicon: "/icon.svg",
+      favicon: "/favicon.ico",
       social: [{ icon: "github", label: "GitHub", href: repository }],
       editLink: { baseUrl: `${repository}/edit/main/apps/docs/` },
       customCss: [

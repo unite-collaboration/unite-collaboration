@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.png">
+  <img src="docs/brand/logo-light.png" alt="unite" width="300">
+</picture>
+
 # unite collaboration
 
 An open source workspace that brings tasks, documents, meetings, CRM and liquidity planning into one

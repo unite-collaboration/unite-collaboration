@@ -22,7 +22,8 @@ const { title, description } = Astro.props;
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <title>{title}</title>
-    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/logo.png" type="image/png" sizes="192x192" />
     <script is:inline set:html={theme} />
   </head>
   <body class="overflow-x-clip antialiased">

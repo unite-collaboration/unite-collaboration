@@ -4,12 +4,13 @@
 /* The parts of the app on this website. */
 @source "../../../web/src";
 
-/* The accents of the website. Everything else is as calm as the app. */
+/* The colours of the logo, see `docs/brand`, for a few accents. Everything else is as calm as the app. */
 @theme {
   --font-display: "Syne Variable", var(--font-sans);
-  --color-first: #ff5ca8;
-  --color-second: #7b3dff;
-  --color-third: #2b3bff;
+  --color-brand-violet: #8b5cf6;
+  --color-brand-rose: #f43f5e;
+  --color-brand-amber: #fbbf24;
+  --color-brand-emerald: #34d399;
 }
 
 :root {
@@ -30,6 +31,19 @@ html {
   background-size: var(--cell) var(--cell);
   background-position: calc(50% + var(--cell) / 2) 0;
   mask-image: radial-gradient(ellipse 75% 85% at 50% 25%, black 25%, transparent 100%);
+}
+
+/* Light in the colours of the logo, in their order, behind the app. */
+.glow {
+  background: linear-gradient(
+    to right,
+    var(--color-brand-violet),
+    var(--color-brand-rose),
+    var(--color-brand-amber),
+    var(--color-brand-emerald)
+  );
+  filter: blur(3.5rem);
+  opacity: 0.3;
 }
 
 .hatched {

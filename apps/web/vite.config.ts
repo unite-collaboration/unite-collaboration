@@ -11,6 +11,7 @@ export default defineConfig({
     // Keeps the app itself on the device. The data is the sync client's job.
     VitePWA({
       registerType: "autoUpdate",
+      includeAssets: ["favicon.ico", "logo.png"],
       workbox: {
         importScripts: ["push.js"],
         navigateFallbackDenylist: [/^\/api\//],

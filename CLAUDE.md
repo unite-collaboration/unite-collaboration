@@ -72,7 +72,7 @@ marked open there is not decided.
   or assigns it a task (`agents/note-request.ts`), never because of another agent.
   Nobody can call or assign a task to the Claude of somebody else (`canAssignTo`).
 - The website shows real components of `apps/web`, never copies. They talk to `DemoServer` in
-  `apps/website/src/demo`, with invented data only. Its colours and headline font are for the website and the start
+  `apps/website/src/demo`, with invented data only. Its headline font is for the website and the start
   page of the docs, not for the app.
 - A change that people, agents or hosts notice also changes `apps/docs`. Its links start with `/docs/`. The fields of
   records come from the contracts by themselves.

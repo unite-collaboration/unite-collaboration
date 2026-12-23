@@ -1,7 +1,7 @@
 ---
 /** Words that somebody has just selected, the way it looks in a document of the app. */
 interface Props {
-  tone: "first" | "second";
+  tone: "rose" | "violet";
   by: string;
 }
 const { tone, by } = Astro.props;
@@ -10,13 +10,13 @@ const { tone, by } = Astro.props;
 <span
   class:list={[
     "relative inline-block rounded-sm border-r-2 px-[0.08em]",
-    tone === "first" ? "border-first bg-first/20" : "border-second bg-second/20",
+    tone === "rose" ? "border-brand-rose bg-brand-rose/15" : "border-brand-violet bg-brand-violet/20",
   ]}
   ><slot /><span
     aria-hidden="true"
     class:list={[
       "absolute -top-2.5 -right-0.5 translate-x-full rounded-full rounded-bl-none px-1.5 py-0.5 font-medium font-sans text-[0.65rem] text-white leading-tight tracking-normal max-sm:hidden sm:px-2 sm:text-xs",
-      tone === "first" ? "bg-first" : "bg-second",
+      tone === "rose" ? "bg-brand-rose" : "bg-brand-violet",
     ]}>{by}</span
   ></span
 >

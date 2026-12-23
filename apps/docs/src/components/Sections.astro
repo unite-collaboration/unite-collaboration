@@ -5,18 +5,18 @@ import { getEntry } from "astro:content";
 const sections = [
   {
     title: "Using unite",
-    tone: "lime",
+    tone: "violet",
     pages: ["using/tasks-and-lists", "using/documents", "using/offline"],
   },
-  { title: "Agents", tone: "violet", pages: ["agents/claude", "agents/connect", "agents/import"] },
+  { title: "Agents", tone: "rose", pages: ["agents/claude", "agents/connect", "agents/import"] },
   {
     title: "Self-hosting",
-    tone: "orange",
+    tone: "amber",
     pages: ["self-hosting/install", "self-hosting/people", "self-hosting/backup"],
   },
   {
     title: "Reference",
-    tone: "pink",
+    tone: "emerald",
     pages: ["reference/records", "reference/mcp-tools", "reference/configuration"],
   },
 ];
@@ -67,24 +67,24 @@ const filled = await Promise.all(
       grid-template-columns: 1fr 1fr;
     }
   }
-  /* The colours of the website, see `apps/website/src/styles/global.css`. */
+  /* The colours of the logo, see `docs/brand`. */
   section {
     padding: 1.5rem 0.75rem 0.75rem;
     border: 1px solid var(--sl-color-hairline);
     border-radius: 1.5rem;
     background: var(--sl-color-bg);
   }
-  .lime {
-    --tone: #c8ff2e;
-  }
-  .orange {
-    --tone: #ff7a1f;
-  }
-  .pink {
-    --tone: #ff5ca8;
-  }
   .violet {
-    --tone: #7b3dff;
+    --tone: #8b5cf6;
+  }
+  .rose {
+    --tone: #f43f5e;
+  }
+  .amber {
+    --tone: #fbbf24;
+  }
+  .emerald {
+    --tone: #34d399;
   }
   h2 {
     display: flex;
