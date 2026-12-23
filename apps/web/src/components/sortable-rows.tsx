@@ -87,18 +87,19 @@ interface SortableRowProps {
   id: string;
   /** What the row is about, for those who cannot see it. */
   name: string;
+  className?: string;
   children: ReactNode;
 }
 
 /** A row with a handle in front. */
-export function SortableRow({ id, name, children }: SortableRowProps) {
+export function SortableRow({ id, name, className, children }: SortableRowProps) {
   const { attributes, listeners, transform, transition, isDragging, ...sortable } = useSortable({
     id,
   });
   return (
     <TableRow
       ref={sortable.setNodeRef}
-      className={cn(isDragging && "relative z-10 bg-muted")}
+      className={cn("group/row", className, isDragging && "relative z-10 bg-muted!")}
       // Rows only go up and down. How far to the side is told by the indentation.
       style={{ transform: CSS.Translate.toString(transform && { ...transform, x: 0 }), transition }}
     >
@@ -107,7 +108,7 @@ export function SortableRow({ id, name, children }: SortableRowProps) {
           ref={sortable.setActivatorNodeRef}
           variant="ghost"
           size="icon-xs"
-          className="cursor-grab touch-none text-muted-foreground"
+          className="cursor-grab touch-none text-muted-foreground pointer-fine:opacity-0 focus-visible:opacity-100 group-hover/row:opacity-100"
           {...attributes}
           {...listeners}
           aria-label={`Move ${name}`}

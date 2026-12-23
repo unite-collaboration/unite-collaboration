@@ -9,11 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Item, ItemContent, ItemFooter, ItemTitle } from "@/components/ui/item";
 import { useBoard } from "@/hooks/use-board";
 import { useAnnouncements, useDragSensors } from "@/hooks/use-drag";
-import { fieldOf } from "@/lib/fields";
+import { type Field, fieldOf } from "@/lib/fields";
 import { hrefOf, titleOf } from "@/lib/links";
 import { cn } from "@/lib/utils";
 import { Live, useOutline, Visitors } from "./presence";
-import { Value } from "./value";
+import { PersonOf, Value } from "./value";
 
 /** Cards per column, until somebody asks for more. */
 const STEP = 50;
@@ -64,7 +64,8 @@ export function Board({ columns, details, search = "", isOrdered = false, onMove
     >
       <div
         className={cn(
-          "-mx-4 grid min-h-0 flex-1 auto-cols-[82%] grid-flow-col grid-rows-[minmax(0,1fr)] gap-3 overflow-x-auto px-4 sm:auto-cols-[minmax(13rem,1fr)]",
+          // `relative` keeps what only screen readers see inside of what scrolls.
+          "relative -mx-4 grid min-h-0 flex-1 auto-cols-[82%] grid-flow-col grid-rows-[minmax(0,1fr)] gap-3 overflow-x-auto px-4 sm:auto-cols-[minmax(13rem,1fr)]",
           !active && "snap-x snap-mandatory scroll-px-4 sm:snap-none",
         )}
       >
@@ -163,12 +164,17 @@ function SortableCard(props: CardProps) {
   );
 }
 
+const read = ({ data }: LocalEntity, name: string) =>
+  (data as unknown as Record<string, unknown>)[name];
+
+/** Of people, a card shows the face, on the right. */
+const isFact = ({ kind }: Field) => kind !== "actor";
+
 const Card = memo(function Card(props: CardProps) {
   const { entity, details, search, linkRef, describedBy } = props;
   const { id, type } = entity;
   const fields = details.split(",").flatMap((name) => fieldOf(type, name) ?? []);
-  const isSet = (name: string) => (entity.data as unknown as Record<string, unknown>)[name] != null;
-  const known = fields.filter(({ name }) => isSet(name));
+  const known = fields.filter(({ name }) => read(entity, name) != null);
   return (
     <Item
       variant="outline"
@@ -194,10 +200,19 @@ const Card = memo(function Card(props: CardProps) {
       </ItemContent>
       <Visitors id={id} />
       {known.length > 0 && (
-        <ItemFooter className="flex-wrap justify-start gap-x-3 text-muted-foreground text-xs">
-          {known.map((field) => (
-            <Value key={field.name} entity={entity} field={field} />
-          ))}
+        <ItemFooter className="items-end text-muted-foreground text-xs">
+          <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-1">
+            {known.filter(isFact).map((field) => (
+              <Value key={field.name} entity={entity} field={field} />
+            ))}
+          </span>
+          {known
+            .filter((field) => !isFact(field))
+            .map((field) => (
+              <Live key={field.name} id={id} field={field.name}>
+                <PersonOf id={String(read(entity, field.name))} />
+              </Live>
+            ))}
         </ItemFooter>
       )}
     </Item>

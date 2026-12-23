@@ -1,7 +1,4 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.png">
-  <img src="docs/brand/logo-light.png" alt="unite" width="300">
-</picture>
+<img src="docs/brand/mark.png" alt="" width="96">
 
 # unite collaboration
 

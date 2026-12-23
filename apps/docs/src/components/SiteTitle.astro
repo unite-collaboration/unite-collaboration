@@ -6,8 +6,7 @@ const { siteTitle, siteTitleHref } = Astro.locals.starlightRoute;
 
 <div class="title">
   <a href="/" aria-label={`${siteTitle}, the website`} class="mark">
-    <img src={logo.src} alt="" width="26" height="26" />
-    <span translate="no">{siteTitle}</span>
+    <img src={logo.src} alt="" width="30" height="30" />
   </a>
   <span class="slash" aria-hidden="true">/</span>
   <a href={siteTitleHref}>Docs</a>
@@ -25,12 +24,6 @@ const { siteTitle, siteTitleHref } = Astro.locals.starlightRoute;
     font-size: var(--sl-text-sm);
     font-weight: 500;
     text-decoration: none;
-  }
-  .mark {
-    gap: 0.5rem;
-    font-size: var(--sl-text-lg);
-    font-weight: 800;
-    letter-spacing: -0.025em;
   }
   .slash {
     color: var(--sl-color-gray-5);

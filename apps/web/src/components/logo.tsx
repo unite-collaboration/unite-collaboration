@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-/** The u alone. The name is always next to it, so it says nothing to a screen reader. */
+/** The u stands for the name, so there is no text next to it. */
 export function Logo({ className }: { className?: string }) {
-  return <img src="/logo.png" alt="" className={cn("shrink-0", className)} />;
+  return <img src="/logo.png" alt="unite" className={cn("shrink-0", className)} />;
 }

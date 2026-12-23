@@ -9,6 +9,12 @@ You see the cursors of the others, and what they type appears as they type it.
 
 Type `/` for headings, lists, tables, pictures and more. Paste a picture to put it into the text.
 
+## Find your way
+
+The list begins with what was edited last, with the beginning of each text. Below it is the outline of all
+documents: fold what you do not need, and see who was there last. _Table_ shows the project, company and
+contact of each document, and lets you change them.
+
 ## Nest documents
 
 A document can be inside another one, as deep as you like, and has its place among the others there. Set

@@ -28,7 +28,6 @@ import { cn } from "@/lib/utils";
 import { FieldInput } from "./field-input";
 import { Visitors } from "./presence";
 import { ProposalTotal } from "./proposal-total";
-import { SortableRow } from "./sortable-rows";
 import { Value } from "./value";
 
 interface RecordTableProps {
@@ -42,8 +41,6 @@ interface RecordTableProps {
   depths?: ReadonlyMap<string, number> | undefined;
   /** How the list is sorted, if people can choose that. */
   sorting?: Sorting;
-  /** Whether rows can be moved by hand. Needs `SortableRows` around it. */
-  isSortable?: boolean;
 }
 
 /** Records of a type. The title opens one, everything else is edited right here, live. */
@@ -54,7 +51,6 @@ export function RecordTable({
   search = "",
   depths,
   sorting,
-  isSortable = false,
 }: RecordTableProps) {
   const { shown, hidden, showMore, hold, release } = useSteady(entities);
   const title = fieldsOf(type).find(({ name }) => name === "title" || name === "name");
@@ -67,11 +63,6 @@ export function RecordTable({
       <Table aria-label={typeNames[type]}>
         <TableHeader>
           <TableRow>
-            {isSortable && (
-              <TableHead className="w-8">
-                <span className="sr-only">Move</span>
-              </TableHead>
-            )}
             {[title, ...fieldsNamed(type, names)].map((field) => (
               <ColumnHead key={field.name} field={field} sorting={sorting} />
             ))}
@@ -90,7 +81,6 @@ export function RecordTable({
               columns={names}
               search={search}
               depth={depths?.get(entity.id) ?? 0}
-              isSortable={isSortable}
             />
           ))}
         </TableBody>
@@ -106,12 +96,16 @@ export function RecordTable({
 
 function ColumnHead({ field, sorting }: { field: Field; sorting: Sorting | undefined }) {
   const className = cn(isAmount(field) && "text-right");
-  if (!sorting) return <TableHead className={className}>{field.label}</TableHead>;
+  if (!sorting)
+    return <TableHead className={cn("text-muted-foreground", className)}>{field.label}</TableHead>;
   const isSorted = sorting.by === field.name;
   const direction = sorting.isDescending ? "descending" : "ascending";
   const Icon = sorting.isDescending ? ArrowDownIcon : ArrowUpIcon;
   return (
-    <TableHead className={className} aria-sort={isSorted ? direction : "none"}>
+    <TableHead
+      className={cn("text-muted-foreground", className)}
+      aria-sort={isSorted ? direction : "none"}
+    >
       <Button
         variant="ghost"
         size="sm"
@@ -145,14 +139,13 @@ interface RowProps {
   columns: string;
   search: string;
   depth: number;
-  isSortable: boolean;
 }
 
 const Row = memo(function Row(props: RowProps) {
-  const { entity, title, columns, search, depth, isSortable } = props;
-  const cells = (
-    <>
-      <TableCell className="min-w-56 whitespace-normal">
+  const { entity, title, columns, search, depth } = props;
+  return (
+    <TableRow className="group/row">
+      <TableCell className="min-w-56 whitespace-normal py-1.5">
         <span
           className="flex items-center gap-2"
           style={{ paddingLeft: `${Math.min(depth, 10) * 1.25}rem` }}
@@ -164,7 +157,7 @@ const Row = memo(function Row(props: RowProps) {
         </span>
       </TableCell>
       {fieldsNamed(entity.type, columns).map((field) => (
-        <TableCell key={field.name}>
+        <TableCell key={field.name} className="py-1.5">
           <Cell entity={entity} field={field} />
         </TableCell>
       ))}
@@ -173,13 +166,7 @@ const Row = memo(function Row(props: RowProps) {
           <ProposalTotal proposal={entity} />
         </TableCell>
       )}
-    </>
-  );
-  if (!isSortable) return <TableRow>{cells}</TableRow>;
-  return (
-    <SortableRow id={entity.id} name={titleOf(entity)}>
-      {cells}
-    </SortableRow>
+    </TableRow>
   );
 });
 
@@ -221,7 +208,16 @@ function Cell({ entity, field }: { entity: LocalEntity; field: Field }) {
           <span className="sr-only">
             Edit {field.label} of {titleOf(entity)}:{" "}
           </span>
-          <Value entity={entity} field={field} empty="–" />
+          <Value
+            entity={entity}
+            field={field}
+            // Many are empty. Only the row somebody is at has to say so.
+            empty={
+              <span className="pointer-fine:opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100">
+                –
+              </span>
+            }
+          />
         </button>
       </div>
     );
