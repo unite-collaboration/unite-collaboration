@@ -19,7 +19,6 @@ import {
   MessageSquareQuoteIcon,
   PaperclipIcon,
   RepeatIcon,
-  ScaleIcon,
   SettingsIcon,
   SunIcon,
   TargetIcon,
@@ -44,7 +43,6 @@ export const places = {
   projects: { title: t("Projects"), icon: FolderIcon },
   goals: { title: t("Goals"), icon: GoalIcon },
   meetings: { title: t("Meetings"), icon: CalendarIcon },
-  decisions: { title: t("Decisions"), icon: ScaleIcon },
   documents: { title: t("Documents"), icon: FileTextIcon },
   files: { title: t("Files"), icon: PaperclipIcon },
   companies: { title: t("Companies"), icon: BuildingIcon },
@@ -65,16 +63,14 @@ export type PlaceName = keyof typeof places;
 /** What is in the sidebar, from what is about this person to what is about the company. */
 export const navigation: { label?: string; places: PlaceName[] }[] = [
   { places: ["today", "inbox", "messages"] },
-  {
-    label: t("Work"),
-    places: ["tasks", "projects", "goals", "meetings", "decisions", "documents", "files"],
-  },
+  { label: t("Work"), places: ["tasks", "projects", "goals", "meetings"] },
+  { label: t("Knowledge"), places: ["documents", "files"] },
   { label: t("Customers"), places: ["companies", "contacts", "opportunities", "proposals"] },
   { label: t("Product"), places: ["ideas", "feedback"] },
   { label: t("Finance"), places: ["liquidity", "payments", "recurring-payments"] },
 ];
 
-/** Out of the way at the bottom. */
+/** Out of the way at the bottom, or after everything else where there is no room. */
 export const secondary: PlaceName[] = ["trash", "settings"];
 
 export const typeIcons: Partial<Record<EntityType, LucideIcon>> = {
@@ -83,7 +79,6 @@ export const typeIcons: Partial<Record<EntityType, LucideIcon>> = {
   goal: GoalIcon,
   idea: LightbulbIcon,
   feedback: MessageSquareQuoteIcon,
-  decision: ScaleIcon,
   transcript: AudioLinesIcon,
   meeting: CalendarIcon,
   document: FileTextIcon,

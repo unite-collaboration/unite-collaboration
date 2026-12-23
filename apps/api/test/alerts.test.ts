@@ -205,7 +205,7 @@ it("follows with one email for everything that was not opened for an hour", asyn
   expect(mail?.text).toContain("Anna assigned you: Three");
   expect(mail?.text).not.toContain("One");
   const open = b.client.list("notification").find(({ data }) => data.aboutId === second);
-  expect(mail?.text).toContain(`https://unite.example.org/#/inbox/${open?.id}`);
+  expect(mail?.text).toContain(`https://unite.example.org/inbox/${open?.id}`);
   await letTimePass();
   await quiet();
   expect(mailbox.mails).toHaveLength(1);

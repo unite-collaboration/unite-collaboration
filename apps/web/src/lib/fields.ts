@@ -20,9 +20,17 @@ export type FieldKind =
   /** Something that is so or not, and a place in a recording. */
   | { kind: "flag" | "time" }
   | { kind: "choice"; options: readonly string[] }
+  /** Any number of them. In an input, they are separated by commas. */
+  | { kind: "choices"; options: readonly string[] }
   | { kind: "link"; to: readonly EntityType[] };
 
-export type Field = FieldKind & { name: string; label: string; required: boolean };
+export type Field = FieldKind & {
+  name: string;
+  label: string;
+  required: boolean;
+  /** What it means if nothing is chosen. */
+  none?: string;
+};
 
 const labels: Record<string, string> = {
   targetId: "Belongs to",
@@ -46,7 +54,7 @@ const labels: Record<string, string> = {
   body: "Text",
   closedAt: "Closed",
   goalId: "Goal",
-  supersededById: "Superseded by",
+  maxQuantity: "At most",
   measuredBy: "Reached when",
   targetOn: "Reach by",
   reviewOn: "Look at again",
@@ -59,6 +67,9 @@ const labels: Record<string, string> = {
   summary: "Where it stands",
 };
 
+/** Where nothing says something as well. */
+const noneOf: Record<string, string> = { "line_item.rhythm": "Once" };
+
 /** "settledUntil" becomes "Settled until", and "companyId" becomes "Company". */
 export function labelOf(field: string) {
   const words = field.replace(/Id$/, "").replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`);
@@ -68,7 +79,7 @@ export function labelOf(field: string) {
 /** The parts of a Zod schema that say what is in it. */
 interface Known {
   unwrap?: () => Known;
-  def: { type: string };
+  def: { type: string; element?: Known };
   format?: string | null;
   maxLength?: number | null;
   options?: readonly string[];
@@ -77,14 +88,19 @@ interface Known {
 function describeField(type: EntityType, name: string, optional: unknown): Field {
   let schema = optional as Known;
   let required = true;
-  while (schema.unwrap) {
+  // A list can be unwrapped as well, but what is in it is not what the field is.
+  while (schema.unwrap && schema.def.type !== "array") {
     if (schema.def.type === "nullable") required = false;
     schema = schema.unwrap();
   }
   const relation = (relations[type] as Record<string, Relation>)[name];
-  const own = { name, label: labelOf(name), required };
+  const none = noneOf[`${type}.${name}`];
+  const own = { name, label: labelOf(name), required, ...(none && { none: translate(none) }) };
   if (relation) return { ...own, kind: "link", to: relation.to };
   if (schema.def.type === "enum") return { ...own, kind: "choice", options: schema.options ?? [] };
+  if (schema.def.type === "array") {
+    return { ...own, kind: "choices", options: schema.def.element?.options ?? [] };
+  }
   if (schema.def.type === "boolean") return { ...own, kind: "flag" };
   if (name === "at") return { ...own, kind: "time" };
   if (schema.def.type === "number") {
@@ -100,7 +116,7 @@ function describeField(type: EntityType, name: string, optional: unknown): Field
   };
 }
 
-/** What a record is called: whole sentences in the case of a decision, or of what somebody said. */
+/** What a record is called: a whole sentence in the case of what somebody said. */
 export const isTitle = ({ name }: Pick<Field, "name">) =>
   name === "title" || name === "name" || name === "statement";
 
@@ -115,16 +131,13 @@ export function isUseful({ name }: Pick<Field, "name">, data: EntityData): boole
   const values = data as unknown as Record<string, unknown>;
   if (values[name]) return true;
   switch (name) {
-    // Follow by themselves.
+    // Follows by itself.
     case "closedAt":
-    case "decidedOn":
       return false;
     case "waitingFor":
       return values.status === "waiting";
     case "lostReason":
       return values.stage === "lost";
-    case "supersededById":
-      return values.status === "superseded";
     case "on":
       return !values.startsAt;
     case "at":
@@ -181,6 +194,7 @@ export function toInput({ kind }: Field, value: unknown): string {
 /** The value of an input, or undefined if it is not finished or makes no sense. */
 export function fromInput(field: Field, text: string): unknown {
   const { kind, required } = field;
+  if (kind === "choices") return text.split(",").filter(Boolean);
   if (kind === "text" || kind === "long text") return required && !text.trim() ? undefined : text;
   if (kind === "flag") return text === "true";
   if (!text) return required ? undefined : null;
@@ -278,6 +292,8 @@ export function describeValue(
       return titleOf(client.get(String(value)));
     case "choice":
       return nameOfOption(String(value));
+    case "choices":
+      return String(value).split(",").filter(Boolean).map(nameOfOption).join(", ");
     default:
       return String(value);
   }

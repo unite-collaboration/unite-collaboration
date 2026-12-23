@@ -19,7 +19,7 @@ import { describeDay, type Field, fieldOf, nameOfOption } from "@/lib/fields";
 import { language, t } from "@/lib/i18n";
 import { hrefOf, nameWithin, newNameOf, sectionOf, titleOf } from "@/lib/links";
 import { typeIcons } from "@/lib/navigation";
-import { isPageOf, openBeside } from "@/lib/route";
+import { isPageOf, navigate, openBeside } from "@/lib/route";
 import { rememberedActor } from "@/lib/session";
 import { useChange } from "./use-change";
 import { useRemove } from "./use-remove";
@@ -59,7 +59,6 @@ const quick: Partial<Record<EntityType, string[]>> = {
   company: ["kind"],
   goal: ["status", "ownerId"],
   idea: ["status"],
-  decision: ["status"],
 };
 
 /** What can be added to a record from outside, and by which field it belongs to it. Without one, it came out of it. */
@@ -76,11 +75,10 @@ const additions: Partial<Record<EntityType, { type: EntityType; field?: string }
   ],
   contact: [{ type: "task", field: "aboutId" }],
   // What comes out of a meeting can be about something else, so it only says where it is from.
-  meeting: [{ type: "task" }, { type: "decision", field: "meetingId" }],
+  meeting: [{ type: "task" }],
   goal: [{ type: "project", field: "goalId" }],
   idea: [{ type: "task" }, { type: "project" }],
   feedback: [{ type: "idea" }],
-  decision: [{ type: "task" }],
   proposal: [{ type: "task", field: "aboutId" }],
 };
 
@@ -177,7 +175,7 @@ export function useRecordActions(
       isDestructive: true,
       run: async () => {
         // Its page would be empty.
-        if (isPageOf(id)) location.hash = `#/${sectionOf(type) ?? "today"}`;
+        if (isPageOf(id)) navigate(`/${sectionOf(type) ?? "today"}`);
         await remove(entity, isText ? t("Deleted") : t("“{title}” is in the trash", { title }));
       },
     };
@@ -208,7 +206,7 @@ export function useRecordActions(
               label: t("Open page"),
               icon: PanelTopOpenIcon,
               run: () => {
-                location.hash = href;
+                navigate(href);
               },
             },
             ...(type !== "conversation"

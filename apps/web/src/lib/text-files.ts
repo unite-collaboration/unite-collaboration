@@ -45,7 +45,7 @@ function visit(node: XmlFragment, see: (element: XmlElement) => void) {
 }
 
 /** The record a link leads to, if it is one in here. */
-export const recordIdOf = (href: string) => /^\/?#\/[a-z-]+\/([0-9a-f-]{36})$/.exec(href)?.[1];
+export const recordIdOf = (href: string) => /^(?:\/?#)?\/[a-z-]+\/([0-9a-f-]{36})$/.exec(href)?.[1];
 
 /** Every record that a link in a text leads to. */
 export function recordsIn(doc: Doc): string[] {

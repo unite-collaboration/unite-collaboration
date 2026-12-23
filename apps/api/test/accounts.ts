@@ -52,7 +52,7 @@ export class Browser {
       if (round > 1) throw new Error("Goes round in circles");
       address = await this.follow(google.agree(address, user, without));
     }
-    return address.replace("https://unite.example.org/#/", "");
+    return address.replace("https://unite.example.org/", "");
   }
 
   /** 200 if signed in. */

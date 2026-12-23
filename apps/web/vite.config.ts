@@ -23,7 +23,7 @@ export default defineConfig({
       includeAssets: ["favicon.ico", "logo.png"],
       workbox: {
         importScripts: ["push.js"],
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/\.well-known\//],
         // The editor has to be there offline as well.
         maximumFileSizeToCacheInBytes: 5_000_000,
         // Names of emojis in 30 languages.

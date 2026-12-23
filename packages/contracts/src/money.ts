@@ -1,9 +1,10 @@
-import type { EntityDataByType } from "./entities.js";
+import { type EntityDataByType, paymentRhythms } from "./entities.js";
 
 type Payment = EntityDataByType["payment"];
 type RecurringPayment = EntityDataByType["recurring_payment"];
 type Balance = EntityDataByType["balance"];
 type LineItem = EntityDataByType["line_item"];
+type PaymentRhythm = (typeof paymentRhythms)[number];
 
 /** Fields that hold an amount in cents. */
 export const moneyFields: readonly string[] = ["amount", "unitPrice"];
@@ -22,11 +23,36 @@ export function addMonths(day: string, months: number) {
   return toDay(Date.UTC(year, month - 1 + months, Math.min(date, last)));
 }
 
+export interface Total {
+  discount: number;
+  net: number;
+  tax: number;
+  gross: number;
+}
+
+/**
+ * What a proposal costs once, and what it costs again and again. These are never added up: nobody knows for
+ * how long the latter goes on.
+ */
+export function totalOf(
+  items: readonly LineItem[],
+  discountRate = 0,
+): Total & { recurring: ({ rhythm: PaymentRhythm } & Total)[] } {
+  const of = (rhythm: PaymentRhythm | null) => items.filter((item) => item.rhythm === rhythm);
+  return {
+    ...sumOf(of(null), discountRate),
+    recurring: paymentRhythms.flatMap((rhythm) => {
+      const each = of(rhythm);
+      return each.length ? [{ rhythm, ...sumOf(each, discountRate) }] : [];
+    }),
+  };
+}
+
 /**
  * Net, tax and gross in cents, after the discount in percent. Tax is rounded once per rate, the way
  * invoices do it.
  */
-export function totalOf(items: readonly LineItem[], discountRate = 0) {
+function sumOf(items: readonly LineItem[], discountRate: number): Total {
   const byRate = new Map<number, number>();
   let sum = 0;
   for (const { quantity, unitPrice, taxRate } of items) {
@@ -45,11 +71,13 @@ export function totalOf(items: readonly LineItem[], discountRate = 0) {
 
 /**
  * How much of a proposal has been paid, is planned to be paid, and has no payment yet. An amount can be paid
- * in as many parts as needed: each of them is a payment. Below zero, more is planned than was offered.
+ * in as many parts as needed: each of them is a payment. Below zero, more is planned than was offered. What is
+ * paid again and again is not part of it, see `totalOf`.
  */
 export function billingOf(gross: number, payments: readonly Payment[]) {
   let [paid, planned] = [0, 0];
-  for (const { direction, amount, paidOn } of payments) {
+  for (const { direction, amount, paidOn, recurringId } of payments) {
+    if (recurringId) continue;
     const signed = direction === "in" ? amount : -amount;
     if (paidOn) paid += signed;
     else planned += signed;

@@ -280,12 +280,6 @@ export function makeWorkspace(): { entities: Entity[]; landmarks: Landmarks } {
   heard("We needed you for every new date on the poster.", ida, theatre, kit, lookBack);
   heard("I would like to do the small banners myself.", lea, tea, kit);
   heard("On paper, the green was a surprise.", tom, press, samples);
-  add("decision", {
-    statement: "We show at most three directions",
-    status: "decided",
-    decidedOn: day(-20),
-  });
-  add("decision", { statement: "Do we take part in the design fair?", status: "open" });
 
   add(
     "comment",

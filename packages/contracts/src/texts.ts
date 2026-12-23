@@ -109,15 +109,23 @@ export function describeTime(seconds: number): string {
   return hours ? `${hours}:${pad(minutes)}:${pad(rest)}` : `${pad(minutes)}:${pad(rest)}`;
 }
 
-/** Such as [16:45] or [1:02:03] in a text: a place in the transcript. */
-export const TIME_REFERENCE = /\[(?:(\d{1,2}):)?(\d{1,3}):([0-5]\d)\]/g;
+const TIME = "(?:(\\d{1,2}):)?(\\d{1,3}):([0-5]\\d)";
+const ANY_TIME = "(?:\\d{1,2}:)?\\d{1,3}:[0-5]\\d";
+/** Several can be in one pair of brackets, and from one to another is two of them. */
+const TIMES = new RegExp(`\\[${ANY_TIME}(?:\\s*[,;–-]\\s*${ANY_TIME})*\\]`, "g");
 
+/** Such as [16:45], [1:02:03] or [16:45, 1:02:03] in a text: places in the transcript. */
 export function findTimes(text: string): { start: number; end: number; at: number }[] {
-  return [...text.matchAll(TIME_REFERENCE)].map((match) => ({
-    start: match.index,
-    end: match.index + match[0].length,
-    at: Number(match[1] ?? 0) * 3_600 + Number(match[2]) * 60 + Number(match[3]),
-  }));
+  return [...text.matchAll(TIMES)].flatMap((group) => {
+    const times = [...group[0].matchAll(new RegExp(TIME, "g"))];
+    // Alone, the brackets are a part of it, so that there is more to click on.
+    const edge = times.length === 1 ? 1 : 0;
+    return times.map((match) => ({
+      start: group.index + match.index - edge,
+      end: group.index + match.index + match[0].length + edge,
+      at: Number(match[1] ?? 0) * 3_600 + Number(match[2]) * 60 + Number(match[3]),
+    }));
+  });
 }
 
 /** Types that have a Yjs document: a text, or in the case of a transcript, a list. */

@@ -1,4 +1,4 @@
-import type { EntityDataByType, EntityType } from "@unite/contracts";
+import type { EntityType } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import {
   ArrowDownLeftIcon,
@@ -20,7 +20,6 @@ import {
   MegaphoneIcon,
   OctagonXIcon,
   PencilLineIcon,
-  ReplaceIcon,
   RotateCcwIcon,
   SearchCheckIcon,
   SendIcon,
@@ -53,10 +52,8 @@ const looks: Record<string, Record<string, Look>> = {
     waiting: { tone: "amber", icon: ClockIcon },
     someday: { tone: "violet", icon: CloudIcon },
     done: { tone: "green", icon: CircleCheckIcon },
-    // Ideas and decisions
+    // Ideas
     open: { tone: "gray", icon: CircleDashedIcon },
-    decided: { tone: "green", icon: CircleCheckIcon },
-    superseded: { tone: "gray", icon: ReplaceIcon },
     // Goals
     reached: { tone: "green", icon: TrophyIcon },
     dropped: { tone: "red", icon: CircleXIcon },
@@ -94,7 +91,7 @@ const looks: Record<string, Record<string, Look>> = {
     internal: { tone: "gray", icon: UsersIcon },
     external: { tone: "blue", icon: HandshakeIcon },
   },
-  role: {
+  roles: {
     champion: { tone: "green", icon: MegaphoneIcon },
     decider: { tone: "blue", icon: SignatureIcon },
     blocker: { tone: "red", icon: OctagonXIcon },
@@ -125,12 +122,7 @@ const states: Partial<Record<EntityType, string>> = {
   company: "kind",
   goal: "status",
   idea: "status",
-  decision: "status",
 };
-
-/** What no longer applies. It is crossed out wherever it is mentioned, so that nobody goes by it. */
-export const isOutdated = ({ type, data }: Pick<LocalEntity, "type" | "data">) =>
-  type === "decision" && (data as EntityDataByType["decision"]).status === "superseded";
 
 export function stateOf({ type, data }: Pick<LocalEntity, "type" | "data">) {
   const field = states[type];

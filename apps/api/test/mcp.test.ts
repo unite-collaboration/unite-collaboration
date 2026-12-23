@@ -387,6 +387,22 @@ it("knows what is paid of a proposal, and what money was for", async () => {
   expect(await call("get", { id: proposalId })).toMatchObject({
     money: { gross: 12_000, paid: 4_000, planned: 5_000, unplanned: 3_000 },
   });
+  // What is charged every month is no part of that, and what may be used at most changes no sum.
+  await call("create_line_item", {
+    proposalId,
+    title: "Licence",
+    unitPrice: 90_000,
+    taxRate: 20,
+    rhythm: "monthly",
+    maxQuantity: 5,
+  });
+  expect(await call("get", { id: proposalId })).toMatchObject({
+    money: {
+      gross: 12_000,
+      unplanned: 3_000,
+      recurring: [{ rhythm: "monthly", net: 90_000, tax: 18_000, gross: 108_000 }],
+    },
+  });
   const { id } = await call<Entity>("create_payment", {
     title: "Grant",
     direction: "in",

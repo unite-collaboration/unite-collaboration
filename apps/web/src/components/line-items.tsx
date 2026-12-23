@@ -1,7 +1,13 @@
 import { arrayMove } from "@dnd-kit/sortable";
-import { billingOf, comparePositions, type EntityDataByType, totalOf } from "@unite/contracts";
+import {
+  billingOf,
+  comparePositions,
+  type EntityDataByType,
+  type Total,
+  totalOf,
+} from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
-import { PlusIcon, TextIcon, XIcon } from "lucide-react";
+import { PlusIcon, Settings2Icon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,7 +20,7 @@ import {
 } from "@/components/ui/table";
 import { useMoney } from "@/hooks/use-settings";
 import { useClient, useEntity, useList } from "@/hooks/use-sync";
-import { fieldOf } from "@/lib/fields";
+import { fieldOf, nameOfOption } from "@/lib/fields";
 import { t, translate } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { FieldInput } from "./field-input";
@@ -41,26 +47,39 @@ export function LineItems({ proposalId }: { proposalId: string }) {
   const [held, setHeld] = useState<string[]>();
   const shown = held ? held.flatMap((id) => items.find((item) => item.id === id) ?? []) : items;
   const payments = useList("payment").filter(({ data }) => data.proposalId === proposalId);
-  const { discount, net, tax, gross } = totalOf(
+  const { recurring, ...once } = totalOf(
     items.map(({ data }) => data),
     proposal?.data.discount,
   );
   const billing = billingOf(
-    gross,
+    once.gross,
     payments.map(({ data }) => data),
   );
-  const sums = [
-    ...(discount ? [["Discount", -discount] as const] : []),
-    ["Net", net] as const,
-    ["Tax", tax] as const,
-    ["Total", gross] as const,
-    ...(payments.length
+  const isPlanned = payments.some(({ data }) => !data.recurringId);
+  const hasOnce = items.some(({ data }) => !data.rhythm) || isPlanned;
+  /** One for what is charged once, and one for each rhythm. */
+  const groups: { title: string; sums: Sum[] }[] = [
+    ...(hasOnce
       ? [
-          ["Paid", billing.paid] as const,
-          ["Planned", billing.planned] as const,
-          ["Not planned yet", billing.unplanned] as const,
+          {
+            title: "Once",
+            sums: [
+              ...sumsOf(once),
+              ...(isPlanned
+                ? [
+                    ["Paid", billing.paid] as const,
+                    ["Planned", billing.planned] as const,
+                    ["Not planned yet", billing.unplanned] as const,
+                  ]
+                : []),
+            ],
+          },
         ]
       : []),
+    ...recurring.map(({ rhythm, ...total }) => ({
+      title: nameOfOption(rhythm),
+      sums: sumsOf(total),
+    })),
   ];
 
   async function move({ id, overId }: Drop) {
@@ -93,18 +112,21 @@ export function LineItems({ proposalId }: { proposalId: string }) {
           {/* Where a row does not fit, the numbers are below the title. */}
           <div className="@container">
             <TableFrame>
-              <Table className="@max-lg:block">
+              <Table className="@max-lg:block @lg:table-fixed">
                 <TableHeader className="@max-lg:sr-only">
                   <TableRow>
                     <TableHead className="w-8">
                       <span className="sr-only">{t("Move")}</span>
                     </TableHead>
                     {columns.map(({ name, label }) => (
-                      <TableHead key={name} className="pr-0 text-muted-foreground">
-                        {label}
+                      <TableHead
+                        key={name}
+                        className={cn("pr-0 text-muted-foreground", widthOf[name])}
+                      >
+                        {name === "taxRate" ? t("Tax") : label}
                       </TableHead>
                     ))}
-                    <TableHead>
+                    <TableHead className="w-16">
                       <span className="sr-only">{t("Remove")}</span>
                     </TableHead>
                   </TableRow>
@@ -120,51 +142,81 @@ export function LineItems({ proposalId }: { proposalId: string }) {
         </SortableRows>
       )}
       {items.length > 0 && (
-        <dl className="ml-auto grid grid-cols-[auto_auto] gap-x-10 gap-y-1.5 px-2 text-right tabular-nums">
-          {sums.map(([label, amount]) => (
-            <div
-              key={label}
-              className={cn("contents", label === "Total" && "font-semibold *:pt-1.5")}
-            >
-              <dt className={cn(label !== "Total" && "text-muted-foreground")}>
-                {translate(label)}
-              </dt>
-              <dd>{money(amount)}</dd>
-            </div>
+        <div className="ml-auto flex flex-wrap justify-end gap-x-14 gap-y-5 px-2">
+          {groups.map(({ title, sums }) => (
+            <section key={title} aria-label={translate(title)}>
+              {recurring.length > 0 && (
+                <h3 className="pb-1.5 text-right font-medium">{translate(title)}</h3>
+              )}
+              <dl className="grid grid-cols-[auto_auto] gap-x-10 gap-y-1.5 text-right tabular-nums">
+                {sums.map(([label, amount]) => (
+                  <div
+                    key={label}
+                    className={cn("contents", label === "Total" && "font-semibold *:pt-1.5")}
+                  >
+                    <dt className={cn(label !== "Total" && "text-muted-foreground")}>
+                      {translate(label)}
+                    </dt>
+                    <dd>{money(amount)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
           ))}
-        </dl>
+        </div>
       )}
     </Section>
   );
 }
 
+type Sum = readonly [label: string, amount: number];
+
+const sumsOf = ({ discount, net, tax, gross }: Total): Sum[] => [
+  ...(discount ? [["Discount", -discount] as const] : []),
+  ["Net", net],
+  ["Tax", tax],
+  ["Total", gross],
+];
+
+/** The title has whatever is left. */
+const widthOf: Record<string, string> = {
+  quantity: "w-17",
+  unit: "w-20",
+  unitPrice: "w-26",
+  taxRate: "w-15",
+};
 const placeOf: Record<string, string> = {
-  title: "w-2/5 min-w-40 @max-lg:col-span-3 @max-lg:w-auto",
-  quantity: "min-w-16 @max-lg:col-start-2",
-  unit: "min-w-20",
-  unitPrice: "min-w-28",
-  taxRate: "min-w-16",
+  title: "@max-lg:col-span-3",
+  quantity: "@max-lg:col-start-2",
 };
 
 const description = fieldOf("line_item", "description");
+const maxQuantity = fieldOf("line_item", "maxQuantity");
+const rhythm = fieldOf("line_item", "rhythm");
 
 /** One thing that is offered. What it includes can be written below its title. */
 function LineItem({ item }: { item: LocalEntity }) {
   const client = useClient();
-  const { title, description: text } = item.data as EntityDataByType["line_item"];
+  const {
+    title,
+    description: text,
+    maxQuantity: most,
+    rhythm: every,
+  } = item.data as EntityDataByType["line_item"];
   const [isDescribed, setIsDescribed] = useState(false);
+  const isComplete = isDescribed || (text && most !== null && every);
   return (
     <SortableRow
       id={item.id}
       name={title}
-      className="@max-lg:grid @max-lg:grid-cols-[2.75rem_3fr_4fr_5fr_4.5rem] @max-lg:py-1.5"
+      className="@max-lg:grid @max-lg:grid-cols-[2.25rem_3.5fr_4fr_7.5fr_4rem] @max-lg:py-1.5"
     >
       {columns.map((field) => (
         <TableCell
           key={field.name}
           className={cn(
             "px-1 py-1.5 align-top",
-            "@max-lg:min-w-0 @max-lg:py-0.5",
+            "@max-lg:min-w-0 @max-lg:px-0 @max-lg:py-0.5",
             placeOf[field.name],
           )}
         >
@@ -177,6 +229,11 @@ function LineItem({ item }: { item: LocalEntity }) {
           ) : (
             <QuietInput entity={item} field={field} />
           )}
+          {field.name === "unitPrice" && rhythm && (every || isDescribed) && (
+            <div className="-mr-10">
+              <QuietInput entity={item} field={rhythm} />
+            </div>
+          )}
           {field.name === "title" && description && (text || isDescribed) && (
             <div className="relative">
               <FieldInput
@@ -188,18 +245,27 @@ function LineItem({ item }: { item: LocalEntity }) {
               <Mark id={item.id} field={description.name} />
             </div>
           )}
+          {field.name === "title" && maxQuantity && (most !== null || isDescribed) && (
+            <div className="flex items-center gap-1 px-2 text-muted-foreground">
+              {maxQuantity.label}
+              <div className="w-24">
+                <QuietInput entity={item} field={maxQuantity} />
+              </div>
+            </div>
+          )}
         </TableCell>
       ))}
       <TableCell className="px-0 py-2 align-top @max-lg:col-start-5 @max-lg:row-start-1 @max-lg:py-1">
         <div className="flex justify-end text-muted-foreground pointer-fine:opacity-0 focus-within:opacity-100 group-hover/row:opacity-100">
-          {!text && !isDescribed && (
+          {!isComplete && (
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={t("Describe {title}", { title })}
+              aria-label={t("More about {title}", { title })}
+              title={t("Description, rhythm and maximum")}
               onClick={() => setIsDescribed(true)}
             >
-              <TextIcon />
+              <Settings2Icon />
             </Button>
           )}
           <Button

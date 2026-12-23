@@ -8,7 +8,7 @@ import {
   taskFor,
 } from "@unite/contracts";
 import { useMemo } from "react";
-import { useAddress } from "@/lib/route";
+import { navigate, useAddress } from "@/lib/route";
 import { rememberedActor } from "@/lib/session";
 import { useChange } from "./use-change";
 import { useClient, useList } from "./use-sync";
@@ -90,7 +90,7 @@ export function useTaskView() {
     /** Belongs at the end of every link that should keep the filters. */
     search: searchOf(current),
     change: (changes: Partial<TaskView>) => {
-      location.replace(`#/tasks${searchOf({ ...current, ...changes })}`);
+      navigate(`/tasks${searchOf({ ...current, ...changes })}`, { replace: true });
     },
   };
 }

@@ -12,6 +12,7 @@ import { language, t } from "@/lib/i18n";
 import { sections, titleOf, typeNames } from "@/lib/links";
 import { typeIcons } from "@/lib/navigation";
 import { findRecords } from "@/lib/records";
+import { navigate } from "@/lib/route";
 import { recordIdOf } from "@/lib/text-files";
 import { Person } from "./presence";
 import { kindOf, RecordIcon } from "./record-badge";
@@ -67,7 +68,7 @@ export function recordItems(
 export function openLink(event: MouseEvent) {
   const link = (event.target as Element).closest?.("a");
   const href = link?.getAttribute("href") ?? "";
-  if (recordIdOf(href)) location.hash = href.slice(href.indexOf("#"));
+  if (recordIdOf(href)) navigate(href);
   else if (/^(https?|mailto|tel):/i.test(href)) window.open(href, "_blank", "noopener,noreferrer");
 }
 
@@ -88,7 +89,7 @@ export function RecordLinkStyle({ client, ids }: { client: SyncClient; ids: read
       drawn
         .map((icon) => {
           const image = `url("data:image/svg+xml,${encodeURIComponent(icon.outerHTML)}")`;
-          return `.bn-editor a[href^="/#/${icon.dataset.section}/"]::before { mask-image: ${image}; }`;
+          return `.bn-editor a:is([href^="/${icon.dataset.section}/"], [href^="/#/${icon.dataset.section}/"])::before { mask-image: ${image}; }`;
         })
         .join("\n"),
     );

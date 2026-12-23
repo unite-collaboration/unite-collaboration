@@ -74,9 +74,9 @@ export const meetingTypes = ["daily", "retro", "internal", "external"] as const;
 export const projectAreas = ["product", "sales", "communication", "organisation"] as const;
 export const goalStatuses = ["draft", "active", "reached", "dropped"] as const;
 export const ideaStatuses = ["open", "accepted", "dropped"] as const;
-export const decisionStatuses = ["open", "decided", "superseded"] as const;
 /** What somebody has to say in an opportunity. */
 export const contactRoles = ["champion", "decider", "blocker", "user"] as const;
+export type ContactRole = (typeof contactRoles)[number];
 /**
  * Why two records are connected. `mentioned` follows from the text by itself. `source` says that `fromId`
  * came out of `toId`, such as a task out of a meeting.
@@ -134,14 +134,17 @@ const opportunityFields = z.strictObject({
   closedAt,
 });
 
-/** Somebody who has a say in an opportunity. There can be several of each kind. */
+/** Somebody who has a say in an opportunity. There can be several of each kind, and one can be several. */
 const opportunityContactFields = z.strictObject({
   opportunityId: id,
   contactId: id,
-  role: z
-    .enum(contactRoles)
-    .nullable()
-    .describe("champion speaks for us, decider signs, blocker is against it, user works with it"),
+  roles: z
+    .array(z.enum(contactRoles))
+    .max(contactRoles.length)
+    .overwrite((roles) => contactRoles.filter((role) => roles.includes(role)))
+    .describe(
+      "Any number of them: champion speaks for us, decider signs, blocker is against it, user works with it",
+    ),
   note: shortText,
 });
 
@@ -264,19 +267,6 @@ const feedbackFields = z.strictObject({
   important: z.boolean(),
 });
 
-/** Something that applies, or a question that is still open. */
-const decisionFields = z.strictObject({
-  statement: text(1_000)
-    .regex(/\S/, "Must not be empty")
-    .describe("What was decided, or the question as long as it is open"),
-  status: z.enum(decisionStatuses),
-  decidedOn: day.nullable().describe("Set by itself when it is decided"),
-  meetingId: id.nullable().describe("Where it was decided or came up"),
-  supersededById: id
-    .nullable()
-    .describe("Decision that applies instead. Makes this one superseded by itself."),
-});
-
 const referenceFields = z.strictObject({
   kind: z
     .enum(referenceKinds)
@@ -310,7 +300,25 @@ const lineItemFields = z.strictObject({
   title: line,
   description: longText,
   position,
-  quantity: z.number().finite().min(-1e9).max(1e9),
+  quantity: z
+    .number()
+    .finite()
+    .min(-1e9)
+    .max(1e9)
+    .describe("How many. With a maxQuantity, how many are expected."),
+  maxQuantity: z
+    .number()
+    .finite()
+    .min(0)
+    .max(1e9)
+    .nullable()
+    .describe("If it is charged by what is really used: the most that can be charged"),
+  rhythm: z
+    .enum(paymentRhythms)
+    .nullable()
+    .describe(
+      "How often it is charged, such as monthly. The price is for one time then. Null for once. What is charged again and again has a total of its own.",
+    ),
   unit: shortText.describe("Such as hours or pieces"),
   unitPrice: amount.describe("Net price of one unit, in cents"),
   taxRate: rate.describe("In percent. Left out, it is the one in the settings."),
@@ -460,7 +468,6 @@ export interface EntityDataByType {
   transcript: z.infer<typeof transcriptFields>;
   idea: z.infer<typeof ideaFields>;
   feedback: z.infer<typeof feedbackFields>;
-  decision: z.infer<typeof decisionFields>;
   reference: z.infer<typeof referenceFields>;
   proposal: z.infer<typeof proposalFields>;
   line_item: z.infer<typeof lineItemFields>;
@@ -519,10 +526,10 @@ export const entityDefinitions = {
     },
   },
   opportunity_contact: {
-    create: opportunityContactFields.partial({ role: true, note: true }),
+    create: opportunityContactFields.partial({ roles: true, note: true }),
     // Somebody else is another entry.
-    update: opportunityContactFields.pick({ role: true, note: true }).partial(),
-    defaults: { role: null, note: "" },
+    update: opportunityContactFields.pick({ roles: true, note: true }).partial(),
+    defaults: { roles: [] as ContactRole[], note: "" },
   },
   goal: {
     create: goalFields.partial().required({ title: true }),
@@ -627,11 +634,6 @@ export const entityDefinitions = {
       important: false,
     },
   },
-  decision: {
-    create: decisionFields.partial().required({ statement: true }),
-    update: decisionFields.partial(),
-    defaults: { status: "open", decidedOn: null, meetingId: null, supersededById: null },
-  },
   reference: {
     create: referenceFields
       .partial({ kind: true })
@@ -666,6 +668,8 @@ export const entityDefinitions = {
       description: "",
       position: FIRST_POSITION,
       quantity: 1,
+      maxQuantity: null,
+      rhythm: null,
       unit: "",
       unitPrice: 0,
       taxRate: 20,
@@ -880,7 +884,6 @@ export const typesWithBody = [
   "goal",
   "idea",
   "feedback",
-  "decision",
 ] as const;
 export type TypeWithBody = (typeof typesWithBody)[number];
 export const hasBody = (type: EntityType): type is TypeWithBody =>

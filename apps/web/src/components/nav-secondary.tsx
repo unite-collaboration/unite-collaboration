@@ -26,7 +26,7 @@ export function NavSecondary({
                   tooltip={title}
                   isActive={name === current}
                   aria-current={name === current ? "page" : undefined}
-                  render={<a href={`#/${name}`} />}
+                  render={<a href={`/${name}`} />}
                 >
                   <Icon />
                   <span>{title}</span>

@@ -982,9 +982,6 @@ function limitSize(batch: QueuedMutation[]) {
  */
 function closingOf(type: EntityType, data: EntityData) {
   const closed = withClosing(type, data, new Date().toISOString());
-  if (closed !== data && "decidedOn" in closed && closed.decidedOn !== null) {
-    return { decidedOn: closed.decidedOn };
-  }
   return closed !== data && "closedAt" in closed && closed.closedAt !== null
     ? { closedAt: closed.closedAt }
     : {};

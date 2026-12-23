@@ -12,6 +12,7 @@ import { toast } from "@/components/ui/toast";
 import { addFiles } from "@/lib/files";
 import { t } from "@/lib/i18n";
 import { hrefOf } from "@/lib/links";
+import { navigate } from "@/lib/route";
 import { replaceUrls } from "@/lib/text-files";
 import { useClient } from "./use-sync";
 
@@ -98,7 +99,7 @@ function tell(type: EntityType, id: string, title: string) {
     actionProps: {
       children: t("Show"),
       onClick: () => {
-        location.hash = hrefOf({ type, id });
+        navigate(hrefOf({ type, id }));
         toast.close(note);
       },
     },

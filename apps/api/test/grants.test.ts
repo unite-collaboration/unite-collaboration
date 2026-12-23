@@ -108,7 +108,7 @@ class Claude implements OAuthClientProvider {
 /** The page of the app that Claude sends the browser to. */
 async function questionOf(browser: Browser, url: URL) {
   const page = await browser.follow(`${url.pathname.replace("/api/", "")}${url.search}`);
-  expect(page).toMatch(/^https:\/\/unite\.example\.org\/#\/connect-agent\?/);
+  expect(page).toMatch(/^https:\/\/unite\.example\.org\/connect-agent\?/);
   return page.slice(page.indexOf("?") + 1);
 }
 async function agree(browser: Browser, url: URL, allow = true) {

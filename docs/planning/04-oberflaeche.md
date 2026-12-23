@@ -8,7 +8,8 @@ Stand: 23. Dezember 2026.
    rechts, was ich tun kann. „Neu“ steht immer an derselben Stelle.
 2. **Zwei Arten von Seiten.** Eine Liste oder ein Eintrag. Wer eine Liste kennt, kennt alle; ebenso bei Einträgen.
 3. **Ein Name pro Ort.** Seitenleiste, Kopfzeile und Suche lesen ihn aus `navigation.ts`.
-4. **Die Adresse weiß alles.** Filter, Ansicht und offener Reiter stehen darin. Zurück führt zur Liste, wie sie war.
+4. **Die Adresse weiß alles.** Filter, Ansicht und offener Reiter stehen darin, ohne `#`: `/tasks?who=me`. Alte Adressen mit `#`
+   führen weiter ans Ziel. Zurück führt zur Liste, wie sie war.
 5. **Leere Seiten erklären sich** und bieten an, das Erste anzulegen.
 6. **Nur Ungewöhnliches meldet sich.** „Online“ steht nirgends, „Offline“ schon.
 7. **Löschen fragt nicht,** denn der Papierkorb hebt es auf. Endgültiges fragt.
@@ -30,14 +31,18 @@ Dokumente.
 
 Die Seitenleiste zeigt nur Orte, keine Einträge: Projekte und Dokumente direkt darin haben wir ausprobiert und verworfen.
 
-| Gruppe        | Orte                                                          | Frage dahinter                       |
-| ------------- | ------------------------------------------------------------- | ------------------------------------ |
-| (ohne Namen)  | Today, Inbox, Messages                                        | Was betrifft mich?                   |
-| **Work**      | Tasks, Projects, Goals, Meetings, Decisions, Documents, Files | Woran arbeiten wir?                  |
-| **Product**   | Ideas, Feedback                                               | Was sollen wir bauen, und für wen?   |
-| **Customers** | Companies, Contacts, Opportunities, Proposals                 | Für wen, und was kommt als Nächstes? |
-| **Finance**   | Liquidity, Payments, Recurring payments                       | Reicht das Geld?                     |
-| (unten)       | Trash, Settings, eigener Name                                 | Selten gebraucht, immer sichtbar     |
+| Gruppe        | Orte                                          | Frage dahinter                       |
+| ------------- | --------------------------------------------- | ------------------------------------ |
+| (ohne Namen)  | Today, Inbox, Messages                        | Was betrifft mich?                   |
+| **Work**      | Tasks, Projects, Goals, Meetings              | Woran arbeiten wir?                  |
+| **Knowledge** | Documents, Files                              | Was wissen wir?                      |
+| **Product**   | Ideas, Feedback                               | Was sollen wir bauen, und für wen?   |
+| **Customers** | Companies, Contacts, Opportunities, Proposals | Für wen, und was kommt als Nächstes? |
+| **Finance**   | Liquidity, Payments, Recurring payments       | Reicht das Geld?                     |
+| (unten)       | Trash, Settings                               | Selten gebraucht                     |
+
+Trash und Settings stehen unten, wenn Platz ist. Sonst scrollen sie mit, nach allen anderen. Nur die Suche oben und der
+eigene Name unten bleiben immer stehen.
 
 Die Suche (⌘K) führt zu jedem Ort und jedem Eintrag und legt Neues an. Orte und Neues stehen als Raster
 nebeneinander, damit alles ohne Scrollen zu sehen ist; die Pfeiltasten gehen in alle Richtungen. Treffer stehen untereinander.
@@ -61,11 +66,11 @@ Im eigenen Menü gibt es nur das Konto und das Abmelden: Alles andere steht in d
   Spalte, auf die jemand zeigt, erscheint eine leere Karte zum Losschreiben.
 - **Projects, Opportunities und Proposals:** Board nach Status oder Phase, mit der Summe je Spalte, wo es um
   Geld geht. Daneben dieselbe Tabelle wie überall.
-- **Listen** ohne Board zeigen zuerst, was offen ist; Erledigtes ist ein Reiter weiter. Jeder Wert ist in der
-  Tabelle änderbar, jede Spalte sortiert. Was leer ist, zeigt erst die Zeile, bei der jemand ist.
+- **Listen** ohne Board zeigen zuerst, was offen ist; Erledigtes ist ein Reiter weiter. In der
+  Tabelle ändert man nur Status oder Phase, alles andere auf der Seite des Eintrags. Jede Spalte sortiert.
 - **Documents:** oben, woran zuletzt geschrieben wurde, mit dem Anfang des Textes. Darunter die Gliederung:
   auf- und zuklappen, verschieben, darin Neues anlegen, und wer wann zuletzt daran war. Projekt, Firma und
-  Kontakt ändert man in der Tabelle daneben.
+  Kontakt zeigt die Tabelle daneben.
 - **Opportunities** zeigen in Liste und Board den nächsten Schritt: die früheste offene Aufgabe dazu. Fehlt er, fällt das auf.
 - **Ideas** stehen nach der Zahl der verschiedenen Unternehmen, die dahinterstehen.
 - **Files** erkennt man am Bild, deshalb eine Galerie.
@@ -82,12 +87,14 @@ Links, worum es geht: Titel, das Wichtigste der Art (Tasks eines Projekts, Posit
 Teilnehmende eines Meetings, nächste Termine einer wiederkehrenden Zahlung) und der Text.
 
 - **Meeting:** Teilnehmende, dann vier Reiter: Vorbereitung, Notizen, Ergebnis, Transkript. Vorher ist die Vorbereitung vorne, nach
-  dem Nachbereiten das Ergebnis. Unter dem Ergebnis steht von selbst, was daraus wurde. Ein Daily zeigt in der Vorbereitung alle
-  offenen Fragen. Der Reiter und die Stelle im Transkript stehen in der Adresse.
+  dem Nachbereiten das Ergebnis. Unter dem Ergebnis steht von selbst, was daraus wurde. Der Reiter und die Stelle im Transkript stehen in der Adresse.
 - **Opportunity:** Stand, nächster Schritt, wer mitredet. Gewonnen: ein Hinweis, der zum Projekt führt oder es anlegt.
 - **Company und Contact:** was sie gesagt haben und was daraus wurde.
 - **Idea:** Bedarf, wohin sie führt samt Fortschritt, und alle Aussagen dazu. **Goal:** was dazu beiträgt.
-- **Decision:** ob sie noch gilt, was stattdessen gilt und was sie abgelöst hat.
+- **Proposal:** Positionen mit Rhythmus, darunter die Summen: einmalig und je Rhythmus eine eigene, nie zusammengezählt.
+
+Entscheidungen haben keine eigene Art: Sie stehen im Ergebnis des Meetings. Als eigene Einträge haben wir sie ausprobiert und
+verworfen.
 
 Rechts, hinter einer Linie von ganz oben bis ganz unten, was jeder Eintrag hat, immer gleich, in vier Reitern:
 

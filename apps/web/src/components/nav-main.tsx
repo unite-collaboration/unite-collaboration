@@ -10,6 +10,7 @@ import { usePeopleByPlace } from "@/hooks/use-presence";
 import { t } from "@/lib/i18n";
 import { navigation, type PlaceName, places } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
+import { NewCount } from "./new-count";
 import { Flags } from "./presence";
 
 interface NavMainProps {
@@ -42,7 +43,7 @@ export function NavMain({ current, news }: NavMainProps) {
                     tooltip={title}
                     isActive={name === current}
                     aria-current={name === current ? "page" : undefined}
-                    render={<a href={`#/${name}`} />}
+                    render={<a href={`/${name}`} />}
                   >
                     <Icon />
                     <span>{title}</span>
@@ -62,10 +63,17 @@ export function NavMain({ current, news }: NavMainProps) {
                     className="pointer-events-none absolute -top-0.5 -right-1 hidden gap-px group-data-[collapsible=icon]:inline-flex"
                   />
                   {count > 0 && (
-                    <SidebarMenuBadge>
-                      {count}
-                      <span className="sr-only"> {t("new")}</span>
-                    </SidebarMenuBadge>
+                    <>
+                      <SidebarMenuBadge className="right-2 top-1.5! px-0">
+                        <NewCount count={count} />
+                      </SidebarMenuBadge>
+                      {/* Folded, there is only room for a dot. Whoever is there has the corner above. */}
+                      <span className="pointer-events-none absolute right-1.5 bottom-1.5 hidden size-2 rounded-full bg-news ring-2 ring-sidebar group-data-[collapsible=icon]:block">
+                        <span className="sr-only">
+                          {count} {t("new")}
+                        </span>
+                      </span>
+                    </>
                   )}
                 </SidebarMenuItem>
               );

@@ -52,11 +52,12 @@ export function AppSidebar({
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
-      <SidebarContent className="gap-0">
+      {/* Folded, it scrolls as well: otherwise the last places are out of reach on a small screen. */}
+      <SidebarContent className="gap-0 group-data-[collapsible=icon]:overflow-x-hidden group-data-[collapsible=icon]:overflow-y-auto">
         <NavMain current={current} news={news} />
+        <NavSecondary current={current} className="mt-auto py-1" />
       </SidebarContent>
       <SidebarFooter>
-        <NavSecondary current={current} className="p-0" />
         <NavUser />
       </SidebarFooter>
       <SidebarRail />

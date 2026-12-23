@@ -477,6 +477,18 @@ describe("server", () => {
     const policy = (await fetch(served.url)).headers.get("content-security-policy");
     expect(policy).toContain("default-src 'self'");
     expect(policy).not.toContain("script-src");
+    // Every page of the app is the same file, but what is missing is not a page.
+    await writeFile(join(root, "logo.png"), "logo");
+    const get = async (path: string) => {
+      const response = await fetch(`${served.url}${path}`);
+      return response.ok ? response.text() : response.status;
+    };
+    for (const page of ["/today", `/tasks/${randomUUID()}?panel=comments`, "/sign-in/expired"]) {
+      expect(await get(page), page).toBe("<!doctype html>");
+    }
+    for (const path of ["/api/nothing", "/assets/old.js", "/missing.png", "/.well-known/x"]) {
+      expect(await get(path), path).toBe(404);
+    }
     await served.stop();
     await rm(root, { recursive: true });
   });

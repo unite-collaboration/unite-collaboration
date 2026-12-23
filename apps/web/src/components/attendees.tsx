@@ -83,7 +83,7 @@ export function Attendees({ meetingId }: { meetingId: string }) {
 /** Where to reach a member: what was said to them, or for oneself, the own settings. */
 function hrefOfPerson({ id, kind, disabled }: Actor) {
   if (kind !== "human" || disabled) return undefined;
-  return id === rememberedActor()?.id ? "#/settings" : `#/messages/${id}`;
+  return id === rememberedActor()?.id ? "/settings" : `/messages/${id}`;
 }
 
 interface AddAttendeeProps {

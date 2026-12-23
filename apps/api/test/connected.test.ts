@@ -4,6 +4,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import {
   type Entity,
   type EntityVersion,
+  findTimes,
   type SearchResult,
   UTTERANCES,
   type Utterance,
@@ -377,34 +378,35 @@ describe("meetings", () => {
     expect(await read()).toEqual([]);
   });
 
-  it("show a daily what still has to be decided", async () => {
-    const { id: meetingId } = await meet({ type: "daily" });
-    type Decision = Entity<"decision">;
-    const question = await call<Decision>("create_decision", { statement: "Which name?" });
-    const open = async () =>
-      (await call<{ openDecisions: Entity[] }>("get", { id: meetingId })).openDecisions.map(
-        ({ id }) => id,
-      );
-    expect(await open()).toContain(question.id);
-    const decided = await call<Decision>("update_decision", {
-      id: question.id,
-      status: "decided",
-      meetingId,
-    });
-    expect(decided.data.decidedOn).toBe(new Date().toISOString().slice(0, 10));
-    expect(await open()).not.toContain(question.id);
-    const newer = await call<Decision>("create_decision", {
-      statement: "Another name",
-      status: "decided",
-    });
-    const old = await call<Decision>("update_decision", {
-      id: question.id,
-      supersededById: newer.id,
-    });
-    expect(old.data.status).toBe("superseded");
-    await expect(
-      call("update_decision", { id: newer.id, supersededById: newer.id }),
-    ).rejects.toThrow("itself");
+  it("have a name of their own where they came from", async () => {
+    const { id: meetingId } = await meet({});
+    const from = { externalId: `recording-${meetingId}`, importId: "recordings" };
+    const say = (text: string, more = {}) =>
+      call<{ transcriptId: string }>("append_transcript", {
+        meetingId,
+        utterances: [{ text }],
+        ...more,
+      });
+    const { transcriptId } = await say("One", from);
+    expect(await call("get", { id: transcriptId })).toMatchObject(from);
+    // Also if it only gets one later.
+    const later = `${from.externalId}-later`;
+    await say("Two", { externalId: later });
+    expect(await call("get", { id: transcriptId })).toMatchObject({ ...from, externalId: later });
+  });
+});
+
+describe("times in a text", () => {
+  it("are found alone, beyond an hour, and several at once", () => {
+    const text =
+      "So [16:45], so [1:11:23, 1:21:49] and [05:00–06:10], not 16:45, [1:99] or [a, 1:00]";
+    expect(findTimes(text).map(({ start, end, at }) => [text.slice(start, end), at])).toEqual([
+      ["[16:45]", 1_005],
+      ["1:11:23", 4_283],
+      ["1:21:49", 4_909],
+      ["05:00", 300],
+      ["06:10", 370],
+    ]);
   });
 });
 
@@ -478,8 +480,9 @@ describe("rules of the work", () => {
     const { id } = await call("create_opportunity_contact", {
       opportunityId: opportunity.id,
       contactId: contact.id,
-      role: "decider",
+      roles: ["decider", "champion", "decider"],
     });
+    expect(await call("get", { id })).toMatchObject({ data: { roles: ["champion", "decider"] } });
     await call("delete", { type: "opportunity", id: opportunity.id });
     expect(await call("get", { id })).toMatchObject({ deleted: true });
     expect(await call("get", { id: contact.id })).toMatchObject({ deleted: false });

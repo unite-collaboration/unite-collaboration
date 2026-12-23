@@ -58,7 +58,6 @@ it("keeps the dates of every type, when creating and when changing", async () =>
     transcript: { meetingId: meeting.id },
     idea: { title: "A" },
     feedback: { statement: "A" },
-    decision: { statement: "A" },
     project: { name: "A" },
     task: { title: "A" },
     document: { title: "A", markdown: "Some text" },

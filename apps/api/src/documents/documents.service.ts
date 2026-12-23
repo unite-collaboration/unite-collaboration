@@ -38,6 +38,7 @@ import {
   appendUtterances,
   changeUtterances,
   readUtterances,
+  replaceUtterances,
   type UtteranceChange,
 } from "./transcript.js";
 
@@ -104,13 +105,14 @@ export class DocumentsService {
       return isUnused ? [] : all.map((block) => ({ part, block }));
     });
     const shown = await this.refreshTitles(blocks.map(({ block }) => block));
+    const numbers = numbersOf(blocks.map(({ block }) => block));
     return blocks.map(({ part, block }, index) => ({
       id: block.id,
       // Of what is stored: somebody renaming a record elsewhere has not changed this text.
       revision: revisionOf(block),
       ...(parts.length > 1 && { part }),
       ...(block.type === "heading" && { level: Number(block.props.level ?? 1) }),
-      markdown: printOne(shown[index] ?? block),
+      markdown: printOne(withNumber(shown[index] ?? block, numbers[index])),
     }));
   }
 
@@ -215,6 +217,12 @@ export class DocumentsService {
     await this.write(actor, "transcript", id, update, dates);
   }
 
+  /** Makes a transcript say this. What stays the same keeps its ids, and nothing happens if all of it does. */
+  async transcribe(actor: Actor, id: string, said: Omit<Utterance, "id">[], dates?: Dates) {
+    const update = replaceUtterances(await this.load(id), said);
+    if (update) await this.write(actor, "transcript", id, update, dates);
+  }
+
   /** What was there before is gone for good: see `appendUpdate`. */
   async correct(actor: Actor, id: string, changes: readonly UtteranceChange[]): Promise<boolean> {
     const update = changeUtterances(await this.load(id), changes);
@@ -279,6 +287,31 @@ function checkRevisions(blocks: Block[], changes: BodyChange[]) {
   }
 }
 
+const isNumbered = (block?: Block) => block?.type === "numberedListItem";
+
+/** Which number each item of a list has. Alone, each would be the first. */
+function numbersOf(blocks: readonly Block[]) {
+  let last = 0;
+  return blocks.map((block) => {
+    if (!isNumbered(block)) {
+      last = 0;
+      return undefined;
+    }
+    last = last ? last + 1 : Number(block.props.start ?? 1);
+    return last;
+  });
+}
+
+const withNumber = (block: Block, start?: number): Block =>
+  start === undefined ? block : { ...block, props: { ...block.props, start } };
+
+/** What follows another item goes on counting by itself, whatever number somebody wrote. */
+function withoutNumber(block: Block, before?: Block): Block {
+  if (!isNumbered(block) || !isNumbered(before)) return block;
+  const { start: _, ...props } = block.props;
+  return { ...block, props };
+}
+
 const hasBlock = (blocks: Block[], id: string): boolean =>
   blocks.some((block) => block.id === id || hasBlock(block.children, id));
 
@@ -304,15 +337,18 @@ function applyStep(blocks: Block[], step: Step): Block[] {
   if (step.place === "end") {
     // The empty line an editor leaves at the end is where writing continues.
     const last = blocks.at(-1);
-    return [...(last && isEmpty(last) ? blocks.slice(0, -1) : blocks), step.block];
+    const rest = last && isEmpty(last) ? blocks.slice(0, -1) : blocks;
+    return [...rest, withoutNumber(step.block, rest.at(-1))];
   }
   let found = false;
   const visit = (list: Block[]): Block[] =>
-    list.flatMap((block) => {
+    list.flatMap((block, index) => {
       if (block.id !== step.target) return [{ ...block, children: visit(block.children) }];
       found = true;
       if (step.place === "remove") return [];
-      return step.place === "at" ? [step.block] : [block, step.block];
+      return step.place === "at"
+        ? [withoutNumber(step.block, list[index - 1])]
+        : [block, withoutNumber(step.block, block)];
     });
   const next = visit(blocks);
   if (!found) throw new OutdatedError(`Block ${step.target} does not exist any more`);

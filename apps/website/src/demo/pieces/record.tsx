@@ -1,7 +1,6 @@
 import { subjects } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { Comments } from "@/components/comments";
-import { DecisionContent } from "@/components/decision-content";
 import { GoalContent } from "@/components/goal-content";
 import { IdeaContent } from "@/components/idea-content";
 import { LineItems } from "@/components/line-items";
@@ -52,7 +51,6 @@ function Details({ entity }: { entity: LocalEntity }) {
       )}
       {type === "idea" && <IdeaContent entity={entity} />}
       {type === "goal" && <GoalContent entity={entity} />}
-      {type === "decision" && <DecisionContent decision={entity as LocalEntity<"decision">} />}
       {(type === "company" || type === "contact") && <WhatTheySaid entity={entity} />}
       <RecordFields entity={entity} />
       {(subjects as readonly string[]).includes(type) && (

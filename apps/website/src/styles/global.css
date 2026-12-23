@@ -19,6 +19,8 @@
 }
 
 html {
+  /* Only the app itself is larger on a phone. */
+  font-size: 100%;
   scroll-behavior: smooth;
   scroll-padding-top: 4rem;
 }

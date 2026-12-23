@@ -19,13 +19,15 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = new URL(`/#/inbox/${event.notification.data?.id ?? ""}`, self.location.origin).href;
+  const page = `/inbox/${event.notification.data?.id ?? ""}`;
   event.waitUntil(
     (async () => {
-      const [open] = await self.clients.matchAll({ type: "window" });
-      if (!open) return self.clients.openWindow(url);
+      const windows = await self.clients.matchAll({ type: "window" });
+      // Files that are open in a tab of their own are not the app.
+      const open = windows.find(({ url }) => !new URL(url).pathname.startsWith("/api/"));
+      if (!open) return self.clients.openWindow(page);
       await open.focus();
-      return open.navigate(url).catch(() => self.clients.openWindow(url));
+      open.postMessage({ page });
     })(),
   );
 });

@@ -5,5 +5,5 @@ export function publicUrl(): URL {
   return url;
 }
 
-/** A page of the app. What is after the `#` stays in the browser and is in no log on the way. */
-export const pageUrl = (...path: string[]) => new URL(`#/${path.join("/")}`, publicUrl()).href;
+/** A page of the app. */
+export const pageUrl = (...path: string[]) => new URL(`/${path.join("/")}`, publicUrl()).href;

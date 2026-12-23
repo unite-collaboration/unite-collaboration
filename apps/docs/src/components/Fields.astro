@@ -42,7 +42,7 @@ function kindOf(field: string, property: Property): string {
   return property.type === "number" ? "number" : "text";
 }
 const choicesOf = (property: Property): string[] =>
-  property.enum ?? property.anyOf?.flatMap(choicesOf) ?? [];
+  property.enum ?? property.items?.enum ?? property.anyOf?.flatMap(choicesOf) ?? [];
 
 const fields = Object.entries({ ...updated, ...created.properties }).map(([name, property]) => ({
   name,

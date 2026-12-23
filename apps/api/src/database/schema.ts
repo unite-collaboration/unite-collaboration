@@ -2,7 +2,6 @@ import {
   closedStates,
   companyKinds,
   contactRoles,
-  decisionStatuses,
   type EntityData,
   type EntityVersion,
   entityTypes,
@@ -433,7 +432,7 @@ export const opportunityContact = pgTable(
     contactId: uuid("contact_id")
       .notNull()
       .references(() => contact.id),
-    role: contactRole(),
+    roles: contactRole().array().notNull().default([]),
     note: text().notNull(),
   },
   (table) => [
@@ -664,27 +663,6 @@ export const feedback = pgTable(
   ],
 );
 
-export const decisionStatus = pgEnum("decision_status", decisionStatuses);
-export const decision = pgTable(
-  "decision",
-  {
-    id: entityId(),
-    statement: text().notNull(),
-    status: decisionStatus().notNull(),
-    decidedOn: day("decided_on"),
-    meetingId: meetingId(),
-    supersededById: uuid("superseded_by_id").references((): AnyPgColumn => decision.id, setNull),
-  },
-  (table) => [
-    isStated("decision", table.statement),
-    areDays("decision", [table.decidedOn]),
-    /** The same rule as in `closing.ts` in the contracts. */
-    check("decision_decided", sql`(${table.status} = 'open') = (${table.decidedOn} is null)`),
-    index("decision_meeting").on(table.meetingId),
-    index("decision_superseded").on(table.supersededById),
-  ],
-);
-
 export const referenceKind = pgEnum("reference_kind", referenceKinds);
 export const reference = pgTable(
   "reference",
@@ -735,6 +713,7 @@ export const proposal = pgTable(
   ],
 );
 
+export const paymentRhythm = pgEnum("payment_rhythm", paymentRhythms);
 export const lineItem = pgTable(
   "line_item",
   {
@@ -746,6 +725,8 @@ export const lineItem = pgTable(
     description: text().notNull(),
     position: position().notNull(),
     quantity: doublePrecision().notNull(),
+    maxQuantity: doublePrecision("max_quantity"),
+    rhythm: paymentRhythm(),
     unit: text().notNull(),
     unitPrice: cents("unit_price").notNull(),
     taxRate: doublePrecision("tax_rate").notNull(),
@@ -759,13 +740,13 @@ export const lineItem = pgTable(
     isPlaced("line_item", table.position),
     isAmount("line_item", table.unitPrice),
     check("line_item_quantity", sql`${table.quantity} between -1e9 and 1e9`),
+    check("line_item_max_quantity", sql`${table.maxQuantity} between 0 and 1e9`),
     isPercent("line_item", table.taxRate),
     index("line_item_proposal").on(table.proposalId),
   ],
 );
 
 export const paymentDirection = pgEnum("payment_direction", paymentDirections);
-export const paymentRhythm = pgEnum("payment_rhythm", paymentRhythms);
 const proposalId = () => uuid("proposal_id").references(() => proposal.id, setNull);
 export const paymentCategory = pgEnum("payment_category", paymentCategories);
 export const recurringPayment = pgTable(

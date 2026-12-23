@@ -1,10 +1,13 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app";
+import { startRouting } from "./lib/route";
 import "./index.css";
 
 // Asks the browser not to evict unsynced work when the disk gets full.
 void navigator.storage?.persist?.();
+
+startRouting();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing #root element");

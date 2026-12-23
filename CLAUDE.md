@@ -34,7 +34,8 @@ marked open there is not decided.
   gone for good, also from the history. Nothing may keep a copy of it.
 - What a step needs before it can be made is decided only in `requirements.ts`. In the app, change a status, a stage or a
   person through `useChange`: `Questions` asks for what is missing.
-- What comes from elsewhere has an `externalId` and an `importId`, see `mcp/import-tools.service.ts`. It tells nobody and calls no agent.
+- What comes from elsewhere has an `externalId` and an `importId`, see `mcp/import-tools.service.ts`, and for a
+  whole file `mcp/import-file.service.ts`. It tells nobody and calls no agent.
   An invited member gets no access by that: `MEMBERS` alone decides.
 - What follows from other records is worked out and has no field: the next step of an opportunity (`lib/opportunities.ts`), what came of
   a meeting, who is behind an idea (`lib/statements.ts`), when a task is to be done (`timeOfTask`).
@@ -77,7 +78,7 @@ marked open there is not decided.
   around a value and `Flags` for a place. Every input goes through `useField`.
 - Whatever is about something else without belonging to it is connected by a `reference`, which has no direction: use
   `useLinks`. Another record is always shown as a `RecordBadge` or a `Chip` with its `RecordIcon`.
-- Show values in overviews with `Value`, and records in tables with `RecordTable`. Filters belong in the address.
+- Show values in overviews with `Value`, and records in tables with `RecordTable`. There, only a status or a stage can be changed. Filters belong in the address.
 - In `apps/web`, logic is in `hooks/use-*.ts`, looks are in `components`, and what needs no React state is in `lib`, so
   that pages can be put together anew. Import from the same folder with `./`, from others with `@/`. In anything shown many times, use `useEntity`, `useList` and `usePresence`, not `useSync`.
 - One entry in the history is one stretch of work, see `joins` in `apps/api/src/sync/history.ts`.
@@ -100,6 +101,8 @@ marked open there is not decided.
   use `LinkButton`. Files in `components/ui` come from shadcn and stay as they are.
 - Every text people read goes through `t()` or `n()` from `lib/i18n.ts`, in English, with its German in
   `lib/german.ts`. The colour and the icon of a status are decided only in `lib/choices.ts`.
+- Links to pages are ordinary `<a href="/tasks">`. In code, use `navigate` from `lib/route.ts`, never `location` or `history`:
+  the website shows the same components under an address of its own.
 - Whatever shows a record has `data-record={id}`, which gives it the menu of a right click.
 - User interface: shadcn with Base UI, preset `bbVJxYW`. Add components with
   `pnpm dlx shadcn@latest add <name>` in `apps/web`, and use theme colours, not fixed ones.

@@ -307,7 +307,172 @@ describe("uploads", () => {
   });
 });
 
+describe("an import as a file", () => {
+  type Result = {
+    state: string;
+    created: number;
+    updated: number;
+    errors: { line: number; externalId?: string; error: string }[];
+  };
+  const importId = "file-1";
+  async function send(lines: (object | string)[], id: string | undefined = importId) {
+    const plan = { purpose: "import", ...(id && { importId: id }) };
+    const { url } = await call<{ url: string }>("create_upload", plan);
+    const address = `${workspace.url}${new URL(url).pathname}`;
+    const body = lines.map((line) => (typeof line === "string" ? line : JSON.stringify(line)));
+    const answer = await fetch(address, {
+      method: "PUT",
+      headers: { "content-type": "application/octet-stream" },
+      body: body.join("\n"),
+    });
+    expect(answer.status).toBe(200);
+    const result = (await answer.json()) as Result;
+    // Whoever did not wait for the answer can ask for it.
+    expect(await (await fetch(address)).json()).toEqual(result);
+    return result;
+  }
+  const one = async <T extends Entity["type"]>(type: T, externalId: string) => {
+    const [found] = await call<Entity<T>[]>("find", { type, externalId });
+    if (!found) throw new Error(`${externalId} is not there`);
+    return found;
+  };
+  const say = (count: number, change: Record<number, string> = {}) =>
+    Array.from({ length: count }, (_, index) => ({
+      at: index * 5,
+      speaker: index % 2 ? "Mia" : "Anna",
+      attendeeId: index % 2 ? "$f-mia" : null,
+      text: change[index] ?? `Sentence ${index}`,
+    }));
+  const records = (utterances = say(700)) => [
+    // Each points to something further down.
+    {
+      type: "transcript",
+      data: { meetingId: "$f-meeting", externalId: "f-transcript" },
+      utterances,
+    },
+    { type: "attendee", data: { meetingId: "$f-meeting", name: "Mia", externalId: "f-mia" } },
+    {
+      type: "task",
+      data: { title: "Call", projectId: "$f-project", externalId: "f-task" },
+      markdown: "See [it](unite:meeting/$f-meeting).",
+    },
+    { type: "project", data: { name: "Website", externalId: "f-project" } },
+    "",
+    { type: "meeting", data: { title: "Weekly", externalId: "f-meeting" }, result: "1. A\n2. B" },
+    // These two point to each other.
+    { type: "document", data: { title: "A", aboutId: "$f-b", externalId: "f-a" } },
+    { type: "task", data: { title: "B", aboutId: "$f-a", externalId: "f-b" } },
+  ];
+
+  it("takes any number of lines, also long transcripts and what points further down", async () => {
+    expect(await send(records())).toMatchObject({
+      state: "done",
+      importId,
+      created: 7,
+      updated: 0,
+      errors: [],
+    });
+    const [meeting, project, task] = [
+      await one("meeting", "f-meeting"),
+      await one("project", "f-project"),
+      await one("task", "f-task"),
+    ];
+    expect(task).toMatchObject({ importId, data: { projectId: project.id } });
+    expect(await call("find", { type: "reference", linkedTo: task.id })).toMatchObject([
+      { data: { fromId: task.id, toId: meeting.id, kind: "mentioned" } },
+    ]);
+    const [a, b] = [await one("document", "f-a"), await one("task", "f-b")];
+    expect([a.data.aboutId, b.data.aboutId]).toEqual([b.id, a.id]);
+    const read = () =>
+      call<{ total: number; utterances: { id: string; text: string; attendeeId: string }[] }>(
+        "read_transcript",
+        { meetingId: meeting.id, to: 30 },
+      );
+    const before = await read();
+    expect(before.total).toBe(700);
+    expect(before.utterances[1]?.attendeeId).toBe((await one("attendee", "f-mia")).id);
+
+    // Once more changes nothing, and what is new only changes that.
+    const { version } = await one("transcript", "f-transcript");
+    expect(await send(records())).toMatchObject({ created: 0, updated: 7, errors: [] });
+    expect(await read()).toEqual(before);
+    expect((await one("transcript", "f-transcript")).version).toBe(version);
+    await send(records(say(701, { 2: "Something else" })));
+    const after = await read();
+    expect(after.total).toBe(701);
+    expect(after.utterances[2]?.text).toBe("Something else");
+    const idsOf = ({ utterances }: typeof after) =>
+      utterances.map(({ id }) => id).filter((_, index) => index !== 2);
+    expect(idsOf(after)).toEqual(idsOf(before));
+    // Nobody hears about any of it, and all of it can be taken back.
+    expect(await call("inbox")).toEqual([]);
+    expect((await call<{ removed: number }>("remove_import", { importId })).removed).toBe(7);
+    expect(await send(records())).toMatchObject({ created: 0, updated: 7, errors: [] });
+  });
+
+  it("says which lines it refused, and takes the others", async () => {
+    const { errors, created } = await send(
+      [
+        { type: "company", data: { name: "Good", externalId: "g-1" } },
+        "{ not json",
+        { type: "company", data: { name: "Again", externalId: "g-1" } },
+        { type: "task", data: { title: "x", projectId: "$nowhere", externalId: "g-2" } },
+        { type: "company", data: { name: "", externalId: "g-3" } },
+        { type: "contact", data: { name: "Of it", companyId: "$g-3", externalId: "g-4" } },
+        { type: "transcript", data: { meetingId: "$f-meeting" }, utterances: say(1) },
+        { type: "company", data: { name: "x" }, utterances: say(1) },
+      ],
+      "refused",
+    );
+    expect(created).toBe(1);
+    expect(errors.map(({ line }) => line)).toEqual([2, 3, 4, 5, 6, 7, 8]);
+    expect(errors[1]?.error).toContain("g-1");
+    expect(errors[2]).toMatchObject({
+      externalId: "g-2",
+      error: expect.stringContaining("nowhere"),
+    });
+    expect(errors[5]?.error).toContain("already has a transcript");
+  });
+
+  it("has a name even if nobody gave it one, so that it tells nobody", async () => {
+    const { url: _, ...plan } = await call<{ url: string; importId: string }>("create_upload", {
+      purpose: "import",
+    });
+    expect(plan.importId).toMatch(/^import-/);
+    await expect(
+      call("create_upload", { purpose: "import", createdAt: "2024-01-01" }),
+    ).rejects.toThrow("createdAt");
+    await expect(call("create_upload", { name: "x" })).rejects.toThrow("mimeType");
+  });
+});
+
 describe("answers", () => {
+  it("number the items of a list, and take them back the same way", async () => {
+    type Read = { blocks: { id: string; revision: string; markdown: string }[] };
+    const { id } = await call("create_document", {
+      title: "List",
+      markdown: "1. One\n2. Two\n3. Three\n\nText\n\n4. Four\n5. Five",
+    });
+    const read = async () => (await call<Read>("get", { id })).blocks;
+    const blocks = await read();
+    const said = ["1. One", "2. Two", "3. Three", "Text", "4. Four", "5. Five"];
+    expect(blocks.map(({ markdown }) => markdown)).toEqual(said);
+    const { id: blockId, revision } = blocks[1] ?? {};
+    await call("edit_text", {
+      id,
+      changes: [
+        { action: "replace", blockId, revision, markdown: "2. Second" },
+        { action: "append", markdown: "9. Last" },
+      ],
+    });
+    expect((await read()).map(({ markdown }) => markdown)).toEqual([
+      "1. One",
+      "2. Second",
+      ...said.slice(2),
+      "6. Last",
+    ]);
+  });
+
   it("to a change in a long text are short", async () => {
     const paragraphs = Array.from(
       { length: 400 },
@@ -352,8 +517,7 @@ describe("answers", () => {
     });
     expect(answer.length).toBeLessThan(2_000);
     expect(JSON.parse(answer)).toMatchObject({ id, more: 11 });
-    const deleted = await ask("delete", { type: "document", id });
-    expect(deleted.length).toBeLessThan(2_000);
+    expect(await call("delete", { type: "document", id })).toEqual({ deleted: id });
   });
 
   it("take a date for a change in a text that was really made earlier", async () => {

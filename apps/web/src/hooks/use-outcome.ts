@@ -5,7 +5,6 @@ import { useSync } from "./use-sync";
 
 /** What can come out of a meeting, in the order people look for it. */
 export const outcomeTypes = [
-  "decision",
   "task",
   "opportunity",
   "project",
@@ -19,10 +18,8 @@ export function useOutcome(meetingId: string) {
   const found = new Set(connectedWith(client, meetingId));
   for (const each of client.list("task"))
     if (each.data.aboutId === meetingId) found.add(each as never);
-  for (const type of ["decision", "feedback"] as const) {
-    for (const each of client.list(type))
-      if (each.data.meetingId === meetingId) found.add(each as never);
-  }
+  for (const each of client.list("feedback"))
+    if (each.data.meetingId === meetingId) found.add(each as never);
   const all = [...found] as LocalEntity[];
   const own = client.get(meetingId) as LocalEntity<"meeting"> | undefined;
   for (const id of [own?.data.opportunityId, own?.data.projectId]) {

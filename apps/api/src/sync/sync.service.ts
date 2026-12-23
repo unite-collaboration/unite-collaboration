@@ -453,9 +453,6 @@ export class SyncService {
     if (await isLoop(tx, current.id, combined)) {
       throw new Rejection("A document cannot be inside itself, or inside one that it contains");
     }
-    if ("supersededById" in combined && combined.supersededById === current.id) {
-      throw new Rejection("A decision cannot be superseded by itself");
-    }
     const data = await tidy(tx, combined, before);
     const missing = missingFor(change.type, data, before);
     if (missing) throw new Rejection(missing.message);

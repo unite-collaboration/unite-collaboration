@@ -276,7 +276,7 @@ function CommentCall({ comment }: { comment: LocalEntity<"comment"> }) {
   if (!own || pending || ownAgent || !callsAgent(data.body)) return null;
   return (
     <p className="text-muted-foreground text-xs">
-      <a href="#/settings/claude" className="underline underline-offset-4">
+      <a href="/settings/claude" className="underline underline-offset-4">
         {t("Connect your Claude")}
       </a>{" "}
       {t("to get an answer to comments like this.")}

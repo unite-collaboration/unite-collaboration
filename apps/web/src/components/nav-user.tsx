@@ -44,7 +44,7 @@ export function NavUser() {
           >
             <DropdownMenuGroup>
               {/* Leads to everything else about this person. */}
-              <DropdownMenuItem render={<a href="#/settings/account" />}>
+              <DropdownMenuItem render={<a href="/settings/account" />}>
                 <UserIcon />
                 {t("Account")}
               </DropdownMenuItem>

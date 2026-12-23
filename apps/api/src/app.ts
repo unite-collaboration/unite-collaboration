@@ -77,6 +77,8 @@ async function serveWebClient(app: NestFastifyApplication, root: string | undefi
   if (!existsSync(root)) throw new Error(`WEB_ROOT does not exist: ${root}`);
   await app.register(fastifyStatic, {
     root,
+    // Leaves everything that is no file to the pages below.
+    wildcard: false,
     setHeaders: (reply, path) => {
       const immutable = path.includes("/assets/");
       reply.header("content-security-policy", CONTENT_POLICY);
@@ -84,4 +86,10 @@ async function serveWebClient(app: NestFastifyApplication, root: string | undefi
       reply.header("cache-control", immutable ? "public, max-age=31536000, immutable" : "no-cache");
     },
   });
+  // Every page of the app is the same file, which reads the address itself.
+  const isPage = (url: string) => !/^\/(api|\.well-known|assets)(\/|$)|\.\w+$/.test(url);
+  const server = app.getHttpAdapter().getInstance();
+  server.get("/*", (request, reply) =>
+    isPage(request.url.split("?")[0] ?? "") ? reply.sendFile("index.html") : reply.callNotFound(),
+  );
 }

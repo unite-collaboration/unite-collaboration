@@ -22,8 +22,7 @@ export class Failure extends Component<{ children: ReactNode }, { hasFailed: boo
         <Button
           variant="outline"
           onClick={() => {
-            location.hash = "#/today";
-            location.reload();
+            location.assign("/today");
           }}
         >
           {t("Go to Today")}

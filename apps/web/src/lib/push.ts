@@ -1,5 +1,6 @@
 import { request } from "./api";
 import { t } from "./i18n";
+import { navigate } from "./route";
 
 const OPEN_KEY = "unite:notify-while-open";
 
@@ -87,7 +88,7 @@ export async function notifyHere(message: { id: string; title: string; text: str
   const shown = new Notification(message.title, options);
   shown.onclick = () => {
     window.focus();
-    location.hash = `#/inbox/${message.id}`;
+    navigate(`/inbox/${message.id}`);
     shown.close();
   };
 }

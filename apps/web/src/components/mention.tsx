@@ -5,6 +5,7 @@ import { useActors, useEntity } from "@/hooks/use-sync";
 import { nameOfOption } from "@/lib/fields";
 import { language, t } from "@/lib/i18n";
 import { hrefOf } from "@/lib/links";
+import { navigate } from "@/lib/route";
 import { rememberedActor } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { RecordIcon, RecordTitle } from "./record-badge";
@@ -60,7 +61,7 @@ function MentionedRecord({ id, title }: { id: string; title: string }) {
       onClick={(event) => {
         // Within a text, browsers put the cursor there instead of following a link.
         event.preventDefault();
-        location.hash = hrefOf(record);
+        navigate(hrefOf(record));
       }}
     >
       <RecordIcon entity={record} className="size-3" />

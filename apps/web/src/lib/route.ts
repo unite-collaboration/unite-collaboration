@@ -1,18 +1,96 @@
 import { useSyncExternalStore } from "react";
+import { places } from "./navigation";
 
-function subscribe(listener: () => void) {
-  addEventListener("hashchange", listener);
-  return () => removeEventListener("hashchange", listener);
+/** Where the address is kept. The website has one of its own for the parts of the app it shows. */
+export interface AddressBar {
+  read: () => string;
+  write: (href: string, isStep: boolean) => void;
 }
 
-/** The current page, such as `#/documents/<id>`. Links are ordinary `<a href="#/…">`. */
-export const useRoute = () => useSyncExternalStore(subscribe, () => location.hash || "#/today");
+let bar: AddressBar = {
+  read: () => `${location.pathname}${location.search}`,
+  write: (href, isStep) => history[isStep ? "pushState" : "replaceState"](null, "", href),
+};
+const listeners = new Set<() => void>();
+const tell = () => {
+  for (const listener of listeners) listener();
+};
+
+function subscribe(listener: () => void) {
+  if (!listeners.size) addEventListener("popstate", tell);
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+    if (!listeners.size) removeEventListener("popstate", tell);
+  };
+}
+
+/** What was after a `#` until December 2026 is still in texts, emails and bookmarks. */
+const withoutHash = (href: string) => href.replace(/^\/?#\//, "/");
+
+const addressNow = () => {
+  const now = bar.read();
+  return now === "/" ? "/today" : now;
+};
+
+/** The current page, such as `/documents/<id>`. Links are ordinary `<a href="/…">`, see `followLinks`. */
+export const useRoute = () => useSyncExternalStore(subscribe, addressNow, () => "/today");
+
+/** Goes to a page of the app. With `replace`, going back leads to where somebody was before this one. */
+export function navigate(to: string, { replace = false } = {}) {
+  const href = withoutHash(to);
+  bar.write(href, !replace && href !== bar.read());
+  tell();
+}
+
+/** Of a link on a page, what to go to without loading the app again. */
+function pageOf(link: HTMLAnchorElement) {
+  const { origin, pathname, search, hash } = new URL(link.href, location.href);
+  if (origin !== location.origin) return undefined;
+  const href = pathname === "/" && hash.startsWith("#/") ? withoutHash(hash) : pathname + search;
+  const [, section = ""] = href.split(/[/?]/);
+  return Object.hasOwn(places, section) ? href : undefined;
+}
+
+/** Makes links lead to pages of the app. `isOwnBar` is for where these pages have no real address. */
+export function followLinks(isOwnBar = false) {
+  document.addEventListener("click", (event) => {
+    const link = (event.target as Element).closest?.<HTMLAnchorElement>("a[href]");
+    if (!link || event.defaultPrevented || event.button !== 0) return;
+    const isElsewhere = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+    if (!isOwnBar && (isElsewhere || link.target || link.hasAttribute("download"))) return;
+    // The editor decides itself what a click in a text does.
+    if (link.closest(".bn-editor")) return;
+    const href = pageOf(link);
+    if (!href) return;
+    event.preventDefault();
+    navigate(href);
+  });
+}
+
+/** Once, before anything is shown. */
+export function startRouting() {
+  const followOld = () => {
+    if (location.hash.startsWith("#/")) navigate(location.hash, { replace: true });
+  };
+  followOld();
+  addEventListener("hashchange", followOld);
+  followLinks();
+  // A notification leads to its page without losing what somebody is writing, see `push.js`.
+  navigator.serviceWorker?.addEventListener("message", ({ data }) => {
+    if (typeof data?.page === "string") navigate(data.page);
+  });
+}
+
+export function setAddressBar(own: AddressBar) {
+  bar = own;
+}
 
 const BESIDE = "beside";
 const BESIDE_PANEL = "beside-panel";
 
 /**
- * The parts of the address: `#/tasks/<id>?who=me`. `beside` is a record that is open in the drawer, with
+ * The parts of the address: `/tasks/<id>?who=me`. `beside` is a record that is open in the drawer, with
  * `besidePanel` as what is open of it. They are not part of `query`, so that links which keep the filter of a page do not
  * take them along.
  */
@@ -35,7 +113,6 @@ export function useAddress() {
 
 /** Opens a record in the drawer on the right, on top of the page somebody is on. */
 export function openBeside(id: string) {
-  if (!location.hash.startsWith("#/")) location.hash = "#/today";
   setQuery({ [BESIDE]: id, [BESIDE_PANEL]: "" });
 }
 
@@ -45,16 +122,16 @@ export const closeBeside = () => setQuery({ [BESIDE]: "", [BESIDE_PANEL]: "" });
 export const showPanelBeside = (panel: string) => setQuery({ [BESIDE_PANEL]: panel });
 
 /** Whether this is the page of a record, and not only a page it is open beside. */
-export const isPageOf = (id: string) => (location.hash.split("?")[0] ?? "").endsWith(`/${id}`);
+export const isPageOf = (id: string) => (addressNow().split("?")[0] ?? "").endsWith(`/${id}`);
 
 /** Changes what is after the question mark, and stays on the page. Empty values are left out. */
 export function setQuery(changes: Record<string, string>) {
-  const [path = "", query = ""] = location.hash.split("?");
+  const [path = "", query = ""] = addressNow().split("?");
   const params = new URLSearchParams(query);
   for (const [name, value] of Object.entries(changes)) {
     if (value) params.set(name, value);
     else params.delete(name);
   }
   // Not a step of its own: going back should leave the page, not undo a filter.
-  location.replace(params.size ? `${path}?${params}` : path);
+  navigate(params.size ? `${path}?${params}` : path, { replace: true });
 }

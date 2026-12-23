@@ -32,14 +32,14 @@ the tools.
 | `create_member` | `email`, `name`                                         | Adds somebody who has not signed in yet. Gives no access                           |
 | `remove_import` | `importId`                                              | Puts everything that came in with one import into the trash                        |
 | `create_file`   | `name`, `mimeType`, and one of `text`, `base64`, `hash` | Adds a file                                                                        |
-| `create_upload` | `name`, `mimeType`, `targetId`                          | An address to send one larger file to, without a token                             |
+| `create_upload` | `name`, `mimeType`, `targetId`, `purpose`               | An address to send one larger file to, without a token. Also a whole import        |
 | `edit_text`     | `id`, `changes`, `updatedAt`                            | Up to 50 changes to a text, in order                                               |
 | `move`          | `type`, `id`, `afterId`                                 | Puts a task, document or line item after another one, or at the top with `null`    |
 
 Both `create_…` and `update_…` take `createdAt` and `updatedAt` for what is older than its entry in unite, and `externalId`
 and `sourceUrl` for where it comes from. More about that is in [Move in from another tool](/docs/agents/import/).
 
-Whatever writes answers briefly, with ids, versions and revisions, and does not repeat the text.
+Whatever writes answers briefly, with ids, versions and revisions, and does not repeat the text. `delete` only answers with the id.
 
 The changes of `edit_text` are:
 
@@ -71,13 +71,13 @@ A meeting has three texts. `create_meeting` and `create_many` take `preparation`
 
 ## Meetings
 
-| Tool                 | Input                                       | What it does                                                                 |
-| -------------------- | ------------------------------------------- | ---------------------------------------------------------------------------- |
-| `read_transcript`    | `meetingId`, `from`, `to`, `text`, `offset` | What was said: all of it in parts, a range in seconds, or only around a word |
-| `append_transcript`  | `meetingId`, `utterances`, `after`          | Adds up to 500 utterances at once                                            |
-| `correct_transcript` | `meetingId`, `utterances`, `speakers`       | Corrects single ones, or a speaker for everything they said. **Final**       |
+| Tool                 | Input                                       | What it does                                                                  |
+| -------------------- | ------------------------------------------- | ----------------------------------------------------------------------------- |
+| `read_transcript`    | `meetingId`, `from`, `to`, `text`, `offset` | What was said: all of it in parts, a range in seconds, or only around a word  |
+| `append_transcript`  | `meetingId`, `utterances`, `after`          | Adds up to 500 utterances at once. Also `externalId`, `sourceUrl`, `importId` |
+| `correct_transcript` | `meetingId`, `utterances`, `speakers`       | Corrects single ones, or a speaker for everything they said. **Final**        |
 
-`get` only says that there is a transcript, and never contains it. For a daily, it also has the decisions that are still open.
+`get` only says that there is a transcript, and never contains it.
 
 ## History and trash
 

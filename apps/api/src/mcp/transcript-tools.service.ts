@@ -7,6 +7,7 @@ import {
   type Entity,
   MAX_UTTERANCE_LENGTH,
   type Mutation,
+  originSchema,
   type Utterance,
 } from "@unite/contracts";
 import { z } from "zod";
@@ -15,7 +16,7 @@ import type { UtteranceChange } from "../documents/transcript.js";
 import { PresenceService } from "../live/presence.service.js";
 import { EntitiesService } from "../sync/entities.service.js";
 import { SyncService } from "../sync/sync.service.js";
-import { cutPage, failure, json } from "./answers.js";
+import { cutPage, failure, json, splitFields } from "./answers.js";
 
 const MAX_AT_ONCE = 500;
 const id = z.uuid();
@@ -26,6 +27,17 @@ const attendeeId = id
   .nullable()
   .describe("Who that is among the attendees of the meeting, by the id of the attendee");
 const said = z.string().max(MAX_UTTERANCE_LENGTH);
+
+const utteranceSchema = z.strictObject({
+  at: seconds.nullable().default(null),
+  speaker: speaker.default(""),
+  attendeeId: attendeeId.default(null),
+  text: said.min(1),
+});
+/** In a file, an attendee may be one of the same file. */
+export const importedUtteranceSchema = utteranceSchema.extend({
+  attendeeId: z.string().nullable().default(null),
+});
 
 /** Recordings are long, so they are never read by accident: only these tools show them. */
 @Injectable()
@@ -85,20 +97,10 @@ export class TranscriptToolsService {
     server.registerTool(
       "append_transcript",
       {
-        description: `Add what was said in a meeting to its transcript, up to ${MAX_AT_ONCE} utterances at once, in their order. Send a long one in parts.`,
+        description: `Add what was said in a meeting to its transcript, up to ${MAX_AT_ONCE} utterances at once, in their order. Send a long one in parts, or as a file: see create_upload with purpose import. externalId and sourceUrl are those of the transcript, and importId counts with the first part.`,
         inputSchema: {
           meetingId,
-          utterances: z
-            .array(
-              z.strictObject({
-                at: seconds.nullable().default(null),
-                speaker: speaker.default(""),
-                attendeeId: attendeeId.default(null),
-                text: said.min(1),
-              }),
-            )
-            .min(1)
-            .max(MAX_AT_ONCE),
+          utterances: z.array(utteranceSchema).min(1).max(MAX_AT_ONCE),
           after: z
             .int()
             .nonnegative()
@@ -107,9 +109,11 @@ export class TranscriptToolsService {
               "How many are there already. If that is not so, nothing is written, so that nothing gets in twice.",
             ),
           ...datesSchema.shape,
+          ...originSchema.omit({ createdById: true }).shape,
         },
       },
-      async ({ meetingId, utterances, after, ...dates }) => {
+      async ({ meetingId, utterances, after, ...rest }) => {
+        const { dates, origin } = splitFields(rest);
         const meeting = await this.entities.get(actor, meetingId);
         if (meeting?.type !== "meeting" || meeting.deleted) {
           return failure("The meeting does not exist");
@@ -137,10 +141,28 @@ export class TranscriptToolsService {
             entityId: transcriptId,
             data: { meetingId },
             dates,
-            ...(meeting.importId && { origin: { importId: meeting.importId } }),
+            // Unless something else is said, it came with the meeting.
+            origin: { ...(meeting.importId && { importId: meeting.importId }), ...origin },
           };
           const [result] = await this.sync.push(actor.id, [change]);
           if (result?.status !== "applied") return failure(result?.reason ?? "Nothing was written");
+        } else {
+          const { importId: _, ...laterOrigin } = origin;
+          if (Object.keys(laterOrigin).length) {
+            const change = {
+              id: randomUUID(),
+              op: "update",
+              type: "transcript",
+              entityId: transcriptId,
+              data: {},
+              dates: { updatedAt: dates.updatedAt ?? new Date().toISOString() },
+              origin: laterOrigin,
+            } as Mutation;
+            const [result] = await this.sync.push(actor.id, [change]);
+            if (result?.status !== "applied") {
+              return failure(result?.reason ?? "Nothing was written");
+            }
+          }
         }
         await this.documents.say(actor, transcriptId, utterances, dates);
         return json({ transcriptId, total: known.length + utterances.length });
@@ -205,7 +227,7 @@ export class TranscriptToolsService {
   }
 
   /** Usually one. Two devices that were offline may each have started one. */
-  private async transcriptsOf(actor: Actor, meetingId: string) {
+  async transcriptsOf(actor: Actor, meetingId: string) {
     const all = (await this.entities.linkedTo(actor, "transcript", meetingId)) as Entity[];
     return all.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || (a.id < b.id ? -1 : 1));
   }
@@ -218,7 +240,7 @@ export class TranscriptToolsService {
     return all;
   }
 
-  private async attendeesOf(actor: Actor, meetingId: string) {
+  async attendeesOf(actor: Actor, meetingId: string) {
     const all = await this.entities.linkedTo(actor, "attendee", meetingId);
     return new Set(all.map(({ id }) => id));
   }

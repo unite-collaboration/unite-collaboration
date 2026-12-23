@@ -17,6 +17,7 @@ import { useClient } from "@/hooks/use-sync";
 import { t } from "@/lib/i18n";
 import { hrefOfPlace, newNameOf, sections, typeNames } from "@/lib/links";
 import { type PlaceName, places, typeIcons } from "@/lib/navigation";
+import { navigate } from "@/lib/route";
 import { CreateDialog } from "./create-record";
 import { Nothing } from "./nothing";
 import { Thumbnail } from "./thumbnail";
@@ -81,7 +82,7 @@ function Results({ onDone, onCreate }: ResultsProps) {
     matches?.length === 0 && !related.length && !goTo.length && !create.length && query !== "";
   const open = (href: string) => {
     onDone();
-    location.hash = href;
+    navigate(href);
   };
 
   return (
@@ -98,7 +99,7 @@ function Results({ onDone, onCreate }: ResultsProps) {
         {goTo.length > 0 && (
           <CommandGroup heading={t("Go to")} className={tiles}>
             {goTo.map(([name, { title, icon: Icon }]) => (
-              <CommandItem key={name} value={`go ${name}`} onSelect={() => open(`#/${name}`)}>
+              <CommandItem key={name} value={`go ${name}`} onSelect={() => open(`/${name}`)}>
                 <Icon className="text-muted-foreground" />
                 <span className="truncate">{title}</span>
               </CommandItem>

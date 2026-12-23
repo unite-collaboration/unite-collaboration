@@ -29,7 +29,8 @@ export function Value({ entity, field, empty = "" }: ValueProps) {
   );
 }
 
-const isEmpty = (value: unknown) => value === null || value === "" || value === false;
+const isEmpty = (value: unknown) =>
+  value === null || value === "" || value === false || (Array.isArray(value) && !value.length);
 
 /** The same without the mark, also for what is not saved yet. */
 export function Plain({ entity, field, value, empty }: ValueProps & { value: unknown }) {
@@ -62,6 +63,16 @@ export function Shown({ field, value }: { field: Field; value: unknown }) {
       ) : null;
     case "choice":
       return <Choice field={field.name} option={String(value)} />;
+    case "choices":
+      return (
+        <span className="inline-flex flex-wrap gap-1 align-middle">
+          {String(value)
+            .split(",")
+            .map((option) => (
+              <Choice key={option} field={field.name} option={option} />
+            ))}
+        </span>
+      );
     default:
       return describeValue(client, field, value);
   }

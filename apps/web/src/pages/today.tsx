@@ -66,7 +66,7 @@ export function TodayPage() {
           icon={ListTodoIcon}
           title={t("My tasks")}
           count={count}
-          href="#/tasks?view=days&who=me"
+          href="/tasks?view=days&who=me"
         >
           {shown.length === 0 && (
             <Nothing icon={SunIcon} title={t("Nothing to do")}>
@@ -88,12 +88,12 @@ export function TodayPage() {
             icon={places.meetings.icon}
             title={t("Meetings")}
             count={meetings.length}
-            href="#/meetings"
+            href="/meetings"
           >
             {meetings.length === 0 && <Empty>{t("None in the next seven days.")}</Empty>}
             <Agenda meetings={meetings.slice(0, MAX_MEETINGS)} today={today} />
           </Topic>
-          <Topic icon={places.inbox.icon} title={t("Inbox")} count={items.length} href="#/inbox">
+          <Topic icon={places.inbox.icon} title={t("Inbox")} count={items.length} href="/inbox">
             {items.length === 0 && <Empty>{t("Nothing new.")}</Empty>}
             <div className="px-4 has-[ul:empty]:hidden">
               <NewsList items={items.slice(0, MAX_NEWS)} />

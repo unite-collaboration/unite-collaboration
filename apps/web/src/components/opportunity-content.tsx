@@ -1,4 +1,4 @@
-import { contactRoles, type EntityDataByType } from "@unite/contracts";
+import { type ContactRole, contactRoles } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { ArrowRightIcon, TrophyIcon, XIcon } from "lucide-react";
 import { useState } from "react";
@@ -120,10 +120,10 @@ function People({ opportunityId }: { opportunityId: string }) {
   );
   const [isAdding, setIsAdding] = useState(false);
   const contact = fieldOf("opportunity_contact", "contactId");
-  const order = (role: EntityDataByType["opportunity_contact"]["role"]) =>
+  const order = ([role]: ContactRole[]) =>
     role ? contactRoles.indexOf(role) : contactRoles.length;
-  const missing = people.length > 0 && !people.some(({ data }) => data.role === "decider");
-  const role = fieldOf("opportunity_contact", "role");
+  const missing = people.length > 0 && !people.some(({ data }) => data.roles.includes("decider"));
+  const roles = fieldOf("opportunity_contact", "roles");
   const note = fieldOf("opportunity_contact", "note");
 
   return (
@@ -142,7 +142,7 @@ function People({ opportunityId }: { opportunityId: string }) {
         <TableFrame>
           <ul className="flex flex-col divide-y">
             {people
-              .toSorted((a, b) => order(a.data.role) - order(b.data.role))
+              .toSorted((a, b) => order(a.data.roles) - order(b.data.roles))
               .map((each) => {
                 const person = client.get(each.data.contactId);
                 return (
@@ -157,13 +157,13 @@ function People({ opportunityId }: { opportunityId: string }) {
                         <span className="truncate">{titleOf(person)}</span>
                       </a>
                     )}
-                    {role && (
-                      <div className="w-36 shrink-0">
-                        <QuietInput entity={each as LocalEntity} field={role} />
+                    {roles && (
+                      <div className="w-40 shrink-0">
+                        <QuietInput entity={each as LocalEntity} field={roles} />
                       </div>
                     )}
                     {note && (
-                      <div className="min-w-40 flex-[2]">
+                      <div className="min-w-28 flex-1">
                         <QuietInput entity={each as LocalEntity} field={note} />
                       </div>
                     )}

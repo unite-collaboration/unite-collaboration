@@ -25,9 +25,11 @@ import { HealthController } from "./health.controller.js";
 import { LiveGateway } from "./live/live.gateway.js";
 import { PresenceService } from "./live/presence.service.js";
 import { MailService } from "./mail/mail.service.js";
+import { ImportFileService } from "./mcp/import-file.service.js";
 import { ImportToolsService } from "./mcp/import-tools.service.js";
 import { McpController } from "./mcp/mcp.controller.js";
 import { McpToolsService } from "./mcp/mcp-tools.service.js";
+import { RecordWriter } from "./mcp/record-writer.service.js";
 import { TranscriptToolsService } from "./mcp/transcript-tools.service.js";
 import { AlertsService } from "./notifications/alerts.service.js";
 import { PushController } from "./push/push.controller.js";
@@ -79,7 +81,9 @@ import { SyncService } from "./sync/sync.service.js";
     AgentsService,
     GrantsService,
     PresenceService,
+    RecordWriter,
     ImportToolsService,
+    ImportFileService,
     TranscriptToolsService,
     McpToolsService,
     LiveGateway,

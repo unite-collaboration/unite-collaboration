@@ -31,7 +31,6 @@ const purposes: Partial<Record<EntityType, string>> = {
   meeting: t("Plan who meets when, and write down together what comes out of it."),
   document: t("Write together, and put documents inside each other."),
   goal: t("What you want to reach, and how everybody can tell that you have."),
-  decision: t("What applies, and which questions are still open."),
   idea: t("What could be built. The one most companies ask for is at the top."),
   feedback: t("What people say about the product, who said it and where."),
   company: t("Everyone you work with, and everything that belongs to them."),

@@ -190,3 +190,79 @@ it("turns the notes of a record into its text, also in the trash", async () => {
   await admin.end();
   await rm(before, { recursive: true });
 });
+
+it("turns decisions into documents of their meeting, and keeps the role of whoever has a say", async () => {
+  const admin = new pg.Client({ connectionString: SERVER });
+  await admin.connect();
+  const name = `test_${randomUUID().replaceAll("-", "")}`;
+  await admin.query(`create database ${name}`);
+  const url = new URL(SERVER);
+  url.pathname = name;
+  const before = await mkdtemp(join(tmpdir(), "unite-migrations-"));
+  await cp(MIGRATIONS, before, { recursive: true });
+  const journal = join(before, "meta/_journal.json");
+  const { entries, ...rest } = JSON.parse(await readFile(journal, "utf8"));
+  await writeFile(journal, JSON.stringify({ ...rest, entries: entries.slice(0, 19) }));
+  const pool = new pg.Pool({ connectionString: url.href });
+  await migrate(drizzle({ client: pool }), { migrationsFolder: before });
+  const [anna, meeting, decision, comment] = Array.from({ length: 4 }, () => randomUUID());
+  const [opportunity, contact, say] = Array.from({ length: 3 }, () => randomUUID());
+  await pool.query("insert into actor (id, kind, name) values ($1, 'human', 'Anna')", [anna]);
+  const client = await pool.connect();
+  await client.query("begin");
+  const all = [
+    [meeting, "meeting"],
+    [decision, "decision"],
+    [comment, "comment"],
+    [opportunity, "opportunity"],
+    [contact, "contact"],
+    [say, "opportunity_contact"],
+  ];
+  for (const [index, [id, type]] of all.entries()) {
+    await client.query(
+      "insert into entity (id, type, version, seq, created_by, updated_by, created_at, updated_at) values ($1, $2, 1, $3, $4, $4, now(), now())",
+      [id, type, index + 1, anna],
+    );
+  }
+  const values = [
+    [`insert into meeting (id, title, location) values ($1, 'Weekly', '')`, [meeting]],
+    [
+      `insert into decision (id, statement, status, decided_on, meeting_id) values ($1, $2, 'decided', '2026-01-01', $3)`,
+      [decision, "Blue. ".repeat(150), meeting],
+    ],
+    [
+      `insert into comment (id, target_id, body, mentions, quote) values ($1, $2, 'Why?', '[]', '')`,
+      [comment, decision],
+    ],
+    [`insert into opportunity (id, name, stage) values ($1, 'Large', 'lead')`, [opportunity]],
+    [
+      `insert into contact (id, name, role, email, phone) values ($1, 'Mia', '', '', '')`,
+      [contact],
+    ],
+    [
+      `insert into opportunity_contact (id, opportunity_id, contact_id, role, note) values ($1, $2, $3, 'decider', '')`,
+      [say, opportunity, contact],
+    ],
+  ] as const;
+  for (const [text, given] of values) await client.query(text, [...given]);
+  await client.query("commit");
+  client.release();
+  await pool.end();
+
+  await migrateDatabase(url.href);
+  const db = connect(url.href);
+  const { rows } = await db.$client.query(
+    "select type, about_id, char_length(title) as length from entity join document using (id)",
+  );
+  expect(rows).toEqual([{ type: "document", about_id: meeting, length: 500 }]);
+  expect((await db.$client.query("select target_id from comment")).rows).toEqual([
+    { target_id: decision },
+  ]);
+  expect((await db.$client.query("select roles::text from opportunity_contact")).rows).toEqual([
+    { roles: "{decider}" },
+  ]);
+  await db.$client.end();
+  await admin.query(`drop database ${name} with (force)`);
+  await admin.end();
+  await rm(before, { recursive: true });
+});

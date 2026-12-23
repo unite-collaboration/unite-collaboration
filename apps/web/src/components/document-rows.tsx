@@ -64,7 +64,10 @@ export function DocumentRows({
               )}
               <TableHead>{t("Title")}</TableHead>
               <TableHead className="hidden sm:table-cell">{t("Belongs to")}</TableHead>
-              <TableHead>{t("Edited")}</TableHead>
+              <TableHead>
+                {/* On a phone, the title needs the room. */}
+                <span className="max-sm:sr-only">{t("Edited")}</span>
+              </TableHead>
               <TableHead>
                 <span className="sr-only">{t("Add")}</span>
               </TableHead>

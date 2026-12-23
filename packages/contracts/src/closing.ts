@@ -21,8 +21,7 @@ const isClosed = (type: EntityType, data: EntityData) => {
  * same time cannot leave a contradiction behind.
  */
 export function withClosing<T extends EntityData>(type: EntityType, given: T, now: string): T {
-  const data =
-    type === "decision" ? withDecision(given, now) : type === "meeting" ? withStart(given) : given;
+  const data = type === "meeting" ? withStart(given) : given;
   if (!("closedAt" in data)) return data;
   if (!isClosed(type, data)) return data.closedAt === null ? data : { ...data, closedAt: null };
   // A clock may be wrong, but nothing was finished in the future.
@@ -34,13 +33,4 @@ export function withClosing<T extends EntityData>(type: EntityType, given: T, no
 function withStart<T extends EntityData>(given: T): T {
   const { startsAt, on } = given as T & EntityDataByType["meeting"];
   return startsAt && on ? { ...given, on: null } : given;
-}
-
-/** What follows from what somebody says about a decision. */
-function withDecision<T extends EntityData>(given: T, now: string): T {
-  const data = given as T & EntityDataByType["decision"];
-  const status = data.supersededById ? "superseded" : data.status;
-  const decidedOn = status === "open" ? null : (data.decidedOn ?? now.slice(0, 10));
-  if (status === data.status && decidedOn === data.decidedOn) return given;
-  return { ...given, status, decidedOn };
 }

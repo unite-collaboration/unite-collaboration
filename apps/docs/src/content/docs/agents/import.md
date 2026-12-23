@@ -4,10 +4,37 @@ title: Move in from another tool
 description: Let an agent bring your tasks, documents and contacts to unite.
 ---
 
-To move in from another tool, connect an agent to both and tell it what goes where. `create_many` takes up to
+To move in from another tool, connect an agent to both and tell it what goes where. For more than a few records, it sends
+[one file](#all-of-it-in-one-file). `create_many` takes up to
 50 records per call, which can point to each other, so a whole tree of documents with its company and
 project fits into one call. It answers for each record separately: whatever is refused comes with a reason,
 and everything else is there.
+
+## All of it in one file
+
+`create_upload` with `purpose: "import"` answers with an address that takes a file. It needs no token, works once, and only for a
+quarter of an hour. Each line is one record, in the format of `create_many`:
+
+```json
+{"type":"transcript","data":{"meetingId":"$m-1","externalId":"m-1-said"},"utterances":[{"at":12,"speaker":"Anna","text":"Hello"}]}
+{"type":"meeting","data":{"title":"Weekly","on":"2026-01-31","externalId":"m-1"},"result":"We take the blue one."}
+```
+
+```bash
+curl --fail -X PUT --data-binary @import.jsonl "<address>" \
+  -H "Content-Type: application/octet-stream"
+```
+
+- There can be as many lines as you like, up to 50 MB. A transcript has no limit of its own.
+- `"$"` and an `externalId` works for the whole file, also for a record further down.
+- What is there already with the same `externalId` is updated. In a transcript, only what is different changes.
+- The answer says how many records were `created` and `updated`, and has a list of `errors`, each with its `line`. All other lines are
+  there. Correct those, and send the file again to a new address.
+- If it takes longer than 20 seconds, the answer is `{"state":"running"}`, and it goes on by itself. A `GET` to the same address says how far it is, and
+  for an hour how it ended.
+- Without an `importId`, the import gets one, which is in the answer.
+
+The file itself is not kept.
 
 ## Repeat it safely
 

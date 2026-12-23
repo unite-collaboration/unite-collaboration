@@ -61,6 +61,7 @@ export const german = {
   Tasks: "Aufgaben",
   Trash: "Papierkorb",
   Work: "Arbeit",
+  Knowledge: "Wissen",
   Workspace: "Workspace",
 
   // Fields
@@ -94,6 +95,13 @@ export const german = {
   Probability: "Wahrscheinlichkeit",
   Quantity: "Menge",
   Rhythm: "Rhythmus",
+  "At most": "Höchstens",
+  "Description, rhythm and maximum": "Beschreibung, Rhythmus und Höchstmenge",
+  Once: "Einmalig",
+  Roles: "Rollen",
+  "{amount}/month": "{amount}/Monat",
+  "{amount}/quarter": "{amount}/Quartal",
+  "{amount}/year": "{amount}/Jahr",
   Role: "Rolle",
   Sent: "Versendet",
   "Settled until": "Erledigt bis",
@@ -181,7 +189,7 @@ export const german = {
   "Delete {name}": "{name} löschen",
   "Delete for good": "Endgültig löschen",
   "Delete {title} for good": "{title} endgültig löschen",
-  "Describe {title}": "{title} beschreiben",
+  "More about {title}": "Mehr zu {title}",
   Dismiss: "Verwerfen",
   Edit: "Bearbeiten",
   "Edit {field} of {title}": "{field} von {title} bearbeiten",
@@ -721,11 +729,10 @@ export const german = {
   " is here": " ist hier",
   " is editing{place}": " bearbeitet gerade{place}",
 
-  // Meetings, decisions, goals, ideas and feedback
+  // Meetings, goals, ideas and feedback
   "[private, left out]": "[privat, ausgelassen]",
   "A time such as [16:45] in the text leads to the transcript.":
     "Eine Zeit wie [16:45] im Text führt ins Transkript.",
-  "Add a question": "Frage hinzufügen",
   "Add an emoji": "Emoji hinzufügen",
   "Add feedback": "Feedback hinzufügen",
   "Add somebody": "Person hinzufügen",
@@ -735,7 +742,6 @@ export const german = {
     "Eine angenommene Idee führt zu einem Projekt oder einer Aufgabe. Von dort kommt ihr Fortschritt.",
   "Another emoji": "Anderes Emoji",
   "Another name": "Anderer Name",
-  "Applied before": "Galt vorher",
   Area: "Bereich",
   "Ask again": "Nachhaken",
   At: "Zeitpunkt",
@@ -755,16 +761,11 @@ export const german = {
   Correct: "Korrigieren",
   Current: "Aktuell",
   Daily: "Daily",
-  Decided: "Entschieden",
-  "Decided on": "Entschieden am",
   Decider: "Entscheidung",
-  Decision: "Entscheidung",
-  Decisions: "Entscheidungen",
   "Delete the transcript": "Transkript löschen",
   "Delete the transcript for good?": "Transkript endgültig löschen?",
   Dropped: "Verworfen",
   Everything: "Alles",
-  "Everything is decided.": "Alles ist entschieden.",
   External: "Extern",
   Feedback: "Feedback",
   Finished: "Abgeschlossen",
@@ -792,14 +793,11 @@ export const german = {
   "Lost because": "Verloren, weil",
   "Mention something": "Etwas erwähnen",
   "Named in a text": "In einem Text erwähnt",
-  "New decision": "Neue Entscheidung",
   "New feedback": "Neues Feedback",
   "New goal": "Neues Ziel",
   "New idea": "Neue Idee",
   "Next step": "Nächster Schritt",
   "Next, without a date": "Als Nächstes, ohne Datum",
-  "No longer applies.": "Gilt nicht mehr.",
-  "No longer applies. Instead:": "Gilt nicht mehr. Stattdessen:",
   "No next step": "Ohne nächsten Schritt",
   "No transcript yet": "Noch kein Transkript",
   "Nobody who decides yet": "Wer entscheidet, fehlt",
@@ -810,7 +808,6 @@ export const german = {
   "Once it is accepted, a project or a task shows how far it is.":
     "Ist sie angenommen, zeigt ein Projekt oder eine Aufgabe, wie weit sie ist.",
   "Open page": "Seite öffnen",
-  "Open questions": "Offene Fragen",
   "Open the transcript": "Transkript öffnen",
   Organisation: "Organisation",
   "Outside of the inbox, every task has somebody who does it.":
@@ -825,7 +822,6 @@ export const german = {
   "Read on in the transcript at {time}": "Im Transkript ab {time} weiterlesen",
   Red: "Rot",
   Region: "Region",
-  "Replace with a new decision": "Durch eine neue Entscheidung ersetzen",
   "Resolved at": "Erledigt am",
   Result: "Ergebnis",
   Retro: "Retro",
@@ -836,10 +832,6 @@ export const german = {
   Source: "Quelle",
   "Start the project": "Projekt starten",
   Statement: "Aussage",
-  "Still open. It is shown in every daily until it is decided.":
-    "Noch offen. Jedes Daily zeigt sie, bis sie entschieden ist.",
-  Superseded: "Ersetzt",
-  "Superseded by": "Ersetzt durch",
   "Today and overdue": "Heute und überfällig",
   Transcript: "Transkript",
   "Two or three sentences: where it stands, and what is in the way":
@@ -850,8 +842,6 @@ export const german = {
   Imported: "Importiert",
   "Brought here by an import. The history says who did that.":
     "Durch einen Import hierhergekommen. Im Verlauf steht, von wem.",
-  "What applies, and which questions are still open.":
-    "Was gilt, und welche Fragen noch offen sind.",
   "What came of it": "Was daraus wurde",
   "What could be built. The one most companies ask for is at the top.":
     "Was man bauen könnte. Oben steht, was die meisten Firmen wollen.",

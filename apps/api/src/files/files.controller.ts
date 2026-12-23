@@ -65,6 +65,13 @@ export class FilesController {
     }
   }
 
+  /** How far an import is, for whoever sent it. */
+  @Public()
+  @Get("uploads/:secret")
+  progress(@Param("secret") secret: string) {
+    return this.uploads.progressOf(secret);
+  }
+
   @Get("files/:id/content")
   async content(
     @CurrentActor() actor: Actor,

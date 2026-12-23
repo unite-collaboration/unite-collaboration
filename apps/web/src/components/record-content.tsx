@@ -9,7 +9,6 @@ import { t } from "@/lib/i18n";
 import { BodyEditor } from "./body-editor";
 import { CallStatus } from "./call-status";
 import type { Draft } from "./comments";
-import { DecisionContent } from "./decision-content";
 import { FeedbackContent } from "./feedback-content";
 import { FileActions, FileContent } from "./file-content";
 import { GoalContent } from "./goal-content";
@@ -67,7 +66,6 @@ function Content({ entity, draft, onComment }: RecordContentProps) {
   }
   return (
     <>
-      {type === "decision" && <DecisionContent decision={entity as LocalEntity<"decision">} />}
       {type === "opportunity" && (
         <OpportunityContent opportunity={entity as LocalEntity<"opportunity">} />
       )}

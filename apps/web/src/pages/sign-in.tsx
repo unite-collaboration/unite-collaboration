@@ -56,7 +56,7 @@ export function SignIn({ problem }: { problem?: string | undefined }) {
           {t("Sign in with Google")}
         </LinkButton>
         {problem && rememberedActor() && (
-          <LinkButton variant="link" size="sm" href="#/today">
+          <LinkButton variant="link" size="sm" href="/today">
             {t("Back")}
           </LinkButton>
         )}

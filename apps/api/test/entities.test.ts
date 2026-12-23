@@ -106,7 +106,12 @@ describe("every type", () => {
       contactId,
       dueOn: "2026-06-30",
     });
-    await make("opportunity_contact", { opportunityId, contactId, role: "champion", note: "Mia" });
+    await make("opportunity_contact", {
+      opportunityId,
+      contactId,
+      roles: ["champion"],
+      note: "Mia",
+    });
     const goalId = await make("goal", {
       title: "Ten customers",
       measuredBy: "Contracts",
@@ -149,13 +154,6 @@ describe("every type", () => {
       important: true,
     });
     await make("reference", { fromId: feedbackId, toId: ideaId, kind: "source" });
-    const supersededById = await make("decision", {
-      statement: "Export as a table",
-      status: "decided",
-      decidedOn: "2026-02-04",
-      meetingId,
-    });
-    await make("decision", { statement: "Export as a document", supersededById });
     const proposalId = await make("proposal", {
       title: "Offer",
       opportunityId,
@@ -330,7 +328,6 @@ describe("every relation", () => {
     transcript: async () => ({ meetingId: await make("meeting") }),
     idea: () => ({ title: "Idea" }),
     feedback: () => ({ statement: "Feedback" }),
-    decision: () => ({ statement: "Decision" }),
     project: () => ({ name: "Project" }),
     task: () => ({ title: "Task" }),
     document: () => ({ title: "Document" }),
@@ -621,7 +618,6 @@ describe("limits", () => {
       goal: { title: "x" },
       idea: { title: "x" },
       feedback: { statement: "x" },
-      decision: { statement: "x", status: "decided" },
       project: { name: "x" },
       task: { title: "x" },
       document: { title: "x" },

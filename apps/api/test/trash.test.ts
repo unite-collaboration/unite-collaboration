@@ -123,7 +123,6 @@ const minimal: { [T in EntityType]?: object } = {
   file: { name: "File", size: 1, mimeType: "text/plain" },
   comment: { body: "Comment" },
   goal: { title: "Goal" },
-  decision: { statement: "Decision" },
   idea: { title: "Idea" },
   feedback: { statement: "Feedback" },
   transcript: {},

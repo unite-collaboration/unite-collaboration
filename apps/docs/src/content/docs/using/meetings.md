@@ -1,6 +1,6 @@
 ---
 
-title: Meetings and decisions
+title: Meetings
 description: Prepare a meeting, keep what was said, and see what came of it.
 ---
 
@@ -9,20 +9,20 @@ enough.
 
 ## Four parts
 
-| Part            | What is in it                                                  |
-| --------------- | -------------------------------------------------------------- |
-| **Preparation** | The agenda, with points to check off                           |
-| **Notes**       | What somebody writes down meanwhile                            |
-| **Result**      | What came out of it, and below that everything that came of it |
-| **Transcript**  | What was said, word for word, with who said it and when        |
+| Part            | What is in it                                               |
+| --------------- | ----------------------------------------------------------- |
+| **Preparation** | The agenda, with points to check off                        |
+| **Notes**       | What somebody writes down meanwhile                         |
+| **Result**      | What was decided, and below that everything that came of it |
+| **Transcript**  | What was said, word for word, with who said it and when     |
 
 Before a meeting, the preparation is in front. Once it is `debriefed`, it is the result.
 
-A _daily_ shows every question that is still open in its preparation, so nobody has to remember them.
+What you decided is in the result, and so is every question that is still open. The search finds both.
 
 ## What came of it
 
-Below the result are the decisions, tasks, opportunities, projects, ideas and statements that came out of the meeting or were
+Below the result are the tasks, opportunities, projects, ideas and statements that came out of the meeting or were
 changed there. Nobody keeps that list: it follows from what is connected with the meeting. What you add there is
 connected right away.
 
@@ -40,11 +40,4 @@ itself.
 - **Delete the transcript** without deleting the meeting. That is final, so it does not go to the trash.
 
 The search finds what was said, and leads to the meeting and the place. Write a time such as `[16:45]` into one of the texts of the meeting, and
-it leads to that place, too.
-
-## Decisions
-
-A decision is one sentence that applies, or a question that is still open. It says when and in which meeting it was decided.
-
-When something else applies, press _Replace with a new decision_. The old one stays where it is mentioned, crossed out, and
-leads to the new one.
+it leads to that place, too. `[1:11:23, 1:21:49]` leads to several.

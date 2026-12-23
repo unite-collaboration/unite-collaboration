@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useInbox } from "@/hooks/use-inbox";
 import { dayOf, useToday } from "@/hooks/use-today";
 import { t } from "@/lib/i18n";
+import { navigate } from "@/lib/route";
 
 /** What others want from this person. What is dealt with goes away, so that empty means finished. */
 export function InboxPage() {
@@ -52,7 +53,7 @@ export function OpenNews({ id }: { id: string }) {
   useEffect(() => {
     if (!href) return;
     done([id]);
-    location.replace(href);
+    navigate(href, { replace: true });
   }, [href]);
   return <InboxPage />;
 }

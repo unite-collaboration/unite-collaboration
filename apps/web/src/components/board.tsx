@@ -132,9 +132,13 @@ function Column({ column, cards, details, search, isDragging, onAdd, addLabel }:
         {Icon && (
           <Icon aria-hidden="true" className={cn("size-4 shrink-0", textTones[look.tone])} />
         )}
-        <h2 className="truncate font-medium">{title}</h2>
+        <h2 className="shrink-0 font-medium">{title}</h2>
         <Badge className={badgeTones[look.tone]}>{cards.length}</Badge>
-        {note && <span className="ml-auto text-muted-foreground text-xs tabular-nums">{note}</span>}
+        {note && (
+          <span className="ml-auto min-w-0 text-right text-muted-foreground text-xs tabular-nums">
+            {note}
+          </span>
+        )}
       </header>
       <SortableContext items={shown.map((card) => card.id)} strategy={verticalListSortingStrategy}>
         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pt-2 pb-1">

@@ -134,6 +134,20 @@
       "when": 1798035092778,
       "tag": "0018_meetings_ideas_goals",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798051920941,
+      "tag": "0019_line_items_and_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798051926454,
+      "tag": "0020_without_decisions",
+      "breakpoints": true
     }
   ]
 }

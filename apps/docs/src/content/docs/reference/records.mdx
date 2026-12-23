@@ -32,12 +32,6 @@ What tasks, documents, meetings and payments can belong to.
 
 <Fields type="project" />
 
-### Document
-
-Has a text. Can be inside another document.
-
-<Fields type="document" />
-
 ### Meeting
 
 Has three texts, for before, during and after, and can have a transcript.
@@ -49,12 +43,6 @@ Has three texts, for before, during and after, and can have a transcript.
 What was said in a meeting. A record of its own, so that it can be deleted alone.
 
 <Fields type="transcript" />
-
-### Decision
-
-Something that applies, or a question that is still open.
-
-<Fields type="decision" />
 
 ### Goal
 
@@ -74,6 +62,14 @@ Connects any two records that are about each other, for example a meeting and a 
 can have any number of them, and both sides show it. It goes to the trash with either of them.
 
 <Fields type="reference" />
+
+## Knowledge
+
+### Document
+
+Has a text. Can be inside another document.
+
+<Fields type="document" />
 
 ### File
 
@@ -115,7 +111,7 @@ A contact who has a say in it.
 
 ### Line item
 
-One line of a proposal.
+One line of a proposal. What is charged again and again has a `rhythm`, and is added up on its own.
 
 <Fields type="line_item" />
 

@@ -56,11 +56,10 @@ export function compareVersions(
 ): VersionChanges {
   const old = new Map(Object.entries(before?.data ?? {}));
   const fields = Object.entries(after.data)
-    .filter(([field, value]) => (old.get(field) ?? "") !== (value ?? ""))
-    .map(([field, value]) => ({
-      field,
-      parts: compareText(String(old.get(field) ?? ""), [{ text: String(value ?? "") }]),
-    }));
+    // As texts, because two lists that say the same are not the same.
+    .map(([field, value]) => [field, String(old.get(field) ?? ""), String(value ?? "")] as const)
+    .filter(([, before, now]) => before !== now)
+    .map(([field, before, now]) => ({ field, parts: compareText(before, [{ text: now }]) }));
   const blocks = compareBlocks(
     before ? readBlocks(before.body) : [],
     readBlocks(after.body),

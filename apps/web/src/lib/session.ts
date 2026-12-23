@@ -2,6 +2,7 @@ import { type Actor, signInPages } from "@unite/contracts";
 import { request } from "./api";
 import { forgetLanguage, t } from "./i18n";
 import { forgetPush } from "./push";
+import { navigate } from "./route";
 import { setTheme } from "./theme";
 
 const KEY = "unite:actor";
@@ -27,16 +28,18 @@ export const SIGN_IN_AGAIN = `${SIGN_IN}?allow=true`;
 
 /** Remembers the page before the browser leaves it, such as one that an email led to. */
 export function goToGoogle() {
-  const [, section] = location.hash.split("/");
-  if (section && !isEntrance(section)) sessionStorage.setItem(PAGE_KEY, location.hash);
+  const [, section] = location.pathname.split("/");
+  if (section && !isEntrance(section)) {
+    sessionStorage.setItem(PAGE_KEY, `${location.pathname}${location.search}`);
+  }
 }
 
 /** After Google. Goes on where somebody was, and takes the way there out of the history. */
 export async function comeBack(): Promise<Actor> {
   const actor = remember(await request<Actor>("GET", "session"));
   // Not if somebody has gone on already.
-  if (location.hash.split("/")[1] !== signInPages.done) return actor;
-  location.replace(sessionStorage.getItem(PAGE_KEY) ?? "#/today");
+  if (location.pathname.split("/")[1] !== signInPages.done) return actor;
+  navigate(sessionStorage.getItem(PAGE_KEY) ?? "/today", { replace: true });
   sessionStorage.removeItem(PAGE_KEY);
   return actor;
 }

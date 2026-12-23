@@ -6,7 +6,8 @@ import { useChange } from "./use-change";
 import { leaveField, useClient } from "./use-sync";
 
 /** What is chosen and not typed can ask for something else. */
-const isChosen = ({ kind }: Field) => kind === "choice" || kind === "actor" || kind === "link";
+const isChosen = ({ kind }: Field) =>
+  kind === "choice" || kind === "choices" || kind === "actor" || kind === "link";
 
 /** While somebody types, others see it this often. */
 const SAVE_MS = 400;

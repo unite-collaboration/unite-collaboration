@@ -15,7 +15,7 @@ export function ProjectTasks({ projectId }: { projectId: string }) {
       title={t("Tasks")}
       note={tasks.length > 0 && t("{done} of {all} done", { done, all: tasks.length })}
       action={
-        <LinkButton variant="outline" size="sm" href={`#/tasks${searchOf({ project: projectId })}`}>
+        <LinkButton variant="outline" size="sm" href={`/tasks${searchOf({ project: projectId })}`}>
           {t("Open as board")}
         </LinkButton>
       }

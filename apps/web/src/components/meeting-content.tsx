@@ -10,7 +10,6 @@ import { partOfBlock } from "@/lib/text-files";
 import { Attendees } from "./attendees";
 import { OpenText, type TextProps } from "./body-editor";
 import { MeetingOutcome } from "./meeting-outcome";
-import { OpenDecisions } from "./open-decisions";
 import { Transcript } from "./transcript";
 
 interface MeetingContentProps extends TextProps {
@@ -49,9 +48,6 @@ export function MeetingContent({ entity, ...text }: MeetingContentProps) {
             <Transcript meeting={entity} at={at} asked={asked} />
           ) : (
             <>
-              {part === "preparation" && entity.data.type === "daily" && (
-                <OpenDecisions meetingId={id} />
-              )}
               {body && (
                 <section aria-label={partNames[part]} className="min-h-24">
                   <OpenText

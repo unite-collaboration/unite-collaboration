@@ -18,7 +18,6 @@ export const sections = {
   proposals: "proposal",
   goals: "goal",
   meetings: "meeting",
-  decisions: "decision",
   documents: "document",
   ideas: "idea",
   feedback: "feedback",
@@ -32,7 +31,7 @@ const sectionByType = new Map<EntityType, string>(
 );
 
 export const hrefOf = ({ type, id }: Pick<Entity, "type" | "id">) =>
-  `#/${sectionByType.get(type) ?? "tasks"}/${id}`;
+  `/${sectionByType.get(type) ?? "tasks"}/${id}`;
 
 /** The page where something is shown. Comments, for example, are on that of what they are about. */
 export function hrefOfPlace(
@@ -40,11 +39,11 @@ export function hrefOfPlace(
   hit: Pick<SearchHit, "type" | "id" | "at">,
 ): string {
   if (sectionByType.has(hit.type)) return hrefOf(hit);
-  if (hit.type === "conversation") return `#/messages/${hit.id}`;
+  if (hit.type === "conversation") return `/messages/${hit.id}`;
   const entity = client.get(hit.id);
   const whole = entity && linksOf(entity).find(({ kind }) => kind === "part");
   const place = whole && client.get(whole.id);
-  if (!place) return "#/today";
+  if (!place) return "/today";
   const href = hrefOfPlace(client, place);
   if (hit.type === "transcript") return hrefOfTime(place.id, hit.at);
   return hit.type === "comment" ? `${href}?panel=comments` : href;
@@ -77,7 +76,6 @@ export const typeNames: Record<EntityType, string> = {
   transcript: t("Transcript"),
   idea: t("Idea"),
   feedback: t("Feedback"),
-  decision: t("Decision"),
   reference: t("Reference"),
   proposal: t("Proposal"),
   line_item: t("Line item"),
@@ -107,7 +105,6 @@ export const newNames: Partial<Record<EntityType, string>> = {
   task: t("New task"),
   document: t("New document"),
   meeting: t("New meeting"),
-  decision: t("New decision"),
   idea: t("New idea"),
   feedback: t("New feedback"),
   proposal: t("New proposal"),

@@ -115,7 +115,8 @@ export class EntitiesService {
         externalId: entity.externalId,
       })
       .from(entity)
-      .where(and(inArray(entity.externalId, externalIds), isVisibleTo(reader)));
+      // One value for all of them: a file can bring more than a query may have.
+      .where(and(sql`${entity.externalId} = any(${sql.param(externalIds)})`, isVisibleTo(reader)));
     return new Map(rows.map((row) => [row.externalId ?? "", row]));
   }
 

@@ -9,11 +9,11 @@ import {
 } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { FieldInput } from "@/components/field-input";
+import { NewCount } from "@/components/new-count";
 import { Nothing } from "@/components/nothing";
 import { Page } from "@/components/page";
 import { Mark, NameFlag, Person } from "@/components/presence";
 import { Thread } from "@/components/thread";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -48,6 +48,7 @@ import { useActors } from "@/hooks/use-sync";
 import { dayOf, useToday } from "@/hooks/use-today";
 import { describeDay, fieldOf, timeOf } from "@/lib/fields";
 import { language, t } from "@/lib/i18n";
+import { navigate } from "@/lib/route";
 import { rememberedActor } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
@@ -65,7 +66,7 @@ export function MessagesPage({ id }: { id?: string | undefined }) {
 
   async function begin() {
     const started = await start(colleague ? [colleague.actor.id] : [], "");
-    location.replace(`#/messages/${started}`);
+    navigate(`/messages/${started}`, { replace: true });
     return started;
   }
 
@@ -73,7 +74,7 @@ export function MessagesPage({ id }: { id?: string | undefined }) {
   return (
     <Page
       title={open?.title ?? t("Messages")}
-      {...(open && { parents: [{ title: t("Messages"), href: "#/messages" }] })}
+      {...(open && { parents: [{ title: t("Messages"), href: "/messages" }] })}
       layout="screen"
       meetingPoint={open?.id}
       bar={{ title: t("Messages"), content: people }}
@@ -117,7 +118,7 @@ function People({ colleagues, groups, open }: PeopleProps) {
             <li key={actor.id}>
               <Entry
                 conversation={conversation}
-                href={`#/messages/${conversation.id || actor.id}`}
+                href={`/messages/${conversation.id || actor.id}`}
                 isOpen={conversation === open}
                 picture={<Person actor={actor} size="default" />}
                 {...(isHere && { name: <NameFlag actor={actor} /> })}
@@ -130,7 +131,7 @@ function People({ colleagues, groups, open }: PeopleProps) {
             <li key={group.id}>
               <Entry
                 conversation={group}
-                href={`#/messages/${group.id}`}
+                href={`/messages/${group.id}`}
                 isOpen={group === open}
                 picture={<Faces conversation={group} />}
               />
@@ -218,10 +219,7 @@ function Entry({ conversation, href, isOpen, picture, name }: EntryProps) {
       </ItemContent>
       {unread > 0 && (
         <ItemActions>
-          <Badge>
-            {unread}
-            <span className="sr-only"> {t("new")}</span>
-          </Badge>
+          <NewCount count={unread} />
         </ItemActions>
       )}
     </Item>
@@ -256,7 +254,7 @@ function ConversationMenu({ conversation, entity }: ConversationMenuProps) {
             <DropdownMenuItem
               variant="destructive"
               onClick={() => {
-                location.hash = "#/messages";
+                navigate("/messages");
                 leave(conversation);
               }}
             >
@@ -375,7 +373,7 @@ function GroupForm({ onDone }: { onDone: () => void }) {
     const name = String(new FormData(event.currentTarget).get("name") ?? "");
     const id = await start(chosen, name);
     onDone();
-    location.hash = `#/messages/${id}`;
+    navigate(`/messages/${id}`);
   }
 
   return (

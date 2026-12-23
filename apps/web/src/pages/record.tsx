@@ -47,7 +47,7 @@ function useListCrumb(type: EntityType): Crumb {
   const section = (sectionOf(type) ?? "today") as PlaceName;
   return {
     title: places[section].title,
-    href: `#/${section}${params.size ? `?${params}` : ""}`,
+    href: `/${section}${params.size ? `?${params}` : ""}`,
   };
 }
 

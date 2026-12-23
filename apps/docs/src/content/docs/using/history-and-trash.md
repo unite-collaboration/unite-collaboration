@@ -32,7 +32,7 @@ left.
 | a company      |                                            | contacts, projects and all the rest      |
 | a contact      | their attendance, and their say in deals   | opportunities, proposals                 |
 | a proposal     | its line items                             | payments, tasks about it                 |
-| a meeting      | its attendees and its transcript           | tasks about it, decisions, feedback      |
+| a meeting      | its attendees and its transcript           | tasks about it, feedback                 |
 | an opportunity | who has a say in it                        | proposals, tasks about it, its project   |
 | a comment      | its answers                                |                                          |
 | a conversation | everything in it                           |                                          |

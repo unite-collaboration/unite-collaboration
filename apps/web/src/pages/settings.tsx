@@ -102,7 +102,7 @@ export function SettingsPage({ section }: { section?: string | undefined }) {
   return (
     <Page
       title={open.title}
-      parents={[{ title: `${t("Settings")}: ${open.group.title}`, href: "#/settings" }]}
+      parents={[{ title: `${t("Settings")}: ${open.group.title}`, href: "/settings" }]}
       layout="narrow"
       bar={{ title: t("Settings"), content: <Sections open={open.id} className="px-2" /> }}
     >
@@ -126,7 +126,7 @@ function Sections({ open, className }: { open: string; className?: string }) {
             {sections.map(({ id, title, icon: Icon }) => (
               <li key={id}>
                 <a
-                  href={`#/settings/${id}`}
+                  href={`/settings/${id}`}
                   aria-current={id === open ? "page" : undefined}
                   className="flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm outline-none transition-colors hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=page]:bg-muted aria-[current=page]:font-medium"
                 >

@@ -18,6 +18,7 @@
   --color-tone-green: var(--tone-green);
   --color-tone-red: var(--tone-red);
   --color-marker: var(--marker);
+  --color-news: var(--news);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -92,6 +93,8 @@
   --tone-green: oklch(0.49 0.12 152);
   --tone-red: oklch(0.53 0.2 25);
   --marker: oklch(0.87 0.16 92);
+  /* Behind the number of what is new, in white. The same in the dark, so that it stands out there too. */
+  --news: oklch(0.577 0.245 27.325);
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -270,7 +273,7 @@
   color: var(--muted-foreground);
 }
 /* A record that is mentioned, looking like its badge. The icon comes from `RecordLinkStyle`. */
-.bn-container .bn-editor a[href^="/#/"] {
+.bn-container .bn-editor a[href^="/"]:not([href^="/api/"]) {
   display: inline-flex;
   max-width: 100%;
   align-items: center;
@@ -287,10 +290,10 @@
   vertical-align: baseline;
   cursor: pointer;
 }
-.bn-container .bn-editor a[href^="/#/"]:hover {
+.bn-container .bn-editor a[href^="/"]:not([href^="/api/"]):hover {
   background: var(--muted);
 }
-.bn-container .bn-editor a[href^="/#/"]::before {
+.bn-container .bn-editor a[href^="/"]:not([href^="/api/"])::before {
   width: 0.75rem;
   height: 0.75rem;
   flex: none;
@@ -440,6 +443,16 @@
   }
   html {
     @apply font-sans;
+  }
+  /* Everything is measured in rem, so on a phone all of it is a little larger, not only the text. */
+  @media (pointer: coarse) and (width < 48rem) {
+    html {
+      font-size: 112.5%;
+    }
+  }
+  /* With its own look, iOS adds the padding to the size of these, and they stick out. */
+  input:is([type="date"], [type="datetime-local"], [type="time"]) {
+    appearance: none;
   }
 }
 

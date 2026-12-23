@@ -53,11 +53,11 @@ export interface PickerProps
 
 /** Whether a field is chosen from a list instead of being typed. */
 export const isPicked = ({ kind }: Field) =>
-  kind === "choice" || kind === "actor" || kind === "link";
+  kind === "choice" || kind === "choices" || kind === "actor" || kind === "link";
 
-/** For every field that is chosen from a list: a few options, a person, or another record. */
+/** For every field that is chosen from a list: one or several of a few options, a person, or another record. */
 export const Picker = (props: PickerProps) =>
-  props.field.kind === "choice" ? <OptionPicker {...props} /> : <RecordPicker {...props} />;
+  "options" in props.field ? <OptionPicker {...props} /> : <RecordPicker {...props} />;
 
 /** A field for several types does not say by its name what can be chosen. */
 const EXAMPLES = 3;
@@ -67,11 +67,11 @@ const emptyText = (field: Field) =>
         .slice(0, EXAMPLES)
         .map((type) => typeNames[type])
         .join(", ")}${field.to.length > EXAMPLES ? " …" : ""}`
-    : t("Empty");
+    : (field.none ?? t("Empty"));
 
 const Chosen = ({ field, value }: Pick<PickerProps, "field" | "value">) =>
   value ? (
-    <span className="min-w-0 truncate">
+    <span className={cn("min-w-0", field.kind !== "choices" && "truncate")}>
       <Shown field={field} value={value} />
     </span>
   ) : (
@@ -80,22 +80,35 @@ const Chosen = ({ field, value }: Pick<PickerProps, "field" | "value">) =>
 
 function OptionPicker(props: PickerProps) {
   const { field, value, quiet, defaultOpen, onChange, onFocus, onBlur, className, ...rest } = props;
-  if (field.kind !== "choice") return null;
+  if (!("options" in field)) return null;
+  const isMultiple = field.kind === "choices";
+  const chosen = value.split(",").filter(Boolean);
   return (
     <Select
-      value={value || null}
+      multiple={isMultiple}
+      value={isMultiple ? chosen : value || null}
       {...(defaultOpen && { defaultOpen })}
-      onValueChange={(next) => onChange({ target: { value: next ?? "" } })}
+      onValueChange={(next) => onChange({ target: { value: String(next ?? "") } })}
       onOpenChange={(open) => (open ? onFocus?.() : onBlur?.())}
     >
-      <SelectTrigger className={cn("w-full", quiet && quietStyle, className)} {...rest}>
+      <SelectTrigger
+        className={cn(
+          "w-full",
+          quiet && quietStyle,
+          // Several of them can need more than one line.
+          isMultiple &&
+            "data-[size=default]:h-auto data-[size=default]:min-h-9 *:data-[slot=select-value]:line-clamp-none",
+          className,
+        )}
+        {...rest}
+      >
         <SelectValue>{() => <Chosen field={field} value={value} />}</SelectValue>
       </SelectTrigger>
       <SelectContent align="start" alignItemWithTrigger={false}>
         <SelectGroup>
-          {!field.required && (
+          {!field.required && !isMultiple && (
             <SelectItem value={null}>
-              <span className="text-muted-foreground">{t("None")}</span>
+              <span className="text-muted-foreground">{field.none ?? t("None")}</span>
             </SelectItem>
           )}
           {field.options.map((option) => (

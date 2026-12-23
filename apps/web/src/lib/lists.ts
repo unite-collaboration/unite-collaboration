@@ -11,7 +11,6 @@ const columns: Partial<Record<EntityType, string[]>> = {
   project: ["status", "area", "ownerId", "companyId", "goalId", "dueOn"],
   goal: ["status", "measuredBy", "targetOn", "ownerId"],
   meeting: ["startsAt", "type", "status", "companyId", "projectId"],
-  decision: ["status", "decidedOn", "meetingId"],
   idea: ["status", "product", "goalId"],
   feedback: ["companyId", "contactId", "meetingId", "saidOn", "important"],
   document: ["projectId", "companyId", "contactId"],
@@ -95,14 +94,6 @@ const views: { [T in EntityType]?: ViewOf<T>[] } = {
     { id: "accepted", title: t("Accepted"), shows: ({ status }) => status === "accepted" },
     { id: "dropped", title: t("Dropped"), shows: ({ status }) => status === "dropped" },
   ],
-  decision: [
-    { id: "", title: t("Current"), shows: ({ status }) => status !== "superseded" },
-    {
-      id: "superseded",
-      title: t("Superseded"),
-      shows: ({ status }) => status === "superseded",
-    },
-  ],
   feedback: [
     { id: "", title: t("Everything") },
     { id: "important", title: t("Important"), shows: ({ important }) => important },
@@ -153,8 +144,6 @@ const orders: Partial<Record<EntityType, Compare>> = {
   project: byStep("project", byTitle),
   meeting: by<"meeting">(({ data }) => startOfMeeting(data) ?? LAST),
   goal: by<"goal">(({ data }) => data.targetOn ?? LAST),
-  // Questions first, then what was decided last.
-  decision: (a, b) => dateOfDecision(b).localeCompare(dateOfDecision(a)),
   feedback: (a, b) => dateOfFeedback(b).localeCompare(dateOfFeedback(a)),
   opportunity: byStep(
     "opportunity",
@@ -166,8 +155,6 @@ const orders: Partial<Record<EntityType, Compare>> = {
 const numberOf = ({ data }: LocalEntity) =>
   (data as EntityDataByType["proposal"]).number ?? Number.MAX_SAFE_INTEGER;
 
-const dateOfDecision = ({ data }: LocalEntity) =>
-  (data as EntityDataByType["decision"]).decidedOn ?? LAST;
 const dateOfFeedback = ({ data, createdAt }: LocalEntity) =>
   (data as EntityDataByType["feedback"]).saidOn ?? createdAt;
 

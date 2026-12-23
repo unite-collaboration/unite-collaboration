@@ -40,8 +40,8 @@ press Space again; Escape puts it back.
 
 Click the head of a column to sort a table by it, again to turn the order around, and once more to go back.
 
-In any table, click a value to change it, or use Tab and Enter. The title opens the record, where you can rename it.
-Nothing changes its place while you are editing.
+In any table, click a status or stage to change it, or use Tab and Enter. The title opens the record, where you change
+everything else. Nothing changes its place while you are choosing.
 
 unite notes when a task or project was done, an opportunity was won or lost, and a proposal was answered.
 Opening it again removes that.

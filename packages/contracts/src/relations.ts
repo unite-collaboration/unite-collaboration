@@ -51,7 +51,6 @@ export const subjects = [
   "goal",
   "idea",
   "feedback",
-  "decision",
 ] as const satisfies EntityType[];
 
 /** The single place that says how entities depend on each other. The database has the same rules. */
@@ -81,7 +80,6 @@ export const relations: Relations = {
       "goal",
       "idea",
       "feedback",
-      "decision",
     ),
   },
   document: {
@@ -105,7 +103,6 @@ export const relations: Relations = {
     contactId: link("contact"),
     meetingId: link("meeting"),
   },
-  decision: { meetingId: link("meeting"), supersededById: link("decision") },
   // Any record can refer to any number of others. Both show it, and it goes with either of them.
   reference: { fromId: part(...subjects), toId: part(...subjects) },
   proposal: {

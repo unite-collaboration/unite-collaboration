@@ -156,14 +156,14 @@ describe("signing in with Google", () => {
     const user = newUser();
     const mine = new Browser();
     const address = google.agree(await mine.follow("session/google"), user);
-    const expired = "https://unite.example.org/#/sign-in/expired";
+    const expired = "https://unite.example.org/sign-in/expired";
     // Somebody sends their own link, so that others work in their account without knowing.
     expect(await new Browser().follow(address)).toBe(expired);
     const other = new Browser();
     await other.follow("session/google");
     expect(await other.follow(address)).toBe(expired);
     const cookie = mine.cookies.get("unite_google") ?? "";
-    expect(await mine.follow(address)).toBe("https://unite.example.org/#/signed-in");
+    expect(await mine.follow(address)).toBe("https://unite.example.org/signed-in");
     mine.cookies.set("unite_google", cookie);
     expect(await mine.follow(address)).toBe(expired);
     other.cookies.set("unite_google", "nonsense");
@@ -191,9 +191,10 @@ describe("signing in with Google", () => {
     const state = async () =>
       new URL(await browser.follow("session/google")).searchParams.get("state");
     const back = async (more: string) =>
-      (await browser.follow(`session/google/callback?state=${await state()}${more}`)).split(
-        "#/",
-      )[1];
+      (await browser.follow(`session/google/callback?state=${await state()}${more}`)).replace(
+        "https://unite.example.org/",
+        "",
+      );
     expect(await back("&error=access_denied")).toBe("sign-in/cancelled");
     expect(await quietly(() => back("&error=server_error"))).toBe("sign-in/unavailable");
     expect(await quietly(() => back("&code=a&code=b"))).toBe("sign-in/unavailable");

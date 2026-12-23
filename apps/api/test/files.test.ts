@@ -725,7 +725,6 @@ describe("a file that belongs to something", () => {
       ["goal", { title: "x" }],
       ["idea", { title: "x" }],
       ["feedback", { statement: "x" }],
-      ["decision", { statement: "x" }],
     ];
     const conversationId = await client.create("conversation", {});
     targets.push(["message", { conversationId, body: "x" }]);

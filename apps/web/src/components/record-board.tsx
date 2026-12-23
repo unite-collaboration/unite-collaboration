@@ -1,9 +1,8 @@
 import { type CreateData, type EntityType, entityDefinitions } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { useChange } from "@/hooks/use-change";
-import { useMoney } from "@/hooks/use-settings";
 import { useClient } from "@/hooks/use-sync";
-import { useWorth } from "@/hooks/use-worth";
+import { addWorth, useDescribeWorth, useWorth, type Worth } from "@/hooks/use-worth";
 import { lookOf } from "@/lib/choices";
 import { fieldOf, nameOfOption, titleFieldOf } from "@/lib/fields";
 import { newNameOf } from "@/lib/links";
@@ -20,19 +19,19 @@ interface RecordBoardProps {
 export function RecordBoard({ type, entities, search = "" }: RecordBoardProps) {
   const client = useClient();
   const change = useChange();
-  const money = useMoney();
+  const describeWorth = useDescribeWorth();
   const worthOf = useWorth(type);
   const board = boardOf(type);
   const step = fieldOf(type, board?.by ?? "");
   if (!board || step?.kind !== "choice") return null;
   const columns = step.options.map((option) => {
     const inside = entities.filter(({ data }) => read(data, board.by) === option);
-    const sum = inside.reduce((total, entity) => total + worthOf(entity), 0);
+    const sum = inside.reduce<Worth>((total, entity) => addWorth(total, worthOf(entity)), {});
     return {
       id: option,
       title: nameOfOption(option),
       entities: inside,
-      note: sum > 0 ? money(sum, 0) : undefined,
+      note: describeWorth(sum, 0) || undefined,
       look: lookOf(board.by, option),
     };
   });

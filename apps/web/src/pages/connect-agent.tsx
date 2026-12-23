@@ -17,7 +17,7 @@ export function ConnectAgent({ actor, query }: { actor: Actor; query: string }) 
     return (
       <Entrance title={t("Claude cannot be connected")}>
         <Message message={message} />
-        <LinkButton variant="outline" href="#/today">
+        <LinkButton variant="outline" href="/today">
           {t("Go to unite")}
         </LinkButton>
       </Entrance>
@@ -27,7 +27,7 @@ export function ConnectAgent({ actor, query }: { actor: Actor; query: string }) 
     return (
       <Entrance title={t("Back to Claude")}>
         <p className="text-sm">{t("You can close this page if it stays open.")}</p>
-        <LinkButton variant="outline" href="#/today">
+        <LinkButton variant="outline" href="/today">
           {t("Go to unite")}
         </LinkButton>
       </Entrance>

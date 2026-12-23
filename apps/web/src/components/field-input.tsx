@@ -74,6 +74,7 @@ export function AnyInput({
 }: AnyInputProps) {
   switch (field.kind) {
     case "choice":
+    case "choices":
     case "actor":
     case "link":
       return (

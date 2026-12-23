@@ -15,7 +15,6 @@ import { TopicPart } from "./topic";
 
 /** What is worth knowing about each, besides its title. */
 const details: Partial<Record<EntityType, string[]>> = {
-  decision: ["status"],
   task: ["status", "assigneeId", "dueOn"],
   opportunity: ["stage", "ownerId"],
   project: ["status", "ownerId"],
@@ -54,7 +53,6 @@ export function MeetingOutcome({ meeting: { id, data } }: { meeting: LocalEntity
       )}
       <AddTask onAdd={add} />
       <div className="flex flex-wrap gap-2">
-        <AddRecord type="decision" label={t("Decision")} preset={{ meetingId: id }} />
         <AddRecord
           type="feedback"
           label={t("Feedback")}
