@@ -3,12 +3,14 @@
 interface Props {
   id?: string;
   class?: string;
+  /** The colour of the logo this part has, for its accents. */
+  tone?: "violet" | "rose" | "amber" | "emerald";
 }
-const { id, class: className } = Astro.props;
+const { id, class: className, tone } = Astro.props;
 const crosses = ["-left-[5px] -top-[5px]", "-right-[5px] -top-[5px]"];
 ---
 
-<section id={id} class="border-t">
+<section id={id} class="border-t" style={tone && `--tone: var(--color-brand-${tone})`}>
   <div class="relative mx-auto max-w-7xl border-x">
     {
       crosses.map((place) => (

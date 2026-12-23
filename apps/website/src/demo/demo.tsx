@@ -4,13 +4,18 @@ import { type ComponentType, lazy, Suspense, useEffect, useState } from "react";
 const pieces = {
   app: lazy(() => import("./pieces/app")),
   comments: lazy(() => import("./pieces/comments")),
-  devices: lazy(() => import("./pieces/devices")),
-  documents: lazy(() => import("./pieces/documents")),
+  inbox: lazy(() => import("./pieces/inbox")),
   liquidity: lazy(() => import("./pieces/liquidity")),
+  lowest: lazy(() =>
+    import("./pieces/numbers").then(({ LowestPiece }) => ({ default: LowestPiece })),
+  ),
+  messages: lazy(() => import("./pieces/messages")),
+  payments: lazy(() => import("./pieces/payments")),
   pipeline: lazy(() => import("./pieces/pipeline")),
   projects: lazy(() => import("./pieces/projects")),
   proposal: lazy(() => import("./pieces/proposal")),
   record: lazy(() => import("./pieces/record")),
+  worth: lazy(() => import("./pieces/numbers").then(({ WorthPiece }) => ({ default: WorthPiece }))),
 } satisfies Record<string, ComponentType>;
 
 export type PieceName = keyof typeof pieces;

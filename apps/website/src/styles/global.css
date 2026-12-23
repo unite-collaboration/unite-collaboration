@@ -46,6 +46,13 @@ html {
   opacity: 0.3;
 }
 
+/* Dots that catch the colour of their part of the page towards one corner. */
+.dots {
+  background: radial-gradient(circle at 85% 80%, var(--tone), var(--line) 65%);
+  mask-image: radial-gradient(circle, black 2px, transparent 2.5px);
+  mask-size: 1.25rem 1.25rem;
+}
+
 .hatched {
   background-image: repeating-linear-gradient(-45deg, var(--line) 0 1px, transparent 1px 8px);
 }

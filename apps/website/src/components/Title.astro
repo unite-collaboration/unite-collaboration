@@ -1,0 +1,17 @@
+---
+/** What a part of the page is about, with its place in the sidebar above. */
+interface Props {
+  label: string;
+}
+const { label } = Astro.props;
+---
+
+<div class="flex flex-col gap-6 px-5 py-16 sm:px-8 sm:py-28">
+  <p class="flex items-center gap-2.5 font-medium text-sm">
+    <span aria-hidden="true" class="size-2.5 rounded-full bg-(--tone)"></span>
+    {label}
+  </p>
+  <h2 class="text-balance font-display font-semibold text-4xl tracking-tight sm:text-6xl">
+    <slot />
+  </h2>
+</div>

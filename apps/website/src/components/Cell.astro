@@ -1,0 +1,43 @@
+---
+/** A cell with words, with a part of the app, or with nothing but a pattern. */
+interface Props {
+  class?: string;
+  /** Cells with a pattern only are for large screens: on a phone they would be in the way. */
+  pattern?: "dots" | "hatched" | "arcs";
+}
+const { class: className, pattern } = Astro.props;
+---
+
+{
+  pattern ? (
+    <div
+      aria-hidden="true"
+      class:list={["relative min-h-40 overflow-hidden bg-background max-lg:hidden", className]}
+    >
+      {pattern === "arcs" ? (
+        <svg
+          viewBox="0 0 400 300"
+          preserveAspectRatio="xMidYMax slice"
+          fill="none"
+          class="absolute inset-0 size-full stroke-border"
+        >
+          {/* The u of the logo, line by line. */}
+          {[40, 64, 88, 112, 136, 160].map((radius) => (
+            <path
+              d={`M${200 - radius} -10V100a${radius} ${radius} 0 0 0 ${2 * radius} 0V-10`}
+              stroke-width={radius === 112 ? 24 : 1}
+              style={radius === 112 ? "stroke: var(--tone)" : undefined}
+            />
+          ))}
+        </svg>
+      ) : (
+        <div class:list={["absolute inset-0", pattern]} />
+      )}
+      <slot />
+    </div>
+  ) : (
+    <div class:list={["min-w-0 bg-background", className]}>
+      <slot />
+    </div>
+  )
+}

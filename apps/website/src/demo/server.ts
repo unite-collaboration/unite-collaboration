@@ -28,7 +28,6 @@ interface Saved {
 export interface Connection {
   fetch: typeof fetch;
   openSocket: (url: string) => WebSocket;
-  setOnline: (isOnline: boolean) => void;
 }
 
 const json = (body: unknown, status = 200) =>
@@ -88,15 +87,8 @@ export class DemoServer {
   }
 
   connect(actorId: string): Connection {
-    let isOnline = true;
-    let hangUp = () => {};
     return {
-      setOnline: (next) => {
-        isOnline = next;
-        if (!next) hangUp();
-      },
       fetch: async (input, init) => {
-        if (!isOnline) throw new TypeError("No connection");
         const url = new URL(String(input));
         if (url.pathname.endsWith("/sync/pull")) {
           const cursor = Number(url.searchParams.get("cursor"));
@@ -110,15 +102,11 @@ export class DemoServer {
         }
         return json({ message: "This is not part of the demo." }, 404);
       },
-      openSocket: () => {
-        const { socket, close } = this.openSocket(actorId, () => isOnline);
-        hangUp = close;
-        return socket;
-      },
+      openSocket: () => this.openSocket(actorId),
     };
   }
 
-  private openSocket(actorId: string, isOnline: () => boolean) {
+  private openSocket(actorId: string) {
     const sessionId = crypto.randomUUID();
     const send = (message: LiveMessage) =>
       setTimeout(() => {
@@ -144,13 +132,12 @@ export class DemoServer {
       },
     };
     setTimeout(() => {
-      if (!isOnline()) return close();
       socket.readyState = WebSocket.OPEN;
       this.listeners.add(send);
       send({ event: "welcome", data: { sessionId, actorId } });
       send({ event: "presence", data: [...this.sessions.values()] });
     });
-    return { socket: socket as unknown as WebSocket, close };
+    return socket as unknown as WebSocket;
   }
 
   private tell(message: LiveMessage) {

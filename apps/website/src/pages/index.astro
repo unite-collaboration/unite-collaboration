@@ -2,51 +2,21 @@
 import { ArrowRightIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import Beams from "../components/Beams.astro";
-import Heading from "../components/Heading.astro";
+import Cell from "../components/Cell.astro";
+import Grid from "../components/Grid.astro";
+import Note from "../components/Note.astro";
 import Piece from "../components/Piece.astro";
 import Row from "../components/Row.astro";
 import Selected from "../components/Selected.astro";
+import Title from "../components/Title.astro";
 import { Demo } from "../demo/demo";
 import Layout from "../layouts/Layout.astro";
 import { docs, repository } from "../links";
-
-const facts = [
-  {
-    title: "Every change has a name",
-    text: "The history shows who changed what, people and agents alike. Go back to any entry, and undo that too.",
-  },
-  {
-    title: "Deleting is safe",
-    text: "Everything stays in the trash for 30 days and comes back with all that belonged to it.",
-  },
-  {
-    title: "Search that reads files",
-    text: "It finds words inside PDFs, scans and pictures, and things that mean the same. All on your server.",
-  },
-  {
-    title: "Private where it matters",
-    text: "Only those who take part in a conversation can see it, with its files. So can their own Claude.",
-  },
-  {
-    title: "Passkeys, by invitation",
-    text: "Nobody can register on their own. People join with a link and sign in with their face or finger.",
-  },
-  {
-    title: "No fields to configure",
-    text: "Tasks, projects, companies and payments are ready as they are, and know how they belong together.",
-  },
-];
 
 const commands = `git clone ${repository}.git
 cd unite-collaboration
 cp deploy/.env.example deploy/.env   # then fill it in
 docker compose -f deploy/compose.yaml up -d --build --wait`;
-
-const needs = [
-  ["One container", "The app, with everything that runs in the background."],
-  ["Postgres", "It comes with the compose file, for data, search and jobs."],
-  ["An S3 bucket", "For files, at the provider you choose."],
-];
 ---
 
 <Layout
@@ -88,118 +58,112 @@ const needs = [
         />
       </div>
       <p class="px-5 pb-12 text-center text-muted-foreground text-sm">
-        No screenshot: these are the parts of the real app, with invented data. Open the tasks and drag a
-        card. Nothing leaves your browser.
+        No screenshot: this is the real app with invented data. Go ahead and click.
       </p>
     </div>
   </div>
 
-  <Row id="work">
-    <Heading title="See how every project is doing">
-      Drag a project to its next step, or switch to the table and change any value right there. Every list
-      in unite works like this one.
-    </Heading>
-    <Piece piece="projects" label="Overview of projects" class="h-[30rem] border-t" />
+  <Row id="you" tone="violet">
+    <Grid>
+      <Cell class="lg:col-span-8"><Title label="For you">Begin with what is waiting for you</Title></Cell>
+      <Cell pattern="arcs" class="lg:col-span-4" />
+      <Cell class="flex flex-col lg:col-span-5">
+        <Note title="Empty means finished">
+          Your inbox has what others want from you. Tick it off, and it is gone.
+        </Note>
+        <Piece piece="inbox" label="Inbox" class="mt-auto h-56" />
+      </Cell>
+      <Cell class="lg:col-span-7">
+        <Piece piece="messages" label="Messages" class="h-[27rem]" />
+      </Cell>
+    </Grid>
   </Row>
 
-  <Row>
-    <div class="grid lg:grid-cols-2 lg:divide-x">
-      <div class="flex min-w-0 flex-col">
-        <Heading title="Documents that sit inside each other">
-          Drag a page by its handle: up and down to change its place, to the side to put it inside
-          another one.
-        </Heading>
-        <Piece piece="documents" label="Tree of documents" class="h-[34rem] border-t" />
-      </div>
-      <div class="flex min-w-0 flex-col max-lg:border-t">
-        <Heading title="Ask your own Claude in a comment">
-          Write <span class="font-mono text-foreground text-sm">@claude</span> and it answers in the
-          thread, with your rights and on your plan. Here the answer is prepared, in the app it is real.
-        </Heading>
-        <Piece piece="comments" label="Comments on a task" class="h-[34rem] border-t" />
-      </div>
-    </div>
+  <Row id="work" tone="rose">
+    <Grid>
+      <Cell pattern="dots" class="lg:col-span-3" />
+      <Cell class="lg:col-span-9"><Title label="Work">Work with people and agents alike</Title></Cell>
+      <Cell class="lg:col-span-8">
+        <Piece piece="comments" label="Comments on a task" class="h-[26rem]" />
+      </Cell>
+      <Cell class="flex flex-col justify-end lg:col-span-4">
+        <Note title="Just write @claude">
+          It answers in the thread, with your rights and on your plan. Here the answer is prepared, in the
+          app it is real.
+        </Note>
+      </Cell>
+      <Cell class="lg:col-span-12">
+        <Piece piece="projects" label="Overview of projects" class="h-[30rem] sm:px-4 sm:py-3" />
+      </Cell>
+    </Grid>
   </Row>
 
-  <Row id="customers">
-    <Heading title="From the first talk to the signed offer">
-      Every column says what it is worth. Below it is the offer for one of these deals: change a
-      quantity or the order, and the total follows.
-    </Heading>
-    <Piece piece="pipeline" label="Pipeline of opportunities" class="h-[28rem] border-t" />
-    <Piece piece="proposal" label="Line items of a proposal" class="h-[36rem] border-t sm:h-[31rem]" />
+  <Row id="customers" tone="amber">
+    <Grid>
+      <Cell class="lg:col-span-7">
+        <Title label="Customers">From the first talk to the signed offer</Title>
+      </Cell>
+      <Cell class="relative flex items-end p-5 sm:p-8 lg:col-span-5">
+        <div aria-hidden="true" class="dots absolute inset-x-0 top-0 h-1/2 max-lg:hidden"></div>
+        <Piece piece="worth" label="What the open deals are worth" class="relative h-28 w-full sm:h-32" />
+      </Cell>
+      <Cell class="lg:col-span-12">
+        <Piece piece="pipeline" label="Pipeline of opportunities" class="h-[27rem] sm:px-4 sm:py-3" />
+      </Cell>
+      <Cell class="flex flex-col lg:col-span-4">
+        <Note title="The offer adds itself up">
+          Change a quantity or the order, and the total follows.
+        </Note>
+        <div aria-hidden="true" class="hatched min-h-24 flex-1 border-t max-lg:hidden"></div>
+      </Cell>
+      <Cell class="lg:col-span-8">
+        <Piece piece="proposal" label="Line items of a proposal" class="h-[27rem]" />
+      </Cell>
+    </Grid>
   </Row>
 
-  <Row id="money">
-    <Heading title="Know whether the money lasts">
-      Rent, salaries and open invoices become a forecast for 13 weeks. Click the date or the amount of
-      a payment, and watch the curve.
-    </Heading>
-    <Piece piece="liquidity" label="Liquidity forecast" class="h-[46rem] border-t lg:h-[38rem]" />
+  <Row id="finance" tone="emerald">
+    <Grid>
+      <Cell class="lg:col-span-8">
+        <Title label="Finance">Know whether the money lasts</Title>
+      </Cell>
+      <Cell pattern="arcs" class="lg:col-span-4" />
+      <Cell class="flex flex-col lg:col-span-7">
+        <Piece piece="lowest" label="Lowest point of the forecast" class="h-36 px-5 pt-6 sm:h-44 sm:px-8 sm:pt-8" />
+        <Piece piece="liquidity" label="Liquidity forecast" class="h-[25rem] [--chart-1:var(--tone)] [--primary:var(--tone)]" />
+      </Cell>
+      <Cell class="flex flex-col lg:col-span-5">
+        <Note title="Move a payment">
+          Change a date or an amount, and watch the curve and the number.
+        </Note>
+        <Piece piece="payments" label="Open payments" class="mt-auto h-[24rem]" />
+      </Cell>
+    </Grid>
   </Row>
 
-  <Row id="offline">
-    <Heading title="Work through every tunnel">
-      Two devices, each with a copy of its own. Take one offline, move cards on both, and connect it
-      again. Changes are merged field by field, so both of them keep their work.
-    </Heading>
-    <Piece piece="devices" label="Two devices" class="h-[52rem] border-t md:h-[28rem]" />
-  </Row>
-
-  <Row>
-    <dl class="grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-3">
-      {
-        facts.map(({ title, text }) => (
-          <div class="flex flex-col gap-2 bg-background p-5 sm:p-8">
-            <dt class="font-medium">{title}</dt>
-            <dd class="text-pretty text-muted-foreground text-sm">{text}</dd>
-          </div>
-        ))
-      }
-    </dl>
-  </Row>
-
-  <Row id="host">
-    <div class="grid lg:grid-cols-2 lg:divide-x">
-      <div class="flex flex-col">
-        <Heading title="Your server, your data">
-          There is no cloud version and no account with us. unite is MIT licensed, and everything in it
-          is yours.
-        </Heading>
-        <dl class="mt-auto divide-y border-t text-sm">
-          {
-            needs.map(([title, text]) => (
-              <div class="flex gap-4 px-5 py-4 sm:px-8">
-                <dt class="w-32 shrink-0 font-medium">{title}</dt>
-                <dd class="text-muted-foreground">{text}</dd>
-              </div>
-            ))
-          }
-        </dl>
-      </div>
-      <div class="hatched flex min-w-0 items-center p-5 max-lg:border-t sm:p-8">
-        <pre
-          class="w-full overflow-x-auto rounded-2xl border bg-card p-5 font-mono text-[0.8rem] leading-relaxed"
-          tabindex="0"><code>{commands}</code></pre>
-      </div>
-    </div>
-  </Row>
-
-  <Row>
-    <div class="flex flex-col items-start gap-6 px-5 py-14 sm:px-8 lg:flex-row lg:items-center">
-      <div class="mr-auto flex max-w-2xl flex-col gap-3">
-        <h2 class="font-display font-semibold text-2xl tracking-tight sm:text-4xl">It is early, and it works</h2>
-        <p class="text-pretty text-muted-foreground">
-          unite is in early development. What you have just tried is there today. Calendar, email and apps
-          for macOS and iOS are planned, and there are no permissions yet: everybody in a workspace can
-          see and change everything except private conversations.
+  <Row id="host" tone="violet">
+    <Grid>
+      <Cell class="lg:col-span-6">
+        <Title label="Self-hosting">Your server, your data</Title>
+      </Cell>
+      <Cell class="flex min-w-0 items-center lg:col-span-6">
+        <div class="hatched flex size-full items-center p-5 sm:p-8">
+          <pre
+            class="w-full overflow-x-auto rounded-2xl border bg-card p-5 font-mono text-[0.8rem] leading-relaxed"
+            tabindex="0"><code>{commands}</code></pre>
+        </div>
+      </Cell>
+      <Cell class="flex flex-wrap items-center justify-between gap-6 p-5 sm:p-8 lg:col-span-12">
+        <p class="max-w-xl text-pretty text-muted-foreground">
+          One container, Postgres and an S3 bucket. unite is MIT licensed and in early development, so
+          follow along or join in.
         </p>
-      </div>
-      <a href={repository} class={buttonVariants({ size: "lg", variant: "outline" })}>
-        Follow it on GitHub
-        <ArrowRightIcon data-icon="inline-end" />
-      </a>
-    </div>
+        <a href={repository} class={buttonVariants({ size: "lg", variant: "outline" })}>
+          Follow it on GitHub
+          <ArrowRightIcon data-icon="inline-end" />
+        </a>
+      </Cell>
+    </Grid>
   </Row>
 
   <Demo piece="record" client:idle />

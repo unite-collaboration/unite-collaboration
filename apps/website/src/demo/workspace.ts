@@ -42,8 +42,7 @@ export const actors = [robin, mia, jonas, nora, claude];
 export interface Landmarks {
   proposal: string;
   discussed: string;
-  /** The project two devices work on at once. */
-  shared: string;
+  conversation: string;
   /** Tasks that Mia and Claude work on while somebody looks. */
   miaAt: string;
   claudeAt: string;
@@ -250,11 +249,17 @@ export function makeWorkspace(): { entities: Entity[]; landmarks: Landmarks } {
     },
   );
 
-  const shared = add("project", { name: "Moving to the new studio", status: "active" });
-  add("task", { title: "Measure the rooms", status: "next", projectId: shared });
-  add("task", { title: "Order shelves", status: "next", projectId: shared });
-  add("task", { title: "Tell the landlord", status: "waiting", projectId: shared });
-  add("task", { title: "Sign the lease", status: "done", projectId: shared });
+  const conversation = add("conversation", { name: "Studio" }, { by: mia, hours: 30 });
+  for (const { id } of [robin, mia, jonas]) {
+    // Robin has read everything.
+    const readAt = id === robin.id ? before(0) : null;
+    add("participant", { conversationId: conversation, actorId: id, readAt });
+  }
+  const say = (by: Actor, hours: number, body: string) =>
+    add("message", { conversationId: conversation, body }, { by, hours });
+  say(jonas, 3, "The keys for the new studio are here.");
+  say(mia, 2.9, "Wonderful! Shall we have a look at it tomorrow, after the weekly?");
+  say(robin, 2.8, "I am in. I bring the coffee.");
 
   const deal = (
     name: string,
@@ -348,5 +353,5 @@ export function makeWorkspace(): { entities: Entity[]; landmarks: Landmarks } {
   payment("Online shop, final payment", "in", 24_000, 58, bikes);
   payment("Income tax", "out", 5_200, 45);
 
-  return { entities, landmarks: { proposal, discussed, shared, miaAt, claudeAt } };
+  return { entities, landmarks: { proposal, discussed, conversation, miaAt, claudeAt } };
 }
