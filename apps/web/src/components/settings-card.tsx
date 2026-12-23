@@ -10,7 +10,7 @@ import {
 
 interface SettingsCardProps {
   title: string;
-  description?: string;
+  description?: string | undefined;
   action?: ReactNode;
   children: ReactNode;
 }

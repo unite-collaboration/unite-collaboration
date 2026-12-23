@@ -3,6 +3,8 @@ import fastifyStatic from "@fastify/static";
 import { NestFactory } from "@nestjs/core";
 import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
 import { WsAdapter } from "@nestjs/platform-ws";
+import { googleClient } from "./accounts/google.service.js";
+import { members } from "./accounts/members.js";
 import { AppModule } from "./app.module.js";
 import { compressJson } from "./compression.js";
 import { databaseUrl, migrateDatabase } from "./database/database.js";
@@ -23,8 +25,10 @@ function trustedProxies() {
 }
 
 export async function createApp() {
-  // Rather now than when somebody clicks on a link that leads nowhere.
+  // Rather now than when somebody clicks on a link that leads nowhere, or cannot sign in.
   publicUrl();
+  googleClient();
+  members();
   await migrateDatabase(databaseUrl());
   const adapter = new FastifyAdapter({ trustProxy: trustedProxies(), bodyLimit: MAX_BODY_BYTES });
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter);

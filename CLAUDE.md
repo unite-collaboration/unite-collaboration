@@ -36,10 +36,10 @@ marked open there is not decided.
   An `audience` is set when something is created and never changes.
 - Every device has a copy of what its person can see. When access ends or somebody signs out, `removeCopy` deletes it.
   Whatever new is stored on the device has to go with it. Scripts from elsewhere are refused (`app.ts`).
-- People join only by invitation. Everything about accounts is in `apps/api/src/accounts`: whoever changes one
-  locks its row first, a link from an email works once and only for its purpose, and no answer to a stranger
-  says whether an address has an account. Every change there needs a test (`accounts`, `invitations`, `passkeys`,
-  `sign-in`). Nobody may lose their last way in, and whoever changes one gives a `Proof` first.
+- People sign in only with Google. Who can join is decided only in `accounts/members.ts` from `MEMBERS`: a company
+  counts by what Google says it belongs to, never by the address alone. A person is their Google id, not their address.
+  Everything about accounts is in `apps/api/src/accounts`, takes `lockAccounts` first, and needs a test (`accounts`,
+  `sign-in`), with `test/google.ts` in place of Google. Refresh tokens never leave the server.
   Links are built from `PUBLIC_URL`, never from a request.
 - What goes into an inbox is sent by `notifications/alerts.service.ts`. Emails contain titles, never what somebody
   wrote. A new kind of device is a `Channel` in `apps/api/src/push`.

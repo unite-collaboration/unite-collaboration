@@ -1,23 +1,42 @@
-import type { Actor } from "@unite/contracts";
-import { InfoIcon, KeyRoundIcon } from "lucide-react";
-import { useState } from "react";
+import type { Actor, SignInProblem } from "@unite/contracts";
+import { InfoIcon, TriangleAlertIcon } from "lucide-react";
+import { useEffect } from "react";
 import { Entrance } from "@/components/entrance";
-import { ActionButton, LabeledInput, Message, onSubmit } from "@/components/form";
+import { Message } from "@/components/form";
+import { GoogleLogo } from "@/components/google-logo";
+import { LinkButton } from "@/components/link-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Field, FieldGroup, FieldSeparator } from "@/components/ui/field";
+import { FieldDescription } from "@/components/ui/field";
 import { useAction } from "@/hooks/use-action";
-import { accountApi } from "@/lib/account";
-import { passkeyApi, passkeysWork } from "@/lib/passkeys";
-import { signIn, wasErased } from "@/lib/session";
+import { comeBack, goToGoogle, rememberedActor, SIGN_IN, wasErased } from "@/lib/session";
 
-export function SignIn({ onSignIn }: { onSignIn: (actor: Actor) => void }) {
-  const [forgot, setForgot] = useState(false);
-  const action = useAction();
-  if (forgot) return <GetBackIn onBack={() => setForgot(false)} />;
+const problems: Record<SignInProblem, string> = {
+  cancelled: "You did not finish at Google, so nothing has changed.",
+  "not-a-member":
+    "This Google account cannot join here. Choose the one of your company, or ask whoever runs this server.",
+  disabled: "Your access was taken away. Ask whoever runs this server.",
+  "other-account":
+    "This is not the Google account you use here. Choose the other one, or ask whoever runs this server.",
+  expired: "That took too long. Try again.",
+  "too-many": "Too many attempts. Try again in a quarter of an hour.",
+  unavailable: "Signing in with Google does not work right now. Try again later.",
+};
+
+/** `problem` is why it did not work a moment ago. */
+export function SignIn({ problem }: { problem?: string | undefined }) {
   return (
-    <Entrance title="Sign in to unite" description="Your workspace is waiting for you.">
-      {wasErased() && (
+    <Entrance title="Sign in to unite" description="Use the Google account of your company.">
+      {problem && (
+        <Alert variant="destructive" role="alert">
+          <TriangleAlertIcon />
+          <AlertDescription>
+            {Object.hasOwn(problems, problem)
+              ? problems[problem as SignInProblem]
+              : problems.unavailable}
+          </AlertDescription>
+        </Alert>
+      )}
+      {!problem && wasErased() && (
         <Alert role="status">
           <InfoIcon />
           <AlertDescription>
@@ -25,81 +44,36 @@ export function SignIn({ onSignIn }: { onSignIn: (actor: Actor) => void }) {
           </AlertDescription>
         </Alert>
       )}
-      <form
-        onSubmit={onSubmit(action, async ({ email = "", password = "" }) => {
-          onSignIn(await signIn(email, password));
-        })}
-      >
-        <FieldGroup>
-          {passkeysWork() && (
-            <>
-              <Field>
-                <Button
-                  type="button"
-                  disabled={action.busy}
-                  onClick={() => action.run(async () => onSignIn(await passkeyApi.signIn()))}
-                >
-                  <KeyRoundIcon data-icon="inline-start" />
-                  Sign in with a passkey
-                </Button>
-              </Field>
-              <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">
-                or
-              </FieldSeparator>
-            </>
-          )}
-          <LabeledInput label="Email address" name="email" type="email" autoComplete="username" />
-          <LabeledInput
-            label="Password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-          />
-          <Message message={action.message} />
-          <Field>
-            <ActionButton
-              type="submit"
-              variant={passkeysWork() ? "outline" : "default"}
-              busy={action.busy}
-            >
-              Sign in with a password
-            </ActionButton>
-            <Button type="button" variant="link" size="sm" onClick={() => setForgot(true)}>
-              I cannot sign in
-            </Button>
-          </Field>
-        </FieldGroup>
-      </form>
+      <div className="flex flex-col gap-3">
+        <LinkButton href={SIGN_IN} onClick={goToGoogle}>
+          <GoogleLogo />
+          Sign in with Google
+        </LinkButton>
+        {problem && rememberedActor() && (
+          <LinkButton variant="link" size="sm" href="#/today">
+            Back
+          </LinkButton>
+        )}
+        <FieldDescription className="text-center">
+          Google also asks whether unite may read your emails and calendars and create events. That
+          is up to you.
+        </FieldDescription>
+      </div>
     </Entrance>
   );
 }
 
-function GetBackIn({ onBack }: { onBack: () => void }) {
-  const action = useAction();
+/** Where Google leads back to. The device learns here who signed in, and goes on where they were. */
+export function SignedIn({ onSignIn }: { onSignIn: (actor: Actor) => void }) {
+  const { run, message } = useAction();
+  useEffect(() => void run(async () => onSignIn(await comeBack())), [run, onSignIn]);
+  if (!message) return null;
   return (
-    <Entrance
-      title="Get back in"
-      description="You get an email with a link, and choose a new passkey or password. What you signed in with before then no longer works."
-    >
-      <form
-        onSubmit={onSubmit(action, async ({ email = "" }) => {
-          await accountApi.forgotPassword(email);
-          return "If there is an account with this address, an email is on its way.";
-        })}
-      >
-        <FieldGroup>
-          <LabeledInput label="Email address" name="email" type="email" autoComplete="username" />
-          <Message message={action.message} />
-          <Field>
-            <ActionButton type="submit" busy={action.busy}>
-              Send me a link
-            </ActionButton>
-            <Button type="button" variant="link" size="sm" onClick={onBack}>
-              Back
-            </Button>
-          </Field>
-        </FieldGroup>
-      </form>
+    <Entrance title="Almost there">
+      <Message message={message} />
+      <LinkButton href={SIGN_IN} onClick={goToGoogle}>
+        Try again
+      </LinkButton>
     </Entrance>
   );
 }

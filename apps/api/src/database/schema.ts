@@ -4,6 +4,7 @@ import {
   type EntityData,
   type EntityVersion,
   entityTypes,
+  type GooglePermission,
   MAX_FILE_BYTES,
   type Mention,
   meetingStatuses,
@@ -79,50 +80,37 @@ export const actor = pgTable(
 );
 
 const EMAIL = "'^[^[:space:]@]+@[^[:space:]@]+$'";
-const isEmail = (name: string, column: AnyPgColumn) =>
-  check(
-    name,
-    sql`${column} ~ ${sql.raw(EMAIL)} and ${column} = lower(${column}) and char_length(${column}) <= 254`,
-  );
 
-/** How a person signs in. Somebody who was invited has none until they accept. */
+/** The Google account a person signs in with. */
 export const account = pgTable(
   "account",
   {
     actorId: uuid("actor_id")
       .primaryKey()
       .references(() => actor.id),
+    /** As it was at Google when they last signed in. */
     email: text().notNull().unique(),
-    /** Null for people who only use passkeys. */
-    passwordHash: text("password_hash"),
+    /**
+     * Who they are at Google. An address can go to somebody else, this never does. Null until they sign in
+     * for the first time: until then, the address decides.
+     */
+    googleId: text("google_id").unique(),
+    /**
+     * Lets the server use what they allowed. Worth nothing to whoever reads this table: Google takes it only
+     * together with `GOOGLE_CLIENT_SECRET`, which is not in the database.
+     */
+    refreshToken: text("refresh_token"),
+    /** What `refreshToken` is good for. */
+    permissions: jsonb().$type<GooglePermission[]>().notNull().default([]),
     emailAlerts: boolean("email_alerts").notNull().default(true),
   },
-  (table) => [isEmail("account_email", table.email)],
-);
-
-/**
- * A way to sign in without a password. Only the public half of the key is here: whoever reads this table
- * cannot sign in with it.
- */
-export const passkey = pgTable(
-  "passkey",
-  {
-    id: uuid().primaryKey(),
-    actorId: uuid("actor_id")
-      .notNull()
-      .references(() => account.actorId, cascade),
-    credentialId: text("credential_id").notNull().unique(),
-    publicKey: bytes("public_key").notNull(),
-    /** Goes up with every use, unless the passkey is on several devices. Shows that one was copied. */
-    counter: bigint({ mode: "number" }).notNull(),
-    /** How a browser can reach it, such as "internal" or "usb". */
-    transports: jsonb().$type<string[]>().notNull(),
-    userAgent: text("user_agent").notNull(),
-    synced: boolean().notNull(),
-    createdAt: moment("created_at").notNull().defaultNow(),
-    lastUsedAt: moment("last_used_at"),
-  },
-  (table) => [index("passkey_actor").on(table.actorId)],
+  (table) => [
+    check(
+      "account_email",
+      sql`${table.email} ~ ${sql.raw(EMAIL)} and ${table.email} = lower(${table.email}) and char_length(${table.email}) <= 254`,
+    ),
+    check("account_refreshed", sql`${table.refreshToken} is null or ${table.googleId} is not null`),
+  ],
 );
 
 /** One device where a person is signed in. */
@@ -138,71 +126,12 @@ export const session = pgTable(
     createdAt: moment("created_at").notNull().defaultNow(),
     lastUsedAt: moment("last_used_at").notNull().defaultNow(),
     /**
-     * The password was changed elsewhere. The device keeps its copy until somebody signs in again, or
-     * decides that it was lost.
-     */
-    signedOutAt: moment("signed_out_at"),
-    /**
      * Somebody ended it from elsewhere. It is kept, so that the device learns of it and removes its copy
      * of the workspace.
      */
     revokedAt: moment("revoked_at"),
   },
   (table) => [index("session_actor").on(table.actorId)],
-);
-
-/** Somebody who may join. The actor is only made when they do, unless it was there before accounts. */
-export const invitation = pgTable(
-  "invitation",
-  {
-    id: uuid().primaryKey(),
-    email: text().notNull().unique(),
-    name: text().notNull(),
-    actorId: uuid("actor_id")
-      .unique()
-      .references(() => actor.id),
-    invitedBy: uuid("invited_by").references(() => actor.id),
-    tokenHash: text("token_hash").notNull().unique(),
-    createdAt: moment("created_at").notNull().defaultNow(),
-    expiresAt: moment("expires_at").notNull(),
-  },
-  (table) => [
-    isEmail("invitation_email", table.email),
-    check("invitation_named", sql`btrim(${table.name}) <> ''`),
-  ],
-);
-
-export const confirmationPurpose = pgEnum("confirmation_purpose", [
-  "reset_password",
-  "change_password",
-  "change_email",
-]);
-
-/** A change that waits for a click in an email. The newest of each kind counts. */
-export const confirmation = pgTable(
-  "confirmation",
-  {
-    tokenHash: text("token_hash").primaryKey(),
-    actorId: uuid("actor_id")
-      .notNull()
-      .references(() => account.actorId, cascade),
-    purpose: confirmationPurpose().notNull(),
-    /** The new address. */
-    email: text(),
-    /** The new password. */
-    passwordHash: text("password_hash"),
-    /** Where it was asked for. This device stays signed in. */
-    sessionId: uuid("session_id").references(() => session.id, setNull),
-    expiresAt: moment("expires_at").notNull(),
-  },
-  (table) => [
-    unique("confirmation_newest").on(table.actorId, table.purpose),
-    check(
-      "confirmation_whole",
-      sql`(${table.purpose} = 'change_email') = (${table.email} is not null)
-        and (${table.purpose} = 'change_password') = (${table.passwordHash} is not null)`,
-    ),
-  ],
 );
 
 export const pushKind = pgEnum("push_kind", ["web"]);

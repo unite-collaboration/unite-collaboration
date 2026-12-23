@@ -1,6 +1,5 @@
 import type { AddressInfo } from "node:net";
 import { SMTPServer } from "smtp-server";
-import { eventually } from "./workspace.js";
 
 interface Mail {
   to: string[];
@@ -43,15 +42,6 @@ export async function startMailbox() {
     },
     clear() {
       mails.length = 0;
-    },
-    /** The secret in the newest link to a page. */
-    async link(address: string, page: string) {
-      const pattern = new RegExp(`https://unite\\.example\\.org/#/${page}/([\\w-]+)`);
-      const find = () => to(address).findLast(({ text }) => pattern.test(text));
-      await eventually(() => {
-        if (!find()) throw new Error(`No link to ${page} for ${address}`);
-      });
-      return find()?.text.match(pattern)?.[1] as string;
     },
     async stop() {
       for (const name of ["SMTP_URL", "MAIL_FROM", "PUBLIC_URL"]) delete process.env[name];

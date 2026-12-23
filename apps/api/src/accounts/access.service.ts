@@ -5,13 +5,13 @@ import {
   type OnApplicationShutdown,
 } from "@nestjs/common";
 import type { Actor, DeviceSession } from "@unite/contracts";
-import { and, desc, eq, inArray, isNotNull, isNull, lt, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lt, ne, type SQL, sql } from "drizzle-orm";
 import { Subject } from "rxjs";
 import { ActorsService } from "../actors/actors.service.js";
 import { Loop } from "../background/loop.js";
 import type { Database, Transaction } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
-import { confirmation, invitation, pushDevice, session } from "../database/schema.js";
+import { pushDevice, session } from "../database/schema.js";
 import { hashSecret, newSecret } from "./secrets.js";
 
 /** So that nobody takes one for the access token of an agent. */
@@ -21,7 +21,7 @@ const CLEANUP_MS = 60 * 60_000;
 /** Whoever has not opened unite for three months signs in again, and everyone does once a year. */
 const isAlive = sql`${session.lastUsedAt} > now() - interval '90 days'
   and ${session.createdAt} > now() - interval '365 days'`;
-export const isOpen = and(isNull(session.revokedAt), isNull(session.signedOutAt), isAlive) as SQL;
+export const isOpen = and(isNull(session.revokedAt), isAlive) as SQL;
 
 export interface Access {
   actor: Actor;
@@ -92,9 +92,9 @@ export class AccessService implements OnApplicationBootstrap, OnApplicationShutd
     tx: Database | Transaction,
     actorId: string,
     userAgent = "",
-    previous?: string,
+    previousHash?: string,
   ): Promise<string> {
-    if (previous) await tx.delete(session).where(eq(session.tokenHash, hashSecret(previous)));
+    if (previousHash) await tx.delete(session).where(eq(session.tokenHash, previousHash));
     const token = newSecret(PREFIX);
     const tokenHash = hashSecret(token);
     await tx
@@ -115,22 +115,14 @@ export class AccessService implements OnApplicationBootstrap, OnApplicationShutd
     const rows = await this.db
       .select()
       .from(session)
-      .where(
-        and(
-          eq(session.actorId, actorId),
-          isNull(session.revokedAt),
-          // One that was signed out by a new password may be lost, so it can still be emptied.
-          or(isOpen, isNotNull(session.signedOutAt)),
-        ),
-      )
+      .where(and(eq(session.actorId, actorId), isOpen))
       .orderBy(desc(session.lastUsedAt));
-    return rows.map(({ id, userAgent, createdAt, lastUsedAt, signedOutAt }) => ({
+    return rows.map(({ id, userAgent, createdAt, lastUsedAt }) => ({
       id,
       userAgent,
       createdAt: createdAt.toISOString(),
       lastUsedAt: lastUsedAt.toISOString(),
       current: id === currentId,
-      signedOut: signedOutAt !== null,
     }));
   }
 
@@ -172,40 +164,15 @@ export class AccessService implements OnApplicationBootstrap, OnApplicationShutd
 
   private async forgetOld() {
     await this.db.delete(session).where(lt(session.createdAt, sql`now() - interval '400 days'`));
-    await this.db.delete(confirmation).where(lt(confirmation.expiresAt, sql`now()`));
-    // For a while, people can still see whom they invited, and send it again.
-    await this.db
-      .delete(invitation)
-      .where(lt(invitation.expiresAt, sql`now() - interval '30 days'`));
     return false;
   }
 }
 
 /** Ends sessions so that their devices remove what they have. */
-export const revokeSessions = (tx: Transaction, actorId: string, which?: SQL) =>
-  end(tx, actorId, { revokedAt: new Date() }, which);
-
-/**
- * Ends sessions because the password changed. What is on the devices stays, with all that was not sent
- * yet: whoever knows the new password goes on from there.
- */
-export const signOutSessions = (tx: Transaction, actorId: string, exceptId: string | null) =>
-  end(
-    tx,
-    actorId,
-    { signedOutAt: new Date() },
-    and(isNull(session.signedOutAt), exceptId ? ne(session.id, exceptId) : undefined),
-  );
-
-async function end(
-  tx: Transaction,
-  actorId: string,
-  change: { revokedAt: Date } | { signedOutAt: Date },
-  which: SQL | undefined,
-) {
+export async function revokeSessions(tx: Transaction, actorId: string, which?: SQL) {
   const rows = await tx
     .update(session)
-    .set(change)
+    .set({ revokedAt: new Date() })
     .where(and(eq(session.actorId, actorId), isNull(session.revokedAt), which))
     .returning({ id: session.id });
   const ids = rows.map(({ id }) => id);

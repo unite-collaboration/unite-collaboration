@@ -36,8 +36,8 @@ export class ActorsService {
   }
 
   /** Somebody who can sign in only once they have an account or a session. */
-  async createPerson(tx: Database | Transaction, name: string, id = randomUUID()): Promise<Actor> {
-    const created = { id, kind: "human" as const, name, ownerId: null };
+  async createPerson(tx: Database | Transaction, name: string): Promise<Actor> {
+    const created = { id: randomUUID(), kind: "human" as const, name, ownerId: null };
     await tx.insert(actor).values(created);
     await ensureSettings(tx, created.id);
     return { ...created, disabled: false };

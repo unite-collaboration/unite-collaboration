@@ -1,4 +1,3 @@
-import type { Actor } from "@unite/contracts";
 import { useEffect, useState } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
 import { Search } from "@/components/search";
@@ -21,20 +20,11 @@ import { TasksPage } from "@/pages/tasks";
 import { TodayPage } from "@/pages/today";
 import { TrashPage } from "@/pages/trash";
 
-export function Shell({ onSignIn }: { onSignIn: (actor: Actor) => void }) {
+export function Shell() {
   const client = useSync();
   const { loading, isFirst } = useLoading();
   useKeepPush();
-  if (client.status === "signed-out") {
-    return (
-      <SignIn
-        onSignIn={(actor) => {
-          onSignIn(actor);
-          client.requestSync();
-        }}
-      />
-    );
-  }
+  if (client.status === "signed-out") return <SignIn />;
   if (loading && isFirst) return <LoadingPage {...loading} />;
   return <Frame />;
 }

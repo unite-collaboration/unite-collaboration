@@ -1,22 +1,16 @@
 import { parseArgs } from "node:util";
 import "reflect-metadata";
-import { type Actor, emailSchema, personNameSchema } from "@unite/contracts";
+import { type Actor, emailSchema } from "@unite/contracts";
 import { AccessService } from "./accounts/access.service.js";
 import { AccountsService } from "./accounts/accounts.service.js";
-import { InvitationsService } from "./accounts/invitations.service.js";
-import { Limiter } from "./accounts/limiter.js";
-import { PasskeysService } from "./accounts/passkeys.service.js";
+import { GoogleService } from "./accounts/google.service.js";
 import { ActorsService } from "./actors/actors.service.js";
 import { connect, databaseUrl, migrateDatabase } from "./database/database.js";
 import { feedState } from "./database/schema.js";
-import { linkTo } from "./mail/letters.js";
-import { MailService } from "./mail/mail.service.js";
 import { SyncService } from "./sync/sync.service.js";
 
 const USAGE = `Usage:
-  invite <email> <name>      Print a link with which a person can join
-  set-email <email> <name>   Change the address of a person. Whoever has no account yet gets a link for one
-  reset-password <name>      Print a link with which a person can start over with a new passkey or password
+  set-email <email> <name>   Say with which Google account a person signs in from now on
   add-agent <name>           Add an agent and print its access token
   new-token <name>           Print a new access token for an agent. The old one stops working
   list                       List everyone, with their ids
@@ -35,12 +29,8 @@ await migrateDatabase(databaseUrl());
 const db = connect(databaseUrl());
 const actors = new ActorsService(db);
 const access = new AccessService(db, actors);
-const mail = new MailService();
-const limiter = new Limiter();
 const sync = new SyncService(db, actors);
-const passkeys = new PasskeysService(db);
-const accounts = new AccountsService(db, actors, access, mail, limiter, sync, passkeys);
-const invitations = new InvitationsService(db, actors, access, mail, limiter, sync, passkeys);
+const accounts = new AccountsService(db, actors, access, new GoogleService(), sync);
 
 async function find(kind?: Actor["kind"], wanted = name): Promise<Actor> {
   if (!wanted) throw new Problem(USAGE);
@@ -63,35 +53,11 @@ function readAddress() {
 }
 
 const commands: Record<string, () => Promise<void>> = {
-  async invite() {
-    const { email, person } = readAddress();
-    const { token } = await invitations.prepare({ email, name: personNameSchema.parse(person) });
-    console.log(`${person} can join with this link. It works once, for 7 days:\n`);
-    console.log(`${linkTo("invitation", token)}\n`);
-  },
   async "set-email"() {
     const { email, person } = readAddress();
     const actor = await find("human", person);
-    if (actor.disabled) throw new Problem(`${actor.name} is disabled. Use \`enable\` first.`);
-    if (await accounts.find(actor.id)) {
-      await accounts.setEmail(actor.id, email);
-      console.log(`${actor.name} now signs in with ${email}. Everything else stays the same.`);
-      return;
-    }
-    const { token } = await invitations.prepare({ email, name: actor.name, actorId: actor.id });
-    console.log(
-      `${actor.name} can choose a passkey or password with this link. It works once, for 7 days:\n`,
-    );
-    console.log(`${linkTo("invitation", token)}\n`);
-  },
-  async "reset-password"() {
-    const actor = await find("human");
-    const token = await accounts.resetToken(actor.id);
-    if (!token) throw new Problem(`${actor.name} is disabled, or has no account yet.`);
-    console.log(
-      `${actor.name} can start over here with a new passkey or password. The link works once, for one hour:\n`,
-    );
-    console.log(`${linkTo("resetPassword", token)}\n`);
+    await accounts.setEmail(actor.id, email);
+    console.log(`${actor.name} now signs in with the Google account ${email}.`);
   },
   async "add-agent"() {
     if (!name) throw new Problem(USAGE);

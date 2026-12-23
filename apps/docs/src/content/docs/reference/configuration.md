@@ -12,7 +12,10 @@ it again with `docker compose -f deploy/compose.yaml up -d`.
 | Variable               | Meaning                                                                         |
 | ---------------------- | ------------------------------------------------------------------------------- |
 | `POSTGRES_PASSWORD`    | Any long random text, for example from `openssl rand -hex 24`. Only for Compose |
-| `PUBLIC_URL`           | Where people open unite. Links in emails lead there, and passkeys belong to it  |
+| `PUBLIC_URL`           | Where people open unite. Google and links in emails lead there                  |
+| `GOOGLE_CLIENT_ID`     | From your [client at Google](/docs/self-hosting/google/)                        |
+| `GOOGLE_CLIENT_SECRET` | Its secret                                                                      |
+| `MEMBERS`              | Who can join, such as `example.org,anna@gmail.com`                              |
 | `S3_ENDPOINT`          | Address of the S3 provider, such as `https://fsn1.your-objectstorage.com`       |
 | `S3_REGION`            | Region of the bucket, such as `fsn1`                                            |
 | `S3_BUCKET`            | Name of the bucket. It should be private                                        |

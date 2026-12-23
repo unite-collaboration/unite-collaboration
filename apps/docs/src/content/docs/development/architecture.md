@@ -33,7 +33,7 @@ unite is one server process, a Postgres database and an S3 bucket. There is no q
 | Folder                          | Responsible for                                                       |
 | ------------------------------- | --------------------------------------------------------------------- |
 | `sync`                          | Every change to a record, the feed, the history, and who can see what |
-| `accounts`                      | Signing in, invitations, passkeys, passwords, devices                 |
+| `accounts`                      | Signing in with Google, who can join, devices                         |
 | `actors`                        | People and agents, and who sends a request                            |
 | `mcp`                           | The tools of agents. They go through `sync` like everybody else       |
 | `agents`                        | Calling the Claude of a person                                        |

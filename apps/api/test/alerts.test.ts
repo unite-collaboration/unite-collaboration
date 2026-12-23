@@ -5,6 +5,7 @@ import type { PushMessage } from "@unite/contracts";
 import { decrypt } from "http_ece";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { ActorsService } from "../src/actors/actors.service.js";
+import { MailService } from "../src/mail/mail.service.js";
 import { SyncService } from "../src/sync/sync.service.js";
 import { startMailbox } from "./mailbox.js";
 import { Device, eventually, type Member, startWorkspace } from "./workspace.js";
@@ -74,10 +75,7 @@ async function letTimePass() {
   wake();
 }
 async function giveAccount({ actor }: Member, email: string) {
-  await query("insert into account (actor_id, email, password_hash) values ($1, $2, 'none')", [
-    actor.id,
-    email,
-  ]);
+  await query("insert into account (actor_id, email) values ($1, $2)", [actor.id, email]);
 }
 async function assign(title: string) {
   const id = await a.client.create("task", { title, assigneeId: ben.actor.id });
@@ -394,4 +392,21 @@ it("keeps what still has to be sent over a restart, and never sends what is old"
     expect(rows).toHaveLength(0);
   });
   expect(mailbox.mails).toEqual([]);
+});
+
+it("sends no emails in the clear over the internet", () => {
+  const { SMTP_URL } = process.env;
+  const optionsFor = (url: string) => {
+    process.env.SMTP_URL = url;
+    const { transport } = new MailService() as unknown as {
+      transport: { transporter: { options: { requireTLS?: boolean; secure?: boolean } } };
+    };
+    return transport.transporter.options;
+  };
+  expect(optionsFor("smtp://user:secret@mail.example.org:587")).toMatchObject({
+    requireTLS: true,
+  });
+  expect(optionsFor("smtps://user:secret@mail.example.org")).toMatchObject({ secure: true });
+  expect(optionsFor("smtp://mail:25").requireTLS).toBeUndefined();
+  process.env.SMTP_URL = SMTP_URL;
 });

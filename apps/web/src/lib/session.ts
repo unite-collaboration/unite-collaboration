@@ -1,10 +1,11 @@
-import type { Actor } from "@unite/contracts";
+import { type Actor, signInPages } from "@unite/contracts";
 import { request } from "./api";
 import { forgetPush } from "./push";
 import { setTheme } from "./theme";
 
 const KEY = "unite:actor";
 const ERASED_KEY = "unite:erased";
+const PAGE_KEY = "unite:page";
 
 /** Who used this device last. Lets the app start without a connection; it is not a credential. */
 export function rememberedActor(): Actor | null {
@@ -18,8 +19,29 @@ export function remember(actor: Actor): Actor {
   return actor;
 }
 
-export const signIn = async (email: string, password: string) =>
-  remember(await request<Actor>("POST", "session", { email, password }));
+/** Ordinary links: the browser has to go to Google and back. */
+export const SIGN_IN = "/api/session/google";
+/** For whoever is signed in, to change what unite may do. */
+export const SIGN_IN_AGAIN = `${SIGN_IN}?allow=true`;
+
+/** Remembers the page before the browser leaves it, such as one that an email led to. */
+export function goToGoogle() {
+  const [, section] = location.hash.split("/");
+  if (section && !isEntrance(section)) sessionStorage.setItem(PAGE_KEY, location.hash);
+}
+
+/** After Google. Goes on where somebody was, and takes the way there out of the history. */
+export async function comeBack(): Promise<Actor> {
+  const actor = remember(await request<Actor>("GET", "session"));
+  // Not if somebody has gone on already.
+  if (location.hash.split("/")[1] !== signInPages.done) return actor;
+  location.replace(sessionStorage.getItem(PAGE_KEY) ?? "#/today");
+  sessionStorage.removeItem(PAGE_KEY);
+  return actor;
+}
+
+const isEntrance = (section: string) =>
+  section === signInPages.done || section === signInPages.failed;
 
 /** Offline, the browser would stay signed in, so this fails instead. */
 export async function signOut() {

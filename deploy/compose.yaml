@@ -6,6 +6,9 @@ services:
     environment:
       DATABASE_URL: postgresql://unite:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}@postgres:5432/unite
       PUBLIC_URL: ${PUBLIC_URL:?Set PUBLIC_URL in deploy/.env}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?Set GOOGLE_CLIENT_ID in deploy/.env}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?Set GOOGLE_CLIENT_SECRET in deploy/.env}
+      MEMBERS: ${MEMBERS:?Set MEMBERS in deploy/.env}
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-1}

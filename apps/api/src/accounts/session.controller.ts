@@ -1,28 +1,63 @@
-import { Body, Controller, Delete, Get, HttpCode, Post, Req, Res } from "@nestjs/common";
 import {
-  type AcceptInvitation,
-  type Actor,
-  acceptInvitationSchema,
-  passkeySignInSchema,
-  type SignIn,
-  signInSchema,
-} from "@unite/contracts";
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpException,
+  Query,
+  Redirect,
+  Req,
+  Res,
+} from "@nestjs/common";
+import { type Actor, type SignInProblem, signInPages } from "@unite/contracts";
 import type { FastifyReply, FastifyRequest } from "fastify";
-import type { z } from "zod";
+import { z } from "zod";
 import { CurrentActor, Public } from "../actors/auth.guard.js";
-import { FORGET_CACHE, readToken, SESSION_COOKIE } from "../actors/credentials.js";
-import { publicUrl } from "../public-url.js";
+import { FORGET_CACHE, readCookie, readToken, SESSION_COOKIE } from "../actors/credentials.js";
+import { pageUrl, publicUrl } from "../public-url.js";
 import { AccessService } from "./access.service.js";
 import { AccountsService } from "./accounts.service.js";
-import { InvitationsService } from "./invitations.service.js";
+import { GoogleService, type Question, questionSchema, SignInError } from "./google.service.js";
+import { Limiter } from "./limiter.js";
+import { hashSecret } from "./secrets.js";
 import { visitorOf } from "./visitor.js";
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
+const TEN_MINUTES = 60 * 10;
 
-function cookie(request: FastifyRequest, value: string, maxAge: number) {
+function cookie(
+  request: FastifyRequest,
+  value: string,
+  maxAge: number,
+  what = `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; SameSite=Strict`,
+) {
   const isSecure = request.protocol === "https" || publicUrl().protocol === "https:";
-  return `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${isSecure ? "; Secure" : ""}`;
+  return `${what}; Max-Age=${maxAge}${isSecure ? "; Secure" : ""}`;
 }
+
+const QUESTION_COOKIE = "unite_google";
+/** `Lax`, because the browser comes back from another website. The session itself stays `Strict`. */
+const questionCookie = (request: FastifyRequest, question?: Question) => {
+  const value = question ? Buffer.from(JSON.stringify(question)).toString("base64url") : "";
+  const what = `${QUESTION_COOKIE}=${value}; Path=/api/session/google; HttpOnly; SameSite=Lax`;
+  return cookie(request, value, question ? TEN_MINUTES : 0, what);
+};
+
+function readQuestion(request: FastifyRequest): Question {
+  try {
+    const value = readCookie(request.headers, QUESTION_COOKIE) ?? "";
+    return questionSchema.parse(JSON.parse(Buffer.from(value, "base64url").toString()));
+  } catch {
+    throw new SignInError("expired");
+  }
+}
+
+const startSchema = z.object({ allow: z.literal("true").optional() });
+const callbackSchema = z.object({
+  state: z.string().optional().catch(undefined),
+  code: z.string().optional().catch(undefined),
+  error: z.string().optional().catch(undefined),
+});
 
 /** Everything that gives a device its cookie, or takes it away. */
 @Controller("session")
@@ -30,7 +65,8 @@ export class SessionController {
   constructor(
     private readonly access: AccessService,
     private readonly accounts: AccountsService,
-    private readonly invitations: InvitationsService,
+    private readonly google: GoogleService,
+    private readonly limiter: Limiter,
   ) {}
 
   @Get()
@@ -38,55 +74,74 @@ export class SessionController {
     return actor;
   }
 
+  /** Leads to Google. With `allow`, whoever is signed in is asked again what unite may do. */
   @Public()
-  @Post()
-  @HttpCode(200)
-  async signIn(
-    @Body({ schema: signInSchema }) input: SignIn,
+  @Get("google")
+  @Redirect()
+  async start(
+    @Query({ schema: startSchema }) { allow }: z.infer<typeof startSchema>,
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
-    const { actor, token } = await this.accounts.signIn(input, visitorOf(request));
-    reply.header("set-cookie", cookie(request, token, ONE_YEAR));
-    return actor;
-  }
-
-  /** What the browser needs to ask for a passkey. */
-  @Public()
-  @Post("passkey/ask")
-  @HttpCode(200)
-  askForPasskey(@Req() request: FastifyRequest) {
-    return this.accounts.askForPasskey(visitorOf(request).place);
-  }
-
-  @Public()
-  @Post("passkey")
-  @HttpCode(200)
-  async signInWithPasskey(
-    @Body({ schema: passkeySignInSchema }) input: z.infer<typeof passkeySignInSchema>,
-    @Req() request: FastifyRequest,
-    @Res({ passthrough: true }) reply: FastifyReply,
-  ) {
-    const { actor, token } = await this.accounts.signInWithPasskey(
-      input.passkey,
-      visitorOf(request),
+    reply.header("cache-control", "no-store");
+    const token = readCookie(request.headers, SESSION_COOKIE);
+    const signedIn = allow && token ? await this.access.find(token) : undefined;
+    const actorId = signedIn?.actor.kind === "human" ? signedIn.actor.id : undefined;
+    const { url, question } = this.google.ask(
+      {
+        insisted: actorId !== undefined,
+        ...(actorId && { actorId }),
+        ...(token && { previousHash: hashSecret(token) }),
+      },
+      actorId && (await this.accounts.find(actorId))?.email,
     );
-    reply.header("set-cookie", cookie(request, token, ONE_YEAR));
-    return actor;
+    reply.header("set-cookie", questionCookie(request, question));
+    return { url, statusCode: 302 };
   }
 
-  /** Joining is signing in for the first time. */
+  /** Where Google sends the browser back to. Always leads on to a page that says how it went. */
   @Public()
-  @Post("invited")
-  @HttpCode(200)
-  async join(
-    @Body({ schema: acceptInvitationSchema }) input: AcceptInvitation,
+  @Get("google/callback")
+  @Redirect()
+  async finish(
+    @Query({ schema: callbackSchema }) answer: z.infer<typeof callbackSchema>,
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
-    const { actor, token } = await this.invitations.accept(input, visitorOf(request));
-    reply.header("set-cookie", cookie(request, token, ONE_YEAR));
-    return actor;
+    reply.header("cache-control", "no-store");
+    try {
+      const { url, cookies } = await this.signIn(answer, request);
+      reply.header("set-cookie", cookies);
+      return { url, statusCode: 302 };
+    } catch (error) {
+      reply.header("set-cookie", questionCookie(request));
+      return { url: pageUrl(signInPages.failed, problemOf(error)), statusCode: 302 };
+    }
+  }
+
+  private async signIn(
+    { state, code, error }: z.infer<typeof callbackSchema>,
+    request: FastifyRequest,
+  ) {
+    const { place, userAgent } = visitorOf(request);
+    this.limiter.take("signInFrom", place);
+    const question = readQuestion(request);
+    if (state !== question.state) throw new SignInError("expired");
+    if (error === "access_denied") throw new SignInError("cancelled");
+    if (!code) throw new Error(`Google sent nobody back: ${error?.slice(0, 100)}`);
+    const person = await this.google.exchange(code, question);
+    const { token, lasts } = await this.accounts.signIn(person, question, userAgent);
+    this.limiter.giveBack("signInFrom", place);
+    const session = cookie(request, token, ONE_YEAR);
+    if (lasts || question.insisted) {
+      return { url: pageUrl(signInPages.done), cookies: [session, questionCookie(request)] };
+    }
+    // They agreed once before, and Google gives lasting access only when they do so again.
+    const again = this.google.ask(
+      { insisted: true, previousHash: hashSecret(token) },
+      person.email,
+    );
+    return { url: again.url, cookies: [session, questionCookie(request, again.question)] };
   }
 
   @Public()
@@ -97,4 +152,11 @@ export class SessionController {
     if (token) await this.access.close(token);
     reply.headers(FORGET_CACHE).header("set-cookie", cookie(request, "", 0));
   }
+}
+
+function problemOf(error: unknown): SignInProblem {
+  if (error instanceof SignInError) return error.problem;
+  if (error instanceof HttpException && error.getStatus() === 429) return "too-many";
+  console.error("Signing in did not work:", error instanceof Error ? error.message : error);
+  return "unavailable";
 }

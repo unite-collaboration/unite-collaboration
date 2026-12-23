@@ -8,6 +8,7 @@ unite is one container plus Postgres, and keeps files in an S3 bucket. You need:
 
 - Docker with Compose, and about 4 GB of memory (2 GB with `SEARCH_MODEL=off`)
 - a private bucket at any S3 provider, with an access key for it
+- a [client at Google](/docs/self-hosting/google/), because everybody signs in with their Google account
 - a domain with HTTPS if anyone uses unite from another computer
 
 ## Get it running
@@ -19,7 +20,9 @@ cp deploy/.env.example deploy/.env
 ```
 
 Fill in `deploy/.env`. At Hetzner, create a bucket with private visibility and an access key under
-_Object Storage_. The region is the start of the endpoint, such as `fsn1`. Then start it:
+_Object Storage_. The region is the start of the endpoint, such as `fsn1`.
+How to get the settings for Google is in [Google](/docs/self-hosting/google/). `PUBLIC_URL` is where people open unite. Then
+start it:
 
 ```bash
 docker compose -f deploy/compose.yaml up -d --build --wait
@@ -32,15 +35,7 @@ anyway.
 The model for finding similar things is downloaded with the first content, about 300 MB from Hugging
 Face. Nothing you store is sent there: the model runs on your server.
 
-## Invite yourself
-
-Nobody can register. The first person gets a link on the server:
-
-```bash
-docker compose -f deploy/compose.yaml exec app node dist/cli.js invite you@example.org "Your name"
-```
-
-Everybody else can be [invited in the settings](/docs/self-hosting/people/).
+Open the address from `PUBLIC_URL` and sign in with Google. Everybody in `MEMBERS` can do the same.
 
 ## Add HTTPS
 
@@ -58,21 +53,18 @@ Other proxies must pass WebSocket connections on `/api/live` and accept uploads 
 
 ## Send emails
 
-Invitations, lost passkeys and passwords, and every change of a password or address need an email. Any SMTP server
-works: that of your mail provider, or a service for sending. Set in `deploy/.env`:
+unite sends an email when something in the inbox stays unopened. Any SMTP server works: that of your mail provider, or a service for sending. Set in `deploy/.env`:
 
 ```bash
-PUBLIC_URL=https://unite.example.org
 SMTP_URL=smtp://user:password@smtp.example.org:587
 MAIL_FROM=unite <unite@example.org>
 ```
 
-`PUBLIC_URL` is where people open unite. The links in emails lead there, and passkeys belong to it. Special characters in the password
+Special characters in the password
 have to be written as in addresses, such as `%40` for `@`. Port 465 needs `smtps://`. Over the internet,
 unite only sends encrypted.
 
-Without `SMTP_URL`, everything else works. Whoever invites somebody then gets the link to hand over, and
-whoever cannot sign in gets a link from the server.
+Without `SMTP_URL`, everything else works.
 
 ## What is next
 

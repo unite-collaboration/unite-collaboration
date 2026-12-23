@@ -15,21 +15,19 @@ need [Docker](https://docs.docker.com/get-started/get-docker/) and an S3 bucket 
    cp deploy/.env.example deploy/.env
    ```
 
-2. Fill in `POSTGRES_PASSWORD` and the `S3_` settings in `deploy/.env`. Leave the rest as it is.
+2. Make a client at Google, as in [Google](/docs/self-hosting/google/), with
+   `http://localhost:3000/api/session/google/callback` as its redirect URI.
 
-3. Start it. The first time takes a few minutes, because everything is built.
+3. Fill in `POSTGRES_PASSWORD`, the `S3_` settings, both `GOOGLE_` settings and `MEMBERS` in `deploy/.env`. `MEMBERS` is
+   your own address, or the domain of your company. Leave the rest as it is.
+
+4. Start it. The first time takes a few minutes, because everything is built.
 
    ```bash
    docker compose -f deploy/compose.yaml up -d --build --wait
    ```
 
-4. Invite yourself:
-
-   ```bash
-   docker compose -f deploy/compose.yaml exec app node dist/cli.js invite you@example.org "Your name"
-   ```
-
-5. Open the link it prints, and choose a passkey or a password.
+5. Open `http://localhost:3000` and sign in with Google.
 
 You are in. Go on with [First steps](/docs/start/first-steps/), or make it available for others with
 [Install](/docs/self-hosting/install/).

@@ -17,19 +17,25 @@ Whether unite runs and reaches its database is at `/api/health`. The answer shou
 - **"Set … in deploy/.env":** this setting is missing. See [Configuration](/docs/reference/configuration/).
 - **"PUBLIC_URL has to start with https://":** give the whole address, such as `https://unite.example.org`.
 - **"TRUSTED_PROXIES has to be a number":** such as `1`.
+- **"GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET have to be set", "MEMBERS …":** see [Google](/docs/self-hosting/google/).
 
-## People cannot sign in with their passkey
+## People cannot sign in
 
-Passkeys belong to the domain in `PUBLIC_URL`, and need HTTPS except on `localhost`. After moving to another domain,
-people without a password need _I cannot sign in_, or a link from `reset-password`.
+- **Google says "redirect_uri_mismatch":** the redirect URI at Google has to be `PUBLIC_URL` with
+  `/api/session/google/callback` behind it, with the same `https://` and without a slash at the end.
+- **Google says "org_internal":** the audience is _Internal_, and this account is not in your Google Workspace.
+- **"This Google account cannot join here":** neither its Workspace nor its address is in
+  [`MEMBERS`](/docs/self-hosting/google/).
+- **"This is not the Google account you use here":** another one belongs to this person or this address. `set-email` changes
+  that, see [People and access](/docs/self-hosting/people/).
+- **"Signing in with Google does not work right now":** the log says why. The server has to reach
+  `oauth2.googleapis.com`.
 
 ## Nobody gets emails
 
 - Is `SMTP_URL` set, and `MAIL_FROM` an address your provider lets you send from?
 - Special characters in the password have to be written as in addresses, such as `%40` for `@`.
 - The log says "An email could not be sent", and why.
-
-Without emails, `invite` and `reset-password` print links on the server.
 
 ## Changes appear only after half a minute
 
@@ -52,9 +58,9 @@ server has to reach `huggingface.co`. With `SEARCH_MODEL=off`, there is none.
 
 The language model needs about 1 GB. `SEARCH_MODEL=off` saves it, and the search still finds words.
 
-## Everybody has to wait after a wrong password
+## Everybody has to wait after "Too many attempts"
 
-If all requests seem to come from the same place, ten wrong passwords by one person slow down others. Set
+If all requests seem to come from the same place, the failed attempts of one person slow down others. Set
 [`TRUSTED_PROXIES`](/docs/self-hosting/people/) to the number of proxies in front of unite.
 
 ## Devices show what is no longer on the server

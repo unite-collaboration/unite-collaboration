@@ -1,14 +1,14 @@
-import type { Account, Invitation } from "@unite/contracts";
-import { InfoIcon, MonitorIcon, UserIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import type { Account, Members } from "@unite/contracts";
+import { MonitorIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { ClaudeSettings, Copyable } from "@/components/claude-settings";
 import { ActionButton, LabeledInput, Message, onSubmit } from "@/components/form";
+import { GoogleAccess } from "@/components/google-access";
 import { Page } from "@/components/page";
 import { Person } from "@/components/presence";
 import { RecordFields } from "@/components/record-fields";
 import { SettingsCard } from "@/components/settings-card";
 import { SignOutDialog, useSignOut } from "@/components/sign-out-dialog";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -30,7 +30,6 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { WaysIn } from "@/components/ways-in";
 import { useAction } from "@/hooks/use-action";
 import { useLoaded } from "@/hooks/use-loaded";
 import { usePush } from "@/hooks/use-push";
@@ -92,7 +91,7 @@ export function SettingsPage({ section }: { section?: string | undefined }) {
 
 function AccountSection() {
   const action = useAction();
-  const [account, reload] = useLoaded<Account | null>(accountApi.get, action);
+  const [account] = useLoaded<Account | null>(accountApi.get, action);
   const name = rememberedActor()?.name;
   return (
     <>
@@ -122,16 +121,7 @@ function AccountSection() {
           </FieldGroup>
         </form>
       </SettingsCard>
-      {account === null && (
-        <Alert>
-          <InfoIcon />
-          <AlertDescription>
-            You have no email address yet, and cannot sign in anywhere else. Whoever runs this
-            server can send you a link.
-          </AlertDescription>
-        </Alert>
-      )}
-      {account && <WaysIn account={account} onChange={reload} />}
+      {account !== undefined && <GoogleAccess account={account} />}
     </>
   );
 }
@@ -236,9 +226,7 @@ function DevicesSection() {
             <ItemContent className="min-w-40">
               <ItemTitle>{nameOf(session)}</ItemTitle>
               <ItemDescription>
-                {session.current
-                  ? "This device"
-                  : `${session.signedOut ? "Signed out, still has its copy. " : ""}Last used ${day(session.lastUsedAt)}`}
+                {session.current ? "This device" : `Last used ${day(session.lastUsedAt)}`}
               </ItemDescription>
             </ItemContent>
             <ItemActions>
@@ -252,7 +240,7 @@ function DevicesSection() {
                     : action.run(() => accountApi.revoke(session.id).then(reload)))
                 }
               >
-                {session.signedOut ? "Remove its copy" : "Sign out"}
+                Sign out
               </Button>
             </ItemActions>
           </Item>
@@ -273,83 +261,27 @@ function DevicesSection() {
   );
 }
 
+const anyOf = (names: string[]) => new Intl.ListFormat("en", { type: "disjunction" }).format(names);
+
+const describeJoining = ({ domains, addresses }: Members) =>
+  [
+    domains.length && `Whoever has a Google account of ${anyOf(domains)} can join by signing in.`,
+    addresses.length && `${domains.length ? "So" : "Only"} can ${anyOf(addresses)}.`,
+    "Whoever runs this server can change that.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
 function PeopleSection() {
   const members = useActors().filter(({ kind, disabled }) => kind === "human" && !disabled);
   const action = useAction();
-  const [invitations, reload] = useLoaded<Invitation[]>(accountApi.invitations, action);
-  const [link, setLink] = useState<string>();
-
-  const send = async (sending: ReturnType<typeof accountApi.invite>) => {
-    const invitation = await sending;
-    setLink(invitation.link);
-    await reload();
-    if (invitation.link) return "This server sends no emails. Hand over this link:";
-    if (!invitation.sent) throw new Error("The email could not be sent. Try again later.");
-    return `An email to ${invitation.email} is on its way.`;
-  };
-
+  const [joining] = useLoaded<Members>(accountApi.members, action);
   return (
     <>
-      <SettingsCard title="Invite somebody" description="Only who is invited can join.">
-        <form
-          className="w-full"
-          onSubmit={onSubmit(action, ({ email = "", name = "" }) =>
-            send(accountApi.invite({ email, name })),
-          )}
-        >
-          <FieldGroup>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <LabeledInput label="Name" name="name" maxLength={100} autoComplete="off" />
-              <LabeledInput label="Email address" name="email" type="email" autoComplete="off" />
-            </div>
-            <Message message={action.message} />
-            {link && <Copyable label="Link of the invitation" value={link} />}
-            <div>
-              <ActionButton type="submit" busy={action.busy}>
-                Invite
-              </ActionButton>
-            </div>
-          </FieldGroup>
-        </form>
+      <SettingsCard title="Invite others" description={joining && describeJoining(joining)}>
+        <Copyable label="Send them this address" value={location.origin} />
+        <Message message={action.message} />
       </SettingsCard>
-      {invitations && invitations.length > 0 && (
-        <SettingsCard title="Invited">
-          <ItemGroup>
-            {invitations.map(({ id, name, email, expiresAt }) => (
-              <Item key={id} role="listitem" variant="outline" size="sm">
-                <ItemMedia variant="icon">
-                  <UserIcon />
-                </ItemMedia>
-                <ItemContent className="min-w-40">
-                  <ItemTitle>{name}</ItemTitle>
-                  <ItemDescription>
-                    {email},{" "}
-                    {new Date(expiresAt) > new Date() ? `valid until ${day(expiresAt)}` : "expired"}
-                  </ItemDescription>
-                </ItemContent>
-                <ItemActions>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={action.busy}
-                    onClick={() => action.run(() => send(accountApi.sendAgain(id)))}
-                  >
-                    Send again
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={action.busy}
-                    onClick={() => action.run(() => accountApi.withdraw(id).then(reload))}
-                  >
-                    Withdraw
-                  </Button>
-                </ItemActions>
-              </Item>
-            ))}
-          </ItemGroup>
-        </SettingsCard>
-      )}
       <SettingsCard title="Members">
         <ItemGroup>
           {members.map((actor) => (

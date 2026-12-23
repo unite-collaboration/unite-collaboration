@@ -56,6 +56,7 @@ export default defineConfig({
           label: "Self-hosting",
           items: [
             "self-hosting/install",
+            "self-hosting/google",
             "self-hosting/people",
             "self-hosting/devices",
             "self-hosting/update",

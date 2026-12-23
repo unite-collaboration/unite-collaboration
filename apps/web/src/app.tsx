@@ -1,4 +1,4 @@
-import type { Actor } from "@unite/contracts";
+import { type Actor, signInPages } from "@unite/contracts";
 import { SyncClient } from "@unite/sync";
 import { useEffect, useState } from "react";
 import { Entrance } from "@/components/entrance";
@@ -8,8 +8,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { SyncProvider } from "@/hooks/use-sync";
 import { useAddress } from "@/lib/route";
 import { leave, rememberedActor } from "@/lib/session";
-import { isLinkPage, LinkPage } from "@/pages/link";
-import { SignIn } from "@/pages/sign-in";
+import { SignedIn, SignIn } from "@/pages/sign-in";
 import { Shell } from "./shell";
 
 export function App() {
@@ -23,18 +22,17 @@ export function App() {
   );
 }
 
-/** What somebody sees depends on whether they came with a link, and on whether they are signed in. */
+/** What somebody sees depends on whether they come from Google, and on whether they are signed in. */
 function Entry() {
   const [actor, setActor] = useState(rememberedActor);
   const { section, id } = useAddress();
-  if (isLinkPage(section) && section && id) {
-    return <LinkPage key={id} section={section} token={id} onSignIn={setActor} />;
-  }
-  if (!actor) return <SignIn onSignIn={setActor} />;
-  return <Workspace key={actor.id} actor={actor} onSignIn={setActor} />;
+  if (section === signInPages.done) return <SignedIn onSignIn={setActor} />;
+  if (section === signInPages.failed) return <SignIn problem={id} />;
+  if (!actor) return <SignIn />;
+  return <Workspace key={actor.id} actor={actor} />;
 }
 
-function Workspace({ actor, onSignIn }: { actor: Actor; onSignIn: (actor: Actor) => void }) {
+function Workspace({ actor }: { actor: Actor }) {
   const [client, setClient] = useState<SyncClient>();
   const [failed, setFailed] = useState(false);
 
@@ -67,7 +65,7 @@ function Workspace({ actor, onSignIn }: { actor: Actor; onSignIn: (actor: Actor)
   if (!client) return null;
   return (
     <SyncProvider client={client}>
-      <Shell onSignIn={onSignIn} />
+      <Shell />
     </SyncProvider>
   );
 }

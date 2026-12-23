@@ -16,10 +16,16 @@ first: there is no way back to an older version once the database has changed.
 
 ## From older versions
 
-**From a version where people signed in with an access token:** add `PUBLIC_URL` and the settings for
-emails from `deploy/.env.example` to your `deploy/.env`. Everybody stays signed in where they are. Give each
-of them an account with `set-email anna@example.org "Anna"`, which prints a link to choose a passkey or password. Do that
-soon: the old token no longer signs in anywhere else.
+**From a version with passwords, passkeys or access tokens for people:** first [connect Google](/docs/self-hosting/google/), and
+add `PUBLIC_URL`, the `GOOGLE_` settings and `MEMBERS` to your `deploy/.env`. unite does not start without them. The update
+removes all passwords, passkeys and open invitations for good.
+
+Everybody stays signed in where they are, and stays the same person:
+
+- Whoever has the same address at Google just signs in with it.
+- Whoever has another one chooses _Connect Google_ in the settings under _Account_, while they are still signed in.
+- For whoever is signed out already, use `set-email anna@example.org "Anna"` with their address at Google **before** they sign
+  in. Otherwise they join as somebody new.
 
 **From a version without files:** add the `S3_` settings from `deploy/.env.example` to your
 `deploy/.env` first.

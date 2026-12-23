@@ -1,44 +1,32 @@
 ---
 
 title: People and access
-description: Invite people, help who is locked out, and take access away.
+description: Who can join, how to help who is locked out, and how to take access away.
 ---
 
-Nobody can register: people join through an invitation. The first one is made on the server:
+People sign in with Google. Whoever is in [`MEMBERS`](/docs/self-hosting/google/), usually everybody in your company, joins by
+signing in for the first time. To invite somebody, send them the address of unite. Everyone can see and change everything
+except private conversations: there are no permissions yet.
 
-```bash
-docker compose -f deploy/compose.yaml exec app node dist/cli.js invite anna@example.org "Anna"
-```
+A person belongs to their Google account, not to its address. If Google gives the account another address, nothing changes
+here. If somebody gets an address that was used by another person before, they do not become that person.
 
-It prints a link with which Anna joins. From then on, everyone can invite others in the
-settings. An invitation works once, for 7 days. Everyone can see and change everything except private
-conversations: there are no permissions yet.
+On the server, you can do the rest:
 
-People sign in with a passkey, which is their face, their finger or the PIN of their device, or with a
-password. Both can be changed in the settings, always after showing who they are once more:
+| Command                            | Purpose                                                              |
+| ---------------------------------- | -------------------------------------------------------------------- |
+| `list`                             | Everyone, with their address and id                                  |
+| `set-email new@example.org "Anna"` | Anna uses this Google account from now on, and stays the same person |
+| `disable "Anna"`                   | Takes away the access of Anna and their agent                        |
+| `enable "Anna"`                    | Lets Anna in again                                                   |
 
-- **Passkeys** can be added and removed. An email tells of it. Whoever has one can remove the password.
-- **A new password** counts after a click in an email, and signs out all other devices.
-- **A new email address** counts after a click in an email to that address. The old address hears about it.
-- **I cannot sign in** on the sign-in page sends a link to start over. It replaces the password and all
-  passkeys, and signs out all devices.
-
-Passkeys belong to the domain in `PUBLIC_URL`. If you move unite to another domain, all of them stop working,
-and everybody without a password needs _I cannot sign in_. They need HTTPS, except on `localhost`.
-
-On the server, you can help when somebody is locked out:
-
-| Command                            | Purpose                                                    |
-| ---------------------------------- | ---------------------------------------------------------- |
-| `list`                             | Everyone, with their address and id                        |
-| `reset-password "Anna"`            | Prints a link to start over with a new passkey or password |
-| `set-email new@example.org "Anna"` | For a lost mailbox. Passkeys and password stay the same    |
-| `disable "Anna"`                   | Takes away the access of Anna and their agent              |
-| `enable "Anna"`                    | Lets Anna in again, as before                              |
+**When somebody leaves,** use `disable`. It signs them out everywhere, removes the copies from their devices and gives back
+what they allowed at Google. To close or suspend their Google account is not enough: they could not sign in again, but
+would stay signed in where they are.
 
 What somebody wrote stays when they are disabled. Open windows are signed out within half a minute.
 
-After ten wrong passwords for an address, the place they came from has to wait up to a quarter of an hour.
+After a hundred failed attempts to sign in, the place they came from has to wait up to a quarter of an hour.
 For that, unite has to know where requests come from. It believes one proxy in front of it. Set
 `TRUSTED_PROXIES` if there are more, such as a CDN in front of Caddy, or `0` if there is none.
 

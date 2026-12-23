@@ -11,7 +11,6 @@ export class MailError extends Error {}
 export class MailService implements OnApplicationShutdown {
   private readonly transport: Transporter | undefined = connect(process.env.SMTP_URL);
   private readonly from = process.env.MAIL_FROM;
-  private readonly sending = new Set<Promise<void>>();
 
   constructor() {
     if (this.transport && !this.from) throw new Error("MAIL_FROM is not set");
@@ -34,18 +33,7 @@ export class MailService implements OnApplicationShutdown {
     }
   }
 
-  /** For news about something that has happened already, and for answers that must not take longer. */
-  sendLater(work: () => Promise<void>) {
-    const task = work()
-      .catch((error) => {
-        if (!(error instanceof MailError)) console.error("An email was not sent:", error);
-      })
-      .finally(() => this.sending.delete(task));
-    this.sending.add(task);
-  }
-
-  async onApplicationShutdown() {
-    await Promise.all(this.sending);
+  onApplicationShutdown() {
     this.transport?.close();
   }
 }
@@ -53,7 +41,7 @@ export class MailService implements OnApplicationShutdown {
 function connect(address: string | undefined) {
   if (!address) return undefined;
   const url = new URL(address);
-  // Emails contain links that open accounts. They only travel in the clear within the own network.
+  // Emails say what is going on in the workspace. They only travel in the clear within the own network.
   const isInternal = /^(localhost|[\w-]+|127\.[\d.]+|\[::1\])$/.test(url.hostname);
   if (url.protocol === "smtp:" && !isInternal && !url.searchParams.has("requireTLS")) {
     url.searchParams.set("requireTLS", "true");

@@ -3,10 +3,8 @@ import { APP_GUARD, APP_PIPE } from "@nestjs/core";
 import { AccessService } from "./accounts/access.service.js";
 import { AccountController } from "./accounts/account.controller.js";
 import { AccountsService } from "./accounts/accounts.service.js";
-import { InvitationsController } from "./accounts/invitations.controller.js";
-import { InvitationsService } from "./accounts/invitations.service.js";
+import { GoogleService } from "./accounts/google.service.js";
 import { Limiter } from "./accounts/limiter.js";
-import { PasskeysService } from "./accounts/passkeys.service.js";
 import { SessionController } from "./accounts/session.controller.js";
 import { ActorsService } from "./actors/actors.service.js";
 import { AuthGuard } from "./actors/auth.guard.js";
@@ -40,7 +38,6 @@ import { SyncService } from "./sync/sync.service.js";
     HealthController,
     SessionController,
     AccountController,
-    InvitationsController,
     PushController,
     SyncController,
     FilesController,
@@ -51,9 +48,8 @@ import { SyncService } from "./sync/sync.service.js";
   providers: [
     ActorsService,
     AccessService,
-    PasskeysService,
+    GoogleService,
     AccountsService,
-    InvitationsService,
     Limiter,
     MailService,
     PushService,

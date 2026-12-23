@@ -133,21 +133,17 @@ Bei Bedarf später: Unteraufgaben und wiederkehrende Tasks.
 
 ## Anmeldung
 
-- **Beitritt nur per Einladung.** Jede Person kann einladen, die erste kommt über die Kommandozeile dazu.
-- **Eine Sitzung pro Gerät.** Geräte lassen sich einzeln abmelden und leeren dabei ihre Kopie. Ein neues
-  Passwort meldet alle anderen ab, lässt ihnen aber die Kopie, damit nichts Ungesendetes verloren geht. Sie
-  bleiben in der Liste und lassen sich dort noch leeren.
-- **Jedes Konto hat eine E-Mail-Adresse,** auch mit Passkey. Sie kommt aus der Einladung und lässt sich ändern,
-  aber nicht entfernen.
-- **Passkey vor Passwort.** Ein Passkey genügt allein, ein Passwort ist freiwillig. Einer von beiden muss
-  immer übrig bleiben. Wer etwas daran ändert, weist sich noch einmal aus.
-- **Wer nicht mehr hineinkommt, fängt per E-Mail von vorn an.** Danach gilt nur noch das Neue: Das alte
-  Passwort und alle alten Passkeys sind weg, alle Geräte abgemeldet.
-- **Passkeys hängen an der Domain** aus `PUBLIC_URL` und funktionieren nach einem Umzug nicht mehr.
-- **Ein neues Passwort oder eine neue Adresse** gilt erst nach einem Klick in einer E-Mail. Jeder Link gilt
-  einmal, nur für seinen Zweck und nur kurz. Geht eine Änderung durch, verfallen alle anderen Links.
-- **Niemand erfährt von außen,** ob eine Adresse ein Konto hat.
-- **Menschen haben kein Token mehr.** Alte Token wurden beim Update zu Sitzungen.
+- **Nur mit Google.** Keine Passwörter, Passkeys oder Links per E-Mail. Jede Installation braucht einen eigenen
+  Google-Client.
+- **Wer zur Firma gehört, ist dabei.** `MEMBERS` nennt Domains und einzelne Adressen. Wer sich das erste Mal anmeldet,
+  tritt damit bei. Eingeladen wird, indem man die Adresse von unite weitergibt.
+- **Die Firma bestätigt Google** (`hd`), nicht die E-Mail-Adresse: Ein Google-Konto mit Firmenadresse kann jeder anlegen
+  und behält es nach dem Ausscheiden.
+- **Eine Person ist ihr Google-Konto,** nicht ihre Adresse. Wer später dieselbe Adresse bekommt, wird nicht zu ihr.
+- **Eine Sitzung pro Gerät.** Geräte lassen sich einzeln abmelden und leeren dabei ihre Kopie.
+- **Beim Anmelden fragt Google auch nach E-Mail und Kalender:** E-Mails lesen, Kalender lesen, Termine mit Meet anlegen.
+  Jede Person kann davon weglassen, was sie will. Genutzt wird es erst in Phase 2.
+- **Wer geht, wird mit `disable` gesperrt.** Ein gesperrtes Google-Konto allein beendet bestehende Sitzungen noch nicht.
 
 ## Benachrichtigungen
 
@@ -159,10 +155,8 @@ Für die Apps auf iOS und macOS ist der Platz vorbereitet: Ein Gerät hat eine A
 einen Kanal (`apps/api/src/push/channel.ts`). Es fehlen dann ein zweiter Kanal zu Apples Servern und eine
 Anmeldung für Apps. Bis dahin funktioniert Push dort im Browser, auf dem iPhone vom Homescreen aus.
 
-Passkeys gehen auch in diesen Apps. In einem eingebetteten WebView gelten sie laut
-[passkeys.dev](https://passkeys.dev/docs/reference/ios/) nur für die Domain, die fest mit der App verknüpft ist.
-Bei uns hat jeder Server seine eigene. Deshalb öffnet die App zum Anmelden Apples Anmeldefenster
-(`ASWebAuthenticationSession`), das jede Domain kann und am Mac den Standardbrowser nimmt. Es fehlt noch,
+Zum Anmelden öffnet die App Apples Anmeldefenster (`ASWebAuthenticationSession`), weil Google eingebettete WebViews
+ablehnt. Es fehlt noch,
 wie die Sitzung danach sicher in die App kommt: mit einem kurz gültigen Code, der nur einmal gilt. Vor dem
 Bau auf echten Geräten ausprobieren.
 
@@ -227,8 +221,7 @@ Meeting-Notizen, Proposals und lange Beschreibungen darauf aufbauen.
 - **Endgültig Gelöschtes** steht noch in älteren Backups, und im Bucket, falls der Anbieter alte Versionen
   aufbewahrt.
 - **Handschrift** erkennt die Texterkennung nicht zuverlässig. Claude kann solche Bilder auf Zuruf lesen.
-- **Keine Rechte:** Alle sehen und ändern alles, außer Unterhaltungen und die Inbox anderer. Jede Person kann
-  einladen, sperren lässt sich ein Zugang nur auf der Kommandozeile.
+- **Keine Rechte:** Alle sehen und ändern alles, außer Unterhaltungen und die Inbox anderer. Sperren lässt sich ein Zugang nur auf der Kommandozeile.
 - **Jedes Gerät lädt den ganzen Workspace.** Mit 10.000 Einträgen dauerte das im Test rund sechs
   Sekunden, danach startet die App aus dem lokalen Speicher. Mit 73.000 Einträgen, 7.000 langen Texten und
   4.000 gelesenen Dateien (rund fünf Jahre mit 20 Leuten) waren es im lokalen Test etwa 20 Sekunden und

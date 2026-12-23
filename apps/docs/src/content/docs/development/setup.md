@@ -10,9 +10,12 @@ You need [Node.js](https://nodejs.org) 22.23.4 or later, [pnpm](https://pnpm.io)
 pnpm install
 pnpm db:up   # Postgres, and a stand-in for the S3 bucket
 pnpm build
-pnpm --filter @unite/api cli invite you@example.org "Your name"
+export GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… MEMBERS=you@gmail.com
 pnpm dev
 ```
+
+Signing in needs [a Google client](/docs/self-hosting/google/) of your own. Its redirect URI for development is
+`http://localhost:5173/api/session/google/callback`. The tests need none.
 
 | Service | Address                            |
 | ------- | ---------------------------------- |

@@ -77,9 +77,8 @@ Zwei Einschränkungen:
 
 ## Weitere Bausteine
 
-- **Auth:** Passkeys mit SimpleWebAuthn (MIT) oder E-Mail und Passwort, selbst gebaut (`apps/api/src/accounts`),
-  Beitritt nur per Einladung. Agents haben weiterhin ein Zugangstoken. Better Auth (MIT) bleibt der Kandidat,
-  sobald Social Login gebraucht wird.
+- **Auth:** nur Google (OpenID Connect mit Code und PKCE), ohne Bibliothek selbst gebaut (`apps/api/src/accounts`):
+  Es sind zwei Aufrufe. Agents haben weiterhin ein Zugangstoken.
 - **E-Mails:** Nodemailer (MIT-0) über einen beliebigen SMTP-Server, nur Text.
 - **Push:** Web Push mit `web-push` (MPL-2.0, als Paket unproblematisch), ohne Dienst dazwischen.
 - **Hintergrundjobs ohne eigene Bibliothek:** Was zu tun ist, steht ohnehin in den Tabellen (Datei noch

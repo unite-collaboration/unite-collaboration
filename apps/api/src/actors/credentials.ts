@@ -13,12 +13,13 @@ export const isFromElsewhere = ({ "sec-fetch-site": site }: IncomingHttpHeaders)
   site === "cross-site" || site === "same-site";
 
 /** Browsers send the token as a cookie, agents and scripts as a bearer token. */
-export function readToken(headers: IncomingHttpHeaders): string | undefined {
-  const bearer = headers.authorization?.match(/^Bearer (\S+)$/i)?.[1];
-  if (bearer) return bearer;
-  for (const pair of headers.cookie?.split(";") ?? []) {
+export const readToken = (headers: IncomingHttpHeaders): string | undefined =>
+  headers.authorization?.match(/^Bearer (\S+)$/i)?.[1] ?? readCookie(headers, SESSION_COOKIE);
+
+export function readCookie({ cookie }: IncomingHttpHeaders, wanted: string): string | undefined {
+  for (const pair of cookie?.split(";") ?? []) {
     const [name, value] = pair.trim().split("=");
-    if (name === SESSION_COOKIE) return value;
+    if (name === wanted) return value;
   }
   return undefined;
 }

@@ -71,3 +71,50 @@ it("lets everybody stay signed in who was before there were accounts", async () 
   await admin.end();
   await rm(before, { recursive: true });
 });
+
+it("keeps people when passwords go, but signs nobody in again who was signed out", async () => {
+  const admin = new pg.Client({ connectionString: SERVER });
+  await admin.connect();
+  const name = `test_${randomUUID().replaceAll("-", "")}`;
+  await admin.query(`create database ${name}`);
+  const url = new URL(SERVER);
+  url.pathname = name;
+  const before = await mkdtemp(join(tmpdir(), "unite-migrations-"));
+  await cp(MIGRATIONS, before, { recursive: true });
+  const journal = join(before, "meta/_journal.json");
+  const { entries, ...rest } = JSON.parse(await readFile(journal, "utf8"));
+  await writeFile(journal, JSON.stringify({ ...rest, entries: entries.slice(0, 12) }));
+  const pool = new pg.Pool({ connectionString: url.href });
+  await migrate(drizzle({ client: pool }), { migrationsFolder: before });
+  const anna = randomUUID();
+  await pool.query("insert into actor (id, kind, name) values ($1, 'human', 'Anna')", [anna]);
+  await pool.query(
+    "insert into account (actor_id, email, password_hash) values ($1, 'anna@example.org', 'x')",
+    [anna],
+  );
+  for (const [token, signedOut] of [
+    ["unites_here", null],
+    ["unites_lost", new Date()],
+  ] as const) {
+    await pool.query(
+      "insert into session (id, actor_id, token_hash, user_agent, signed_out_at) values ($1, $2, $3, '', $4)",
+      [randomUUID(), anna, createHash("sha256").update(token).digest("hex"), signedOut],
+    );
+  }
+  await pool.end();
+
+  await migrateDatabase(url.href);
+  const db = connect(url.href);
+  const access = new AccessService(db, new ActorsService(db));
+  expect(await access.find("unites_here")).toMatchObject({ actor: { id: anna } });
+  expect(await access.find("unites_lost")).toBeUndefined();
+  // Their device keeps its copy: nobody took it away.
+  expect(await access.hasEnded("unites_lost")).toBe(false);
+  expect((await db.$client.query("select email, google_id from account")).rows).toEqual([
+    { email: "anna@example.org", google_id: null },
+  ]);
+  await db.$client.end();
+  await admin.query(`drop database ${name} with (force)`);
+  await admin.end();
+  await rm(before, { recursive: true });
+});

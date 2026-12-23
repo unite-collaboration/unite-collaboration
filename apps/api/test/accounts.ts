@@ -1,106 +1,108 @@
-import type { InvitationSent } from "@unite/contracts";
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, expect, vi } from "vitest";
 import { Limiter } from "../src/accounts/limiter.js";
-import { startMailbox } from "./mailbox.js";
+import { type GoogleUser, startGoogle } from "./google.js";
 import { startWorkspace } from "./workspace.js";
 
-export let mailbox: Awaited<ReturnType<typeof startMailbox>>;
+export let google: ReturnType<typeof startGoogle>;
 export let workspace: Awaited<ReturnType<typeof startWorkspace>>;
 
-export const PASSWORD = "gravel lantern 47 otter";
-export const NEW_PASSWORD = "seven quiet harbours";
-
-/** A browser: keeps its cookie, and says that it is on the page of the workspace itself. */
+/** A browser: keeps its cookies, and says that it is on the page of the workspace itself. */
 export class Browser {
-  cookie = "";
-  setCookie = "";
+  readonly cookies = new Map<string, string>();
+  setCookies: string[] = [];
 
   constructor(private readonly headers: Record<string, string> = {}) {}
 
   async call(method: string, path: string, body?: object, headers: Record<string, string> = {}) {
+    const cookie = [...this.cookies].map(([name, value]) => `${name}=${value}`).join("; ");
     const response = await fetch(`${workspace.url}/api/${path}`, {
       method,
+      redirect: "manual",
       headers: {
         "sec-fetch-site": "same-origin",
-        ...(this.cookie && { cookie: this.cookie }),
+        ...(cookie && { cookie }),
         ...(body && { "content-type": "application/json" }),
         ...this.headers,
         ...headers,
       },
       ...(body && { body: JSON.stringify(body) }),
     });
-    const cookie = response.headers.get("set-cookie");
-    if (cookie) {
-      this.setCookie = cookie;
-      this.cookie = cookie.split(";")[0] ?? "";
+    this.setCookies = response.headers.getSetCookie();
+    for (const each of this.setCookies) {
+      const [name = "", value = ""] = (each.split(";")[0] ?? "").split("=");
+      if (value) this.cookies.set(name, value);
+      else this.cookies.delete(name);
     }
     const text = await response.text();
     return { status: response.status, body: text ? JSON.parse(text) : undefined, response };
   }
 
-  signIn = (email: string, password = PASSWORD) =>
-    this.call("POST", "session", { email, password });
+  /** Follows a link that leads elsewhere, and says where. */
+  async follow(path: string) {
+    const { status, response } = await this.call("GET", path);
+    expect(status).toBe(302);
+    return response.headers.get("location") ?? "";
+  }
+
+  /** From a click to the page where somebody ends up. */
+  async signIn(user: GoogleUser, { allow = false, without = [] as string[] } = {}) {
+    let address = await this.follow(`session/google${allow ? "?allow=true" : ""}`);
+    for (let round = 0; address.startsWith("https://accounts.google.com/"); round++) {
+      if (round > 1) throw new Error("Goes round in circles");
+      address = await this.follow(google.agree(address, user, without));
+    }
+    return address.replace("https://unite.example.org/#/", "");
+  }
+
   /** 200 if signed in. */
   check = async () => (await this.call("GET", "session")).status;
   get token() {
-    return this.cookie.split("=")[1] ?? "";
+    return this.cookies.get("unite_session") ?? "";
   }
 }
 
 beforeAll(async () => {
-  mailbox = await startMailbox();
+  process.env.PUBLIC_URL = "https://unite.example.org";
+  google = startGoogle();
   workspace = await startWorkspace();
 });
 
 beforeEach(() => {
   workspace.app.get(Limiter).reset();
-  mailbox.refuse(false);
+  google.fail(false);
 });
 
 afterAll(async () => {
   await workspace.stop();
-  await mailbox.stop();
+  google.stop();
+  delete process.env.PUBLIC_URL;
 });
 
 export const query = (text: string, values: unknown[] = []) => workspace.sql.query(text, values);
-let count = 0;
-export const newAddress = () => `person${++count}@example.org`;
 
-/** Somebody who can invite. */
-export let host: Browser;
-beforeAll(async () => {
-  const member = await workspace.addMember("human", "Host");
-  host = new Browser();
-  host.cookie = `unite_session=${member.token}`;
+let count = 0;
+/** Somebody who works at the company and has never been here. */
+export const newUser = (more: Partial<GoogleUser> = {}): GoogleUser => ({
+  sub: randomUUID(),
+  email: `person${++count}@example.org`,
+  name: "Mira",
+  hd: "example.org",
+  ...more,
 });
 
-export async function invite(email: string, name = "Mira") {
-  const { status, body } = await host.call("POST", "invitations", { email, name });
-  expect(status).toBe(201);
-  return {
-    invitation: body as InvitationSent,
-    token: await mailbox.link(email.toLowerCase(), "invitation"),
-  };
-}
-
 /** Somebody who has joined, on their first device. */
-export async function join(name = "Mira") {
-  const email = newAddress();
-  const { token } = await invite(email, name);
+export async function join(more: Partial<GoogleUser> = {}) {
+  const user = newUser(more);
   const browser = new Browser({ "user-agent": "First" });
-  const { status, body } = await browser.call("POST", "session/invited", {
-    token,
-    name,
-    password: PASSWORD,
-  });
-  expect(status).toBe(200);
-  return { email, id: body.id as string, browser };
+  expect(await browser.signIn(user)).toBe("signed-in");
+  const { body } = await browser.call("GET", "session");
+  return { user, email: user.email, id: body.id as string, browser };
 }
 
-export async function signIn(email: string, password = PASSWORD, userAgent = "Second") {
+export async function signIn(user: GoogleUser, userAgent = "Second") {
   const browser = new Browser({ "user-agent": userAgent });
-  const { status } = await browser.signIn(email, password);
-  return { browser, status };
+  return { browser, page: await browser.signIn(user) };
 }
 
 export const cli = async (...args: string[]) => {
@@ -123,15 +125,3 @@ export const cli = async (...args: string[]) => {
   process.exitCode = undefined;
   return { output: lines.join("\n"), failed };
 };
-export const linkIn = (output: string) => output.match(/#\/[\w-]+\/([\w-]+)/)?.[1] as string;
-
-/** Continues on another server until the work is done. */
-export async function on(other: typeof workspace, work: () => Promise<void>) {
-  const main = workspace;
-  workspace = other;
-  try {
-    await work();
-  } finally {
-    workspace = main;
-  }
-}

@@ -12,13 +12,11 @@ In development, use `pnpm --filter @unite/api cli <command>`.
 
 ## People
 
-| Command                    | What it does                                                                               |
-| -------------------------- | ------------------------------------------------------------------------------------------ |
-| `invite <email> <name>`    | Prints a link with which a person can join. It works once, for 7 days                      |
-| `set-email <email> <name>` | Changes the address of a person. Whoever has no account yet gets a link for one            |
-| `reset-password <name>`    | Prints a link to start over with a new passkey or password. It works for one hour          |
-| `disable <name>`           | Takes away the access of a person and their agent, and removes the copy from their devices |
-| `enable <name>`            | Lets a person in again                                                                     |
+| Command                    | What it does                                                                                 |
+| -------------------------- | -------------------------------------------------------------------------------------------- |
+| `set-email <email> <name>` | Says with which Google account a person signs in from now on                                 |
+| `disable <name>`           | Takes away the access of a person and their agent, also at Google, and empties their devices |
+| `enable <name>`            | Lets a person in again                                                                       |
 
 ## Agents
 

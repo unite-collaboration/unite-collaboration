@@ -6,21 +6,8 @@ const MAX_KEYS = 100_000;
 
 /** What can be tried how often. */
 const limits = {
-  /** One person from one place. Others elsewhere can still sign in with the same address. */
-  signInHere: { times: 10, per: 15 * MINUTE },
-  /** One person from anywhere, against guessing from many places. */
-  signInAs: { times: 100, per: 60 * MINUTE },
-  /** Anyone from one place. */
+  /** Anyone from one place. Everything else about signing in is up to Google. */
   signInFrom: { times: 100, per: 15 * MINUTE },
-  /** The password or a passkey, asked for again before a change. */
-  confirmPassword: { times: 10, per: 15 * MINUTE },
-  /** Starting to use or make a passkey, which costs little and happens again after changing one's mind. */
-  passkeyFrom: { times: 300, per: 15 * MINUTE },
-  resetFrom: { times: 20, per: 60 * MINUTE },
-  resetFor: { times: 5, per: 60 * MINUTE },
-  linkFrom: { times: 60, per: 15 * MINUTE },
-  /** Emails somebody can make this server send. */
-  sendMail: { times: 30, per: 60 * MINUTE },
 } as const;
 
 export type Limit = keyof typeof limits;

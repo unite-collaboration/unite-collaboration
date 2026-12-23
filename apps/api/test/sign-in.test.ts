@@ -1,161 +1,160 @@
-import { type DeviceSession, weaknessOf } from "@unite/contracts";
+import type { DeviceSession } from "@unite/contracts";
 import { describe, expect, it, vi } from "vitest";
+import { googleClient } from "../src/accounts/google.service.js";
 import { Limiter, placeOf } from "../src/accounts/limiter.js";
-import { hashPassword, verifyPassword } from "../src/accounts/passwords.js";
-import {
-  Browser,
-  cli,
-  invite,
-  join,
-  mailbox,
-  NEW_PASSWORD,
-  newAddress,
-  PASSWORD,
-  query,
-  signIn,
-  workspace,
-} from "./accounts.js";
+import { Browser, google, join, newUser, query, signIn, workspace } from "./accounts.js";
 import { Device, eventually } from "./workspace.js";
 
-describe("passwords", () => {
-  it("are refused if they are easy to guess, everywhere they can be chosen", async () => {
-    const { email, browser } = await join("Mira Berg");
-    await browser.call("POST", "account/password/forgot", { email });
-    const reset = await mailbox.link(email, "reset-password");
-    const invited = await invite(newAddress(), "Mira Berg");
-    for (const password of [
-      "short",
-      "elevenchars",
-      "aaaaaaaaaaaaaaaa",
-      "abababababababab",
-      "abcdefghijklmnop",
-      "123456789012",
-      "password1234",
-      "Passwort2026!",
-      "MiraBerg2026",
-      "x".repeat(201),
-    ]) {
-      const statuses = [
-        await browser.call("POST", "account/password", {
-          proof: { password: PASSWORD },
-          newPassword: password,
-        }),
-        await browser.call("POST", "account/password/reset", { token: reset, password }),
-        await new Browser().call("POST", "session/invited", {
-          token: invited.token,
-          name: "Mira Berg",
-          password,
-        }),
-      ].map(({ status }) => status);
-      expect(statuses, password).toEqual([400, 400, 400]);
-    }
-    // None of that used up the links.
-    const good = { token: reset, password: NEW_PASSWORD };
-    expect((await browser.call("POST", "account/password/reset", good)).status).toBe(204);
-  });
+const quietly = async <T>(work: () => Promise<T>) => {
+  const silent = vi.spyOn(console, "error").mockImplementation(() => {});
+  const result = await work().finally(() => silent.mockRestore());
+  return result;
+};
 
-  it("may be whatever else people like", () => {
-    const about = ["mira.berg@example.org", "Mira Berg"];
-    for (const good of [
-      PASSWORD,
-      NEW_PASSWORD,
-      "Tr0ub4dor&3xyz",
-      "пароль из многих слов",
-      "🦊🐻🐼🦁🐸 zoo time",
-    ]) {
-      expect(weaknessOf(good, about), good).toBeUndefined();
-    }
-    expect(weaknessOf("mira.berg@example.org", about)).toBeDefined();
-  });
-
-  it("are stored so that nobody can read them, and checked exactly", async () => {
-    const hash = await hashPassword("Straße am Meer 12");
-    expect(hash).toMatch(/^scrypt\$17\$8\$1\$/);
-    expect(await hashPassword("Straße am Meer 12")).not.toBe(hash);
-    expect(await verifyPassword("Straße am Meer 12", hash)).toBe(true);
-    // Typed on another keyboard, the same letters consist of other characters.
-    const composed = await hashPassword("café am Meer 12");
-    expect(await verifyPassword("cafe\u0301 am Meer 12", composed)).toBe(true);
-    for (const wrong of ["straße am Meer 12", "Straße am Meer 12 ", "", hash]) {
-      expect(await verifyPassword(wrong, hash), wrong).toBe(false);
-    }
-    expect(await verifyPassword("anything", undefined)).toBe(false);
-  });
-
-  it("and links are nowhere in the database", async () => {
-    const { email, browser } = await join();
-    await browser.call("POST", "account/password/forgot", { email });
-    const reset = await mailbox.link(email, "reset-password");
-    const { token } = await invite(newAddress());
-    const tables = ["actor", "account", "session", "invitation", "confirmation"];
-    const contents = await Promise.all(tables.map((name) => query(`select * from ${name}`)));
-    const all = JSON.stringify(contents.map(({ rows }) => rows));
-    for (const secret of [PASSWORD, reset, token, browser.token]) expect(all).not.toContain(secret);
-  });
-});
-
-describe("signing in", () => {
-  it("answers the same, whatever is wrong", async () => {
-    const { email } = await join();
-    const gone = await join();
-    await cli("disable", gone.id);
-    const answers = await Promise.all([
-      new Browser().signIn(email, "wrong password here"),
-      new Browser().signIn(newAddress()),
-      new Browser().signIn(gone.email),
+describe("signing in with Google", () => {
+  it("asks for what unite needs, and keeps the secrets of the way there in the browser", async () => {
+    const browser = new Browser();
+    const address = new URL(await browser.follow("session/google"));
+    expect(address.origin + address.pathname).toBe("https://accounts.google.com/o/oauth2/v2/auth");
+    const asked = Object.fromEntries(address.searchParams);
+    expect(asked).toMatchObject({
+      client_id: process.env.GOOGLE_CLIENT_ID,
+      redirect_uri: "https://unite.example.org/api/session/google/callback",
+      response_type: "code",
+      access_type: "offline",
+      code_challenge_method: "S256",
+    });
+    expect(asked.scope?.split(" ").sort()).toEqual([
+      "email",
+      "https://www.googleapis.com/auth/calendar.events",
+      "https://www.googleapis.com/auth/calendar.readonly",
+      "https://www.googleapis.com/auth/gmail.readonly",
+      "openid",
+      "profile",
     ]);
-    for (const { status, body, response } of answers) {
-      expect(status).toBe(401);
-      expect(body).toEqual(answers[0]?.body);
-      expect(response.headers.get("set-cookie")).toBeNull();
+    // Several can join, so Google must not narrow it down.
+    expect(asked.hd).toBeUndefined();
+    expect(browser.setCookies[0]).toMatch(
+      /^unite_google=\S+; Path=\/api\/session\/google; HttpOnly; SameSite=Lax; Max-Age=600; Secure$/,
+    );
+    const { verifier } = JSON.parse(
+      Buffer.from(browser.cookies.get("unite_google") ?? "", "base64url").toString(),
+    );
+    expect(address.href).not.toContain(verifier);
+    expect(address.href).not.toContain(process.env.GOOGLE_CLIENT_SECRET);
+  });
+
+  it("gives the device a cookie, and nothing else that could be read", async () => {
+    const user = newUser();
+    const browser = new Browser();
+    expect(await browser.signIn(user)).toBe("signed-in");
+    expect(browser.setCookies[0]).toMatch(
+      /^unite_session=unites_\S+; Path=\/; HttpOnly; SameSite=Strict; Max-Age=31536000; Secure$/,
+    );
+    expect(browser.cookies.has("unite_google")).toBe(false);
+    expect((await browser.call("GET", "session")).body).toMatchObject({
+      name: "Mira",
+      kind: "human",
+    });
+    const account = await browser.call("GET", "account");
+    expect(account.body).toEqual({
+      account: {
+        email: user.email,
+        permissions: ["read_mail", "read_calendars", "write_events"],
+        emailAlerts: true,
+      },
+    });
+    const { rows } = await query("select refresh_token from account where email = $1", [
+      user.email,
+    ]);
+    const pulled = await browser.call("GET", "sync/pull?cursor=0");
+    for (const { body } of [account, pulled]) {
+      expect(JSON.stringify(body)).not.toContain(rows[0].refresh_token);
+    }
+    expect(JSON.stringify(pulled.body)).not.toContain(user.email);
+    const all = await Promise.all(
+      ["actor", "account", "session"].map((name) => query(`select * from ${name}`)),
+    );
+    expect(JSON.stringify(all.map(({ rows }) => rows))).not.toContain(browser.token);
+  });
+
+  it("works only for the browser that asked, and once", async () => {
+    const user = newUser();
+    const mine = new Browser();
+    const address = google.agree(await mine.follow("session/google"), user);
+    const expired = "https://unite.example.org/#/sign-in/expired";
+    // Somebody sends their own link, so that others work in their account without knowing.
+    expect(await new Browser().follow(address)).toBe(expired);
+    const other = new Browser();
+    await other.follow("session/google");
+    expect(await other.follow(address)).toBe(expired);
+    const cookie = mine.cookies.get("unite_google") ?? "";
+    expect(await mine.follow(address)).toBe("https://unite.example.org/#/signed-in");
+    mine.cookies.set("unite_google", cookie);
+    expect(await mine.follow(address)).toBe(expired);
+    other.cookies.set("unite_google", "nonsense");
+    expect(await other.follow(address)).toBe(expired);
+    expect(other.token).toBe("");
+  });
+
+  it("does not believe an ID token that was made for something else", async () => {
+    for (const [claims, page] of [
+      [{ aud: "another-client" }, "expired"],
+      [{ nonce: "another" }, "expired"],
+      [{ exp: 1 }, "expired"],
+      [{ iss: "https://evil.example" }, "unavailable"],
+      [{ email_verified: false }, "unavailable"],
+    ] as const) {
+      const browser = new Browser();
+      google.forgeNext(claims);
+      expect(await quietly(() => browser.signIn(newUser()))).toBe(`sign-in/${page}`);
+      expect(browser.token).toBe("");
     }
   });
 
-  it("takes as long for somebody who does not exist", async () => {
-    const { email } = await join();
-    const time = async (address: string) => {
-      const started = performance.now();
-      await new Browser().signIn(address, "wrong password here");
-      return performance.now() - started;
-    };
-    const times = { known: [] as number[], unknown: [] as number[] };
-    for (let round = 0; round < 3; round++) {
-      times.known.push(await time(email));
-      times.unknown.push(await time(newAddress()));
-    }
-    // Without the same work, it would be a few milliseconds.
-    expect(Math.min(...times.unknown)).toBeGreaterThan(Math.min(...times.known) / 2);
+  it("says when somebody changed their mind, or Google is away", async () => {
+    const browser = new Browser();
+    const state = async () =>
+      new URL(await browser.follow("session/google")).searchParams.get("state");
+    const back = async (more: string) =>
+      (await browser.follow(`session/google/callback?state=${await state()}${more}`)).split(
+        "#/",
+      )[1];
+    expect(await back("&error=access_denied")).toBe("sign-in/cancelled");
+    expect(await quietly(() => back("&error=server_error"))).toBe("sign-in/unavailable");
+    expect(await quietly(() => back("&code=a&code=b"))).toBe("sign-in/unavailable");
+    google.fail(true);
+    expect(await quietly(() => browser.signIn(newUser()))).toBe("sign-in/unavailable");
+  });
+
+  it("leads back to the address from the settings, whatever the request says", async () => {
+    const evil = { "x-forwarded-host": "evil.example", forwarded: "host=evil.example" };
+    expect(await new Browser(evil).follow("session/google")).not.toContain("evil");
+    expect(await new Browser(evil).follow("session/google/callback")).not.toContain("evil");
   });
 
   it("is refused after too many attempts, and only for whoever made them", async () => {
-    const { email } = await join();
     const attacker = new Browser({ "x-forwarded-for": "203.0.113.5" });
-    const statuses = await Promise.all(
-      Array.from({ length: 14 }, () => attacker.signIn(email, "wrong password here")),
-    );
-    // All at once does not help.
-    expect(statuses.filter(({ status }) => status === 401)).toHaveLength(10);
-    expect(statuses.filter(({ status }) => status === 429)).toHaveLength(4);
-    // Neither does the right password, nor to claim to be somewhere else.
-    expect((await attacker.signIn(email)).status).toBe(429);
+    const pages = [];
+    for (let round = 0; round < 101; round++) {
+      pages.push(await attacker.follow("session/google/callback?state=x&code=x"));
+    }
+    expect(pages.at(-2)).toContain("expired");
+    expect(pages.at(-1)).toContain("too-many");
     const liar = new Browser({ "x-forwarded-for": "198.51.100.77, 203.0.113.5" });
-    expect((await liar.signIn(email)).status).toBe(429);
-    const owner = new Browser({ "x-forwarded-for": "192.0.2.10" });
-    expect((await owner.signIn(email)).status).toBe(200);
+    expect(await liar.signIn(newUser())).toBe("sign-in/too-many");
+    expect(await new Browser({ "x-forwarded-for": "192.0.2.10" }).signIn(newUser())).toBe(
+      "signed-in",
+    );
   });
 
-  it("is not refused for signing in correctly very often", async () => {
-    const { email } = await join();
-    for (let round = 0; round < 12; round++) expect((await signIn(email)).status).toBe(200);
-  });
-
-  it("limits an address from everywhere, and a place for every address", () => {
+  it("counts attempts by place", () => {
     const limiter = new Limiter();
-    for (let round = 0; round < 100; round++) limiter.take("signInAs", "a");
-    expect(() => limiter.take("signInAs", "a")).toThrow("Too many attempts");
-    expect(() => limiter.take("signInAs", "b")).not.toThrow();
-    vi.useFakeTimers({ now: Date.now() + 61 * 60_000 });
-    expect(() => limiter.take("signInAs", "a")).not.toThrow();
+    for (let round = 0; round < 100; round++) limiter.take("signInFrom", "a");
+    expect(() => limiter.take("signInFrom", "a")).toThrow("Too many attempts");
+    expect(() => limiter.take("signInFrom", "b")).not.toThrow();
+    vi.useFakeTimers({ now: Date.now() + 16 * 60_000 });
+    expect(() => limiter.take("signInFrom", "a")).not.toThrow();
     vi.useRealTimers();
     // One line at home has a whole network of addresses.
     expect(placeOf("2001:db8:1:2:aaaa::1")).toBe(placeOf("2001:db8:1:2:bbbb:1:2:3"));
@@ -164,14 +163,21 @@ describe("signing in", () => {
     expect(placeOf("::1")).toBe("0:0:0:0");
   });
 
+  it("cannot be set up halfway", () => {
+    const { GOOGLE_CLIENT_SECRET } = process.env;
+    process.env.GOOGLE_CLIENT_SECRET = "";
+    expect(googleClient).toThrow("GOOGLE_CLIENT_SECRET");
+    process.env.GOOGLE_CLIENT_SECRET = GOOGLE_CLIENT_SECRET;
+  });
+
   it("ends with signing out, also for whoever has copied the cookie", async () => {
     const { browser } = await join();
     const thief = new Browser();
-    thief.cookie = browser.cookie;
+    thief.cookies.set("unite_session", browser.token);
     const { status, response } = await browser.call("DELETE", "session");
     expect(status).toBe(204);
     expect(response.headers.get("clear-site-data")).toBe('"cache"');
-    expect(browser.setCookie).toContain("Max-Age=0");
+    expect(browser.setCookies[0]).toContain("Max-Age=0");
     expect(await thief.check()).toBe(401);
   });
 
@@ -206,9 +212,9 @@ describe("devices", () => {
     (await browser.call("GET", "account/sessions")).body as DeviceSession[];
 
   it("are listed, and can be emptied from elsewhere", async () => {
-    const { email, browser, id } = await join();
-    const lost = await signIn(email, PASSWORD, "Lost phone");
-    const kept = await signIn(email, PASSWORD, "Tablet");
+    const { user, browser, id } = await join();
+    const lost = await signIn(user, "Lost phone");
+    const kept = await signIn(user, "Tablet");
     const sessions = await list(browser);
     expect(sessions.map(({ userAgent, current }) => [userAgent, current]).sort()).toEqual([
       ["First", true],
@@ -237,29 +243,13 @@ describe("devices", () => {
     expect((await browser.call("GET", "session")).body.id).toBe(id);
   });
 
-  it("can still be emptied after a new password has signed them out", async () => {
-    const { email, browser } = await join();
-    const lost = await signIn(email, PASSWORD, "Lost phone");
-    await browser.call("POST", "account/password", {
-      proof: { password: PASSWORD },
-      newPassword: NEW_PASSWORD,
-    });
-    const token = await mailbox.link(email, "confirm-password");
-    await browser.call("POST", "account/password/confirm", { token });
-    const [entry] = (await list(browser)).filter(({ signedOut }) => signedOut);
-    expect(entry?.userAgent).toBe("Lost phone");
-    expect((await lost.browser.call("GET", "session")).body.accessEnded).toBeUndefined();
-    expect((await browser.call("DELETE", `account/sessions/${entry?.id}`)).status).toBe(204);
-    expect((await lost.browser.call("GET", "session")).body.accessEnded).toBe(true);
-  });
-
   it("are there once, however often somebody signs in", async () => {
-    const { email, browser } = await join();
-    const old = browser.cookie;
-    for (let round = 0; round < 3; round++) await browser.signIn(email);
+    const { user, browser } = await join();
+    const old = browser.token;
+    for (let round = 0; round < 3; round++) await browser.signIn(user);
     expect(await list(browser)).toHaveLength(1);
     const before = new Browser();
-    before.cookie = old;
+    before.cookies.set("unite_session", old);
     expect(await before.check()).toBe(401);
   });
 
@@ -269,23 +259,5 @@ describe("devices", () => {
     expect((await a.browser.call("DELETE", `account/sessions/${target?.id}`)).status).toBe(404);
     await a.browser.call("DELETE", "account/sessions");
     expect(await b.browser.check()).toBe(200);
-  });
-
-  it("do not stay signed in with an old password that was just being checked", async () => {
-    for (let round = 0; round < 4; round++) {
-      const { email, browser } = await join();
-      await browser.call("POST", "account/password", {
-        proof: { password: PASSWORD },
-        newPassword: NEW_PASSWORD,
-      });
-      const token = await mailbox.link(email, "confirm-password");
-      const late = new Browser();
-      const signingIn = late.signIn(email);
-      await new Promise((done) => setTimeout(done, round * 100));
-      const confirmed = await browser.call("POST", "account/password/confirm", { token });
-      expect(confirmed.status).toBe(204);
-      await signingIn;
-      expect(await late.check()).toBe(401);
-    }
   });
 });

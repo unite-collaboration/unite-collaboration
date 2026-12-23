@@ -25,6 +25,11 @@ process.env.S3_SECRET_ACCESS_KEY ??= "unite-development-secret";
 // Hundreds of megabytes. `search.test.ts` puts something in its place.
 process.env.SEARCH_MODEL ??= "off";
 
+// Nobody asks the real Google: see `google.ts`.
+process.env.GOOGLE_CLIENT_ID ??= "client.apps.googleusercontent.com";
+process.env.GOOGLE_CLIENT_SECRET ??= "google-secret";
+process.env.MEMBERS ??= "example.org, Second.example, guest@gmail.com, guest@partner.example";
+
 export interface Member {
   actor: Actor;
   token: string;

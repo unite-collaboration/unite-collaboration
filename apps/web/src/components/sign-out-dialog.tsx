@@ -33,8 +33,8 @@ export function SignOutDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Sign out?</AlertDialogTitle>
           <AlertDialogDescription>
-            This removes the copy of the workspace from this device. You need your passkey or
-            password to sign in again.
+            This removes the copy of the workspace from this device. You can sign in again with
+            Google.
           </AlertDialogDescription>
         </AlertDialogHeader>
         {lost && lost.length > 0 && (
