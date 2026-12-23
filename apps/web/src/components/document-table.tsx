@@ -2,8 +2,9 @@ import { arrayMove } from "@dnd-kit/sortable";
 import { placeInOutline, positionAfter, rowsWhileDragging } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { useState } from "react";
+import { unfoldedRows, useFolded } from "../use-folded";
 import { useClient } from "../use-sync";
-import { RecordTable } from "./record-table";
+import { DocumentRows } from "./document-rows";
 import { type Drop, SortableRows } from "./sortable-rows";
 
 interface DocumentTableProps {
@@ -40,7 +41,14 @@ export function DocumentTable({ entities, depths, search }: DocumentTableProps) 
   const [drag, setDrag] = useState<Drop>();
   /** Shown at once, until it has been stored. */
   const [held, setHeld] = useState<Row[]>();
-  const all = entities.map(({ id }) => ({ id, depth: depths.get(id) ?? 0 }));
+  const { folded, setFolded } = useFolded();
+  const everything = entities.map(({ id }) => ({ id, depth: depths.get(id) ?? 0 }));
+  const all = unfoldedRows(everything, folded);
+  const withInside = new Set(
+    everything.flatMap(({ id, depth }, index) =>
+      (everything[index + 1]?.depth ?? 0) > depth ? [id] : [],
+    ),
+  );
   const place = drag && placeInOutline(all, drag.id, drag.overId, drag.steps);
   const rows = held ?? (drag ? rowsWhileDragging(all, drag.id) : all);
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
@@ -52,12 +60,15 @@ export function DocumentTable({ entities, depths, search }: DocumentTableProps) 
     const found = placeInOutline(all, id, overId, steps);
     if (!found) return;
     const { parentId, afterId, depth } = found;
-    const siblings = all.flatMap((row, index) => {
-      const parent = all.slice(0, index).findLast((above) => above.depth < row.depth)?.id ?? null;
+    // Also those that are folded away.
+    const siblings = everything.flatMap((row, index) => {
+      const parent =
+        everything.slice(0, index).findLast((above) => above.depth < row.depth)?.id ?? null;
       const document = byId.get(row.id) as LocalEntity<"document"> | undefined;
       return row.id !== id && parent === parentId && document ? [document] : [];
     });
     setHeld(rowsAfter(all, target, depth));
+    if (parentId) setFolded(parentId, false);
     const position = positionAfter(siblings, afterId);
     await client.update("document", id, { parentId, position }).finally(() => setHeld(undefined));
   }
@@ -69,12 +80,13 @@ export function DocumentTable({ entities, depths, search }: DocumentTableProps) 
       onDrag={setDrag}
       onDrop={(target) => void drop(target)}
     >
-      <RecordTable
-        type="document"
-        entities={rows.flatMap(({ id }) => byId.get(id) ?? [])}
+      <DocumentRows
+        documents={rows.flatMap(({ id }) => byId.get(id) ?? [])}
         depths={depthOf}
+        withInside={withInside}
+        folded={folded}
+        onFold={setFolded}
         search={search}
-        isSortable
       />
     </SortableRows>
   );

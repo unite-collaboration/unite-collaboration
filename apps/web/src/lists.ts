@@ -53,6 +53,10 @@ const boardAndTable = [
  */
 const views: { [T in EntityType]?: ViewOf<T>[] } = {
   project: [...boardAndTable],
+  document: [
+    { id: "", title: "Outline" },
+    { id: "table", title: "Table" },
+  ],
   meeting: [
     {
       id: "",

@@ -12,6 +12,7 @@ import {
 import { Person } from "../presence";
 import { useInbox } from "../use-inbox";
 import { useActors } from "../use-sync";
+import { Ago } from "./ago";
 
 type News = ReturnType<typeof useInbox>["items"];
 
@@ -35,9 +36,7 @@ export function NewsList({ items }: { items: News }) {
                 <span className="font-medium">{title}</span>
               </ItemTitle>
               {text && <ItemDescription className="line-clamp-1">{text}</ItemDescription>}
-              <time className="text-muted-foreground text-xs" dateTime={at}>
-                {new Date(at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}
-              </time>
+              <Ago at={at} className="text-muted-foreground text-xs" />
             </ItemContent>
           </Item>
           <ItemActions className="absolute top-1/2 right-2 -translate-y-1/2">

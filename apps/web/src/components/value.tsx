@@ -2,9 +2,9 @@ import { displayName, type EntityDataByType, isOverdue } from "@unite/contracts"
 import type { LocalEntity } from "@unite/sync";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
-import { describeValue, type Field } from "../fields";
+import { describeDay, describeValue, type Field } from "../fields";
 import { titleOf } from "../links";
-import { Live, Person } from "../presence";
+import { Live, NamedPerson, Person } from "../presence";
 import { useActors, useClient, useEntity } from "../use-sync";
 import { useToday } from "../use-today";
 
@@ -12,7 +12,7 @@ interface ValueProps {
   entity: LocalEntity;
   field: Field;
   /** Shown if there is no value. */
-  empty?: string;
+  empty?: ReactNode;
 }
 
 /** A value in an overview. Always up to date, and marked while somebody edits it. */
@@ -40,6 +40,8 @@ function Text({ field, value }: { field: Field; value: unknown }) {
       return <LinkedTitle id={String(value)} />;
     case "actor":
       return <ActorName id={String(value)} />;
+    case "day":
+      return <Day day={String(value)} />;
     case "choice":
       return <Badge variant="outline">{describeValue(client, field, value)}</Badge>;
     default:
@@ -61,6 +63,14 @@ function ActorName({ id }: { id: string }) {
     </span>
   );
 }
+
+/** Only the face, for where the name would be too much. */
+export function PersonOf({ id }: { id: string }) {
+  const actor = useActors().find((each) => each.id === id);
+  return actor ? <NamedPerson actor={actor} /> : null;
+}
+
+const Day = ({ day }: { day: string }) => describeDay(day, useToday());
 
 function Due({ task, children }: { task: EntityDataByType["task"]; children: ReactNode }) {
   return isOverdue(task, useToday()) ? (

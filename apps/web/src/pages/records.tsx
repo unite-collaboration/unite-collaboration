@@ -6,9 +6,11 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/in
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Board } from "../components/board";
 import { AddToColumn, CreateButton } from "../components/create-record";
+import { DocumentRows } from "../components/document-rows";
 import { DocumentTable } from "../components/document-table";
 import { Nothing } from "../components/nothing";
 import { Page } from "../components/page";
+import { RecentDocuments } from "../components/recent-documents";
 import { RecordTable } from "../components/record-table";
 import { Toolbar, Views } from "../components/toolbar";
 import { fieldOf, nameOfOption } from "../fields";
@@ -65,8 +67,7 @@ export function RecordsPage({ type }: { type: EntityType }) {
   const search = query && `?${query}`;
   const isBoard = boardOf(type) !== undefined && !view;
   const { sorted, sorting } = useSorting(type, entities);
-  // The order by hand is only there when everything is.
-  const isOutline = type === "document" && !find && !sorting.by;
+  const isOutline = type === "document" && !view;
 
   return (
     <Page
@@ -85,8 +86,8 @@ export function RecordsPage({ type }: { type: EntityType }) {
         </Nothing>
       ) : isBoard ? (
         <RecordBoard type={type} entities={entities} search={search} />
-      ) : isOutline ? (
-        <DocumentTable entities={entities} depths={depths} search={search} />
+      ) : isOutline && entities.length > 0 ? (
+        <Documents entities={entities} depths={depths} search={search} isFound={find !== ""} />
       ) : entities.length ? (
         <RecordTable
           type={type}
@@ -101,6 +102,29 @@ export function RecordsPage({ type }: { type: EntityType }) {
         </Nothing>
       )}
     </Page>
+  );
+}
+
+interface DocumentsProps {
+  entities: readonly LocalEntity[];
+  depths: ReadonlyMap<string, number>;
+  search: string;
+  /** Whether these are only the ones somebody is looking for. */
+  isFound: boolean;
+}
+
+/** With only a few documents, those that were edited last are in sight anyway. */
+const MIN_FOR_RECENT = 5;
+
+/** What was edited last, and below it everything where it belongs. */
+function Documents({ entities, isFound, ...props }: DocumentsProps) {
+  // The order by hand is only there when everything is.
+  if (isFound) return <DocumentRows documents={entities} search={props.search} isFound />;
+  return (
+    <>
+      {entities.length >= MIN_FOR_RECENT && <RecentDocuments documents={entities} />}
+      <DocumentTable entities={entities} {...props} />
+    </>
   );
 }
 

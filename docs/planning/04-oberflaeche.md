@@ -36,7 +36,10 @@ Die Suche (⌘K) führt zu jedem Ort und jedem Eintrag und legt Neues an.
 - **Projects, Opportunities und Proposals:** Board nach Status oder Phase, mit der Summe je Spalte, wo es um
   Geld geht. Daneben dieselbe Tabelle wie überall.
 - **Listen** ohne Board zeigen zuerst, was offen ist; Erledigtes ist ein Reiter weiter. Jeder Wert ist in der
-  Tabelle änderbar, jede Spalte sortiert. Dokumente sind eingerückt, wie sie ineinander liegen.
+  Tabelle änderbar, jede Spalte sortiert. Was leer ist, zeigt erst die Zeile, bei der jemand ist.
+- **Documents:** oben, woran zuletzt geschrieben wurde, mit dem Anfang des Textes. Darunter die Gliederung:
+  auf- und zuklappen, verschieben, darin Neues anlegen, und wer wann zuletzt daran war. Projekt, Firma und
+  Kontakt ändert man in der Tabelle daneben.
 - **Files** erkennt man am Bild, deshalb eine Galerie.
 - **Liquidity:** Kontostand, tiefster Punkt, Ein- und Ausgänge, dann der Verlauf über 13 Wochen.
 - **Settings:** erst, was mich betrifft, dann, was alle betrifft.
@@ -52,6 +55,11 @@ Rechts, was jeder Eintrag hat, immer gleich: Details, Comments, Files, History.
 
 Von sich aus wie das Gerät, umstellbar im eigenen Menü und in den Settings. Das gilt für das Gerät, nicht für
 die Person, und verschwindet beim Abmelden. Farben kommen immer aus dem Theme, nie fest aus einer Komponente.
+
+## Zeit und Personen
+
+Tage heißen, wie man sie sagt: „Today“, „Tomorrow“, „Dec 28“, das Jahr nur, wenn es ein anderes ist. Was geschehen ist,
+sagt, wie lange es her ist, und genau, wenn man darauf zeigt. Auf Karten steht für eine Person ihr Gesicht.
 
 ## Verschieben
 

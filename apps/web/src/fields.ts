@@ -1,5 +1,6 @@
 import {
   type Actor,
+  addDays,
   displayName,
   type EntityType,
   entityDefinitions,
@@ -136,6 +137,25 @@ export const formatMoney = (client: SyncClient, cents: number, digits = 2) =>
 export const shortDay = (day: string) =>
   new Date(`${day}T00:00:00`).toLocaleDateString([], { day: "numeric", month: "short" });
 
+/** The year only matters when it is another one. */
+const dateOf = (date: Date) =>
+  date.toLocaleDateString([], {
+    day: "numeric",
+    month: "short",
+    ...(date.getFullYear() !== new Date().getFullYear() && { year: "numeric" }),
+  });
+
+const momentOf = (date: Date) =>
+  `${dateOf(date)}, ${date.toLocaleTimeString([], { timeStyle: "short" })}`;
+
+/** A day the way people say it: "Tomorrow", "Dec 28", "Jan 5, 2027". */
+export function describeDay(day: string, today: string): string {
+  if (day === today) return "Today";
+  if (day === addDays(today, 1)) return "Tomorrow";
+  if (day === addDays(today, -1)) return "Yesterday";
+  return dateOf(new Date(`${day}T00:00:00`));
+}
+
 /** "in" becomes "In". */
 export const nameOfOption = (option: string) => option.charAt(0).toUpperCase() + option.slice(1);
 
@@ -150,12 +170,9 @@ export function describeValue(
     case "money":
       return formatMoney(client, Number(value));
     case "day":
-      return new Date(`${value}T00:00:00`).toLocaleDateString();
+      return dateOf(new Date(`${value}T00:00:00`));
     case "moment":
-      return new Date(String(value)).toLocaleString([], {
-        dateStyle: "medium",
-        timeStyle: "short",
-      });
+      return momentOf(new Date(String(value)));
     case "actor": {
       const actor: Actor | undefined = client.actors.find(({ id }) => id === value);
       return actor ? displayName(actor, client.actors) : "";
