@@ -127,8 +127,12 @@ export class UploadsService implements OnApplicationShutdown {
   private async startImport(secret: string, actor: Actor, text: string, importId: string) {
     const job = { progress: { state: "running", done: 0, total: 0 } as Progress };
     const work = this.importFile
-      .run(actor, text, importId, (done, total) => {
+      .run(actor, text, importId, async (done, total) => {
         if (this.isStopping) throw new Error("The server is stopping");
+        // It can take minutes, and access can end in the meantime.
+        const current = await this.actors.find(actor.id);
+        if (!current || current.disabled)
+          throw new Error("Whoever started it has no access any more");
         job.progress = { state: "running", done, total };
       })
       .then(

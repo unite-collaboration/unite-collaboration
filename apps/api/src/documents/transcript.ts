@@ -27,11 +27,15 @@ export function replaceUtterances(
   const list = listOf(doc);
   const keyOf = ({ at, speaker, attendeeId, text }: Omit<Utterance, "id">) =>
     JSON.stringify([at, speaker, attendeeId, text]);
+  /** Where each is, the last one first, so that the next one can be taken from the end. */
   const places = new Map<string, number[]>();
-  for (const [index, entry] of list.toArray().entries()) {
+  for (const [index, entry] of [...list.toArray().entries()].reverse()) {
     const known = readUtterance(entry);
-    const key = known ? keyOf(known) : "";
-    places.set(key, [...(places.get(key) ?? []), index]);
+    if (!known) continue;
+    const key = keyOf(known);
+    const same = places.get(key);
+    if (same) same.push(index);
+    else places.set(key, [index]);
   }
   const before = Y.encodeStateVector(doc);
   let isChanged = false;
@@ -45,19 +49,29 @@ export function replaceUtterances(
       next = end;
       isChanged = true;
     };
+    let added: Y.Map<unknown>[] = [];
+    /** All at once, because each step into the middle of a long list takes time. */
+    const insertAdded = () => {
+      if (!added.length) return;
+      list.insert(next + moved, added);
+      moved += added.length;
+      added = [];
+      isChanged = true;
+    };
     const length = list.length;
     for (const each of said) {
-      const same = places.get(keyOf(each))?.find((index) => index >= next);
+      const known = places.get(keyOf(each)) ?? [];
+      while ((known.at(-1) ?? next) < next) known.pop();
+      const same = known.at(-1);
       if (same === undefined) {
-        const entry = new Y.Map<unknown>(Object.entries({ id: randomUUID(), ...each }));
-        list.insert(next + moved, [entry]);
-        moved++;
-        isChanged = true;
+        added.push(new Y.Map<unknown>(Object.entries({ id: randomUUID(), ...each })));
       } else {
+        insertAdded();
         removeUntil(same);
         next++;
       }
     }
+    insertAdded();
     removeUntil(length);
   });
   return isChanged ? Y.encodeStateAsUpdate(doc, before) : undefined;

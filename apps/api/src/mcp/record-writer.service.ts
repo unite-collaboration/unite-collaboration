@@ -62,7 +62,12 @@ export class RecordWriter {
 
   /** What "$" points to, but is not in this call. */
   async addEarlier(actor: Actor, records: readonly object[], ids: Map<string, string>) {
-    const names = [...JSON.stringify(records).matchAll(/"\$((?:[^"\\]|\\.)+)"|\/\$([^)\s"\\]+)\)/g)]
+    // Names have an end, as looking for it from every "$" to the end of the file would take forever.
+    const names = [
+      ...JSON.stringify(records).matchAll(
+        /"\$((?:[^"\\]|\\.)+)"|\(unite:[a-z_]{1,30}\/\$([^)\s"\\]{1,500})\)/g,
+      ),
+    ]
       .map(([, value, mentioned]) => (value ? JSON.parse(`"${value}"`) : (mentioned ?? "")))
       .filter((name: string) => name && !ids.has(name));
     const earlier = await this.entities.byExternalId(actor, [...new Set<string>(names)]);
@@ -185,7 +190,7 @@ export const withMentions = (texts: Texts, ids: ReadonlyMap<string, string>): Te
   Object.fromEntries(
     Object.entries(texts).map(([part, text]) => [
       part,
-      text?.replace(/\(unite:([a-z_]+)\/\$([^)\s]+)\)/g, (whole, type, name) =>
+      text?.replace(/\(unite:([a-z_]{1,30})\/\$([^)\s]{1,500})\)/g, (whole, type, name) =>
         ids.has(name) ? `(unite:${type}/${ids.get(name)})` : whole,
       ),
     ]),

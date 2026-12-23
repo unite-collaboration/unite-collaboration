@@ -2,9 +2,12 @@ import { randomUUID } from "node:crypto";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { Actor, Entity } from "@unite/contracts";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import * as Y from "yjs";
 import { ActorsService } from "../src/actors/actors.service.js";
+import { readUtterances, replaceUtterances } from "../src/documents/transcript.js";
 import { UploadsService } from "../src/files/uploads.service.js";
+import { withMentions } from "../src/mcp/record-writer.service.js";
 import { SyncService } from "../src/sync/sync.service.js";
 import { Browser, join, newUser, query, workspace } from "./accounts.js";
 import { eventually, type Member } from "./workspace.js";
@@ -432,6 +435,50 @@ describe("an import as a file", () => {
       error: expect.stringContaining("nowhere"),
     });
     expect(errors[5]?.error).toContain("already has a transcript");
+  });
+
+  it("ends when whoever started it loses access", async () => {
+    const leaving = await workspace.addMember("human", "Leaving");
+    const names = Array.from({ length: 50 }, (_, index) => `left-${index}`);
+    const lines = names.map((externalId) =>
+      JSON.stringify({ type: "company", data: { name: externalId, externalId } }),
+    );
+    let steps = 0;
+    const actors = workspace.app.get(ActorsService);
+    const find = actors.find.bind(actors);
+    const spy = vi.spyOn(actors, "find").mockImplementation(async (id) => {
+      if (id === leaving.actor.id && ++steps === 5) {
+        await query("update actor set disabled_at = now() where id = $1", [id]);
+      }
+      return find(id);
+    });
+    const { url } = workspace.app.get(UploadsService).planImport(leaving.actor.id, "left");
+    const answer = await fetch(`${workspace.url}${new URL(url).pathname}`, {
+      method: "PUT",
+      headers: { "content-type": "application/octet-stream" },
+      body: lines.join("\n"),
+    });
+    spy.mockRestore();
+    expect(await answer.json()).toMatchObject({ state: "failed" });
+    const there = await call<Entity[]>("find", { type: "company", importId: "left" });
+    expect(there.length).toBeGreaterThan(0);
+    expect(there.length).toBeLessThan(5);
+  });
+
+  it("does not take long for names without an end, or the same sentence again and again", () => {
+    const start = performance.now();
+    const text = "(unite:task/$".repeat(15_000);
+    expect(withMentions({ markdown: text }, new Map())).toEqual({ markdown: text });
+    const doc = new Y.Doc();
+    const said = (count: number) =>
+      Array.from({ length: count }, () => ({ at: 0, speaker: "", attendeeId: null, text: "Yes" }));
+    replaceUtterances(doc, said(20_000));
+    const [first] = readUtterances(doc);
+    expect(replaceUtterances(doc, said(20_000))).toBeUndefined();
+    replaceUtterances(doc, [{ at: 0, speaker: "", attendeeId: null, text: "No" }, ...said(19_999)]);
+    const after = readUtterances(doc);
+    expect([after.length, after[0]?.text, after[1]?.id]).toEqual([20_000, "No", first?.id]);
+    expect(performance.now() - start).toBeLessThan(5_000);
   });
 
   it("has a name even if nobody gave it one, so that it tells nobody", async () => {

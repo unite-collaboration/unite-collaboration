@@ -62,7 +62,8 @@ export class ImportFileService {
     actor: Actor,
     content: string,
     importId: string,
-    onProgress: (done: number, total: number) => void,
+    /** Called before each step. The import ends when it throws. */
+    onProgress: (done: number, total: number) => Promise<void>,
   ): Promise<ImportResult> {
     const errors = new Map<number, { externalId?: string; error: string }>();
     const refuse = (line: number, error: string, externalId?: string) => {
@@ -84,7 +85,7 @@ export class ImportFileService {
     });
     for (const { each, postponed } of inOrder(planned)) {
       const { line, type, data, externalId, before, entityId } = each;
-      onProgress(done++, total);
+      await onProgress(done++, total);
       const unknown = unknownIn(data, ids);
       if (unknown) {
         refuse(line, `Nothing has the externalId "${unknown}"`, externalId);
@@ -110,6 +111,7 @@ export class ImportFileService {
       }
     }
     for (const { each, links } of later) {
+      await onProgress(done, total);
       const entity = await this.entities.get(actor, each.entityId);
       const { error } = entity
         ? await this.writer.change(actor, entity, withIds(links, ids), {})
@@ -118,14 +120,13 @@ export class ImportFileService {
     }
     done = planned.length;
     for (const { line, type, data, texts, utterances, externalId, entityId } of written) {
-      onProgress(done++, total);
+      await onProgress(done++, total);
       const dates = datesOfText({ importId, ...data });
       const error = utterances
         ? await this.transcribe(actor, entityId, valuesOf(data).meetingId, utterances, ids, dates)
         : await this.writer.fill(actor, type, entityId, withMentions(texts, ids), dates);
       if (error) refuse(line, error, externalId);
     }
-    onProgress(total, total);
 
     const all = [...errors].sort(([a], [b]) => a - b).map(([line, each]) => ({ line, ...each }));
     return {
