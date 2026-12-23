@@ -24,8 +24,8 @@ catalogs:
     '@fontsource-variable/inter':
       specifier: ^5.3.2
       version: 5.3.2
-    '@fontsource/viaoda-libre':
-      specifier: ^5.3.1
+    '@fontsource-variable/syne':
+      specifier: ^5.2.0
       version: 5.3.1
     '@tailwindcss/vite':
       specifier: ^4.3.5
@@ -246,7 +246,7 @@ importers:
       '@fontsource-variable/inter':
         specifier: 'catalog:'
         version: 5.3.2
-      '@fontsource/viaoda-libre':
+      '@fontsource-variable/syne':
         specifier: 'catalog:'
         version: 5.3.1
       '@unite/contracts':
@@ -377,7 +377,7 @@ importers:
       '@astrojs/react':
         specifier: ^7.1.11
         version: 7.1.11(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(astro@7.5.2(@types/node@22.20.8)(esbuild@0.28.2)(idb-keyval@6.3.0)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
-      '@fontsource/viaoda-libre':
+      '@fontsource-variable/syne':
         specifier: 'catalog:'
         version: 5.3.1
       '@tailwindcss/vite':
@@ -2193,8 +2193,8 @@ packages:
   '@fontsource-variable/inter@5.3.2':
     resolution: {integrity: sha512-uCZvVMkXSHx/ZIfx4ahVFFH1iyI+Lm2utPI5X12NXXfoAjWBm50tC6N9clm5vBrAl0Fm0sa5Vrnr1qYGcEs67A==}
 
-  '@fontsource/viaoda-libre@5.3.1':
-    resolution: {integrity: sha512-oYBFz4CES7rndKpVI789dCrLdQ0KBjcH1eQzpRcpz9VwIf+YLGFjuvi6wWlVjRLZifdfJ1euJTBStCr5SSIoEA==}
+  '@fontsource-variable/syne@5.3.1':
+    resolution: {integrity: sha512-vsLN6OSEUqKJ9xHf5SRUeD7Q+3GQGjxoQUFwX2s9ARtQe6yiCayfhITJVFJ+KAINdxcwM1SbFyMhyFTIPuGjmQ==}
 
   '@handlewithcare/prosemirror-inputrules@0.1.4':
     resolution: {integrity: sha512-GMqlBeG2MKM+tXEFd2N+wIv5z4VvJTg8JtfJUrdjvFq2W6v+AW8oTgiWyFw8L3iEQwvtQcVJxU873iB0LXUNNw==}
@@ -9786,7 +9786,7 @@ snapshots:
 
   '@fontsource-variable/inter@5.3.2': {}
 
-  '@fontsource/viaoda-libre@5.3.1': {}
+  '@fontsource-variable/syne@5.3.1': {}
 
   '@handlewithcare/prosemirror-inputrules@0.1.4(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.4)':
     dependencies:

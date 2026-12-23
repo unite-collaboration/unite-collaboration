@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.0",
-    "@fontsource/viaoda-libre": "catalog:",
+    "@fontsource-variable/syne": "catalog:",
     "@fontsource-variable/inter": "catalog:",
     "@unite/contracts": "workspace:*",
     "astro": "catalog:",

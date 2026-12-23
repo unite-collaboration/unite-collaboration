@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@astrojs/react": "^7.1.11",
-    "@fontsource/viaoda-libre": "catalog:",
+    "@fontsource-variable/syne": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@unite/contracts": "workspace:*",
     "@unite/sync": "workspace:*",

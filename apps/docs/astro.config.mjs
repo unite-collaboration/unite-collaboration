@@ -19,7 +19,7 @@ export default defineConfig({
       editLink: { baseUrl: `${repository}/edit/main/apps/docs/` },
       customCss: [
         "@fontsource-variable/inter",
-        "@fontsource/viaoda-libre",
+        "@fontsource-variable/syne",
         "./src/styles/theme.css",
       ],
       components: {

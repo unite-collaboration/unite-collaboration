@@ -1,0 +1,12 @@
+---
+interface Props {
+  title: string;
+  class?: string;
+}
+const { title, class: className } = Astro.props;
+---
+
+<div class:list={["flex max-w-2xl flex-col gap-3 px-5 py-10 sm:px-8 sm:py-14", className]}>
+  <h2 class="text-balance font-display font-semibold text-2xl tracking-tight sm:text-4xl">{title}</h2>
+  <p class="text-pretty text-muted-foreground"><slot /></p>
+</div>

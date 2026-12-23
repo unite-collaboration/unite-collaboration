@@ -1,19 +1,15 @@
 @import "../../../web/src/index.css";
-@import "@fontsource/viaoda-libre";
+@import "@fontsource-variable/syne";
 
 /* The parts of the app on this website. */
 @source "../../../web/src";
 
-/* A few loud accents, the same in light and dark. Everything else is calm. */
+/* The accents of the website. Everything else is as calm as the app. */
 @theme {
-  --font-display: "Viaoda Libre", var(--font-sans);
-  --color-lime: #c8ff2e;
-  --color-pink: #ff5ca8;
-  --color-orange: #ff7a1f;
-  --color-mint: #2ff0b0;
-  --color-blue: #2b3bff;
-  --color-violet: #7b3dff;
-  --color-ink: #0a0a0a;
+  --font-display: "Syne Variable", var(--font-sans);
+  --color-first: #ff5ca8;
+  --color-second: #7b3dff;
+  --color-third: #2b3bff;
 }
 
 :root {
@@ -34,6 +30,10 @@ html {
   background-size: var(--cell) var(--cell);
   background-position: calc(50% + var(--cell) / 2) 0;
   mask-image: radial-gradient(ellipse 75% 85% at 50% 25%, black 25%, transparent 100%);
+}
+
+.hatched {
+  background-image: repeating-linear-gradient(-45deg, var(--line) 0 1px, transparent 1px 8px);
 }
 
 /* Somebody is always working on something. The colours are those of people in the app. */
@@ -87,18 +87,5 @@ html {
   }
   .beam {
     display: none;
-  }
-}
-
-@utility bento {
-  display: grid;
-  gap: --spacing(3);
-  padding: --spacing(3);
-  @variant sm {
-    gap: --spacing(4);
-    padding: --spacing(4);
-  }
-  @variant lg {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
   }
 }
