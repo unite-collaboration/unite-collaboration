@@ -37,7 +37,7 @@ export function RecordPanel({ entity, draft, onDraftDone = () => {} }: RecordPan
   return (
     <aside
       aria-label={`About this ${typeNames[entity.type].toLowerCase()}`}
-      className="w-full shrink-0 lg:sticky lg:top-16 lg:max-h-[calc(100svh-4rem)] lg:w-96 lg:self-start lg:overflow-y-auto lg:border-l lg:pb-4 lg:pl-6"
+      className="w-full shrink-0 lg:sticky lg:top-16 lg:max-h-[calc(100svh-4rem)] lg:w-80 2xl:w-96 lg:self-start lg:overflow-y-auto lg:border-l lg:pb-4 lg:pr-1 lg:pl-6"
     >
       <Tabs value={open} onValueChange={(value) => show(String(value))} className="gap-5">
         <TabsList className="w-full">

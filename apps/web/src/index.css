@@ -129,6 +129,26 @@
   color: var(--foreground);
 }
 
+/* Headings in the text are smaller than the title above it. */
+.bn-container [data-content-type="heading"] {
+  --level: 1.375em;
+}
+.bn-container [data-content-type="heading"][data-level="2"] {
+  --level: 1.2em;
+}
+.bn-container [data-content-type="heading"][data-level="3"] {
+  --level: 1.05em;
+}
+.bn-container [data-prev-level="1"] {
+  --prev-level: 1.375em;
+}
+.bn-container [data-prev-level="2"] {
+  --prev-level: 1.2em;
+}
+.bn-container [data-prev-level="3"] {
+  --prev-level: 1.05em;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

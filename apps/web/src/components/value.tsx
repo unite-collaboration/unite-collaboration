@@ -17,20 +17,23 @@ interface ValueProps {
 
 /** A value in an overview. Always up to date, and marked while somebody edits it. */
 export function Value({ entity, field, empty = "" }: ValueProps) {
-  const { id, type, data } = entity;
-  const value = (data as unknown as Record<string, unknown>)[field.name];
-  let text: ReactNode = <Text field={field} value={value} />;
-  if (value === null || value === "") {
-    if (!empty) return null;
-    text = <span className="text-muted-foreground">{empty}</span>;
-  } else if (type === "task" && field.name === "dueOn") {
-    text = <Due task={data as EntityDataByType["task"]}>{text}</Due>;
-  }
+  const value = (entity.data as unknown as Record<string, unknown>)[field.name];
+  if (isEmpty(value) && !empty) return null;
   return (
-    <Live id={id} field={field.name}>
-      {text}
+    <Live id={entity.id} field={field.name}>
+      <Plain entity={entity} field={field} value={value} empty={empty} />
     </Live>
   );
+}
+
+const isEmpty = (value: unknown) => value === null || value === "";
+
+/** The same without the mark, also for what is not saved yet. */
+export function Plain({ entity, field, value, empty }: ValueProps & { value: unknown }) {
+  if (isEmpty(value)) return <span className="text-muted-foreground">{empty}</span>;
+  const text = <Text field={field} value={value} />;
+  if (entity.type !== "task" || field.name !== "dueOn") return text;
+  return <Due task={entity.data as EntityDataByType["task"]}>{text}</Due>;
 }
 
 function Text({ field, value }: { field: Field; value: unknown }) {

@@ -51,6 +51,9 @@ Teilnehmende eines Meetings, nächste Termine einer wiederkehrenden Zahlung), Te
 
 Rechts, was jeder Eintrag hat, immer gleich: Details, Comments, Files, History.
 
+Felder sehen aus wie Text, bis jemand darauf zeigt oder hineingeht. Werte stehen dort wie in Übersichten, etwa mit dem
+Gesicht der Person. Überschriften im Text sind kleiner als der Titel.
+
 ## Hell und dunkel
 
 Von sich aus wie das Gerät, umstellbar im eigenen Menü und in den Settings. Das gilt für das Gerät, nicht für
