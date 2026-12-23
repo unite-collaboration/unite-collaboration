@@ -63,7 +63,7 @@ export const actor = pgTable(
     id: uuid().primaryKey(),
     kind: actorKind().notNull(),
     name: text().notNull(),
-    /** Only agents have an access token. People sign in, see `session`. */
+    /** Only agents have one, and only if they do not come in through `agent_grant`. People have a `session`. */
     tokenHash: text("token_hash").unique(),
     /** The person an agent works for. */
     ownerId: uuid("owner_id").references((): AnyPgColumn => actor.id),
@@ -72,7 +72,7 @@ export const actor = pgTable(
   },
   (table) => [
     check("actor_named", sql`btrim(${table.name}) <> ''`),
-    check("actor_token", sql`(${table.kind} = 'agent') = (${table.tokenHash} is not null)`),
+    check("actor_token", sql`${table.kind} = 'agent' or ${table.tokenHash} is null`),
     check(
       "actor_owned",
       sql`${table.ownerId} is null or (${table.kind} = 'agent' and ${table.ownerId} <> ${table.id})`,
@@ -977,6 +977,53 @@ export const agentConnection = pgTable(
       sql`(${table.webhookUrl} is null) = (${table.webhookToken} is null)`,
     ),
   ],
+);
+
+/** A place from where a person lets their agent work, such as Claude Code on one computer. */
+export const agentGrant = pgTable(
+  "agent_grant",
+  {
+    id: uuid().primaryKey(),
+    agentId: uuid("agent_id")
+      .notNull()
+      .references(() => actor.id),
+    clientId: text("client_id").notNull(),
+    clientName: text("client_name").notNull(),
+    createdAt: moment("created_at").notNull().defaultNow(),
+    lastUsedAt: moment("last_used_at"),
+  },
+  (table) => [index("agent_grant_agent").on(table.agentId)],
+);
+
+/** What a person has just agreed to. Exchanged for a grant within a minute, and only once. */
+export const agentCode = pgTable("agent_code", {
+  hash: text().primaryKey(),
+  ownerId: uuid("owner_id")
+    .notNull()
+    .references(() => actor.id),
+  clientId: text("client_id").notNull(),
+  clientName: text("client_name").notNull(),
+  redirectUri: text("redirect_uri").notNull(),
+  challenge: text().notNull(),
+  expiresAt: moment("expires_at").notNull(),
+});
+
+export const agentTokenKind = pgEnum("agent_token_kind", ["access", "refresh"]);
+
+/** The secrets of a grant. Only their hashes. */
+export const agentToken = pgTable(
+  "agent_token",
+  {
+    hash: text().primaryKey(),
+    grantId: uuid("grant_id")
+      .notNull()
+      .references(() => agentGrant.id, cascade),
+    kind: agentTokenKind().notNull(),
+    expiresAt: moment("expires_at").notNull(),
+    /** A refresh token works once. If it comes again much later, somebody has copied it. */
+    usedAt: moment("used_at"),
+  },
+  (table) => [index("agent_token_grant").on(table.grantId)],
 );
 
 export const requestState = pgEnum("request_state", [

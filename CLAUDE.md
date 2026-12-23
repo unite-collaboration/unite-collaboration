@@ -41,6 +41,9 @@ marked open there is not decided.
   Everything about accounts is in `apps/api/src/accounts`, takes `lockAccounts` first, and needs a test (`accounts`,
   `sign-in`), with `test/google.ts` in place of Google. Refresh tokens never leave the server.
   Links are built from `PUBLIC_URL`, never from a request.
+- Claude comes in through OAuth, only if somebody who is signed in agrees (`agents/grants.service.ts`), and what it gets
+  opens only routes with `@ForAgents()`. Which programs may ask is decided only in `agents/clients.ts`. Every change
+  needs a test in `grants`.
 - What goes into an inbox is sent by `notifications/alerts.service.ts`. Emails contain titles, never what somebody
   wrote. A new kind of device is a `Channel` in `apps/api/src/push`.
 - What the server fills in (`complete`) or keeps consistent (`tidy`) is in `apps/api/src/sync/completion.ts`. What

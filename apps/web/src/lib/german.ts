@@ -555,13 +555,8 @@ export const german = {
   "Only needed for @claude and for tasks you assign to it. For this, Claude has a scheduled task, which used to be called a routine.":
     "Nur nötig für @claude und für Aufgaben, die du ihm gibst. Dafür gibt es bei Claude eine geplante Aufgabe („Scheduled task“), früher Routine genannt.",
   Optional: "Optional",
-  "Create an access token": "Zugangstoken erstellen",
   "In the advanced settings, unite has to be among the connectors. Set up MCP first.":
     "In den erweiterten Einstellungen muss unite bei den Connectors dabei sein. Richte dafür zuerst MCP ein.",
-  "Connect it and press Test at the top. Claude then appears as somebody who is here.":
-    "Klick auf Verbinden und dann oben auf Testen. Claude erscheint dann als anwesend.",
-  "Ask Claude what is new in unite. It then appears at the top as somebody who is here.":
-    "Frag Claude, was es in unite Neues gibt. Er erscheint dann oben als anwesend.",
   "Without a webhook, nothing can wake Claude. It can be added in the settings":
     "Ohne Webhook kann nichts Claude wecken. Du kannst ihn in den Einstellungen hinzufügen",
   "The agent was disconnected": "Claude wurde getrennt",
@@ -586,28 +581,48 @@ export const german = {
   "Create the task. Copy its “Fire URL” and the token into the fields below. Claude shows the token only once.":
     "Leg die Aufgabe an. Kopiere ihre „Fire URL“ und den Token in die Felder unten. Claude zeigt den Token nur einmal.",
   "Webhook address (Fire URL)": "Webhook-Adresse (Fire URL)",
-  "With this address and an access token, Claude reads and writes in unite.":
-    "Mit dieser Adresse und einem Zugangstoken liest und schreibt Claude in unite.",
-  "This is your access token": "Das ist dein Zugangstoken",
-  "It is shown only now. Whoever has it can act as your Claude.":
-    "Er wird nur jetzt gezeigt. Wer ihn hat, kann als dein Claude handeln.",
   "Open the connectors of Claude, press “Add” and then “Add custom connector”.":
     "Öffne bei Claude die Connectors, klick auf „Add“ und dann auf „Add custom connector“.",
-  "With a Team or Enterprise plan, only an owner of it can add one.":
-    "Bei einem Team- oder Enterprise-Plan kann das nur ein Owner.",
-  "Enter the address from above. Add the request header “authorization” with the value from above, including the word Bearer.":
-    "Trag die Adresse von oben ein. Füge den Request-Header „authorization“ mit dem Wert von oben hinzu, samt dem Wort Bearer.",
   "Also in Claude Code": "Auch in Claude Code",
-  "Run this once in a terminal, and unite is there in all your projects.":
-    "Führ das einmal im Terminal aus, und unite ist in allen deinen Projekten da.",
-  "Put your access token in the place of the dots.":
-    "Setz deinen Zugangstoken anstelle der Punkte ein.",
   Command: "Befehl",
-  "If you no longer have it. The old one then stops working everywhere.":
-    "Falls du ihn nicht mehr hast. Der alte funktioniert dann nirgends mehr.",
-  "Header Authorization": "Header Authorization",
+  "Connect it and press Test. Claude then appears as somebody who is here.":
+    "Klick auf Verbinden und dann auf Testen. Claude erscheint dann als anwesend.",
+  "Give Claude this address. It then sends you here, and you decide whether it may come in.":
+    "Gib Claude diese Adresse. Er schickt dich dann hierher, und du entscheidest, ob er hineindarf.",
+  "Not connected": "Nicht verbunden",
+  "Disconnect everything": "Alles trennen",
+  "Last active": "Zuletzt aktiv",
+  "Access token": "Zugangstoken",
+  "From before. Whoever has it can act as your Claude.":
+    "Von früher. Wer ihn hat, kann als dein Claude handeln.",
+  "With a Team or Enterprise plan, an owner of it does this once for everybody, in the settings of the organization.":
+    "Bei einem Team- oder Enterprise-Plan macht das ein Owner einmal für alle, in den Einstellungen der Organisation.",
+  "Enter the address from above. Leave everything else empty.":
+    "Trag die Adresse von oben ein. Lass alles andere leer.",
+  "Press “Connect” at unite there, and allow it here. Everybody does this themselves.":
+    "Klick dort bei unite auf „Connect“ und erlaub es hier. Das macht jede Person für sich.",
+  "Run this once in a terminal. Then enter /mcp in Claude Code, choose unite and sign in.":
+    "Führ das einmal im Terminal aus. Gib dann in Claude Code /mcp ein, wähle unite und melde dich an.",
+  "Let {name} into unite?": "{name} in unite hineinlassen?",
+  "It can then read and change whatever you can, your private conversations included. Everyone sees that it was your Claude.":
+    "Er kann dann alles lesen und ändern, was du kannst, auch in deinen privaten Unterhaltungen. Alle sehen, dass es dein Claude war.",
+  "You are signed in as {name}.": "Du bist als {name} angemeldet.",
+  "The access goes to {host}.": "Der Zugang geht an {host}.",
+  "The access goes to a program on this computer.":
+    "Der Zugang geht an ein Programm auf diesem Computer.",
+  Allow: "Erlauben",
+  "Only allow this if you have just started it in Claude yourself. You can end it in the settings at any time.":
+    "Erlaub das nur, wenn du es gerade selbst in Claude gestartet hast. Du kannst es in den Einstellungen jederzeit beenden.",
+  "Claude cannot be connected": "Claude lässt sich nicht verbinden",
+  "Go to unite": "Zu unite",
+  "Back to Claude": "Zurück zu Claude",
+  "You can close this page if it stays open.":
+    "Falls diese Seite offen bleibt, kannst du sie schließen.",
+  "This request is not complete. Start again in Claude.":
+    "Diese Anfrage ist unvollständig. Fang in Claude noch einmal an.",
+  "unite does not know the program that asks. Only Claude can be connected.":
+    "unite kennt das Programm nicht, das hier anfragt. Nur Claude lässt sich verbinden.",
   "How to set it up": "So richtest du es ein",
-  "New access token": "Neuer Zugangstoken",
   Prompt: "Prompt",
   "Stored. Leave empty to keep it.": "Gespeichert. Leer lassen, um ihn zu behalten.",
   Test: "Testen",
@@ -628,7 +643,6 @@ export const german = {
   "Disconnected. Your Claude has no access any more.":
     "Getrennt. Dein Claude hat keinen Zugang mehr.",
   "Saved.": "Gespeichert.",
-  "The old access token no longer works.": "Der alte Zugangstoken funktioniert nicht mehr.",
   "The address has to start with https://api.anthropic.com/":
     "Die Adresse muss mit https://api.anthropic.com/ beginnen",
   "The token of the webhook is missing": "Der Token des Webhooks fehlt",

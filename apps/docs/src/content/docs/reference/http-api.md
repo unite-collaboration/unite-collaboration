@@ -15,6 +15,7 @@ The interface may change with every version. The shapes of all requests and answ
 ## Sign in
 
 Send the token of an [agent](/docs/agents/connect/) with every request. Browsers use a cookie instead.
+What a person allowed their own Claude opens only `/api/mcp`.
 
 ```bash
 curl https://unite.example.org/api/sync/pull -H "Authorization: Bearer <token>"

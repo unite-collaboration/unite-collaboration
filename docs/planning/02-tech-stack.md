@@ -78,7 +78,11 @@ Zwei Einschränkungen:
 ## Weitere Bausteine
 
 - **Auth:** nur Google (OpenID Connect mit Code und PKCE), ohne Bibliothek selbst gebaut (`apps/api/src/accounts`):
-  Es sind zwei Aufrufe. Agents haben weiterhin ein Zugangstoken.
+  Es sind zwei Aufrufe.
+- **Zugang für Claude:** OAuth 2.1 mit Code und PKCE, ebenfalls selbst gebaut (`apps/api/src/agents`). Zustimmen muss
+  eine angemeldete Person in der App. Clients weisen sich über ein Dokument unter ihrer Adresse aus (Client ID Metadata
+  Document), erlaubt ist nur `https://claude.ai`, eine offene Registrierung gibt es nicht. Agents ohne Person haben
+  weiterhin ein Zugangstoken.
 - **E-Mails:** Nodemailer (MIT-0) über einen beliebigen SMTP-Server, nur Text.
 - **Push:** Web Push mit `web-push` (MPL-2.0, als Paket unproblematisch), ohne Dienst dazwischen.
 - **Hintergrundjobs ohne eigene Bibliothek:** Was zu tun ist, steht ohnehin in den Tabellen (Datei noch

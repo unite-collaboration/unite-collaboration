@@ -12,6 +12,8 @@ import { ActorsService } from "./actors/actors.service.js";
 import { AuthGuard } from "./actors/auth.guard.js";
 import { AgentsController } from "./agents/agents.controller.js";
 import { AgentsService } from "./agents/agents.service.js";
+import { GrantsService } from "./agents/grants.service.js";
+import { MetadataController, OAuthController } from "./agents/oauth.controller.js";
 import { DatabaseModule } from "./database/database.module.js";
 import { DocumentsService } from "./documents/documents.service.js";
 import { FormerNotesService } from "./documents/former-notes.service.js";
@@ -47,6 +49,8 @@ import { SyncService } from "./sync/sync.service.js";
     FilesController,
     SearchController,
     AgentsController,
+    OAuthController,
+    MetadataController,
     McpController,
   ],
   providers: [
@@ -69,6 +73,7 @@ import { SyncService } from "./sync/sync.service.js";
     SearchIndexService,
     SearchService,
     AgentsService,
+    GrantsService,
     PresenceService,
     McpToolsService,
     LiveGateway,

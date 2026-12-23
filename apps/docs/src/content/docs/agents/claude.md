@@ -25,17 +25,20 @@ There are two connections, one for each direction. _Settings_, _Your Claude_ has
 
 This is enough to work in unite from Claude or Claude Code, whenever you ask it to.
 
-1. Press _Create an access token_ in unite. It is shown only once.
-2. Open the [connectors](https://claude.ai/customize/connectors) of Claude, press _Add_ and then _Add custom connector_.
-   With a Team or Enterprise plan, only an owner of it can do that.
-3. Enter the address from unite, and the request header `authorization` with `Bearer` and the token.
+1. Open the [connectors](https://claude.ai/customize/connectors) of Claude, press _Add_ and then _Add custom connector_.
+   With a Team or Enterprise plan, an owner of it does this once for everybody, in the settings of the organization.
+2. Enter the address from unite, such as `https://unite.example.org/api/mcp`. Leave everything else empty.
+3. Press _Connect_ at unite in the connectors. Claude sends you to unite, where you sign in and press _Allow_.
 
-For Claude Code, run this once instead:
+Everybody does the last step themselves, so that everybody has a Claude of their own, also with a Team plan.
+
+For Claude Code, run this once, then enter `/mcp`, choose unite and sign in:
 
 ```bash
-claude mcp add --transport http --scope user unite https://unite.example.org/api/mcp \
-  --header "Authorization: Bearer <token>"
+claude mcp add --transport http --scope user unite https://unite.example.org/api/mcp
 ```
+
+The settings list every place you have allowed, and when it was last active. You can disconnect each by itself.
 
 ### Webhook: unite wakes your Claude
 
@@ -77,8 +80,15 @@ Tasks that an agent assigns, that are done already, or that were brought in from
 
 ## Security
 
-- Whoever has the access token can act as your Claude. _New access token_ in the settings makes the old
-  one useless, and _Disconnect_ ends all access.
+- Nobody can connect without you: somebody who is signed in to unite has to press _Allow_, and Claude then works
+  for that person only. Whoever cannot sign in to unite cannot connect a Claude either.
+- Only programs of Claude can ask, because unite accepts nobody who is not at `https://claude.ai`. To allow others that publish a
+  [client ID metadata document](https://modelcontextprotocol.io/specification/draft/basic/authorization), set
+  `AGENT_CLIENT_ORIGINS`.
+- What Claude gets opens only MCP. It is valid for an hour and is then renewed. After 90 days without use, you have
+  to allow it again. _Disconnect_ in the settings ends it at once, and so does taking away your access to unite.
+- An access token from an earlier version still works until you disconnect it in the settings. Whoever has it can
+  act as your Claude.
 - The webhook token is stored in the database and never shown again. All it can do is start your scheduled task.
 - Claude reads what others write in unite. As with any assistant, somebody could try to mislead it with
   a text or a file. Every change it makes is in the history and can be undone.

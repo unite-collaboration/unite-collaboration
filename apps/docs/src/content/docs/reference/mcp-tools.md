@@ -4,8 +4,8 @@ title: MCP tools
 description: Every tool an agent has in unite.
 ---
 
-The server speaks MCP over Streamable HTTP at `/api/mcp`, with the token of the agent as a bearer token. It keeps no
-sessions, so a restart disconnects nobody. How to connect is in [Connect any agent](/docs/agents/connect/).
+The server speaks MCP over Streamable HTTP at `/api/mcp`, with a bearer token: that of the agent, or the one Claude
+gets when a person [lets it in](/docs/agents/claude/). It keeps no sessions, so a restart disconnects nobody. How to connect is in [Connect any agent](/docs/agents/connect/).
 
 What the fields of each type mean is in [Records](/docs/reference/records/). Agents get the same descriptions with
 the tools.

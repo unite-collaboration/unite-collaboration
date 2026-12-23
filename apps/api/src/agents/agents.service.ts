@@ -4,21 +4,26 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from "@nestjs/common";
-import type {
-  Actor,
-  AgentConnection,
-  AgentConnectionCreated,
-  AgentRequest,
-  ConnectAgent,
-} from "@unite/contracts";
-import { and, asc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
+import type { Actor, AgentConnection, AgentRequest, ConnectAgent } from "@unite/contracts";
+import { and, asc, eq, exists, gt, inArray, isNull, lte, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Subscription } from "rxjs";
+import { lockAccounts } from "../accounts/accounts.service.js";
 import { ActorsService } from "../actors/actors.service.js";
 import { Loop } from "../background/loop.js";
-import type { Database } from "../database/database.js";
+import type { Database, Transaction } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
-import { actor, agentConnection, agentRequest, comment, entity, task } from "../database/schema.js";
+import {
+  actor,
+  agentCode,
+  agentConnection,
+  agentGrant,
+  agentRequest,
+  agentToken,
+  comment,
+  entity,
+  task,
+} from "../database/schema.js";
 import { SyncService } from "../sync/sync.service.js";
 import { isVisibleTo } from "../sync/visibility.js";
 import { callWebhook, type Outcome } from "./webhook.js";
@@ -64,51 +69,78 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
     const found = await this.findConnection(ownerId);
     if (!found) return undefined;
     const { webhookToken: _, lastCalledAt, ...connection } = found;
-    return { ...connection, lastCalledAt: lastCalledAt?.toISOString() ?? null };
+    const grants = await this.db
+      .select()
+      .from(agentGrant)
+      .where(and(eq(agentGrant.agentId, found.agentId), canComeBack(this.db)))
+      .orderBy(asc(agentGrant.createdAt));
+    return {
+      ...connection,
+      lastCalledAt: lastCalledAt?.toISOString() ?? null,
+      grants: grants.map(({ id, clientName, createdAt, lastUsedAt }) => ({
+        id,
+        name: clientName,
+        createdAt: createdAt.toISOString(),
+        lastUsedAt: lastUsedAt?.toISOString() ?? null,
+      })),
+    };
   }
 
-  async connect(ownerId: string, input: ConnectAgent): Promise<AgentConnectionCreated> {
+  /** What can wake the agent. It works in unite only once its person lets it in, see `GrantsService`. */
+  async connect(ownerId: string, input: ConnectAgent): Promise<AgentConnection> {
     const known = await this.findConnection(ownerId);
     const webhookToken = input.webhookToken ?? known?.webhookToken;
     if (!webhookToken) throw new BadRequestException("The token of the webhook is missing");
-    const token = await this.save(ownerId, known, { webhookUrl: input.webhookUrl, webhookToken });
-    const connection = (await this.connection(ownerId)) as AgentConnection;
-    return { ...connection, ...(token && { token }) };
-  }
-
-  /** Returns the access token if the agent had no access before. */
-  private async save(
-    ownerId: string,
-    known: { agentId: string } | undefined,
-    webhook: { webhookUrl: string; webhookToken: string } | Record<string, never>,
-  ) {
-    let agentId = known?.agentId ?? (await this.agentOf(ownerId));
-    let token: string | undefined;
-    if (!agentId) {
-      const created = await this.actors.createAgent(NAME, ownerId);
-      agentId = created.actor.id;
-      token = created.token;
-    } else if (!known) token = await this.actors.renewToken(agentId);
-    const values = { ...webhook, problem: null };
-    await this.db
-      .insert(agentConnection)
-      .values({ agentId, ...values })
-      .onConflictDoUpdate({ target: agentConnection.agentId, set: values });
+    await this.db.transaction(async (tx) => {
+      await lockAccounts(tx);
+      const agentId = await this.activate(tx, ownerId);
+      await tx
+        .update(agentConnection)
+        .set({ webhookUrl: input.webhookUrl, webhookToken, problem: null })
+        .where(eq(agentConnection.agentId, agentId));
+    });
     this.sync.announce();
-    return token;
+    return (await this.connection(ownerId)) as AgentConnection;
   }
 
-  /** The first one is enough to work through MCP. A webhook can follow, or not. */
-  async newToken(ownerId: string): Promise<string> {
+  /** The agent of this person, ready to work. Whoever calls this has locked the accounts. */
+  async activate(tx: Transaction, ownerId: string): Promise<string> {
+    const [known] = await tx.select().from(actor).where(eq(actor.ownerId, ownerId));
+    if (known?.disabledAt) {
+      // An access token from before it was disconnected must not work again.
+      const change = { disabledAt: null, tokenHash: null };
+      await tx.update(actor).set(change).where(eq(actor.id, known.id));
+    }
+    const agentId = known?.id ?? (await this.actors.addAgent(tx, NAME, ownerId)).id;
+    await tx.insert(agentConnection).values({ agentId }).onConflictDoNothing();
+    return agentId;
+  }
+
+  async removeWebhook(ownerId: string) {
     const known = await this.findConnection(ownerId);
-    const first = known ? undefined : await this.save(ownerId, known, {});
-    if (first) return first;
-    const agentId = known?.agentId ?? (await this.agentOf(ownerId));
-    if (!agentId) throw new Error("There is no agent to give a token to");
-    return this.actors.renewToken(agentId);
+    if (!known) return;
+    await this.db
+      .update(agentConnection)
+      .set({ webhookUrl: null, webhookToken: null, problem: null })
+      .where(eq(agentConnection.agentId, known.agentId));
+    await this.disconnectIfUnused(ownerId);
+  }
+
+  async removeToken(ownerId: string) {
+    await this.db.update(actor).set({ tokenHash: null }).where(eq(actor.ownerId, ownerId));
+    await this.disconnectIfUnused(ownerId);
+  }
+
+  /** Nobody should be able to give a task to an agent that has no way in any more. */
+  async disconnectIfUnused(ownerId: string) {
+    const left = await this.connection(ownerId);
+    if (left && !left.webhookUrl && !left.hasToken && !left.grants.length) {
+      await this.disconnect(ownerId);
+    }
   }
 
   async disconnect(ownerId: string) {
+    await this.db.delete(agentCode).where(eq(agentCode.ownerId, ownerId));
     const known = await this.findConnection(ownerId);
     if (!known) return;
     await this.actors.disableAgent(known.agentId);
@@ -341,6 +373,7 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
         webhookToken: agentConnection.webhookToken,
         lastCalledAt: agentConnection.lastCalledAt,
         problem: agentConnection.problem,
+        hasToken: sql<boolean>`${actor.tokenHash} is not null`,
       })
       .from(agentConnection)
       .innerJoin(actor, eq(actor.id, agentConnection.agentId))
@@ -354,6 +387,21 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
     return found?.id;
   }
 }
+
+/** Whoever has not come for months has to be let in again. */
+const canComeBack = (db: Database) =>
+  exists(
+    db
+      .select()
+      .from(agentToken)
+      .where(
+        and(
+          eq(agentToken.grantId, agentGrant.id),
+          eq(agentToken.kind, "refresh"),
+          gt(agentToken.expiresAt, sql`now()`),
+        ),
+      ),
+  );
 
 const openStates = ({ state }: { state?: RequestState }): RequestState[] =>
   state === "failed" ? ["waiting", "called", "working"] : ["waiting"];

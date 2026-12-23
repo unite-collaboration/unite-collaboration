@@ -3,9 +3,10 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import type { AgentConnectionCreated, AgentRequest } from "@unite/contracts";
+import type { AgentConnection, AgentRequest } from "@unite/contracts";
 import { displayName } from "@unite/contracts";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { ActorsService } from "../src/actors/actors.service.js";
 import { SyncService } from "../src/sync/sync.service.js";
 import { Device, type Member, startWorkspace } from "./workspace.js";
 
@@ -29,6 +30,13 @@ const manage = (member: Pick<Member, "token">, method: string, path = "", body?:
     },
     ...(body && { body: JSON.stringify(body) }),
   });
+
+/** With an access token. How a person lets Claude in is in `grants.test.ts`. */
+async function connect(member: Member, webhookToken: string) {
+  const response = await manage(member, "PUT", "", { webhookUrl, webhookToken });
+  const { agentId } = (await response.json()) as AgentConnection;
+  return workspace.app.get(ActorsService).renewToken(agentId);
+}
 
 async function openMcp(token: string) {
   const client = new Client({ name: "test", version: "1.0.0" });
@@ -68,9 +76,7 @@ beforeAll(async () => {
   anna = await workspace.addMember("human", "Anna");
   ben = await workspace.addMember("human", "Ben");
   screen = await Device.start(workspace.url, anna);
-  const response = await manage(anna, "PUT", "", { webhookUrl, webhookToken: "secret-1" });
-  const connection = (await response.json()) as AgentConnectionCreated;
-  agentToken = connection.token as string;
+  agentToken = await connect(anna, "secret-1");
   claude = await openMcp(agentToken);
 });
 
@@ -301,8 +307,7 @@ it("keeps a request that Claude fetches while it is still being called", async (
 it("lets nobody answer for another agent", async () => {
   const { id } = await mention();
   await reaches(id, "called");
-  const response = await manage(ben, "PUT", "", { webhookUrl, webhookToken: "secret-2" });
-  const other = await openMcp(((await response.json()) as AgentConnectionCreated).token as string);
+  const other = await openMcp(await connect(ben, "secret-2"));
   const call = { name: "answer_request", arguments: { requestId: id, answer: "Mine" } };
   expect((await other.callTool(call)).isError).toBe(true);
   expect((await manage(ben, "POST", `/requests/${id}/retry`)).status).toBe(204);
@@ -529,21 +534,19 @@ it("stops everything when it is disconnected, and comes back as the same agent",
 
   const before = screen.client.actors.find(({ ownerId }) => ownerId === anna.actor.id);
   const response = await manage(anna, "PUT", "", { webhookUrl, webhookToken: "secret-3" });
-  const connection = (await response.json()) as AgentConnectionCreated;
-  expect(connection.agentId).toBe(before?.id);
-  expect(connection.token).not.toBe(agentToken);
-  await (await openMcp(connection.token as string)).close();
+  expect(await response.json()).toMatchObject({ agentId: before?.id, hasToken: false });
+  // A webhook does not bring back an access that was ended.
+  await expect(openMcp(agentToken)).rejects.toThrow();
 });
 
 it("works through MCP without a webhook, and says that nothing can wake it", async () => {
   const dora = await workspace.addMember("human", "Dora");
   const device = await Device.start(workspace.url, dora);
-  const newToken = async () =>
-    ((await (await manage(dora, "POST", "/token")).json()) as { token: string }).token;
   const connectionOf = async () => (await (await manage(dora, "GET")).json()).connection;
-  const first = await newToken();
-  await (await openMcp(first)).close();
-  expect(await connectionOf()).toMatchObject({ webhookUrl: null, problem: null });
+  const token = await connect(dora, "secret-5");
+  expect((await manage(dora, "DELETE", "/webhook")).status).toBe(204);
+  await (await openMcp(token)).close();
+  expect(await connectionOf()).toMatchObject({ webhookUrl: null, problem: null, hasToken: true });
 
   const targetId = await device.client.create("task", { title: "Offer" });
   const id = await device.client.create("comment", { targetId, body: "@claude help" });
@@ -554,23 +557,23 @@ it("works through MCP without a webhook, and says that nothing can wake it", asy
   expect((await manage(dora, "PUT", "", { webhookUrl })).status).toBe(400);
 
   // A webhook added later leaves the access as it is, and what was asked before can be asked again.
-  const response = await manage(dora, "PUT", "", { webhookUrl, webhookToken: "secret-5" });
-  expect(((await response.json()) as AgentConnectionCreated).token).toBeUndefined();
-  await (await openMcp(first)).close();
+  await manage(dora, "PUT", "", { webhookUrl, webhookToken: "secret-5" });
+  await (await openMcp(token)).close();
   await manage(dora, "POST", `/requests/${id}/retry`);
   await vi.waitFor(() => expect(request()?.state).toBe("called"), slow);
 
-  const second = await newToken();
-  await expect(openMcp(first)).rejects.toThrow();
-  await (await openMcp(second)).close();
-  expect(await connectionOf()).toMatchObject({ webhookUrl });
+  expect((await manage(dora, "DELETE", "/token")).status).toBe(204);
+  await expect(openMcp(token)).rejects.toThrow();
+  expect(await connectionOf()).toMatchObject({ webhookUrl, hasToken: false });
+  // Nothing is left that Claude could come in with, or be woken by.
+  expect((await manage(dora, "DELETE", "/webhook")).status).toBe(204);
+  expect(await connectionOf()).toBeNull();
   device.crash();
 });
 
 it("goes when its owner goes", async () => {
   const carla = await workspace.addMember("human", "Carla");
-  const response = await manage(carla, "PUT", "", { webhookUrl, webhookToken: "secret-4" });
-  const { token } = (await response.json()) as AgentConnectionCreated;
+  const token = await connect(carla, "secret-4");
   await workspace.sql.query("update actor set disabled_at = now() where id = $1", [carla.actor.id]);
-  await expect(openMcp(token as string)).rejects.toThrow();
+  await expect(openMcp(token)).rejects.toThrow();
 });

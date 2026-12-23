@@ -1,4 +1,6 @@
+import type { AgentGrant } from "@unite/contracts";
 import {
+  BotIcon,
   CheckIcon,
   ChevronDownIcon,
   CopyIcon,
@@ -18,8 +20,18 @@ import {
   InputGroupInput,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
 import { useAgentConnection } from "@/hooks/use-agent-connection";
 import { t, translate } from "@/lib/i18n";
+import { Ago } from "./ago";
 import { ActionButton, LabeledInput, Message } from "./form";
 import { SettingsCard } from "./settings-card";
 
@@ -28,9 +40,9 @@ const PROMPT = t(
   "You work in unite, a shared workspace, on behalf of the person this scheduled task belongs to.\nThe message that starts you only tells you that there is something to do.\n1. Call get_requests of the unite connector. If it returns nothing, stop.\n2. For each request, read the record it is about with get, and files with read_file.\n3. Do what is asked directly in unite. Do not change anything nobody asked for.\n4. Finish every request with answer_request: say briefly what you did, or what you need to know.",
 );
 
-/** Two connections, one for each direction. The first is enough by itself, the second needs it. */
+/** Two connections, one for each direction. Each says for itself whether it is there. */
 export function ClaudeSettings() {
-  const { connection, token, busy, message, ...actions } = useAgentConnection();
+  const { connection, busy, message, ...actions } = useAgentConnection();
   return (
     <>
       <SettingsCard
@@ -38,9 +50,8 @@ export function ClaudeSettings() {
         description={t(
           "Write @claude in a comment, or assign a task to your own Claude, and it takes over. It may do what you may do, and everyone sees that it was your Claude.",
         )}
-        action={connection && <Badge variant="secondary">{t("Connected")}</Badge>}
       >
-        {connection === null && (
+        {!connection && (
           <p className="text-sm">
             {t(
               "With MCP, your Claude can read and write in unite whenever you ask it to. That is enough to begin with. With a webhook, unite can also wake it.",
@@ -48,38 +59,28 @@ export function ClaudeSettings() {
           </p>
         )}
         {connection && (
-          <div className="flex flex-wrap gap-2">
-            {connection.webhookUrl && (
-              <Button variant="outline" disabled={busy} onClick={actions.test}>
-                {t("Test")}
-              </Button>
-            )}
-            <Button variant="destructive" disabled={busy} onClick={actions.disconnect}>
-              {t("Disconnect")}
-            </Button>
-          </div>
-        )}
-        {connection?.problem && !message && (
-          <Alert variant="destructive">
-            <TriangleAlertIcon />
-            <AlertTitle>{t("The last call did not work")}</AlertTitle>
-            <AlertDescription>{translate(connection.problem)}</AlertDescription>
-          </Alert>
+          <Button variant="destructive" disabled={busy} onClick={actions.disconnect}>
+            {t("Disconnect everything")}
+          </Button>
         )}
         <Message message={message} />
       </SettingsCard>
       {connection !== undefined && (
         <>
           <AccessSettings
-            isConnected={connection !== null}
-            token={token}
+            grants={connection?.grants ?? []}
+            hasToken={connection?.hasToken ?? false}
             busy={busy}
-            onRenew={actions.newToken}
+            onRemoveGrant={actions.removeGrant}
+            onRemoveToken={actions.removeToken}
           />
           <WebhookSettings
             url={connection?.webhookUrl ?? undefined}
+            problem={message ? null : (connection?.problem ?? null)}
             busy={busy}
             onSave={actions.save}
+            onTest={actions.test}
+            onRemove={actions.removeWebhook}
           />
         </>
       )}
@@ -90,11 +91,15 @@ export function ClaudeSettings() {
 interface WebhookSettingsProps {
   /** Undefined as long as there is none. */
   url: string | undefined;
+  /** Why the last call did not work. */
+  problem: string | null;
   busy: boolean;
   onSave: (url: string, token: string) => unknown;
+  onTest: () => unknown;
+  onRemove: () => unknown;
 }
 
-function WebhookSettings({ url, busy, onSave }: WebhookSettingsProps) {
+function WebhookSettings({ url, problem, busy, onSave, onTest, onRemove }: WebhookSettingsProps) {
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
@@ -107,8 +112,31 @@ function WebhookSettings({ url, busy, onSave }: WebhookSettingsProps) {
       description={t(
         "Only needed for @claude and for tasks you assign to it. For this, Claude has a scheduled task, which used to be called a routine.",
       )}
-      action={!url && <Badge variant="outline">{t("Optional")}</Badge>}
+      action={
+        url ? (
+          <Badge variant="secondary">{t("Connected")}</Badge>
+        ) : (
+          <Badge variant="outline">{t("Optional")}</Badge>
+        )
+      }
     >
+      {problem && (
+        <Alert variant="destructive">
+          <TriangleAlertIcon />
+          <AlertTitle>{t("The last call did not work")}</AlertTitle>
+          <AlertDescription>{translate(problem)}</AlertDescription>
+        </Alert>
+      )}
+      {url && (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" disabled={busy} onClick={() => void onTest()}>
+            {t("Test")}
+          </Button>
+          <Button variant="outline" disabled={busy} onClick={() => void onRemove()}>
+            {t("Disconnect")}
+          </Button>
+        </div>
+      )}
       <Steps isOpen={!url}>
         <li>
           {t("Open the scheduled tasks of Claude and press “New task”.")}{" "}
@@ -131,9 +159,7 @@ function WebhookSettings({ url, busy, onSave }: WebhookSettingsProps) {
             "Create the task. Copy its “Fire URL” and the token into the fields below. Claude shows the token only once.",
           )}
         </li>
-        <li>
-          {t("Connect it and press Test at the top. Claude then appears as somebody who is here.")}
-        </li>
+        <li>{t("Connect it and press Test. Claude then appears as somebody who is here.")}</li>
       </Steps>
       <form onSubmit={save} className="w-full" key={url}>
         <FieldGroup>
@@ -162,83 +188,115 @@ function WebhookSettings({ url, busy, onSave }: WebhookSettingsProps) {
 }
 
 interface AccessSettingsProps {
-  isConnected: boolean;
-  /** Only right after it was made. */
-  token: string | undefined;
+  grants: AgentGrant[];
+  hasToken: boolean;
   busy: boolean;
-  onRenew: () => unknown;
+  onRemoveGrant: (id: string) => unknown;
+  onRemoveToken: () => unknown;
 }
 
-function AccessSettings({ isConnected, token, busy, onRenew }: AccessSettingsProps) {
+function AccessSettings({
+  grants,
+  hasToken,
+  busy,
+  onRemoveGrant,
+  onRemoveToken,
+}: AccessSettingsProps) {
   const address = `${location.origin}/api/mcp`;
-  const bearer = `Bearer ${token ?? "…"}`;
   return (
     <SettingsCard
       title={t("MCP: your Claude works in unite")}
-      description={t("With this address and an access token, Claude reads and writes in unite.")}
+      description={t(
+        "Give Claude this address. It then sends you here, and you decide whether it may come in.",
+      )}
+      action={
+        grants.length ? (
+          <Badge variant="secondary">{t("Connected")}</Badge>
+        ) : (
+          <Badge variant="outline">{t("Not connected")}</Badge>
+        )
+      }
     >
-      {!isConnected && (
-        <ActionButton busy={busy} onClick={() => void onRenew()}>
-          {t("Create an access token")}
-        </ActionButton>
+      {(grants.length > 0 || hasToken) && (
+        <ItemGroup>
+          {grants.map(({ id, name, createdAt, lastUsedAt }) => (
+            <AccessItem
+              key={id}
+              icon={<BotIcon />}
+              name={name}
+              busy={busy}
+              onRemove={() => onRemoveGrant(id)}
+            >
+              {lastUsedAt ? t("Last active") : t("Allowed")} <Ago at={lastUsedAt ?? createdAt} />
+            </AccessItem>
+          ))}
+          {hasToken && (
+            <AccessItem
+              icon={<KeyRoundIcon />}
+              name={t("Access token")}
+              busy={busy}
+              onRemove={onRemoveToken}
+            >
+              {t("From before. Whoever has it can act as your Claude.")}
+            </AccessItem>
+          )}
+        </ItemGroup>
       )}
-      {token && (
-        <Alert>
-          <KeyRoundIcon />
-          <AlertTitle>{t("This is your access token")}</AlertTitle>
-          <AlertDescription>
-            {t("It is shown only now. Whoever has it can act as your Claude.")}
-          </AlertDescription>
-        </Alert>
-      )}
-      <div className="flex w-full flex-col gap-3">
-        <Copyable label={t("Address")} value={address} />
-        {token && <Copyable label={t("Header Authorization")} value={bearer} />}
-      </div>
-      <Steps isOpen={!isConnected || token !== undefined}>
+      <Copyable label={t("Address")} value={address} />
+      <Steps isOpen={!grants.length}>
         <li>
           {t("Open the connectors of Claude, press “Add” and then “Add custom connector”.")}{" "}
           <Outside href="https://claude.ai/customize/connectors" />
           <p className="pt-1 text-muted-foreground">
-            {t("With a Team or Enterprise plan, only an owner of it can add one.")}
+            {t(
+              "With a Team or Enterprise plan, an owner of it does this once for everybody, in the settings of the organization.",
+            )}
           </p>
         </li>
+        <li>{t("Enter the address from above. Leave everything else empty.")}</li>
         <li>
-          {t(
-            "Enter the address from above. Add the request header “authorization” with the value from above, including the word Bearer.",
-          )}
-        </li>
-        <li>
-          {t(
-            "Ask Claude what is new in unite. It then appears at the top as somebody who is here.",
-          )}
+          {t("Press “Connect” at unite there, and allow it here. Everybody does this themselves.")}
         </li>
       </Steps>
       <div className="w-full text-sm">
         <h3 className="font-medium">{t("Also in Claude Code")}</h3>
         <p className="text-muted-foreground">
-          {t("Run this once in a terminal, and unite is there in all your projects.")}{" "}
-          {!token && t("Put your access token in the place of the dots.")}
+          {t(
+            "Run this once in a terminal. Then enter /mcp in Claude Code, choose unite and sign in.",
+          )}
         </p>
         <Copyable
           label={t("Command")}
-          value={`claude mcp add --transport http --scope user unite ${address} --header "Authorization: ${bearer}"`}
+          value={`claude mcp add --transport http --scope user unite ${address}`}
           long
         />
       </div>
-      {isConnected && (
-        <div className="flex flex-col items-start gap-2 text-sm">
-          <Button variant="outline" disabled={busy} onClick={onRenew}>
-            {t("New access token")}
-          </Button>
-          <p className="text-muted-foreground">
-            {t("If you no longer have it. The old one then stops working everywhere.")}
-          </p>
-        </div>
-      )}
     </SettingsCard>
   );
 }
+
+interface AccessItemProps {
+  icon: ReactNode;
+  name: string;
+  busy: boolean;
+  onRemove: () => unknown;
+  children: ReactNode;
+}
+
+const AccessItem = ({ icon, name, busy, onRemove, children }: AccessItemProps) => (
+  <Item role="listitem" variant="outline" size="sm">
+    <ItemMedia variant="icon">{icon}</ItemMedia>
+    <ItemContent className="min-w-40">
+      <ItemTitle>{name}</ItemTitle>
+      <ItemDescription>{children}</ItemDescription>
+    </ItemContent>
+    <ItemActions>
+      <Button variant="outline" size="sm" disabled={busy} onClick={() => void onRemove()}>
+        {t("Disconnect")}
+      </Button>
+    </ItemActions>
+  </Item>
+);
 
 /** Out of the way for whoever has done them already. */
 function Steps({ isOpen, children }: { isOpen: boolean; children: ReactNode }) {

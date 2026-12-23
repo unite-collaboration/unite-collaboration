@@ -14,12 +14,16 @@ import { type Actor, type ConnectAgent, connectAgentSchema } from "@unite/contra
 import { z } from "zod";
 import { CurrentActor } from "../actors/auth.guard.js";
 import { AgentsService } from "./agents.service.js";
+import { GrantsService } from "./grants.service.js";
 import { isAllowedWebhook } from "./webhook.js";
 
 /** A person's own agent. Agents do everything else their owner does, but not this. */
 @Controller("agent")
 export class AgentsController {
-  constructor(private readonly agents: AgentsService) {}
+  constructor(
+    private readonly agents: AgentsService,
+    private readonly grants: GrantsService,
+  ) {}
 
   @Get()
   async get(@CurrentActor() actor: Actor) {
@@ -34,10 +38,25 @@ export class AgentsController {
     return this.agents.connect(person(actor), input);
   }
 
-  @Post("token")
-  @HttpCode(200)
-  async newToken(@CurrentActor() actor: Actor) {
-    return { token: await this.agents.newToken(person(actor)) };
+  @Delete("webhook")
+  @HttpCode(204)
+  async removeWebhook(@CurrentActor() actor: Actor) {
+    await this.agents.removeWebhook(person(actor));
+  }
+
+  @Delete("token")
+  @HttpCode(204)
+  async removeToken(@CurrentActor() actor: Actor) {
+    await this.agents.removeToken(person(actor));
+  }
+
+  @Delete("grants/:grantId")
+  @HttpCode(204)
+  async removeGrant(
+    @CurrentActor() actor: Actor,
+    @Param("grantId", { schema: z.uuid() }) grantId: string,
+  ) {
+    await this.grants.remove(person(actor), grantId);
   }
 
   @Post("test")

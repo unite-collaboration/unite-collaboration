@@ -45,7 +45,8 @@ export async function createApp() {
     setTimeout(() => adapter.getHttpServer().closeAllConnections(), FAREWELL_MS).unref();
     done();
   });
-  app.setGlobalPrefix("api");
+  // Where Claude looks for how to sign in is decided by a standard.
+  app.setGlobalPrefix("api", { exclude: [".well-known/{*path}"] });
   app.useWebSocketAdapter(new WsAdapter(app));
   app.enableShutdownHooks();
   await serveWebClient(app, process.env.WEB_ROOT);

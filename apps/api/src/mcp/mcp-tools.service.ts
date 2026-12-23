@@ -49,7 +49,7 @@ Records point to each other with fields such as projectId. find with linkedTo re
 Whatever else is about each other is connected by a reference, a record with fromId and toId. A meeting can have any number of them, for example to every project, opportunity and task that was talked about, and each of those shows the meeting too. Look with find linkedTo before you create one, so that nothing is connected twice. A field such as projectId is for the one thing a record belongs to.
 Documents can be inside other documents, as deep as you like: see parentId, and outline for an overview.
 Nothing has to belong to anything: a contact needs no company, a payment no proposal, a document no project.
-To bring in a lot at once, use create_many. For a large file, send its bytes to PUT /api/blobs/<SHA-256 in hex> with your access token and the content type application/octet-stream, then call create_file with that hash.
+To bring in a lot at once, use create_many. For a large file, send its bytes to PUT /api/blobs/<SHA-256 in hex> with an access token and the content type application/octet-stream, then call create_file with that hash.
 Every create and update takes createdAt and updatedAt, for records that are older than their entry here. Without them it is now. What is created with createdAt puts nothing into inboxes and calls no agent. The history always says when something was done here.
 Amounts of money are in cents, in the currency of the settings (find with type settings). Days are written as 2026-01-31.
 Deleting moves a record to the trash for ${TRASH_DAYS} days, together with what belongs to it, and restoring brings all of it back.

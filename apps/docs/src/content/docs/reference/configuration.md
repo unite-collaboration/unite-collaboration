@@ -40,6 +40,7 @@ as well. Use letters and digits only: it becomes part of an address.
 | ----------------------- | --------------------------- | ------------------------------------------------------------------------------ |
 | `TRUSTED_PROXIES`       | `1`                         | How many proxies are in front of unite. `0` if there is none                   |
 | `AGENT_WEBHOOK_ORIGINS` | `https://api.anthropic.com` | Where unite may call the Claude of a person. Several with commas between them  |
+| `AGENT_CLIENT_ORIGINS`  | `https://claude.ai`         | Whose programs may ask a person for access. Several with commas between them   |
 | `PUSH_ORIGINS`          | none                        | Push services besides those of the known browsers. Several with commas between |
 
 ## Search

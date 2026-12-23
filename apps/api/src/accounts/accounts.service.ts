@@ -1,10 +1,10 @@
 import { ConflictException, Injectable } from "@nestjs/common";
 import { type Account, type AccountSettings, personNameSchema } from "@unite/contracts";
-import { eq, or, sql } from "drizzle-orm";
+import { eq, inArray, or, sql } from "drizzle-orm";
 import { ActorsService } from "../actors/actors.service.js";
 import type { Database, Transaction } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
-import { account, actor, actorPhoto } from "../database/schema.js";
+import { account, actor, actorPhoto, agentCode, agentGrant } from "../database/schema.js";
 import { SyncService } from "../sync/sync.service.js";
 import { AccessService, revokeSessions } from "./access.service.js";
 import { type GoogleAccount, GoogleService, type Question, SignInError } from "./google.service.js";
@@ -120,6 +120,9 @@ export class AccountsService {
       await lockAccounts(tx);
       await tx.update(actor).set({ disabledAt: sql`now()` }).where(eq(actor.id, actorId));
       await revokeSessions(tx, actorId);
+      await tx.delete(agentCode).where(eq(agentCode.ownerId, actorId));
+      const agents = tx.select({ id: actor.id }).from(actor).where(eq(actor.ownerId, actorId));
+      await tx.delete(agentGrant).where(inArray(agentGrant.agentId, agents));
       const [found] = await tx.select().from(account).where(eq(account.actorId, actorId));
       const nothing = { refreshToken: null, permissions: [] };
       await tx.update(account).set(nothing).where(eq(account.actorId, actorId));
@@ -169,5 +172,5 @@ async function lockEnabled(tx: Transaction, actorId: string) {
 }
 
 const ACCOUNTS_LOCK = 7_303;
-const lockAccounts = (tx: Transaction) =>
+export const lockAccounts = (tx: Transaction) =>
   tx.execute(sql`select pg_advisory_xact_lock(${ACCOUNTS_LOCK})`);

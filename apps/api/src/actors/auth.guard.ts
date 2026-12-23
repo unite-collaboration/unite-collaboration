@@ -11,6 +11,8 @@ import { Reflector } from "@nestjs/core";
 import type { Actor, Refusal } from "@unite/contracts";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { type Access, AccessService } from "../accounts/access.service.js";
+import { GrantsService } from "../agents/grants.service.js";
+import { challenge } from "../agents/oauth.js";
 import { FORGET_CACHE, isFromElsewhere, readToken } from "./credentials.js";
 
 type AuthenticatedRequest = FastifyRequest & { access?: Access };
@@ -18,6 +20,9 @@ type AuthenticatedRequest = FastifyRequest & { access?: Access };
 const SAFE = ["GET", "HEAD", "OPTIONS"];
 const PUBLIC = "public";
 export const Public = () => SetMetadata(PUBLIC, true);
+const FOR_AGENTS = "for-agents";
+/** Also takes what a person allowed their agent, which is good for nothing else. */
+export const ForAgents = () => SetMetadata(FOR_AGENTS, true);
 
 export const CurrentActor = createParamDecorator((_: unknown, context: ExecutionContext) => {
   return accessOf(context).actor;
@@ -44,6 +49,7 @@ function accessOf(context: ExecutionContext) {
 export class AuthGuard implements CanActivate {
   constructor(
     private readonly access: AccessService,
+    private readonly grants: GrantsService,
     private readonly reflector: Reflector,
   ) {}
 
@@ -58,8 +64,22 @@ export class AuthGuard implements CanActivate {
       return true;
     }
     const token = readToken(request.headers);
-    const access = token ? await this.access.find(token) : undefined;
+    const isForAgents = this.reflector.getAllAndOverride<boolean>(FOR_AGENTS, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    const access =
+      token &&
+      ((await this.access.find(token)) ??
+        (isForAgents ? await this.grants.find(token) : undefined));
     if (!access) {
+      // Tells Claude where its person can let it in.
+      if (isForAgents) {
+        context
+          .switchToHttp()
+          .getResponse<FastifyReply>()
+          .header("www-authenticate", challenge(token !== undefined));
+      }
       if (!token || !(await this.access.hasEnded(token))) throw new UnauthorizedException();
       context.switchToHttp().getResponse<FastifyReply>().headers(FORGET_CACHE);
       throw new UnauthorizedException({ accessEnded: true } satisfies Refusal);
