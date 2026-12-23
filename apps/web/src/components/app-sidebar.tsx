@@ -1,5 +1,6 @@
-import { LayersIcon, SearchIcon } from "lucide-react";
+import { SearchIcon } from "lucide-react";
 import { type ComponentProps, useEffect } from "react";
+import { Logo } from "@/components/logo";
 import { NavMain } from "@/components/nav-main";
 import { NavSecondary } from "@/components/nav-secondary";
 import { NavUser } from "@/components/nav-user";
@@ -43,10 +44,8 @@ export function AppSidebar({
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" render={<a href="#/today" />}>
-              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <LayersIcon className="size-4" />
-              </div>
-              <span className="truncate font-medium">unite</span>
+              <Logo className="size-8" />
+              <span className="truncate font-extrabold text-lg tracking-tight">unite</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
