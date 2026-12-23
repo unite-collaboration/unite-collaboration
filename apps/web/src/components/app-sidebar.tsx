@@ -44,8 +44,10 @@ export function AppSidebar({
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" render={<a href="#/today" />}>
-              <Logo className="size-8" />
-              <span className="truncate font-extrabold text-lg tracking-tight">unite</span>
+              <div className="flex aspect-square size-8 items-center justify-center">
+                <Logo className="size-6" />
+              </div>
+              <span className="truncate font-semibold text-base tracking-tight">unite</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
