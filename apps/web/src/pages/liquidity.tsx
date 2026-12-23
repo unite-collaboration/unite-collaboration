@@ -1,7 +1,10 @@
 import { ChartLineIcon, LandmarkIcon } from "lucide-react";
 import { type FormEvent, lazy, Suspense, useState } from "react";
+import { LiquidityFigures } from "@/components/liquidity-figures";
+import { Nothing } from "@/components/nothing";
+import { Page } from "@/components/page";
+import { Section } from "@/components/section";
 import { Button } from "@/components/ui/button";
-import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogClose,
@@ -22,25 +25,22 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useForecast } from "@/hooks/use-forecast";
+import { useMoney } from "@/hooks/use-settings";
+import { useClient } from "@/hooks/use-sync";
+import { today } from "@/hooks/use-today";
+import { fieldOf, fromInput } from "@/lib/fields";
 import { cn } from "@/lib/utils";
-import { Nothing } from "../components/nothing";
-import { Page } from "../components/page";
-import { Section } from "../components/section";
-import { fieldOf, fromInput, shortDay } from "../fields";
-import { useForecast } from "../use-forecast";
-import { useMoney } from "../use-settings";
-import { useClient } from "../use-sync";
-import { today } from "../use-today";
 
 /** Drawing charts takes a lot of code, so it only comes with this page. */
-const BalanceChart = lazy(() => import("../components/balance-chart"));
+const BalanceChart = lazy(() => import("@/components/balance-chart"));
 
 const WEEKS = 13;
 
 /** Whether the money lasts: today, at the lowest point, and week by week. */
 export function LiquidityPage() {
   const money = useMoney();
-  const { latest, lowest, weeks, ...total } = useForecast(WEEKS);
+  const { latest, weeks, ...total } = useForecast(WEEKS);
   const isEmpty = !latest && !total.in && !total.out;
   if (isEmpty) {
     return (
@@ -52,38 +52,9 @@ export function LiquidityPage() {
       </Page>
     );
   }
-  const cards = [
-    {
-      title: "In the bank",
-      value: latest ? money(latest.amount, 0) : "Unknown",
-      note: latest ? `Entered for ${shortDay(latest.on)}` : "Enter the balance of your account",
-    },
-    {
-      title: "Lowest point",
-      value: money(lowest.balance, 0),
-      note: `In the week from ${shortDay(lowest.from)}`,
-      isBad: lowest.balance < 0,
-    },
-    { title: "Coming in", value: money(total.in, 0), note: `In the next ${WEEKS} weeks` },
-    { title: "Going out", value: money(total.out, 0), note: `In the next ${WEEKS} weeks` },
-  ];
   return (
     <Page title="Liquidity" actions={<EnterBalance />}>
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        {cards.map(({ title, value, note, isBad }) => (
-          <Card key={title} size="sm">
-            <CardHeader>
-              <CardDescription>{title}</CardDescription>
-              <CardTitle
-                className={cn("font-semibold text-2xl tabular-nums", isBad && "text-destructive")}
-              >
-                {value}
-              </CardTitle>
-            </CardHeader>
-            <CardFooter className="text-muted-foreground">{note}</CardFooter>
-          </Card>
-        ))}
-      </div>
+      <LiquidityFigures weeks={WEEKS} />
       <Suspense fallback={<Skeleton className="h-92 rounded-2xl" />}>
         <BalanceChart weeks={weeks} />
       </Suspense>

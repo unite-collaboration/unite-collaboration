@@ -22,7 +22,7 @@
     "yjs": "catalog:"
   },
   "devDependencies": {
-    "fake-indexeddb": "^6.2.0",
+    "fake-indexeddb": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

@@ -4,10 +4,10 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Item, ItemActions, ItemContent, ItemTitle } from "@/components/ui/item";
-import { toInput } from "../fields";
-import { hrefOf } from "../links";
-import { useDates } from "../use-dates";
-import { useMoney } from "../use-settings";
+import { useDates } from "@/hooks/use-dates";
+import { useMoney } from "@/hooks/use-settings";
+import { toInput } from "@/lib/fields";
+import { hrefOf } from "@/lib/links";
 import { CreateDialog } from "./create-record";
 import { Section } from "./section";
 

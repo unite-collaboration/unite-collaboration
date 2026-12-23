@@ -6,7 +6,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { navigation, type PlaceName, places } from "../navigation";
+import { navigation, type PlaceName, places } from "@/lib/navigation";
 
 interface NavMainProps {
   current: PlaceName;

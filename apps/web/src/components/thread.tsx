@@ -33,15 +33,15 @@ import {
   useMessageScroller,
 } from "@/components/ui/message-scroller";
 import { toast } from "@/components/ui/toast";
+import { type Conversation, useConversationActions } from "@/hooks/use-conversations";
+import { useRemove } from "@/hooks/use-remove";
+import { useActors, useList } from "@/hooks/use-sync";
+import { describeSize, describeState } from "@/lib/files";
+import { hrefOf } from "@/lib/links";
+import { rememberedActor } from "@/lib/session";
 import { cn } from "@/lib/utils";
-import { describeSize, describeState } from "../files";
-import { hrefOf } from "../links";
-import { Person } from "../presence";
-import { rememberedActor } from "../session";
-import { type Conversation, useConversationActions } from "../use-conversations";
-import { useRemove } from "../use-remove";
-import { useActors, useList } from "../use-sync";
 import { MentionInput } from "./mention-input";
+import { Person } from "./presence";
 import { Thumbnail } from "./thumbnail";
 import { WithMentions } from "./with-mentions";
 

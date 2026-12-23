@@ -1,16 +1,16 @@
 import type { Actor } from "@unite/contracts";
 import { SyncClient } from "@unite/sync";
 import { useEffect, useState } from "react";
+import { Entrance } from "@/components/entrance";
+import { Failure } from "@/components/failure";
 import { Toaster } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { Entrance } from "./components/entrance";
-import { Failure } from "./components/failure";
-import { isLinkPage, LinkPage } from "./pages/link";
-import { SignIn } from "./pages/sign-in";
-import { useAddress } from "./route";
-import { leave, rememberedActor } from "./session";
+import { SyncProvider } from "@/hooks/use-sync";
+import { useAddress } from "@/lib/route";
+import { leave, rememberedActor } from "@/lib/session";
+import { isLinkPage, LinkPage } from "@/pages/link";
+import { SignIn } from "@/pages/sign-in";
 import { Shell } from "./shell";
-import { SyncProvider } from "./use-sync";
 
 export function App() {
   return (

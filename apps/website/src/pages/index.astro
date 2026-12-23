@@ -1,16 +1,210 @@
 ---
-const title = "unite collaboration";
+import { ArrowRightIcon } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import Beams from "../components/Beams.astro";
+import Fact from "../components/Fact.astro";
+import Piece from "../components/Piece.astro";
+import Row from "../components/Row.astro";
+import Selected from "../components/Selected.astro";
+import Tile from "../components/Tile.astro";
+import { Demo } from "../demo/demo";
+import Layout from "../layouts/Layout.astro";
+import { docs, repository } from "../links";
+
+const commands = `git clone ${repository}.git
+cd unite-collaboration
+cp deploy/.env.example deploy/.env   # then fill it in
+docker compose -f deploy/compose.yaml up -d --build --wait`;
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-  </head>
-  <body>
-    <h1>{title}</h1>
-    <p>An open source workspace for teams and their agents. In early development.</p>
-  </body>
-</html>
+<Layout
+  title="unite – one workspace for people and agents"
+  description="An open source workspace for tasks, documents, meetings, customers and money. It runs on your server, works offline, and agents take part like everybody else."
+>
+  <div class="relative">
+    <Beams />
+    <div class="relative mx-auto max-w-7xl border-x">
+      <div class="flex flex-col items-center gap-8 px-5 pt-20 pb-14 text-center sm:pt-28 sm:pb-20">
+        <h1 class="max-w-5xl text-balance font-display text-[2.6rem] leading-[1.4] sm:text-7xl sm:leading-[1.25] lg:text-8xl lg:leading-[1.2]">
+          One workspace for <Selected tone="pink" by="Mia">people</Selected> and <Selected
+            tone="violet"
+            by="Claude">agents</Selected
+          >
+        </h1>
+        <p class="max-w-xl text-pretty text-lg text-muted-foreground">
+          Tasks, documents, meetings, customers and money in one open source tool. It runs on your
+          server and works without a connection.
+        </p>
+        <div class="flex flex-wrap justify-center gap-3">
+          <a href={`${docs}self-hosting/install/`} class={buttonVariants({ size: "lg" })}>
+            Host it yourself
+            <ArrowRightIcon data-icon="inline-end" />
+          </a>
+          <a href={docs} class={buttonVariants({ size: "lg", variant: "outline" })}>
+            Read the docs
+          </a>
+        </div>
+      </div>
+      <div class="p-3 sm:p-4">
+        <Piece
+          piece="app"
+          label="unite, with invented data"
+          class="h-[42rem] rounded-3xl border shadow-2xl shadow-foreground/10"
+        />
+        <p class="px-3 pt-5 pb-3 text-center text-muted-foreground text-sm">
+          No screenshot: these are the parts of the real app, with invented data. Open the tasks and drag a
+          card. Nothing leaves your browser.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <Row id="work" class="bento">
+    <Tile
+      title="See how every project is doing"
+      piece="projects"
+      label="Overview of projects"
+      class="lg:col-span-8 lg:row-span-2"
+    >
+      Drag a project to its next step, or switch to the table and change any value right there. Every
+      list in unite works like this one.
+    </Tile>
+    <Fact tone="lime" big="30" title="days to change your mind" class="lg:col-span-4">
+      Everything deleted stays in the trash that long, and comes back with all that belonged to it.
+    </Fact>
+    <Fact big="⌘K" title="finds what is inside" class="lg:col-span-4">
+      Words in PDFs, scans and pictures, and things that mean the same. All on your server.
+    </Fact>
+  </Row>
+
+  <Row class="bento">
+    <Tile
+      title="Documents inside documents"
+      piece="documents"
+      label="Tree of documents"
+      height="h-[32rem]"
+      class="lg:col-span-6"
+    >
+      Drag a page by its handle: up and down to change its place, to the side to put it inside another
+      one.
+    </Tile>
+    <Tile
+      title="Ask your own Claude"
+      piece="comments"
+      label="Comments on a task"
+      height="h-[32rem]"
+      class="lg:col-span-6"
+    >
+      Write @claude in a comment and it answers in the thread, with your rights and on your plan. Here
+      the answer is prepared, in the app it is real.
+    </Tile>
+  </Row>
+
+  <Row id="customers" class="bento">
+    <Tile
+      title="From the first talk to the deal"
+      piece="pipeline"
+      label="Pipeline of opportunities"
+      height="h-[26rem]"
+      class="lg:col-span-12"
+    >
+      Every column says what it is worth. Drag a deal on and watch the sums.
+    </Tile>
+    <Tile
+      title="An offer that adds up"
+      piece="proposal"
+      label="Line items of a proposal"
+      class="lg:col-span-8 lg:row-span-2"
+    >
+      Change a quantity, a price or the order. The total follows.
+    </Tile>
+    <Fact tone="pink" big="@you" title="Private where it matters" class="lg:col-span-4">
+      Only those who take part in a conversation can see it, with its files. So can their own Claude.
+    </Fact>
+    <Fact big="v1, v2" title="Every change has a name" class="lg:col-span-4">
+      The history shows who changed what, people and agents alike. Go back to any entry, and undo that
+      too.
+    </Fact>
+  </Row>
+
+  <Row id="money" class="bento">
+    <Fact tone="blue" big="13" title="weeks ahead" class="lg:col-span-4">
+      Rent, salaries and open invoices, weighted with how likely they are.
+    </Fact>
+    <Tile
+      title="Know whether the money lasts"
+      piece="liquidity"
+      label="Liquidity forecast"
+      height="h-[44rem]"
+      class="lg:col-span-8 lg:row-span-3"
+    >
+      Click the date or the amount of a payment, and watch the curve.
+    </Tile>
+    <Fact big="Hi!" title="By invitation only" class="lg:col-span-4">
+      Nobody can register on their own. People join with a link and sign in with their face or finger.
+    </Fact>
+    <Fact big="0" title="fields to configure" class="lg:col-span-4">
+      Tasks, projects, companies and payments are ready as they are, and know how they belong together.
+    </Fact>
+  </Row>
+
+  <Row id="offline" class="bento">
+    <Tile
+      title="Work through every tunnel"
+      piece="devices"
+      label="Two devices"
+      height="h-[52rem] md:h-[28rem]"
+      class="lg:col-span-12"
+    >
+      Two devices, each with a copy of its own. Take one offline, move cards on both, and connect it
+      again. Changes are merged field by field, so both of them keep their work.
+    </Tile>
+  </Row>
+
+  <Row id="host" class="bento">
+    <div class="flex min-w-0 flex-col justify-between gap-8 rounded-3xl border bg-card p-6 sm:p-8 lg:col-span-12">
+      <div class="flex flex-col gap-3">
+        <h2 class="font-display text-3xl leading-[1.1] sm:text-[2.6rem]">Your server, your data</h2>
+        <p class="max-w-xl text-pretty text-muted-foreground">
+          There is no cloud version and no account with us. unite is MIT licensed, and everything in it
+          is yours.
+        </p>
+      </div>
+      <pre
+        class="w-full overflow-x-auto rounded-2xl bg-muted p-5 font-mono text-[0.8rem] leading-relaxed"
+        tabindex="0"><code>{commands}</code></pre>
+    </div>
+    <Fact big="1" title="container" class="lg:col-span-4">
+      The app, with everything that runs in the background.
+    </Fact>
+    <Fact big="SQL" title="Postgres" class="lg:col-span-4">
+      It comes with the compose file, for data, search and jobs.
+    </Fact>
+    <Fact big="S3" title="A bucket" class="lg:col-span-4">
+      For files, at the provider you choose.
+    </Fact>
+  </Row>
+
+  <Row class="bento">
+    <div class="flex flex-col items-start gap-8 rounded-3xl bg-lime p-6 text-ink sm:p-8 lg:col-span-12 lg:flex-row lg:items-end">
+      <div class="mr-auto flex max-w-2xl flex-col gap-3">
+        <h2 class="font-display text-3xl leading-[1.1] sm:text-[2.6rem]">It is early, and it works</h2>
+        <p class="text-pretty opacity-85">
+          unite is in early development. What you have just tried is there today. Calendar, email and apps
+          for macOS and iOS are planned, and there are no permissions yet: everybody in a workspace can
+          see and change everything except private conversations.
+        </p>
+      </div>
+      <a
+        href={repository}
+        class={cn(buttonVariants({ size: "lg" }), "bg-ink text-white hover:bg-ink/85")}
+      >
+        Follow it on GitHub
+        <ArrowRightIcon data-icon="inline-end" />
+      </a>
+    </div>
+  </Row>
+
+  <Demo piece="record" client:idle />
+</Layout>

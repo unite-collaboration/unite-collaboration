@@ -1,0 +1,21 @@
+---
+const beams = [
+  { way: "down", at: -6, of: "var(--color-blue)", delay: 0 },
+  { way: "across", at: 2, of: "var(--color-pink)", delay: 2.5 },
+  { way: "down", at: 7, of: "var(--color-mint)", delay: 4 },
+  { way: "across", at: 5, of: "var(--color-orange)", delay: 6.5 },
+  { way: "down", at: 3, of: "var(--color-violet)", delay: 7.5 },
+];
+---
+
+<div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
+  <div class="grid-lines absolute inset-0"></div>
+  {
+    beams.map(({ way, at, of, delay }) => (
+      <div
+        class:list={["beam", `beam-${way}`]}
+        style={`--at: ${at}; --of: ${of}; animation-delay: ${delay}s`}
+      />
+    ))
+  }
+</div>

@@ -1,0 +1,16 @@
+---
+import Beams from "../components/Beams.astro";
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout title="Not found – unite" description="This page does not exist.">
+  <div class="relative">
+    <Beams />
+    <div class="relative mx-auto flex min-h-[70svh] max-w-7xl flex-col items-center justify-center gap-4 border-x px-5">
+      <h1 class="text-balance text-center font-display text-5xl leading-none sm:text-7xl">This page does not exist</h1>
+      <a href="/" class="text-muted-foreground underline underline-offset-4 hover:text-foreground">
+        Back to the start
+      </a>
+    </div>
+  </div>
+</Layout>

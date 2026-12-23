@@ -1,0 +1,18 @@
+---
+import { type Tone, tones } from "./tones";
+
+/** Words that somebody has just selected, the way it looks in a document of the app. */
+interface Props {
+  tone: Tone;
+  by: string;
+}
+const { tone, by } = Astro.props;
+---
+
+<span class:list={["relative inline-block rounded-lg px-[0.18em]", tones[tone]]}><slot /><span
+    aria-hidden="true"
+    class:list={[
+      "absolute -top-3 -right-5 rounded-full rounded-bl-none px-1.5 py-0.5 font-sans font-semibold text-[0.65rem] leading-tight tracking-normal ring-2 ring-background sm:-top-3 sm:-right-8 sm:px-2.5 sm:py-1 sm:text-sm",
+      tones[tone],
+    ]}>{by}</span
+  ></span>

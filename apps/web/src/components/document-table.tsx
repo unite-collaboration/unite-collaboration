@@ -2,7 +2,7 @@ import { arrayMove } from "@dnd-kit/sortable";
 import { placeInOutline, positionAfter, rowsWhileDragging } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { useState } from "react";
-import { useClient } from "../use-sync";
+import { useClient } from "@/hooks/use-sync";
 import { RecordTable } from "./record-table";
 import { type Drop, SortableRows } from "./sortable-rows";
 

@@ -10,6 +10,7 @@ marked open there is not decided.
 - Tests need Postgres and a stand-in for S3: `pnpm db:up`
 - `pnpm format` applies formatting and safe lint fixes
 - One package only: `pnpm --filter @unite/api test`
+- `pnpm build:site` builds website and docs into `apps/website/dist`
 
 ## Conventions
 
@@ -59,8 +60,8 @@ marked open there is not decided.
 - Presence belongs to an entity and a field, never to a view. Every view shows it with `Live` and
   `Visitors`, and every input goes through `useField`.
 - Show values in overviews with `Value`, and records in tables with `RecordTable`. Filters belong in the address.
-- In `apps/web`, logic is in hooks (`use-*.ts`) and looks are in components, so that pages can be put
-  together anew. In anything shown many times, use `useEntity`, `useList` and `usePresence`, not `useSync`.
+- In `apps/web`, logic is in `hooks/use-*.ts`, looks are in `components`, and what needs no React state is in `lib`, so
+  that pages can be put together anew. Import from the same folder with `./`, from others with `@/`. In anything shown many times, use `useEntity`, `useList` and `usePresence`, not `useSync`.
 - One entry in the history is one stretch of work, see `joins` in `apps/api/src/sync/history.ts`.
 - Files are entities. Their content is in S3, named by its SHA-256 hash, and never changes. What the server
   finds out about it (`blob`, `passage`, `agent_request`) is not an edit: save it, then call
@@ -70,6 +71,11 @@ marked open there is not decided.
 - Everything has to work without an AI service. Claude acts only when a person writes `@claude`
   or assigns it a task (`agents/note-request.ts`), never because of another agent.
   Nobody can call or assign a task to the Claude of somebody else (`canAssignTo`).
+- The website shows real components of `apps/web`, never copies. They talk to `DemoServer` in
+  `apps/website/src/demo`, with invented data only. Its colours and headline font are for the website and the start
+  page of the docs, not for the app.
+- A change that people, agents or hosts notice also changes `apps/docs`. Its links start with `/docs/`. The fields of
+  records come from the contracts by themselves.
 - What belongs on which page is in `docs/planning/04-oberflaeche.md`. Every page is a `Page`, every place is in
   `navigation.ts`, and what a list shows is in `lists.ts`. A record has one page (`pages/record.tsx`), whatever its
   type. New records are made with `CreateDialog`, empty places use `Nothing`, and links that look like buttons

@@ -1,8 +1,5 @@
 import { LayersIcon, SearchIcon } from "lucide-react";
 import { type ComponentProps, useEffect } from "react";
-import { NavMain } from "@/components/nav-main";
-import { NavSecondary } from "@/components/nav-secondary";
-import { NavUser } from "@/components/nav-user";
 import {
   Sidebar,
   SidebarContent,
@@ -16,10 +13,13 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { type PlaceName, places } from "../navigation";
-import { useAddress, useRoute } from "../route";
-import { useConversations } from "../use-conversations";
-import { useInbox } from "../use-inbox";
+import { useConversations } from "@/hooks/use-conversations";
+import { useInbox } from "@/hooks/use-inbox";
+import { type PlaceName, places } from "@/lib/navigation";
+import { useAddress, useRoute } from "@/lib/route";
+import { NavMain } from "./nav-main";
+import { NavSecondary } from "./nav-secondary";
+import { NavUser } from "./nav-user";
 
 /** After the block `sidebar-07` of shadcn, with the header and the second menu of `sidebar-08`. */
 export function AppSidebar({

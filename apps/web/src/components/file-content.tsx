@@ -3,10 +3,10 @@ import { BotIcon, ChevronDownIcon, ExternalLinkIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { toast } from "@/components/ui/toast";
-import { useOwnAgent } from "../agent";
-import { describeSize, describeState, openFile, usePreview } from "../files";
-import { setQuery } from "../route";
-import { useClient } from "../use-sync";
+import { useClient } from "@/hooks/use-sync";
+import { useOwnAgent } from "@/lib/agent";
+import { describeSize, describeState, openFile, usePreview } from "@/lib/files";
+import { setQuery } from "@/lib/route";
 import { Thumbnail } from "./thumbnail";
 
 type FileProps = { file: LocalEntity<"file"> };

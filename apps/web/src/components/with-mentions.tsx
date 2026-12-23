@@ -1,6 +1,6 @@
 import { findMentions, type Mention } from "@unite/contracts";
 import { Fragment } from "react";
-import { useActors } from "../use-sync";
+import { useActors } from "@/hooks/use-sync";
 
 /** A text with the names in it highlighted. */
 export function WithMentions({ text, known }: { text: string; known: readonly Mention[] }) {

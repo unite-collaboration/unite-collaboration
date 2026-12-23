@@ -2,7 +2,7 @@ import type { AddressInfo } from "node:net";
 import { SMTPServer } from "smtp-server";
 import { eventually } from "./workspace.js";
 
-export interface Mail {
+interface Mail {
   to: string[];
   subject: string;
   text: string;

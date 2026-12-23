@@ -8,8 +8,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { sectionOf, titleOf, typeNames } from "../links";
-import { useRemove } from "../use-remove";
+import { useRemove } from "@/hooks/use-remove";
+import { sectionOf, titleOf, typeNames } from "@/lib/links";
 
 /** What is rarely needed, at the top right of every record. */
 export function RecordMenu({ entity }: { entity: LocalEntity }) {

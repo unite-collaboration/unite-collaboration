@@ -1,0 +1,62 @@
+---
+
+title: Configuration
+description: Every setting of the server.
+---
+
+The server reads its settings from environment variables. With Docker Compose, write them into `deploy/.env` and start
+it again with `docker compose -f deploy/compose.yaml up -d`.
+
+## Needed
+
+| Variable               | Meaning                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD`    | Any long random text, for example from `openssl rand -hex 24`. Only for Compose |
+| `PUBLIC_URL`           | Where people open unite. Links in emails lead there, and passkeys belong to it  |
+| `S3_ENDPOINT`          | Address of the S3 provider, such as `https://fsn1.your-objectstorage.com`       |
+| `S3_REGION`            | Region of the bucket, such as `fsn1`                                            |
+| `S3_BUCKET`            | Name of the bucket. It should be private                                        |
+| `S3_ACCESS_KEY_ID`     | Access key for the bucket                                                       |
+| `S3_SECRET_ACCESS_KEY` | Its secret                                                                      |
+
+:::caution
+Postgres takes over `POSTGRES_PASSWORD` only when its volume is created. To change it later, change it in the database
+as well. Use letters and digits only: it becomes part of an address.
+:::
+
+## Emails
+
+| Variable    | Default | Meaning                                                                             |
+| ----------- | ------- | ----------------------------------------------------------------------------------- |
+| `SMTP_URL`  | none    | Such as `smtp://user:password@smtp.example.org:587`. Without it, no emails are sent |
+| `MAIL_FROM` | none    | Sender, such as `unite <unite@example.org>`                                         |
+
+## Network
+
+| Variable                | Default                     | Meaning                                                                        |
+| ----------------------- | --------------------------- | ------------------------------------------------------------------------------ |
+| `TRUSTED_PROXIES`       | `1`                         | How many proxies are in front of unite. `0` if there is none                   |
+| `AGENT_WEBHOOK_ORIGINS` | `https://api.anthropic.com` | Where unite may call the Claude of a person. Several with commas between them  |
+| `PUSH_ORIGINS`          | none                        | Push services besides those of the known browsers. Several with commas between |
+
+## Search
+
+| Variable       | Default | Meaning                                                                            |
+| -------------- | ------- | ---------------------------------------------------------------------------------- |
+| `SEARCH_MODEL` | `on`    | `off` saves about 1 GB of memory. The search then finds words, but nothing similar |
+
+## Without Docker Compose
+
+The image already sets these. They matter only if you run the server in another way.
+
+| Variable       | Default     | Meaning                                                           |
+| -------------- | ----------- | ----------------------------------------------------------------- |
+| `DATABASE_URL` | none        | Postgres 18 with [pgvector](https://github.com/pgvector/pgvector) |
+| `HOST`         | `127.0.0.1` | Address to listen on. `0.0.0.0` in the image                      |
+| `PORT`         | `3000`      | Port to listen on                                                 |
+| `WEB_ROOT`     | none        | Folder with the built app. `/app/web` in the image                |
+| `MODEL_CACHE`  | none        | Folder for the language model. `/app/models` in the image         |
+
+## Settings in the app
+
+Currency, tax rate and the next proposal number are not here: everybody can change them under _Settings_, _Workspace_.

@@ -1,0 +1,104 @@
+@import "../../../web/src/index.css";
+@import "@fontsource/viaoda-libre";
+
+/* The parts of the app on this website. */
+@source "../../../web/src";
+
+/* A few loud accents, the same in light and dark. Everything else is calm. */
+@theme {
+  --font-display: "Viaoda Libre", var(--font-sans);
+  --color-lime: #c8ff2e;
+  --color-pink: #ff5ca8;
+  --color-orange: #ff7a1f;
+  --color-mint: #2ff0b0;
+  --color-blue: #2b3bff;
+  --color-violet: #7b3dff;
+  --color-ink: #0a0a0a;
+}
+
+:root {
+  --line: var(--border);
+  --cell: 4rem;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 4rem;
+}
+
+/* Lines through the middle and one cell apart from there, so that the beams can run on them. */
+.grid-lines {
+  background-image:
+    linear-gradient(to right, var(--line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+  background-size: var(--cell) var(--cell);
+  background-position: calc(50% + var(--cell) / 2) 0;
+  mask-image: radial-gradient(ellipse 75% 85% at 50% 25%, black 25%, transparent 100%);
+}
+
+/* Somebody is always working on something. The colours are those of people in the app. */
+.beam {
+  position: absolute;
+  opacity: 0;
+  animation: 9s linear infinite;
+}
+.beam-down {
+  top: 0;
+  left: calc(50% + var(--at) * var(--cell));
+  width: 1px;
+  height: 7rem;
+  background: linear-gradient(to bottom, transparent, var(--of));
+  animation-name: beam-down;
+}
+.beam-across {
+  left: 0;
+  top: calc(var(--at) * var(--cell));
+  width: 7rem;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--of));
+  animation-name: beam-across;
+}
+@keyframes beam-down {
+  0% {
+    transform: translateY(-7rem);
+    opacity: 1;
+  }
+  60%,
+  100% {
+    transform: translateY(48rem);
+    opacity: 0;
+  }
+}
+@keyframes beam-across {
+  0% {
+    transform: translateX(-7rem);
+    opacity: 1;
+  }
+  60%,
+  100% {
+    transform: translateX(100vw);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .beam {
+    display: none;
+  }
+}
+
+@utility bento {
+  display: grid;
+  gap: --spacing(3);
+  padding: --spacing(3);
+  @variant sm {
+    gap: --spacing(4);
+    padding: --spacing(4);
+  }
+  @variant lg {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}

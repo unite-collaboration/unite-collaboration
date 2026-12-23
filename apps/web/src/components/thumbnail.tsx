@@ -1,7 +1,7 @@
 import type { LocalEntity } from "@unite/sync";
 import { FileIcon, FileTextIcon, FilmIcon, ImageIcon, MusicIcon } from "lucide-react";
+import { usePreview } from "@/lib/files";
 import { cn } from "@/lib/utils";
-import { usePreview } from "../files";
 
 function iconFor(mimeType: string) {
   if (mimeType.startsWith("image/")) return ImageIcon;

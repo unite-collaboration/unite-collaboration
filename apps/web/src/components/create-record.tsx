@@ -12,10 +12,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { fieldOf, fieldsOf, fromInput } from "../fields";
-import { hrefOf, typeNames } from "../links";
-import { useClient } from "../use-sync";
-import { today } from "../use-today";
+import { useClient } from "@/hooks/use-sync";
+import { today } from "@/hooks/use-today";
+import { fieldOf, fieldsOf, fromInput } from "@/lib/fields";
+import { hrefOf, typeNames } from "@/lib/links";
 import { AnyInput } from "./field-input";
 
 /** What is worth asking for right away. Everything else can follow on the page of the record. */

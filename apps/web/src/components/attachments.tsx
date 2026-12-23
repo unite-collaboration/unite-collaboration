@@ -1,7 +1,7 @@
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
-import { describeSize, describeState } from "../files";
-import { hrefOf } from "../links";
-import { useList } from "../use-sync";
+import { useList } from "@/hooks/use-sync";
+import { describeSize, describeState } from "@/lib/files";
+import { hrefOf } from "@/lib/links";
 import { AddFilesButton, FileDrop, useAddFiles } from "./file-drop";
 import { Thumbnail } from "./thumbnail";
 

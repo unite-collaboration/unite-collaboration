@@ -1,0 +1,26 @@
+---
+/** A part of the page between the two lines that run down on both sides, with a cross where lines meet. */
+interface Props {
+  id?: string;
+  class?: string;
+}
+const { id, class: className } = Astro.props;
+const crosses = ["-left-[5px] -top-[5px]", "-right-[5px] -top-[5px]"];
+---
+
+<section id={id} class="border-t">
+  <div class="relative mx-auto max-w-7xl border-x">
+    {
+      crosses.map((place) => (
+        <span
+          aria-hidden="true"
+          class:list={[
+            "absolute z-10 size-[9px] before:absolute before:top-1 before:h-px before:w-full before:bg-foreground/40 after:absolute after:left-1 after:h-full after:w-px after:bg-foreground/40 max-xl:hidden",
+            place,
+          ]}
+        />
+      ))
+    }
+    <div class={className}><slot /></div>
+  </div>
+</section>

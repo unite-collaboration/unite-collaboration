@@ -11,9 +11,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Spinner } from "@/components/ui/spinner";
-import type { useSignOut } from "../use-sign-out";
+import type { useSignOut } from "@/hooks/use-sign-out";
 
-export { useSignOut } from "../use-sign-out";
+export { useSignOut } from "@/hooks/use-sign-out";
 
 /** Asks before the copy on this device goes, and says what would be lost with it. */
 export function SignOutDialog({

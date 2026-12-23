@@ -3,13 +3,13 @@ import { ArrowUpRightIcon } from "lucide-react";
 import { useId } from "react";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
-import { type Field as AnyField, fieldOf, fieldsOf } from "../fields";
-import { hrefOf, titleOf } from "../links";
-import { useOutline, Visitors } from "../presence";
-import { useField } from "../use-field";
-import { useEntity } from "../use-sync";
+import { useField } from "@/hooks/use-field";
+import { useEntity } from "@/hooks/use-sync";
+import { type Field as AnyField, fieldOf, fieldsOf } from "@/lib/fields";
+import { hrefOf, titleOf } from "@/lib/links";
 import { FieldInput } from "./field-input";
 import { LinkButton } from "./link-button";
+import { useOutline, Visitors } from "./presence";
 
 const readField = (entity: LocalEntity, name: string) =>
   (entity.data as unknown as Record<string, unknown>)[name];

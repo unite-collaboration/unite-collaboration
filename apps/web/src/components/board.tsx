@@ -7,18 +7,18 @@ import { createPortal } from "react-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Item, ItemContent, ItemFooter, ItemTitle } from "@/components/ui/item";
+import { useBoard } from "@/hooks/use-board";
+import { useAnnouncements, useDragSensors } from "@/hooks/use-drag";
+import { fieldOf } from "@/lib/fields";
+import { hrefOf, titleOf } from "@/lib/links";
 import { cn } from "@/lib/utils";
-import { fieldOf } from "../fields";
-import { hrefOf, titleOf } from "../links";
-import { Live, useOutline, Visitors } from "../presence";
-import { useBoard } from "../use-board";
-import { useAnnouncements, useDragSensors } from "../use-drag";
+import { Live, useOutline, Visitors } from "./presence";
 import { Value } from "./value";
 
 /** Cards per column, until somebody asks for more. */
 const STEP = 50;
 
-export interface BoardColumn {
+interface BoardColumn {
   id: string;
   title: string;
   /** For example what everything in it is worth. */

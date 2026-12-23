@@ -1,0 +1,19 @@
+---
+import { Demo, type PieceName } from "../demo/demo";
+
+/** A part of the app that works. The height is known before it is there, so that nothing jumps. */
+interface Props {
+  piece: PieceName;
+  /** Said to those who cannot see it. */
+  label: string;
+  class: string;
+}
+const { piece, label, class: className } = Astro.props;
+---
+
+<div role="group" aria-label={label} class:list={["overflow-hidden bg-background", className]}>
+  <Demo piece={piece} client:visible={{ rootMargin: "600px" }} />
+  <noscript>
+    <p class="p-6 text-muted-foreground text-sm">This part of the app needs JavaScript.</p>
+  </noscript>
+</div>

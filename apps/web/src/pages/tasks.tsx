@@ -1,19 +1,19 @@
 import { type TaskStatus, taskStatuses } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { CircleCheckIcon } from "lucide-react";
+import { AddTask } from "@/components/add-task";
+import { Board } from "@/components/board";
+import { CreateButton } from "@/components/create-record";
+import { ActorOptions, LinkOptions } from "@/components/field-input";
+import { Nothing } from "@/components/nothing";
+import { Page } from "@/components/page";
+import { RecordTable } from "@/components/record-table";
+import { Toolbar, Views } from "@/components/toolbar";
 import { Button } from "@/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { AddTask } from "../components/add-task";
-import { Board } from "../components/board";
-import { CreateButton } from "../components/create-record";
-import { ActorOptions, LinkOptions } from "../components/field-input";
-import { Nothing } from "../components/nothing";
-import { Page } from "../components/page";
-import { RecordTable } from "../components/record-table";
-import { Toolbar, Views } from "../components/toolbar";
-import { nameOfOption } from "../fields";
-import { useSorting } from "../use-sorting";
-import { searchOf, type TaskView, useTasks, useTaskView } from "../use-tasks";
+import { useSorting } from "@/hooks/use-sorting";
+import { searchOf, type TaskView, useTasks, useTaskView } from "@/hooks/use-tasks";
+import { nameOfOption } from "@/lib/fields";
 
 /** What there is to do: as a board to plan with, or as a table to work through. */
 export function TasksPage() {

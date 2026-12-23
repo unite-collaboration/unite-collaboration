@@ -1,0 +1,147 @@
+---
+title: Records
+description: Every type of record in unite, and all of its fields.
+tableOfContents:
+  maxHeadingLevel: 3
+---
+
+import Fields from "../../../components/Fields.astro";
+
+These tables are made from [the schemas](https://github.com/unite-collaboration/unite-collaboration/blob/main/packages/contracts/src/entities.ts)
+that the server and every device check with, so they are always complete.
+
+- **Amounts** are whole numbers in cents, in the currency of the settings.
+- **Days** look like `2027-03-31`, and **moments** like `2027-03-31T09:30:00Z`.
+- **Links** contain the id of another record and can be empty, unless they are required.
+- `closedAt` follows the status by itself.
+
+Every record also has an `id`, a `version`, and who created and last changed it, and when. What happens to linked
+records when something is deleted is in [History and trash](/docs/using/history-and-trash/).
+
+## Work
+
+### Task
+
+Something to do.
+
+<Fields type="task" />
+
+### Project
+
+What tasks, documents, meetings and payments can belong to.
+
+<Fields type="project" />
+
+### Document
+
+Has a text. Can be inside another document.
+
+<Fields type="document" />
+
+### Meeting
+
+Has a text for the notes.
+
+<Fields type="meeting" />
+
+### Attendee
+
+Somebody at a meeting: a member, a contact, or just a name.
+
+<Fields type="attendee" />
+
+### File
+
+Its content never changes: other content is another file.
+
+<Fields type="file" />
+
+## Customers
+
+### Company
+
+A customer, partner, supplier or anybody else.
+
+<Fields type="company" />
+
+### Contact
+
+A person outside of the workspace.
+
+<Fields type="contact" />
+
+### Opportunity
+
+Something that might be sold.
+
+<Fields type="opportunity" />
+
+### Proposal
+
+Has a text, and line items with prices. The server gives it a `number`.
+
+<Fields type="proposal" />
+
+### Line item
+
+One line of a proposal.
+
+<Fields type="line_item" />
+
+## Money
+
+### Payment
+
+Money that comes in or goes out, once.
+
+<Fields type="payment" />
+
+### Recurring payment
+
+Money that comes in or goes out again and again.
+
+<Fields type="recurring_payment" />
+
+### Balance
+
+What was really in the bank on a day.
+
+<Fields type="balance" />
+
+### Settings
+
+What applies everywhere. There is exactly one.
+
+<Fields type="settings" />
+
+## People
+
+### Comment
+
+About a record, or about a paragraph in its text.
+
+<Fields type="comment" />
+
+### Conversation
+
+Private: only those who take part can see it.
+
+<Fields type="conversation" />
+
+### Participant
+
+Somebody who takes part in a conversation.
+
+<Fields type="participant" />
+
+### Message
+
+Something said in a conversation.
+
+<Fields type="message" />
+
+## Notification
+
+An entry in the inbox. Only the server creates these, and only `recipientId` and their agent get to see them.
+
+<Fields type="notification" />

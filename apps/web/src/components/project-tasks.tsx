@@ -1,5 +1,5 @@
 import { Progress } from "@/components/ui/progress";
-import { searchOf, useTasks } from "../use-tasks";
+import { searchOf, useTasks } from "@/hooks/use-tasks";
 import { AddTask } from "./add-task";
 import { LinkButton } from "./link-button";
 import { RecordTable } from "./record-table";

@@ -16,12 +16,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from "@/components/ui/item";
-import { fieldOf } from "../fields";
-import { hrefOf, titleOf, typeNames } from "../links";
-import { typeIcons } from "../navigation";
-import { Visitors } from "../presence";
-import { useSync } from "../use-sync";
+import { useSync } from "@/hooks/use-sync";
+import { fieldOf } from "@/lib/fields";
+import { hrefOf, titleOf, typeNames } from "@/lib/links";
+import { typeIcons } from "@/lib/navigation";
 import { CreateDialog } from "./create-record";
+import { Visitors } from "./presence";
 import { Section } from "./section";
 import { Value } from "./value";
 

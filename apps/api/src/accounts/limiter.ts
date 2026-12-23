@@ -25,7 +25,7 @@ const limits = {
 
 export type Limit = keyof typeof limits;
 
-export class TooManyAttempts extends HttpException {
+class TooManyAttempts extends HttpException {
   constructor(readonly seconds: number) {
     super(`Too many attempts. Try again in ${Math.ceil(seconds / 60)} minutes`, 429);
   }

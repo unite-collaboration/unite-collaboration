@@ -1,0 +1,45 @@
+---
+import { MoonIcon, SunIcon } from "lucide-react";
+import { docs, repository } from "../links";
+import Logo from "./Logo.astro";
+
+const links = [
+  { title: "What is in it", href: "/#work" },
+  { title: "Offline", href: "/#offline" },
+  { title: "Host it", href: "/#host" },
+];
+---
+
+<header class="sticky top-0 z-40 border-b bg-background/85 backdrop-blur-md">
+  <div class="mx-auto flex h-14 max-w-7xl items-center gap-6 border-x px-5 text-sm sm:px-8">
+    <Logo />
+    <nav aria-label="Main" class="ml-auto flex items-center gap-5 text-muted-foreground">
+      {
+        links.map(({ title, href }) => (
+          <a href={href} class="hidden hover:text-foreground md:block">
+            {title}
+          </a>
+        ))
+      }
+      <a href={docs} class="hover:text-foreground">Docs</a>
+      <a href={repository} class="hover:text-foreground">GitHub</a>
+    </nav>
+    <button
+      type="button"
+      id="theme"
+      aria-label="Light or dark"
+      class="-mr-2 flex size-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+    >
+      <SunIcon className="size-4 dark:hidden" />
+      <MoonIcon className="hidden size-4 dark:block" />
+    </button>
+  </div>
+</header>
+
+<script>
+  import { setTheme } from "@/lib/theme";
+
+  document.getElementById("theme")?.addEventListener("click", () => {
+    setTheme(document.documentElement.classList.contains("dark") ? "light" : "dark");
+  });
+</script>

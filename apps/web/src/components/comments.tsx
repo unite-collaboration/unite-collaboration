@@ -20,15 +20,15 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
-import { useOwnAgent } from "../agent";
-import { showBlock } from "../blocks";
-import { Person } from "../presence";
-import { rememberedActor } from "../session";
-import { type Place, useComments } from "../use-comments";
-import { useRemove } from "../use-remove";
-import { useActors } from "../use-sync";
+import { type Place, useComments } from "@/hooks/use-comments";
+import { useRemove } from "@/hooks/use-remove";
+import { useActors } from "@/hooks/use-sync";
+import { useOwnAgent } from "@/lib/agent";
+import { showBlock } from "@/lib/blocks";
+import { rememberedActor } from "@/lib/session";
 import { CallStatus } from "./call-status";
 import { MentionInput } from "./mention-input";
+import { Person } from "./presence";
 import { WithMentions } from "./with-mentions";
 
 /** The place in the text a comment will be about, as long as it is not written. */

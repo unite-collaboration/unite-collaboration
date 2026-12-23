@@ -1,6 +1,13 @@
 import type { Account, Invitation } from "@unite/contracts";
 import { InfoIcon, MonitorIcon, UserIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { ClaudeSettings, Copyable } from "@/components/claude-settings";
+import { ActionButton, LabeledInput, Message, onSubmit } from "@/components/form";
+import { Page } from "@/components/page";
+import { Person } from "@/components/presence";
+import { RecordFields } from "@/components/record-fields";
+import { SettingsCard } from "@/components/settings-card";
+import { SignOutDialog, useSignOut } from "@/components/sign-out-dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,23 +30,16 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { accountApi } from "../account";
-import { ClaudeSettings, Copyable } from "../components/claude-settings";
-import { ActionButton, LabeledInput, Message, onSubmit } from "../components/form";
-import { Page } from "../components/page";
-import { RecordFields } from "../components/record-fields";
-import { SettingsCard } from "../components/settings-card";
-import { SignOutDialog, useSignOut } from "../components/sign-out-dialog";
-import { WaysIn } from "../components/ways-in";
-import { day, nameOf } from "../devices";
-import { nameOfOption } from "../fields";
-import { Person } from "../presence";
-import { rememberedActor } from "../session";
-import { setTheme, type Theme, themes, useTheme } from "../theme";
-import { useAction } from "../use-action";
-import { useLoaded } from "../use-loaded";
-import { usePush } from "../use-push";
-import { useActors, useList } from "../use-sync";
+import { WaysIn } from "@/components/ways-in";
+import { useAction } from "@/hooks/use-action";
+import { useLoaded } from "@/hooks/use-loaded";
+import { usePush } from "@/hooks/use-push";
+import { useActors, useList } from "@/hooks/use-sync";
+import { accountApi } from "@/lib/account";
+import { day, nameOf } from "@/lib/devices";
+import { nameOfOption } from "@/lib/fields";
+import { rememberedActor } from "@/lib/session";
+import { setTheme, type Theme, themes, useTheme } from "@/lib/theme";
 
 /** First what is about this person, then what is about everyone. */
 const sections: { id: string; title: string; content: () => ReactNode }[] = [

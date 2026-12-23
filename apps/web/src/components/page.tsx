@@ -15,11 +15,11 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Spinner } from "@/components/ui/spinner";
+import { useLoading } from "@/hooks/use-loading";
+import { useSync } from "@/hooks/use-sync";
 import { cn } from "@/lib/utils";
-import { NamedPerson } from "../presence";
-import { useLoading } from "../use-loading";
-import { useSync } from "../use-sync";
 import { LinkButton } from "./link-button";
+import { NamedPerson } from "./presence";
 
 export interface Crumb {
   title: string;

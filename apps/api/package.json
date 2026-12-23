@@ -59,7 +59,7 @@
     "@types/ws": "^8.18.0",
     "@unite/sync": "workspace:*",
     "drizzle-kit": "^0.31.11",
-    "fake-indexeddb": "^6.2.0",
+    "fake-indexeddb": "catalog:",
     "http_ece": "^1.2.3",
     "smtp-server": "^3.23.0",
     "typescript": "catalog:",

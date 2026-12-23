@@ -1,0 +1,14 @@
+{/* The same choice as on the website and in the app, see `apps/web/public/theme.js`. */}
+<script is:inline>
+  (() => {
+    const prefersDark = matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      const theme = localStorage.getItem("unite:theme");
+      const isDark = theme === "dark" || (theme !== "light" && prefersDark.matches);
+      document.documentElement.dataset.theme = isDark ? "dark" : "light";
+    };
+    apply();
+    prefersDark.addEventListener("change", apply);
+    addEventListener("storage", apply);
+  })();
+</script>

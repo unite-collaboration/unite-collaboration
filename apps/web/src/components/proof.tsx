@@ -12,8 +12,8 @@ import {
 } from "@/components/ui/dialog";
 import { FieldDescription, FieldGroup } from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
-import { passkeyApi, passkeysWork } from "../passkeys";
-import { useAction } from "../use-action";
+import { useAction } from "@/hooks/use-action";
+import { passkeyApi, passkeysWork } from "@/lib/passkeys";
 import { ActionButton, LabeledInput, Message, onSubmit } from "./form";
 
 /**

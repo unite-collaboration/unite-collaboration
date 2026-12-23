@@ -12,10 +12,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useMoney } from "@/hooks/use-settings";
+import { useClient, useEntity, useList } from "@/hooks/use-sync";
+import { fieldOf } from "@/lib/fields";
 import { cn } from "@/lib/utils";
-import { fieldOf } from "../fields";
-import { useMoney } from "../use-settings";
-import { useClient, useEntity, useList } from "../use-sync";
 import { FieldInput } from "./field-input";
 import { Section } from "./section";
 import { type Drop, SortableRow, SortableRows } from "./sortable-rows";

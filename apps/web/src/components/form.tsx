@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import type { Action } from "../use-action";
+import type { Action } from "@/hooks/use-action";
 
 /** Hands over what was typed, and empties the form if that worked. */
 export const onSubmit =

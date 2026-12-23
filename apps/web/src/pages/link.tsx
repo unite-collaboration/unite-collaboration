@@ -6,14 +6,14 @@ import {
   type NewWayIn,
 } from "@unite/contracts";
 import { useEffect, useState } from "react";
+import { Entrance } from "@/components/entrance";
+import { ActionButton, LabeledInput, Message, onSubmit } from "@/components/form";
+import { NewPassword } from "@/components/new-password";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup } from "@/components/ui/field";
-import { accountApi } from "../account";
-import { Entrance } from "../components/entrance";
-import { ActionButton, LabeledInput, Message, onSubmit } from "../components/form";
-import { NewPassword } from "../components/new-password";
-import { passkeyApi, passkeysWork } from "../passkeys";
-import { useAction } from "../use-action";
+import { useAction } from "@/hooks/use-action";
+import { accountApi } from "@/lib/account";
+import { passkeyApi, passkeysWork } from "@/lib/passkeys";
 
 interface LinkProps {
   token: string;

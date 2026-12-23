@@ -13,7 +13,7 @@ import {
   InputGroupButton,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
-import { useMentions } from "../use-mentions";
+import { useMentions } from "@/hooks/use-mentions";
 
 interface MentionInputProps {
   label: string;

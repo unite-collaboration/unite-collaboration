@@ -25,11 +25,11 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { nameOfOption } from "../fields";
-import { Person } from "../presence";
-import { rememberedActor } from "../session";
-import { setTheme, type Theme, themes, useTheme } from "../theme";
-import { useActors } from "../use-sync";
+import { useActors } from "@/hooks/use-sync";
+import { nameOfOption } from "@/lib/fields";
+import { rememberedActor } from "@/lib/session";
+import { setTheme, type Theme, themes, useTheme } from "@/lib/theme";
+import { Person } from "./presence";
 import { SignOutDialog, useSignOut } from "./sign-out-dialog";
 
 const items = [
