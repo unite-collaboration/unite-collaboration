@@ -1,6 +1,5 @@
 import { SearchIcon } from "lucide-react";
 import { type ComponentProps, useEffect } from "react";
-import { Logo } from "@/components/logo";
 import { NavMain } from "@/components/nav-main";
 import { NavSecondary } from "@/components/nav-secondary";
 import { NavUser } from "@/components/nav-user";
@@ -8,8 +7,6 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -40,34 +37,20 @@ export function AppSidebar({
   };
   return (
     <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader>
+      <SidebarHeader className="h-16 justify-center">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" render={<a href="#/today" />}>
-              <div className="flex aspect-square size-8 items-center justify-center">
-                <Logo className="size-6" />
-              </div>
-              <span className="truncate font-semibold text-base tracking-tight">unite</span>
+            <SidebarMenuButton variant="outline" tooltip="Search" onClick={onSearch}>
+              <SearchIcon />
+              <span>Search</span>
+              <kbd className="ml-auto text-muted-foreground text-xs">
+                {/Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘K" : "Ctrl K"}
+              </kbd>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent className="gap-0">
-        <SidebarGroup className="pt-0 pb-1">
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton variant="outline" tooltip="Search" onClick={onSearch}>
-                  <SearchIcon />
-                  <span>Search</span>
-                  <kbd className="ml-auto text-muted-foreground text-xs">
-                    {/Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘K" : "Ctrl K"}
-                  </kbd>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
         <NavMain current={current} news={news} />
       </SidebarContent>
       <SidebarFooter>
