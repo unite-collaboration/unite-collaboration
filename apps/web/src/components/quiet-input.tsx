@@ -13,7 +13,7 @@ const quietSelect =
   "[&>select]:rounded-lg [&>select]:border-transparent [&>select]:bg-transparent [&>select]:pl-2 [&>select]:text-transparent [&>select]:hover:bg-muted dark:[&>select]:bg-transparent dark:[&>select]:hover:bg-muted pointer-fine:[&>svg]:opacity-0 pointer-fine:hover:[&>svg]:opacity-100 focus-within:[&>svg]:opacity-100";
 /** What is typed only looks like the value once it is finished. */
 const quietUntilFocus =
-  "peer not-focus:text-transparent pointer-fine:not-hover:not-focus:[&::-webkit-calendar-picker-indicator]:opacity-0";
+  "peer not-focus:text-transparent not-focus:placeholder:text-transparent pointer-fine:not-hover:not-focus:[&::-webkit-calendar-picker-indicator]:opacity-0";
 
 const isSelect = ({ kind }: Field) => kind === "choice" || kind === "actor" || kind === "link";
 const isTyped = ({ kind }: Field) => ["day", "moment", "money", "number"].includes(kind);

@@ -21,6 +21,7 @@ import { sectionOf } from "@/lib/links";
 import { arrange, boardOf, filterOf, type ListFilter, viewsOf } from "@/lib/lists";
 import { type PlaceName, places } from "@/lib/navigation";
 import { setQuery, useAddress } from "@/lib/route";
+import { cn } from "@/lib/utils";
 
 /** What belongs into each list, for as long as it is empty. */
 const purposes: Partial<Record<EntityType, string>> = {
@@ -135,17 +136,21 @@ interface ListToolbarProps {
 function ListToolbar({ type, filter, isBoard }: ListToolbarProps) {
   const views = viewsOf(type);
   const field = fieldOf(type, filterOf(type) ?? "");
+  const hasChoice = !isBoard && field?.kind === "choice";
+  // On a phone, the search is then in a row of its own.
+  const isCrowded = hasChoice && views.length > 0;
   return (
     <Toolbar>
       {views.length > 0 && (
         <Views views={views} current={filter.view} onChange={(view) => setQuery({ view })} />
       )}
-      <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
+      <div className="flex flex-1 items-center justify-end gap-2 max-sm:contents">
         {/* A board shows every step next to the others. */}
-        {!isBoard && field?.kind === "choice" && (
+        {hasChoice && (
           <NativeSelect
             size="sm"
             aria-label={field.label}
+            className={cn(isCrowded && "max-sm:ml-auto")}
             value={filter.only}
             onChange={(event) => setQuery({ only: event.target.value })}
           >
@@ -157,7 +162,12 @@ function ListToolbar({ type, filter, isBoard }: ListToolbarProps) {
             ))}
           </NativeSelect>
         )}
-        <InputGroup className="h-8 w-full sm:w-56">
+        <InputGroup
+          className={cn(
+            "h-8 min-w-32 flex-1 sm:w-56 sm:flex-none",
+            isCrowded && "max-sm:basis-full",
+          )}
+        >
           <InputGroupInput
             type="search"
             aria-label="Filter by name"

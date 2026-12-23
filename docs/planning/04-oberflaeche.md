@@ -43,6 +43,8 @@ Die Suche (⌘K) führt zu jedem Ort und jedem Eintrag und legt Neues an.
   auf- und zuklappen, verschieben, darin Neues anlegen, und wer wann zuletzt daran war. Projekt, Firma und
   Kontakt ändert man in der Tabelle daneben.
 - **Files** erkennt man am Bild, deshalb eine Galerie.
+- **Tabellen am Telefon:** werden zu Listen. Oben Titel und Betrag, darunter, was ausgefüllt ist. Der Kopf
+  bleibt zum Sortieren.
 - **Liquidity:** Kontostand, tiefster Punkt, Ein- und Ausgänge, dann der Verlauf über 13 Wochen. Die
   schwächste Woche ist markiert.
 - **Settings:** erst, was mich betrifft, dann, was alle betrifft.

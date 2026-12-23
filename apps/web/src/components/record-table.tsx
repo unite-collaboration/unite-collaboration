@@ -59,10 +59,13 @@ export function RecordTable({
   if (!title) return null;
 
   return (
-    <div className="flex min-w-0 flex-col items-start gap-2">
-      <Table aria-label={typeNames[type]}>
-        <TableHeader>
-          <TableRow>
+    <div className="@container flex w-full min-w-0 flex-col items-start gap-2">
+      <Table aria-label={typeNames[type]} className="@max-lg:block">
+        {/* Without columns, the head is only there to sort. */}
+        <TableHeader
+          className={cn("@max-lg:block", sorting ? "@max-lg:overflow-x-auto" : "@max-lg:sr-only")}
+        >
+          <TableRow className="@max-lg:flex @max-lg:min-w-max @max-lg:*:h-10 @max-lg:*:content-center">
             {[title, ...fieldsNamed(type, names)].map((field) => (
               <ColumnHead key={field.name} field={field} sorting={sorting} />
             ))}
@@ -70,6 +73,7 @@ export function RecordTable({
           </TableRow>
         </TableHeader>
         <TableBody
+          className="@max-lg:block"
           onFocus={(event) => isInput(event) && hold()}
           onBlur={(event) => isInput(event) && release()}
         >
@@ -132,6 +136,11 @@ const fieldsNamed = (type: EntityType, names: string) =>
 
 const isAmount = ({ kind }: Field) => kind === "money" || kind === "number";
 
+const isEmpty = ({ data }: LocalEntity, { name }: Field) => {
+  const value = (data as unknown as Record<string, unknown>)[name];
+  return value === null || value === "";
+};
+
 interface RowProps {
   entity: LocalEntity;
   title: Field;
@@ -144,8 +153,9 @@ interface RowProps {
 const Row = memo(function Row(props: RowProps) {
   const { entity, title, columns, search, depth } = props;
   return (
-    <TableRow className="group/row">
-      <TableCell className="min-w-56 whitespace-normal py-1.5">
+    // Where columns do not fit, the title and the amount are above everything else there is to say.
+    <TableRow className="group/row @max-lg:flex @max-lg:flex-wrap @max-lg:items-center @max-lg:gap-x-4 @max-lg:px-3 @max-lg:py-2 @max-lg:before:order-1 @max-lg:before:basis-full">
+      <TableCell className="min-w-56 whitespace-normal py-1.5 @max-lg:min-w-0 @max-lg:flex-1 @max-lg:px-0 @max-lg:py-1">
         <span
           className="flex items-center gap-2"
           style={{ paddingLeft: `${Math.min(depth, 10) * 1.25}rem` }}
@@ -157,12 +167,19 @@ const Row = memo(function Row(props: RowProps) {
         </span>
       </TableCell>
       {fieldsNamed(entity.type, columns).map((field) => (
-        <TableCell key={field.name} className="py-1.5">
+        <TableCell
+          key={field.name}
+          className={cn(
+            "py-1.5 @max-lg:p-0",
+            field.kind !== "money" && "@max-lg:order-2",
+            isEmpty(entity, field) && "@max-lg:hidden",
+          )}
+        >
           <Cell entity={entity} field={field} />
         </TableCell>
       ))}
       {entity.type === "proposal" && (
-        <TableCell className="text-right tabular-nums">
+        <TableCell className="text-right tabular-nums @max-lg:p-0">
           <ProposalTotal proposal={entity} />
         </TableCell>
       )}
@@ -201,13 +218,18 @@ function Cell({ entity, field }: { entity: LocalEntity; field: Field }) {
             setEditing(true);
           }}
           className={cn(
-            "-mx-2 block min-h-9 w-[calc(100%+1rem)] min-w-20 cursor-pointer rounded-lg px-2 text-left tabular-nums outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50",
+            "-mx-2 block min-h-9 w-[calc(100%+1rem)] min-w-20 @max-lg:min-h-8 @max-lg:min-w-0 cursor-pointer rounded-lg px-2 text-left tabular-nums outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50",
             isAmount(field) && "text-right",
           )}
         >
           <span className="sr-only">
             Edit {field.label} of {titleOf(entity)}:{" "}
           </span>
+          {(field.kind === "day" || field.kind === "moment") && (
+            <span aria-hidden="true" className="mr-1.5 text-muted-foreground @lg:hidden">
+              {field.label}
+            </span>
+          )}
           <Value
             entity={entity}
             field={field}

@@ -29,7 +29,7 @@ export function RecordFields({ entity }: { entity: LocalEntity }) {
       (field.name !== "closedAt" || readField(entity, field.name)),
   );
   return (
-    <div className="flex flex-col gap-4">
+    <div className="@container flex w-full flex-col gap-4">
       <FieldGroup className="gap-1">
         {fields.map((field) => (
           <Property key={field.name} entity={entity} field={field} />
@@ -49,7 +49,7 @@ function Property({ entity, field }: { entity: LocalEntity; field: AnyField }) {
   const id = useId();
   return (
     <Field orientation="horizontal" className="*:data-[slot=field-label]:flex-none">
-      <FieldLabel htmlFor={id} className="w-20 font-normal text-muted-foreground">
+      <FieldLabel htmlFor={id} className="w-20 @md:w-44 font-normal text-muted-foreground">
         {field.label}
       </FieldLabel>
       <div className="flex min-w-0 flex-1 items-center gap-1">
