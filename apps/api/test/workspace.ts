@@ -2,12 +2,13 @@ import "reflect-metadata";
 import "fake-indexeddb/auto";
 import { randomUUID } from "node:crypto";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
-import type { Actor } from "@unite/contracts";
+import { type Actor, BODY_FRAGMENT, type TypeWithBody } from "@unite/contracts";
 import { SyncClient } from "@unite/sync";
 import { IDBFactory } from "fake-indexeddb";
 import pg from "pg";
 import { expect, vi } from "vitest";
 import { WebSocket as NodeWebSocket } from "ws";
+import { type XmlElement, XmlText } from "yjs";
 import { AccessService } from "../src/accounts/access.service.js";
 import { ActorsService } from "../src/actors/actors.service.js";
 import { createApp } from "../src/app.js";
@@ -93,6 +94,16 @@ export const haveSettled = ({ sql }: Workspace, devices: Device[]) =>
   });
 
 /** A device whose network can fail in every way that matters, and which can crash. */
+/** Writes the text of a record, the way an editor does. */
+export async function write(client: SyncClient, type: TypeWithBody, id: string, text: string) {
+  const body = await client.openBody(type, id);
+  const group = body.doc.getXmlFragment(BODY_FRAGMENT).get(0) as XmlElement;
+  const paragraph = (group.get(0) as XmlElement).get(0) as XmlElement;
+  paragraph.insert(0, [new XmlText(text)]);
+  await body.flush();
+  body.close();
+}
+
 export class Device {
   client!: SyncClient;
   largestRequest = 0;

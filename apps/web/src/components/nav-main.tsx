@@ -6,7 +6,11 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
+import { usePeopleByPlace } from "@/hooks/use-presence";
+import { t } from "@/lib/i18n";
 import { navigation, type PlaceName, places } from "@/lib/navigation";
+import { cn } from "@/lib/utils";
+import { Flags } from "./presence";
 
 interface NavMainProps {
   current: PlaceName;
@@ -15,8 +19,9 @@ interface NavMainProps {
 }
 
 export function NavMain({ current, news }: NavMainProps) {
+  const people = usePeopleByPlace();
   return (
-    <nav aria-label="Main">
+    <nav aria-label={t("Main")}>
       {navigation.map(({ label, places: names }) => (
         <SidebarGroup key={label ?? ""} className="py-1">
           {label && (
@@ -42,10 +47,18 @@ export function NavMain({ current, news }: NavMainProps) {
                     <Icon />
                     <span>{title}</span>
                   </SidebarMenuButton>
+                  <Flags
+                    present={people.get(name) ?? []}
+                    max={1}
+                    className={cn(
+                      "pointer-events-none absolute top-2 right-2 group-data-[collapsible=icon]:hidden",
+                      count > 0 && "right-9",
+                    )}
+                  />
                   {count > 0 && (
                     <SidebarMenuBadge>
                       {count}
-                      <span className="sr-only"> new</span>
+                      <span className="sr-only"> {t("new")}</span>
                     </SidebarMenuBadge>
                   )}
                 </SidebarMenuItem>

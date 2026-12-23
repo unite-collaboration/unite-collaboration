@@ -1,10 +1,21 @@
-import type { Account } from "@unite/contracts";
-import { MonitorIcon } from "lucide-react";
+import type { Account, Language } from "@unite/contracts";
+import {
+  BellIcon,
+  BotIcon,
+  CoinsIcon,
+  type LucideIcon,
+  MonitorIcon,
+  MonitorSmartphoneIcon,
+  SunMoonIcon,
+  UserIcon,
+  UsersIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { ClaudeSettings } from "@/components/claude-settings";
 import { Message } from "@/components/form";
 import { GoogleAccess } from "@/components/google-access";
 import { Page } from "@/components/page";
+import { PhotoSettings } from "@/components/photo-settings";
 import { Person } from "@/components/presence";
 import { RecordFields } from "@/components/record-fields";
 import { SettingsCard } from "@/components/settings-card";
@@ -29,7 +40,6 @@ import {
 } from "@/components/ui/item";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAction } from "@/hooks/use-action";
 import { useLoaded } from "@/hooks/use-loaded";
 import { usePush } from "@/hooks/use-push";
@@ -37,96 +47,184 @@ import { useActors, useList } from "@/hooks/use-sync";
 import { accountApi } from "@/lib/account";
 import { day, nameOf } from "@/lib/devices";
 import { nameOfOption } from "@/lib/fields";
+import { chosenLanguage, setLanguage, t } from "@/lib/i18n";
+import { braveHint, isBrave } from "@/lib/push";
 import { setTheme, type Theme, themes, useTheme } from "@/lib/theme";
 
-/** First what is about this person, then what is about everyone. */
-const sections: { id: string; title: string; content: () => ReactNode }[] = [
-  { id: "account", title: "Account", content: AccountSection },
-  { id: "appearance", title: "Appearance", content: AppearanceSection },
-  { id: "notifications", title: "Notifications", content: NotificationsSection },
-  { id: "devices", title: "Devices", content: DevicesSection },
-  { id: "claude", title: "Your Claude", content: ClaudeSettings },
-  { id: "people", title: "People", content: PeopleSection },
-  { id: "workspace", title: "Workspace", content: WorkspaceSection },
+import { cn } from "@/lib/utils";
+
+interface SettingsSection {
+  id: string;
+  title: string;
+  icon: LucideIcon;
+  content: () => ReactNode;
+}
+
+/** What is about this person, and apart from that what is about everyone. */
+const groups: { title: string; note: string; sections: SettingsSection[] }[] = [
+  {
+    title: t("Personal"),
+    note: t("Only for you"),
+    sections: [
+      { id: "account", title: t("Account"), icon: UserIcon, content: AccountSection },
+      {
+        id: "appearance",
+        title: t("Language and theme"),
+        icon: SunMoonIcon,
+        content: AppearanceSection,
+      },
+      {
+        id: "notifications",
+        title: t("Notifications"),
+        icon: BellIcon,
+        content: NotificationsSection,
+      },
+      { id: "devices", title: t("Devices"), icon: MonitorSmartphoneIcon, content: DevicesSection },
+      { id: "claude", title: t("Your Claude"), icon: BotIcon, content: ClaudeSettings },
+    ],
+  },
+  {
+    title: t("Workspace"),
+    note: t("For everyone"),
+    sections: [
+      { id: "people", title: t("Members"), icon: UsersIcon, content: PeopleSection },
+      { id: "workspace", title: t("Money"), icon: CoinsIcon, content: WorkspaceSection },
+    ],
+  },
 ];
 
 export function SettingsPage({ section }: { section?: string | undefined }) {
-  const open = sections.find(({ id }) => id === section) ?? sections[0];
+  const all = groups.flatMap((group) => group.sections.map((each) => ({ ...each, group })));
+  const open = all.find(({ id }) => id === section) ?? all[0];
   if (!open) return null;
+  const Content = open.content;
   return (
-    <Page title={open.title} parents={[{ title: "Settings", href: "#/settings" }]} layout="narrow">
-      <Tabs
-        value={open.id}
-        onValueChange={(id) => {
-          location.hash = `#/settings/${id}`;
-        }}
-        className="gap-6"
-      >
-        <div className="no-scrollbar overflow-x-auto">
-          <TabsList>
-            {sections.map(({ id, title }) => (
-              <TabsTrigger
-                key={id}
-                value={id}
-                ref={(tab) => {
-                  // On a phone, not all of them fit.
-                  if (id === open.id) tab?.scrollIntoView({ block: "nearest", inline: "center" });
-                }}
-              >
-                {title}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </div>
-        {sections.map(({ id, content: Content }) => (
-          <TabsContent key={id} value={id} className="flex flex-col gap-6">
-            <Content />
-          </TabsContent>
-        ))}
-      </Tabs>
+    <Page
+      title={open.title}
+      parents={[{ title: `${t("Settings")}: ${open.group.title}`, href: "#/settings" }]}
+      layout="narrow"
+      bar={
+        <>
+          <div className="app-drag flex h-16 shrink-0 items-center px-4">
+            <h2 className="font-medium text-sm">{t("Settings")}</h2>
+          </div>
+          <Sections open={open.id} className="px-2" />
+        </>
+      }
+    >
+      {/* On a phone, there is no room for them at the side. */}
+      <Sections open={open.id} className="md:hidden" />
+      <Content />
     </Page>
+  );
+}
+
+function Sections({ open, className }: { open: string; className?: string }) {
+  return (
+    <nav aria-label={t("Settings")} className={cn("flex flex-col gap-5", className)}>
+      {groups.map(({ title, note, sections }) => (
+        <section key={title} aria-label={title}>
+          <header className="flex items-baseline gap-2 px-3 pb-1.5 text-sm">
+            <h3 className="font-medium">{title}</h3>
+            <span className="text-muted-foreground text-xs">{note}</span>
+          </header>
+          <ul className="flex flex-col gap-0.5 max-md:flex-row max-md:flex-wrap">
+            {sections.map(({ id, title, icon: Icon }) => (
+              <li key={id}>
+                <a
+                  href={`#/settings/${id}`}
+                  aria-current={id === open ? "page" : undefined}
+                  className="flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm outline-none transition-colors hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=page]:bg-muted aria-[current=page]:font-medium"
+                >
+                  <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
+                  {title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </nav>
   );
 }
 
 function AccountSection() {
   const action = useAction();
-  const [account] = useLoaded<Account | null>(accountApi.get, action);
+  const [account, reload] = useLoaded<Account | null>(accountApi.get, action);
   return (
     <>
+      <PhotoSettings account={account ?? null} onChange={reload} />
       {account !== undefined && <GoogleAccess account={account} />}
       <Message message={action.message} />
     </>
   );
 }
 
-const themeNotes: Record<Theme, string> = {
-  system: "Like the rest of this device",
-  light: "Dark text on white",
-  dark: "Easier on the eyes at night",
-};
+const languages: { id: Language | ""; title: string; note?: string }[] = [
+  { id: "", title: t("Automatic"), note: t("Like the browser") },
+  { id: "de", title: "Deutsch" },
+  { id: "en", title: "English" },
+];
 
-function AppearanceSection() {
+function LanguageSettings() {
   return (
-    <SettingsCard title="Theme" description="Only for this device.">
+    <SettingsCard
+      title={t("Language")}
+      description={t("For this device. Emails and notifications come in the same language.")}
+    >
       <RadioGroup
-        value={useTheme()}
-        onValueChange={(theme) => setTheme(theme as Theme)}
-        aria-label="Theme"
-        className="grid gap-3 sm:grid-cols-3"
+        value={chosenLanguage() ?? ""}
+        onValueChange={(id) => setLanguage((id || null) as Language | null)}
+        aria-label={t("Language")}
+        className="grid w-full gap-3 sm:grid-cols-3"
       >
-        {themes.map((theme) => (
-          <FieldLabel key={theme} htmlFor={`theme-${theme}`}>
+        {languages.map(({ id, title, note }) => (
+          <FieldLabel key={id} htmlFor={`language-${id}`}>
             <Field orientation="horizontal">
               <FieldContent>
-                <FieldTitle>{nameOfOption(theme)}</FieldTitle>
-                <FieldDescription>{themeNotes[theme]}</FieldDescription>
+                <FieldTitle>{title}</FieldTitle>
+                {note && <FieldDescription>{note}</FieldDescription>}
               </FieldContent>
-              <RadioGroupItem value={theme} id={`theme-${theme}`} />
+              <RadioGroupItem value={id} id={`language-${id}`} />
             </Field>
           </FieldLabel>
         ))}
       </RadioGroup>
     </SettingsCard>
+  );
+}
+
+const themeNotes: Record<Theme, string> = {
+  system: t("Like the rest of this device"),
+  light: t("Dark text on white"),
+  dark: t("Easier on the eyes at night"),
+};
+
+function AppearanceSection() {
+  return (
+    <>
+      <LanguageSettings />
+      <SettingsCard title={t("Theme")} description={t("Only for this device.")}>
+        <RadioGroup
+          value={useTheme()}
+          onValueChange={(theme) => setTheme(theme as Theme)}
+          aria-label={t("Theme")}
+          className="grid w-full gap-3 sm:grid-cols-3"
+        >
+          {themes.map((theme) => (
+            <FieldLabel key={theme} htmlFor={`theme-${theme}`}>
+              <Field orientation="horizontal">
+                <FieldContent>
+                  <FieldTitle>{nameOfOption(theme)}</FieldTitle>
+                  <FieldDescription>{themeNotes[theme]}</FieldDescription>
+                </FieldContent>
+                <RadioGroupItem value={theme} id={`theme-${theme}`} />
+              </Field>
+            </FieldLabel>
+          ))}
+        </RadioGroup>
+      </SettingsCard>
+    </>
   );
 }
 
@@ -136,23 +234,34 @@ function NotificationsSection() {
   const [account, reload] = useLoaded<Account | null>(accountApi.get, action);
   return (
     <SettingsCard
-      title="Notifications"
-      description="What is new in your inbox appears on this device. If you do not open it within an hour, you get an email."
+      title={t("Notifications")}
+      description={t(
+        "What is new in your inbox appears on this device. If you do not open it within an hour, you get an email.",
+      )}
     >
       <FieldGroup>
         <Field orientation="horizontal" data-disabled={!push.possible || undefined}>
           <FieldContent>
-            <FieldLabel htmlFor="push">On this device</FieldLabel>
+            <FieldLabel htmlFor="push">{t("On this device")}</FieldLabel>
             {!push.possible && (
               <FieldDescription>
-                This browser cannot show notifications. On an iPhone or iPad, add unite to the home
-                screen first and open it there.
+                {t(
+                  "This browser cannot show notifications. On an iPhone or iPad, add unite to the home screen first and open it there.",
+                )}
+              </FieldDescription>
+            )}
+            {push.on === "open" && (
+              <FieldDescription>
+                {t(
+                  "As long as unite is open on this device. This browser cannot be reached when it is closed.",
+                )}
+                {isBrave() && ` ${braveHint()}`}
               </FieldDescription>
             )}
           </FieldContent>
           <Switch
             id="push"
-            checked={push.on ?? false}
+            checked={Boolean(push.on)}
             disabled={!push.possible || push.busy || push.on === undefined}
             onCheckedChange={() => void push.toggle()}
           />
@@ -161,8 +270,8 @@ function NotificationsSection() {
         {account && (
           <Field orientation="horizontal">
             <FieldContent>
-              <FieldLabel htmlFor="email-alerts">By email</FieldLabel>
-              <FieldDescription>About what you have not opened</FieldDescription>
+              <FieldLabel htmlFor="email-alerts">{t("By email")}</FieldLabel>
+              <FieldDescription>{t("About what you have not opened")}</FieldDescription>
             </FieldContent>
             <Switch
               id="email-alerts"
@@ -187,8 +296,10 @@ function DevicesSection() {
   const others = sessions?.filter(({ current }) => !current) ?? [];
   return (
     <SettingsCard
-      title="Your devices"
-      description="The workspace is stored on each of them, so that it also works without a connection. Signing out a device removes its copy, as soon as it is online."
+      title={t("Your devices")}
+      description={t(
+        "The workspace is stored on each of them, so that it also works without a connection. Signing out a device removes its copy, as soon as it is online.",
+      )}
     >
       <ItemGroup>
         {sessions?.map((session) => (
@@ -199,7 +310,9 @@ function DevicesSection() {
             <ItemContent className="min-w-40">
               <ItemTitle>{nameOf(session)}</ItemTitle>
               <ItemDescription>
-                {session.current ? "This device" : `Last used ${day(session.lastUsedAt)}`}
+                {session.current
+                  ? t("This device")
+                  : t("Last used {day}", { day: day(session.lastUsedAt) })}
               </ItemDescription>
             </ItemContent>
             <ItemActions>
@@ -213,7 +326,7 @@ function DevicesSection() {
                     : action.run(() => accountApi.revoke(session.id).then(reload)))
                 }
               >
-                Sign out
+                {t("Sign out")}
               </Button>
             </ItemActions>
           </Item>
@@ -225,7 +338,7 @@ function DevicesSection() {
           disabled={action.busy}
           onClick={() => action.run(() => accountApi.revokeOthers().then(reload))}
         >
-          Sign out all other devices
+          {t("Sign out all other devices")}
         </Button>
       )}
       <Message message={action.message} />
@@ -238,8 +351,8 @@ function PeopleSection() {
   const members = useActors().filter(({ kind, disabled }) => kind === "human" && !disabled);
   return (
     <SettingsCard
-      title="Members"
-      description="Whoever belongs to your company joins by signing in with Google."
+      title={t("Members")}
+      description={t("Whoever belongs to your company joins by signing in with Google.")}
     >
       <ItemGroup>
         {members.map((actor) => (
@@ -260,7 +373,10 @@ function PeopleSection() {
 function WorkspaceSection() {
   const [settings] = useList("settings");
   return (
-    <SettingsCard title="Money" description="This applies to everyone, and to what is new.">
+    <SettingsCard
+      title={t("Money")}
+      description={t("This applies to everyone, and to what is new.")}
+    >
       {settings && <RecordFields entity={settings} />}
     </SettingsCard>
   );

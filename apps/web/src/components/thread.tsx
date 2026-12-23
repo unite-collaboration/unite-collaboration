@@ -1,6 +1,7 @@
 import { displayName } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import {
+  MessagesSquareIcon,
   MoreHorizontalIcon,
   PaperclipIcon,
   PencilIcon,
@@ -35,14 +36,16 @@ import {
 import { toast } from "@/components/ui/toast";
 import { type Conversation, useConversationActions } from "@/hooks/use-conversations";
 import { useRemove } from "@/hooks/use-remove";
-import { useActors, useList } from "@/hooks/use-sync";
+import { useActors, useList, useViewing } from "@/hooks/use-sync";
 import { dayOf, useToday } from "@/hooks/use-today";
 import { describeDay, timeOf } from "@/lib/fields";
 import { describeSize, describeState } from "@/lib/files";
+import { language, t } from "@/lib/i18n";
 import { hrefOf } from "@/lib/links";
 import { rememberedActor } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { MentionInput } from "./mention-input";
+import { Nothing } from "./nothing";
 import { Person } from "./presence";
 import { Thumbnail } from "./thumbnail";
 import { WithMentions } from "./with-mentions";
@@ -56,9 +59,16 @@ interface Intent {
   message: OneMessage;
 }
 
+interface ThreadProps {
+  conversation: Conversation;
+  /** Begins the conversation with the first message, if there is none yet. Returns its id. */
+  start?: () => Promise<string>;
+}
+
 /** What was said, and the place to say something. */
-export function Thread({ conversation }: { conversation: Conversation }) {
+export function Thread({ conversation, start }: ThreadProps) {
   const { title, messages, unread } = conversation;
+  useViewing(conversation);
   const { read } = useConversationActions();
   const [intent, setIntent] = useState<Intent>();
   const [files, setFiles] = useState<File[]>([]);
@@ -115,6 +125,11 @@ export function Thread({ conversation }: { conversation: Conversation }) {
                   />
                 </MessageScrollerItem>
               ))}
+              {messages.length === 0 && (
+                <Nothing icon={MessagesSquareIcon} title={t("Write the first message")}>
+                  {t("Only {title} and you can read it.", { title })}
+                </Nothing>
+              )}
             </MessageScrollerContent>
           </MessageScrollerViewport>
           <MessageScrollerButton />
@@ -122,6 +137,7 @@ export function Thread({ conversation }: { conversation: Conversation }) {
       </MessageScrollerProvider>
       <Composer
         conversation={conversation}
+        start={start}
         intent={intent}
         files={files}
         onFiles={setFiles}
@@ -133,6 +149,7 @@ export function Thread({ conversation }: { conversation: Conversation }) {
 
 interface ComposerProps {
   conversation: Conversation;
+  start: ThreadProps["start"];
   intent: Intent | undefined;
   files: File[];
   onFiles: (files: File[]) => void;
@@ -140,7 +157,9 @@ interface ComposerProps {
   onDone: () => void;
 }
 
-function Composer({ conversation: { id, title }, intent, files, onFiles, onDone }: ComposerProps) {
+function Composer(props: ComposerProps) {
+  const { conversation, start, intent, files, onFiles, onDone } = props;
+  const { title } = conversation;
   const { send, edit } = useConversationActions();
   const input = useRef<HTMLTextAreaElement>(null);
   const choice = useRef<HTMLInputElement>(null);
@@ -156,6 +175,7 @@ function Composer({ conversation: { id, title }, intent, files, onFiles, onDone 
     onDone();
     if (isEditing) return edit(intent.message.id, text);
     onFiles([]);
+    const id = start ? await start() : conversation.id;
     const problem = await send(id, text, { files, replyToId: intent?.message.id ?? null });
     if (problem) toast.add({ type: "error", title: problem });
   }
@@ -166,17 +186,17 @@ function Composer({ conversation: { id, title }, intent, files, onFiles, onDone 
         <div className="flex items-center gap-2 text-sm">
           <Quote>
             <span className="font-medium text-foreground">
-              {isEditing ? "Change your message" : "Reply to"}
+              {isEditing ? t("Change your message") : t("Reply to")}
             </span>{" "}
-            {intent.message.data.body || "a file"}
+            {intent.message.data.body || t("a file")}
           </Quote>
-          <Button variant="ghost" size="icon-xs" aria-label="Cancel" onClick={onDone}>
+          <Button variant="ghost" size="icon-xs" aria-label={t("Cancel")} onClick={onDone}>
             <XIcon />
           </Button>
         </div>
       )}
       {!isEditing && (
-        <ul aria-label="Files to send" className="flex flex-wrap gap-2 empty:hidden">
+        <ul aria-label={t("Files to send")} className="flex flex-wrap gap-2 empty:hidden">
           {files.map((file, index) => (
             <li key={`${index}:${file.name}`} className="max-w-full">
               <Badge variant="secondary" className="h-7 max-w-full pr-0.5">
@@ -185,7 +205,7 @@ function Composer({ conversation: { id, title }, intent, files, onFiles, onDone 
                 <Button
                   variant="ghost"
                   size="icon-xs"
-                  aria-label={`Remove ${file.name}`}
+                  aria-label={t("Remove {name}", { name: file.name })}
                   onClick={() => onFiles(files.toSpliced(index, 1))}
                 >
                   <XIcon />
@@ -198,8 +218,8 @@ function Composer({ conversation: { id, title }, intent, files, onFiles, onDone 
       <MentionInput
         key={isEditing ? intent.message.id : "new"}
         ref={input}
-        label="Message"
-        placeholder={`Message ${title}`}
+        label={t("Message")}
+        placeholder={t("Message to {title}", { title })}
         defaultValue={isEditing ? intent.message.data.body : ""}
         hasClaude={false}
         canBeEmpty={files.length > 0 && !isEditing}
@@ -207,7 +227,7 @@ function Composer({ conversation: { id, title }, intent, files, onFiles, onDone 
           !isEditing && (
             <InputGroupButton
               size="icon-xs"
-              aria-label="Add files"
+              aria-label={t("Add files")}
               onClick={() => choice.current?.click()}
             >
               <PlusIcon />
@@ -228,7 +248,7 @@ function Composer({ conversation: { id, title }, intent, files, onFiles, onDone 
         type="file"
         multiple
         hidden
-        aria-label="Files to add"
+        aria-label={t("Files to add")}
         onChange={(event) => {
           // Copied, because clearing the field empties its list.
           const chosen = [...(event.target.files ?? [])];
@@ -282,7 +302,7 @@ function MessageRow({ message, before, answered, files, onIntent }: MessageRowPr
     dayOf(before.createdAt) === dayOf(createdAt) &&
     Date.parse(createdAt) - Date.parse(before.createdAt) < PAUSE_MS;
   return (
-    <Message align={isOwn ? "end" : "start"}>
+    <Message align={isOwn ? "end" : "start"} data-record={message.id}>
       {!isOwn && (
         <MessageAvatar className={cn("bg-transparent", goesOn && "invisible")}>
           {author && <Person actor={author} size="default" />}
@@ -291,7 +311,7 @@ function MessageRow({ message, before, answered, files, onIntent }: MessageRowPr
       <MessageContent className="gap-1">
         {!goesOn && (
           <MessageHeader className="gap-2">
-            {!isOwn && author && <span>{displayName(author, actors)}</span>}
+            {!isOwn && author && <span>{displayName(author, actors, language)}</span>}
             <time dateTime={createdAt} className="font-normal">
               {timeOf(createdAt)}
             </time>
@@ -301,11 +321,11 @@ function MessageRow({ message, before, answered, files, onIntent }: MessageRowPr
           <button
             type="button"
             data-slot="message-answered"
-            title="Show this message"
+            title={t("Show this message")}
             className="flex max-w-[80%] cursor-pointer px-3.5 text-xs"
             onClick={() => scrollToMessage(answered.id, { align: "center", behavior: "smooth" })}
           >
-            <Quote>{answered.data.body || "A file"}</Quote>
+            <Quote>{answered.data.body || t("A file")}</Quote>
           </button>
         )}
         {files.map((file) => (
@@ -321,7 +341,7 @@ function MessageRow({ message, before, answered, files, onIntent }: MessageRowPr
           )}
           <MessageActions message={message} isOwn={isOwn} onIntent={onIntent} />
           {wasEdited(createdAt, updatedAt) && (
-            <span className="text-muted-foreground text-xs">Edited</span>
+            <span className="text-muted-foreground text-xs">{t("Edited")}</span>
           )}
         </div>
       </MessageContent>
@@ -380,14 +400,14 @@ function MessageActions({ message, isOwn, onIntent }: MessageActionsProps) {
       <Button
         variant="ghost"
         size="icon-xs"
-        aria-label="Reply"
+        aria-label={t("Reply")}
         onClick={() => onIntent({ kind: "reply", message })}
       >
         <ReplyIcon />
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger
-          render={<Button variant="ghost" size="icon-xs" aria-label="Message actions" />}
+          render={<Button variant="ghost" size="icon-xs" aria-label={t("More actions")} />}
         >
           <MoreHorizontalIcon />
         </DropdownMenuTrigger>
@@ -396,15 +416,15 @@ function MessageActions({ message, isOwn, onIntent }: MessageActionsProps) {
             {isOwn && message.data.body && (
               <DropdownMenuItem onClick={() => onIntent({ kind: "edit", message })}>
                 <PencilIcon />
-                Edit
+                {t("Edit")}
               </DropdownMenuItem>
             )}
             <DropdownMenuItem
               variant="destructive"
-              onClick={() => void remove(message, "Message deleted")}
+              onClick={() => void remove(message, t("Message deleted"))}
             >
               <Trash2Icon />
-              Delete
+              {t("Delete")}
             </DropdownMenuItem>
           </DropdownMenuGroup>
         </DropdownMenuContent>

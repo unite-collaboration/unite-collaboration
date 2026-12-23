@@ -14,6 +14,7 @@ import {
   InputGroupTextarea,
 } from "@/components/ui/input-group";
 import { useMentions } from "@/hooks/use-mentions";
+import { t } from "@/lib/i18n";
 
 interface MentionInputProps {
   label: string;
@@ -64,7 +65,7 @@ export function MentionInput({
         <div
           id={listId}
           role="listbox"
-          aria-label="People to mention"
+          aria-label={t("People to mention")}
           className="absolute bottom-full z-10 mb-1 flex min-w-48 flex-col rounded-2xl bg-popover p-1 text-popover-foreground text-sm shadow-lg ring-1 ring-foreground/10"
         >
           {mentions.suggestions.map((suggestion, index) => (
@@ -112,7 +113,7 @@ export function MentionInput({
           }}
         />
         <InputGroupAddon align="inline-end">
-          <InputGroupButton type="submit" size="icon-xs" aria-label="Send">
+          <InputGroupButton type="submit" size="icon-xs" aria-label={t("Send")}>
             <SendHorizontalIcon />
           </InputGroupButton>
         </InputGroupAddon>

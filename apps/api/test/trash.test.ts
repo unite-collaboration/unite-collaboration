@@ -124,10 +124,15 @@ const minimal: { [T in EntityType]?: object } = {
   comment: { body: "Comment" },
 };
 
+/** Belong to two others at once. */
+const needsBoth: EntityType[] = ["attendee", "reference"];
+
 // What is said in private has rules of its own, see `conversations.test.ts`. A thread needs a target too.
 const pairs = allRelations
   .flatMap(({ to, ...relation }) => to.map((wholeType) => ({ ...relation, wholeType })))
-  .filter(({ type, wholeType }) => minimal[wholeType] && (minimal[type] || type === "attendee"))
+  .filter(
+    ({ type, wholeType }) => minimal[wholeType] && (minimal[type] || needsBoth.includes(type)),
+  )
   .filter(({ type, field }) => type !== "comment" || field === "targetId");
 
 /**
@@ -139,6 +144,7 @@ const usual = [
   "task.projectId",
   "document.parentId",
   "attendee.contactId",
+  "reference.toId",
 ].concat("payment.recurringId", "file.targetId", "comment.targetId");
 const chosen = process.env.ALL_RELATIONS
   ? pairs
@@ -207,7 +213,7 @@ it.each(groups)(
     });
     type Scenario = (typeof scenarios)[number];
 
-    // An attendee of a contact also needs a meeting.
+    // An attendee of a contact also needs a meeting, and a reference another side.
     const meeting = randomUUID();
     pushed.push({
       id: randomUUID(),
@@ -219,6 +225,7 @@ it.each(groups)(
     for (const { before, type, field } of scenarios) {
       const made = before[1] as { data: Record<string, unknown> };
       if (type === "attendee" && field === "contactId") made.data.meetingId = meeting;
+      if (type === "reference") made.data[field === "toId" ? "fromId" : "toId"] = meeting;
       pushed.push(...before);
     }
     const refused = (await send(pushed)).filter(({ status }) => status === "rejected");

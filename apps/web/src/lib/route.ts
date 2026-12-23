@@ -8,12 +8,31 @@ function subscribe(listener: () => void) {
 /** The current page, such as `#/documents/<id>`. Links are ordinary `<a href="#/…">`. */
 export const useRoute = () => useSyncExternalStore(subscribe, () => location.hash || "#/today");
 
-/** The parts of the address: `#/tasks/<id>?who=me`. */
+const BESIDE = "beside";
+
+/**
+ * The parts of the address: `#/tasks/<id>?who=me`. `beside` is a record that is open in the drawer. It is not
+ * part of `query`, so that links which keep the filter of a page do not take it along.
+ */
 export function useAddress() {
   const [path = "", query = ""] = useRoute().split("?");
   const [, section, id] = path.split("/");
-  return { section, id: id || undefined, query };
+  const params = new URLSearchParams(query);
+  const beside = params.get(BESIDE) ?? undefined;
+  params.delete(BESIDE);
+  return { section, id: id || undefined, query: beside ? params.toString() : query, beside };
 }
+
+/** Opens a record in the drawer on the right, on top of the page somebody is on. */
+export function openBeside(id: string) {
+  if (!location.hash.startsWith("#/")) location.hash = "#/today";
+  setQuery({ [BESIDE]: id });
+}
+
+export const closeBeside = () => setQuery({ [BESIDE]: "" });
+
+/** Whether this is the page of a record, and not only a page it is open beside. */
+export const isPageOf = (id: string) => (location.hash.split("?")[0] ?? "").endsWith(`/${id}`);
 
 /** Changes what is after the question mark, and stays on the page. Empty values are left out. */
 export function setQuery(changes: Record<string, string>) {

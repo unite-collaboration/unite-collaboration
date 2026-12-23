@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Spinner } from "@/components/ui/spinner";
 import type { useSignOut } from "@/hooks/use-sign-out";
+import { n, t } from "@/lib/i18n";
 
 export { useSignOut } from "@/hooks/use-sign-out";
 
@@ -24,24 +25,27 @@ export function SignOutDialog({
   confirm,
 }: ReturnType<typeof useSignOut>) {
   const lost = unsent && [
-    ...(unsent.changes ? [count(unsent.changes, "change")] : []),
-    ...(unsent.files ? [count(unsent.files, "file")] : []),
+    ...(unsent.changes ? [n(unsent.changes, "{n} change", "{n} changes")] : []),
+    ...(unsent.files ? [n(unsent.files, "{n} file", "{n} files")] : []),
   ];
   return (
     <AlertDialog open={unsent !== undefined} onOpenChange={(open) => !open && !busy && cancel()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Sign out?</AlertDialogTitle>
+          <AlertDialogTitle>{t("Sign out?")}</AlertDialogTitle>
           <AlertDialogDescription>
-            This removes the copy of the workspace from this device. You can sign in again with
-            Google.
+            {t(
+              "This removes the copy of the workspace from this device. You can sign in again with Google.",
+            )}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {lost && lost.length > 0 && (
           <Alert variant="destructive">
             <TriangleAlertIcon />
-            <AlertTitle>{lost.join(" and ")} would be lost</AlertTitle>
-            <AlertDescription>They are only on this device so far.</AlertDescription>
+            <AlertTitle>
+              {t("{things} would be lost", { things: lost.join(t(" and ")) })}
+            </AlertTitle>
+            <AlertDescription>{t("They are only on this device so far.")}</AlertDescription>
           </Alert>
         )}
         {problem && (
@@ -51,15 +55,13 @@ export function SignOutDialog({
           </Alert>
         )}
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={busy}>{t("Cancel")}</AlertDialogCancel>
           <AlertDialogAction variant="destructive" disabled={busy} onClick={() => void confirm()}>
             {busy && <Spinner data-icon="inline-start" />}
-            Sign out and remove
+            {t("Sign out and remove")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
   );
 }
-
-const count = (number: number, what: string) => `${number} ${what}${number === 1 ? "" : "s"}`;

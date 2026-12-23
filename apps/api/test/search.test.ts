@@ -5,7 +5,7 @@ import { VECTOR_SIZE } from "../src/database/schema.js";
 import { ModelService } from "../src/search/model.service.js";
 import { toPassages } from "../src/search/passages.js";
 import { SearchIndexService } from "../src/search/search-index.service.js";
-import { Device, startWorkspace } from "./workspace.js";
+import { Device, startWorkspace, write } from "./workspace.js";
 
 let workspace: Awaited<ReturnType<typeof startWorkspace>>;
 let token: string;
@@ -68,12 +68,11 @@ const indexed = () =>
   );
 
 it("finds words in any form, inside longer words, and with typos", async () => {
-  await device.client.create("task", { title: "Angebotserstellung für Müller", notes: "" });
-  await device.client.create("task", {
-    title: "Rechnungen prüfen",
-    notes: "Nur die vom Dachdecker",
-  });
-  await device.client.create("project", { name: "Umbau", notes: "100% fertig_bis Mai" });
+  await device.client.create("task", { title: "Angebotserstellung für Müller" });
+  const bills = await device.client.create("task", { title: "Rechnungen prüfen" });
+  await write(device.client, "task", bills, "Nur die vom Dachdecker");
+  const project = await device.client.create("project", { name: "Umbau" });
+  await write(device.client, "project", project, "100% fertig_bis Mai");
   await indexed();
   expect(await titles("Angebot")).toEqual(["Angebotserstellung für Müller"]);
   expect(await titles("rechnung")).toEqual(["Rechnungen prüfen"]);
@@ -89,10 +88,8 @@ it("finds words in any form, inside longer words, and with typos", async () => {
 
 it("puts titles before texts, and shows the passage that fits", async () => {
   const filler = "Lorem ipsum dolor sit amet. ".repeat(300);
-  await device.client.create("task", {
-    title: "Notizen",
-    notes: `${filler}Wärmepumpe bestellen. ${filler}`,
-  });
+  const notes = await device.client.create("task", { title: "Notizen" });
+  await write(device.client, "task", notes, `${filler}Wärmepumpe bestellen. ${filler}`);
   await device.client.create("task", { title: "Wärmepumpe" });
   await indexed();
   const found = await search("Wärmepumpe");
@@ -130,7 +127,8 @@ it("searches in comments, documents and files", async () => {
 });
 
 it("finds the same without a connection", async () => {
-  await device.client.create("task", { title: "Kaminkehrer", notes: "kommt am Montag" });
+  const id = await device.client.create("task", { title: "Kaminkehrer" });
+  await write(device.client, "task", id, "kommt am Montag");
   await indexed();
   device.goOffline();
   const { matches, offline } = await device.client.search("montag kaminkehrer");

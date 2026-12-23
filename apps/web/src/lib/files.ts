@@ -2,6 +2,7 @@ import { fileUrl, previewUrl } from "@unite/contracts";
 import type { LocalEntity, SyncClient } from "@unite/sync";
 import { useEffect, useState } from "react";
 import { useSync } from "@/hooks/use-sync";
+import { locale, t } from "./i18n";
 
 /** Addresses of files on this device, for as long as the page is open. */
 const urls = new Map<string, Promise<string | undefined>>();
@@ -22,15 +23,18 @@ function localUrl(client: SyncClient, id: string, kind: "content" | "preview") {
 
 /** Stands in a document where a file was that has been deleted. */
 const DELETED_PICTURE = `data:image/svg+xml,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="90"><rect width="600" height="90" rx="16" fill="#71717a" fill-opacity=".15"/><text x="300" y="51" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#85858f">This file was deleted</text></svg>',
+  `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="90"><rect width="600" height="90" rx="16" fill="#71717a" fill-opacity=".15"/><text x="300" y="51" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#85858f">${t("This file was deleted")}</text></svg>`,
 )}`;
+
+/** Which file of the workspace an address in a text leads to. */
+export const fileIdOf = (url: string) => /\/api\/files\/([\da-f-]{36})\/content$/.exec(url)?.[1];
 
 /**
  * What the editor shows for an address in a document. Files come from this device, so that they are
  * there offline and while they are still being uploaded.
  */
 export async function showableUrl(client: SyncClient, url: string): Promise<string> {
-  const id = /\/api\/files\/([\da-f-]{36})\/content$/.exec(url)?.[1];
+  const id = fileIdOf(url);
   if (id && client.isDeleted(id)) return DELETED_PICTURE;
   const file = id ? (client.get(id) as LocalEntity<"file"> | undefined) : undefined;
   if (!file) return url;
@@ -71,7 +75,7 @@ export async function openFile(client: SyncClient, { id, data, content }: LocalE
     return;
   }
   const blob = await client.readFile(id);
-  if (!blob) throw new Error("This file is not on this device yet. Open it once while online.");
+  if (!blob) throw new Error(t("This file is not on this device yet. Open it once while online."));
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
   link.download = data.name;
@@ -80,24 +84,34 @@ export async function openFile(client: SyncClient, { id, data, content }: LocalE
 }
 
 /** Adds files one after the other. Returns what went wrong. */
-export async function addFiles(client: SyncClient, files: Iterable<File>, targetId?: string) {
+export async function addFiles(
+  client: SyncClient,
+  files: Iterable<File>,
+  targetId?: string,
+  onAdded?: (file: File, id: string) => void,
+) {
   const problems: string[] = [];
   for (const file of files) {
-    await client.addFile(file, targetId).catch((error: Error) => {
-      problems.push(
-        error.name === "FileTooLargeError"
-          ? `${file.name} is larger than 200 MB.`
-          : `${file.name} could not be added. Is there enough space on this device?`,
-      );
-    });
+    try {
+      const id = await client.addFile(file, targetId);
+      onAdded?.(file, id);
+    } catch (error) {
+      problems.push(problemOf(file, error as Error));
+    }
   }
   return problems.join(" ");
 }
 
+/** Why a file could not be added. */
+export const problemOf = ({ name }: File, error: Error) =>
+  error.name === "FileTooLargeError"
+    ? t("{name} is larger than 200 MB.", { name })
+    : t("{name} could not be added. Is there enough space on this device?", { name });
+
 export function describeSize(bytes: number) {
   const units = ["byte", "kilobyte", "megabyte"] as const;
   const step = Math.min(2, Math.max(0, Math.floor(Math.log10(Math.max(1, bytes)) / 3)));
-  return new Intl.NumberFormat(undefined, {
+  return new Intl.NumberFormat(locale, {
     style: "unit",
     unit: units[step],
     maximumFractionDigits: step === 2 ? 1 : 0,
@@ -105,8 +119,8 @@ export function describeSize(bytes: number) {
 }
 
 export function describeState({ content, pending }: LocalEntity<"file">) {
-  if (content?.state === "missing") return pending ? "Waiting for upload" : "Being uploaded";
-  if (content?.state === "waiting") return "Being read";
-  if (content?.state === "failed") return "Text could not be read";
+  if (content?.state === "missing") return pending ? t("Waiting for upload") : t("Being uploaded");
+  if (content?.state === "waiting") return t("Being read");
+  if (content?.state === "failed") return t("Text could not be read");
   return undefined;
 }

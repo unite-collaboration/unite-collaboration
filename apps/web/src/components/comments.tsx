@@ -25,6 +25,7 @@ import { useRemove } from "@/hooks/use-remove";
 import { useActors } from "@/hooks/use-sync";
 import { useOwnAgent } from "@/lib/agent";
 import { showBlock } from "@/lib/blocks";
+import { language, t } from "@/lib/i18n";
 import { rememberedActor } from "@/lib/session";
 import { Ago } from "./ago";
 import { CallStatus } from "./call-status";
@@ -54,18 +55,18 @@ export function Comments({ targetId, draft, onDraftDone }: CommentsProps) {
   }, [draft]);
 
   return (
-    <section aria-label="Comments" className="flex flex-col gap-4">
+    <section aria-label={t("Comments")} className="flex flex-col gap-4">
       {open.map((thread) => (
         <Thread key={thread.first.id} {...thread} {...actions} />
       ))}
       <div className="flex flex-col gap-2">
         {draft && (
           <div className="flex items-start gap-2">
-            <Quote>{draft.quote || "An empty paragraph"}</Quote>
+            <Quote>{draft.quote || t("An empty paragraph")}</Quote>
             <Button
               variant="ghost"
               size="icon-xs"
-              aria-label="Comment on the whole record instead"
+              aria-label={t("Comment on the whole record instead")}
               onClick={onDraftDone}
             >
               <XIcon />
@@ -74,8 +75,8 @@ export function Comments({ targetId, draft, onDraftDone }: CommentsProps) {
         )}
         <MentionInput
           ref={input}
-          label="Comment"
-          placeholder="Comment, or @ somebody"
+          label={t("Comment")}
+          placeholder={t("Comment, or @ somebody")}
           onSend={(text) => {
             actions.add(text, draft);
             onDraftDone();
@@ -86,7 +87,7 @@ export function Comments({ targetId, draft, onDraftDone }: CommentsProps) {
       {settled.length > 0 && (
         <Collapsible>
           <CollapsibleTrigger render={<Button variant="ghost" size="sm" />}>
-            {settled.length} resolved
+            {t("{n} resolved", { n: settled.length })}
           </CollapsibleTrigger>
           <CollapsibleContent className="flex flex-col gap-4 pt-4">
             {settled.map((thread) => (
@@ -121,7 +122,7 @@ function Thread({ first, answers, add, edit, resolve }: ThreadProps) {
         {!isResolved && (
           <Button variant="ghost" size="xs" onClick={() => setIsAnswering(true)}>
             <ReplyIcon data-icon="inline-start" />
-            Reply
+            {t("Reply")}
           </Button>
         )}
         <Button variant="ghost" size="xs" onClick={() => resolve(first.id, !isResolved)}>
@@ -130,15 +131,15 @@ function Thread({ first, answers, add, edit, resolve }: ThreadProps) {
           ) : (
             <CheckIcon data-icon="inline-start" />
           )}
-          {isResolved ? "Open again" : "Resolve"}
+          {isResolved ? t("Open again") : t("Resolve")}
         </Button>
       </div>
       {isAnswering && (
         <div className="pl-8">
           <MentionInput
             ref={(element) => element?.focus()}
-            label={`Answer ${first.id}`}
-            placeholder="Reply"
+            label={t("Reply")}
+            placeholder={t("Reply")}
             onSend={(text) => {
               add(text, { parentId: first.id });
               setIsAnswering(false);
@@ -153,7 +154,7 @@ function Thread({ first, answers, add, edit, resolve }: ThreadProps) {
 }
 
 const Quote = ({ children }: { children: ReactNode }) => (
-  <span className="line-clamp-2 min-w-0 flex-1 border-l-2 pl-2 text-left text-muted-foreground text-xs">
+  <span className="line-clamp-2 min-w-0 flex-1 border-marker border-l-2 pl-2 text-left text-muted-foreground text-xs">
     {children}
   </span>
 );
@@ -174,7 +175,7 @@ function Comment({ comment, onEdit }: CommentProps) {
       {author && <Person actor={author} />}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <header className="flex flex-wrap items-baseline gap-x-2">
-          <span className="font-medium">{author && displayName(author, actors)}</span>
+          <span className="font-medium">{author && displayName(author, actors, language)}</span>
           <Ago at={comment.createdAt} className="text-muted-foreground text-xs" />
           {comment.createdBy === rememberedActor()?.id && (
             <CommentMenu comment={comment} onEdit={() => setIsEditing(true)} />
@@ -183,21 +184,21 @@ function Comment({ comment, onEdit }: CommentProps) {
         {blockId && (
           <button
             type="button"
-            title="Show in the text"
+            title={t("Show in the text")}
             className="flex max-w-full cursor-pointer"
             onClick={() => setIsLost(!showBlock(blockId))}
           >
             <Quote>
               {quote}
-              {isLost && " (no longer in the text)"}
+              {isLost && ` (${t("no longer in the text")})`}
             </Quote>
           </button>
         )}
         {isEditing ? (
           <MentionInput
             ref={(element) => element?.focus()}
-            label={`Change ${comment.id}`}
-            placeholder="Comment"
+            label={t("Edit")}
+            placeholder={t("Comment")}
             defaultValue={body}
             onSend={(text) => {
               onEdit(comment.id, text);
@@ -232,7 +233,7 @@ function CommentMenu({
           <Button
             variant="ghost"
             size="icon-xs"
-            aria-label="Comment actions"
+            aria-label={t("Comment actions")}
             className="ml-auto text-muted-foreground"
           />
         }
@@ -243,14 +244,14 @@ function CommentMenu({
         <DropdownMenuGroup>
           <DropdownMenuItem onClick={onEdit}>
             <PencilIcon />
-            Edit
+            {t("Edit")}
           </DropdownMenuItem>
           <DropdownMenuItem
             variant="destructive"
-            onClick={() => void remove(comment, "Comment deleted")}
+            onClick={() => void remove(comment, t("Comment deleted"))}
           >
             <Trash2Icon />
-            Delete
+            {t("Delete")}
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
@@ -268,9 +269,9 @@ function CommentCall({ comment }: { comment: LocalEntity<"comment"> }) {
   return (
     <p className="text-muted-foreground text-xs">
       <a href="#/settings/claude" className="underline underline-offset-4">
-        Connect your Claude
+        {t("Connect your Claude")}
       </a>{" "}
-      to get an answer to comments like this.
+      {t("to get an answer to comments like this.")}
     </p>
   );
 }

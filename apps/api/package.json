@@ -7,6 +7,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "dev": "nest start --watch --env-file .env.development",
+    "dev:google": "node --watch --env-file=.env.development dev/google.ts",
     "start": "node dist/main.js",
     "cli": "node --env-file=.env.development dist/cli.js",
     "db:generate": "drizzle-kit generate",

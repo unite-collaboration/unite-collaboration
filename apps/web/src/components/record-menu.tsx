@@ -1,41 +1,216 @@
 import type { LocalEntity } from "@unite/sync";
-import { MoreHorizontalIcon, Trash2Icon } from "lucide-react";
+import { MoreHorizontalIcon } from "lucide-react";
+import { type ComponentType, Fragment, type MouseEvent, type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuGroup,
+  ContextMenuItem,
+  ContextMenuRadioGroup,
+  ContextMenuRadioItem,
+  ContextMenuSeparator,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useRemove } from "@/hooks/use-remove";
-import { sectionOf, titleOf, typeNames } from "@/lib/links";
+import { type NewRecord, type RecordAction, useRecordActions } from "@/hooks/use-record-actions";
+import { useClient } from "@/hooks/use-sync";
+import { t } from "@/lib/i18n";
+import { ChoiceIcon } from "./choice";
+import { CreateDialog } from "./create-record";
+import { HistoryDrawer } from "./history-drawer";
+import { Person } from "./presence";
+
+type Part = ComponentType<{
+  children?: ReactNode;
+  className?: string;
+  value?: string;
+  variant?: "default" | "destructive";
+  onClick?: () => void;
+  onValueChange?: (value: string) => void;
+}>;
+
+interface Kit {
+  Group: Part;
+  Item: Part;
+  RadioGroup: Part;
+  RadioItem: Part;
+  Separator: Part;
+  Sub: Part;
+  SubContent: Part;
+  SubTrigger: Part;
+}
+
+const contextKit = {
+  Group: ContextMenuGroup,
+  Item: ContextMenuItem,
+  RadioGroup: ContextMenuRadioGroup,
+  RadioItem: ContextMenuRadioItem,
+  Separator: ContextMenuSeparator,
+  Sub: ContextMenuSub,
+  SubContent: ContextMenuSubContent,
+  SubTrigger: ContextMenuSubTrigger,
+} as unknown as Kit;
+
+const dropdownKit = {
+  Group: DropdownMenuGroup,
+  Item: DropdownMenuItem,
+  RadioGroup: DropdownMenuRadioGroup,
+  RadioItem: DropdownMenuRadioItem,
+  Separator: DropdownMenuSeparator,
+  Sub: DropdownMenuSub,
+  SubContent: DropdownMenuSubContent,
+  SubTrigger: DropdownMenuSubTrigger,
+} as unknown as Kit;
+
+/** The same entries, whichever way the menu is opened. */
+function Actions({ groups, kit }: { groups: RecordAction[][]; kit: Kit }) {
+  const { Group, Item, Separator } = kit;
+  return groups
+    .filter((group) => group.length > 0)
+    .map((group, index) => (
+      <Fragment key={group[0]?.id}>
+        {index > 0 && <Separator />}
+        <Group>
+          {group.map((action) =>
+            action.choose ? (
+              <Choices key={action.id} action={action} kit={kit} />
+            ) : (
+              <Item
+                key={action.id}
+                variant={action.isDestructive ? "destructive" : "default"}
+                onClick={() => void action.run?.()}
+              >
+                <action.icon />
+                {action.label}
+              </Item>
+            ),
+          )}
+        </Group>
+      </Fragment>
+    ));
+}
+
+function Choices({ action, kit }: { action: RecordAction; kit: Kit }) {
+  const { RadioGroup, RadioItem, Sub, SubContent, SubTrigger } = kit;
+  const { choose, icon: Icon, label } = action;
+  if (!choose) return null;
+  return (
+    <Sub>
+      <SubTrigger className="gap-2.5">
+        <Icon />
+        {label}
+      </SubTrigger>
+      <SubContent>
+        <RadioGroup value={choose.current} onValueChange={(value) => void choose.run(value)}>
+          {choose.options.map(({ id, label, option, actor }) => (
+            <RadioItem key={id} value={id}>
+              {option && <ChoiceIcon field={choose.field.name} option={option} />}
+              {actor && <Person actor={actor} />}
+              {label}
+            </RadioItem>
+          ))}
+        </RadioGroup>
+      </SubContent>
+    </Sub>
+  );
+}
+
+/** The actions, and the drawers some of them open. */
+function useActions() {
+  const [adding, setAdding] = useState<NewRecord>();
+  const [past, setPast] = useState<LocalEntity>();
+  return {
+    actionsOf: useRecordActions(setAdding, setPast),
+    drawers: (
+      <>
+        {adding && (
+          <CreateDialog {...adding} open onOpenChange={(open) => !open && setAdding(undefined)} />
+        )}
+        {past && <HistoryDrawer id={past.id} onClose={() => setPast(undefined)} />}
+      </>
+    ),
+  };
+}
 
 /** What is rarely needed, at the top right of every record. */
 export function RecordMenu({ entity }: { entity: LocalEntity }) {
-  const removeIt = useRemove();
-  const name = typeNames[entity.type].toLowerCase();
+  const { actionsOf, drawers } = useActions();
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={<Button variant="ghost" size="icon-sm" aria-label={t("More actions")} />}
+        >
+          <MoreHorizontalIcon />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-56">
+          <Actions groups={actionsOf(entity, true)} kit={dropdownKit} />
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {drawers}
+    </>
+  );
+}
 
-  async function remove() {
-    location.hash = `#/${sectionOf(entity.type) ?? "today"}`;
-    await removeIt(entity, `“${titleOf(entity)}” is in the trash`);
+const isText = (target: Element) =>
+  Boolean(target.closest("input, textarea, [contenteditable=true]")) ||
+  Boolean(getSelection()?.toString());
+
+interface MenuAreaProps {
+  className?: string;
+  children: ReactNode;
+}
+
+/**
+ * Within it, a right click on anything with `data-record` opens a menu for that record. There is only one
+ * for a whole page, so that long lists stay fast. Elsewhere, and in texts, the browser shows its own.
+ */
+export function RecordMenuArea({ className, children }: MenuAreaProps) {
+  const client = useClient();
+  const { actionsOf, drawers } = useActions();
+  const [entity, setEntity] = useState<LocalEntity>();
+
+  type BaseEvent = { preventBaseUIHandler: () => void };
+  function look(event: MouseEvent & BaseEvent) {
+    const target = event.target as Element;
+    const id = target.closest<HTMLElement>("[data-record]")?.dataset.record;
+    const found = id && event.currentTarget.contains(target) ? client.get(id) : undefined;
+    if (found && !isText(target)) setEntity(found);
+    else event.preventBaseUIHandler();
   }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={<Button variant="ghost" size="icon-sm" aria-label="More actions" />}
-      >
-        <MoreHorizontalIcon />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-48">
-        <DropdownMenuGroup>
-          <DropdownMenuItem variant="destructive" onClick={() => void remove()}>
-            <Trash2Icon />
-            Delete {name}
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <>
+      <ContextMenu>
+        <ContextMenuTrigger
+          className={`select-auto ${className ?? ""}`}
+          onContextMenu={look}
+          // A finger that rests picks up a card instead.
+          onTouchStart={(event: BaseEvent) => event.preventBaseUIHandler()}
+        >
+          {children}
+        </ContextMenuTrigger>
+        <ContextMenuContent className="min-w-56">
+          {entity && <Actions groups={actionsOf(entity)} kit={contextKit} />}
+        </ContextMenuContent>
+      </ContextMenu>
+      {drawers}
+    </>
   );
 }

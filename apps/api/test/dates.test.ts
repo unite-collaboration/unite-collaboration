@@ -44,6 +44,7 @@ it("keeps the dates of every type, when creating and when changing", async () =>
   const company = await call("create_company", { name: "Old" });
   const meeting = await call("create_meeting", { title: "Old" });
   const proposal = await call("create_proposal", { title: "Old" });
+  const project = await call("create_project", { name: "Old" });
   const conversation = await call("create_conversation", {});
   const money = { title: "Old", direction: "in", amount: 1 };
   const fields: Record<string, object> = {
@@ -55,6 +56,7 @@ it("keeps the dates of every type, when creating and when changing", async () =>
     document: { title: "A", markdown: "Some text" },
     meeting: { title: "A", markdown: "Some text" },
     attendee: { meetingId: meeting.id, name: "A" },
+    reference: { fromId: meeting.id, toId: project.id },
     proposal: { title: "A", markdown: "Some text" },
     line_item: { proposalId: proposal.id, title: "A" },
     recurring_payment: { ...money, rhythm: "monthly", startsOn: "2021-01-01" },

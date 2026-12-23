@@ -25,7 +25,7 @@ the tools.
 
 | Tool            | Input                                                   | What it does                                                                       |
 | --------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `create_<type>` | the fields, `markdown`                                  | Creates a record. Documents, meetings and proposals can come with their text       |
+| `create_<type>` | the fields, `markdown`                                  | Creates a record. Most types can come with their text                              |
 | `update_<type>` | `id`, the fields                                        | Changes fields. Those left out stay as they are                                    |
 | `create_many`   | `records`                                               | Up to 50 records of any type. They can point to each other with `ref` and `"$ref"` |
 | `create_file`   | `name`, `mimeType`, and one of `text`, `base64`, `hash` | Adds a file                                                                        |

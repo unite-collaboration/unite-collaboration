@@ -6,6 +6,7 @@ import {
   type SearchHit,
 } from "@unite/contracts";
 import type { LocalEntity, SyncClient } from "@unite/sync";
+import { language, t } from "./i18n";
 
 /** Types with pages of their own, by the name in the address. */
 export const sections = {
@@ -51,24 +52,44 @@ export function titleOf(entity: Pick<Entity | LocalEntity, "data"> | undefined):
 }
 
 export const typeNames: Record<EntityType, string> = {
-  company: "Company",
-  contact: "Contact",
-  opportunity: "Opportunity",
-  project: "Project",
-  task: "Task",
-  document: "Document",
-  meeting: "Meeting",
-  attendee: "Attendee",
-  proposal: "Proposal",
-  line_item: "Line item",
-  recurring_payment: "Recurring payment",
-  payment: "Payment",
-  balance: "Bank balance",
-  settings: "Settings",
-  conversation: "Conversation",
-  participant: "Participant",
-  message: "Message",
-  file: "File",
-  comment: "Comment",
-  notification: "Notification",
+  company: t("Company"),
+  contact: t("Contact"),
+  opportunity: t("Opportunity"),
+  project: t("Project"),
+  task: t("Task"),
+  document: t("Document"),
+  meeting: t("Meeting"),
+  attendee: t("Attendee"),
+  reference: t("Reference"),
+  proposal: t("Proposal"),
+  line_item: t("Line item"),
+  recurring_payment: t("Recurring payment"),
+  payment: t("Payment"),
+  balance: t("Bank balance"),
+  settings: t("Settings"),
+  conversation: t("Conversation"),
+  participant: t("Participant"),
+  message: t("Message"),
+  file: t("File"),
+  comment: t("Comment"),
+  notification: t("Notification"),
 };
+
+/** The name of a type within a sentence. */
+export const nameWithin = (type: EntityType) =>
+  language === "de" ? typeNames[type] : typeNames[type].toLowerCase();
+
+/** What making one is called. Languages with genders need all of it as one text. */
+export const newNames: Partial<Record<EntityType, string>> = {
+  company: t("New company"),
+  contact: t("New contact"),
+  opportunity: t("New opportunity"),
+  project: t("New project"),
+  task: t("New task"),
+  document: t("New document"),
+  meeting: t("New meeting"),
+  proposal: t("New proposal"),
+  recurring_payment: t("New recurring payment"),
+  payment: t("New payment"),
+};
+export const newNameOf = (type: EntityType) => newNames[type] ?? typeNames[type];

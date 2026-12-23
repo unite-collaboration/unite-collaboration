@@ -6,6 +6,8 @@ description: Go back to any version, and bring back what was deleted.
 
 ## History
 
+_History_ is behind the three dots at the top of a record, and in the menu of a right click.
+
 One entry covers everything that was changed in one go, also by several people at once. A new entry
 starts after a break of ten minutes, and at the latest after an hour. Open an entry to see what was
 added and removed, with a colour for each person, or to go back to it. That works for
@@ -17,7 +19,8 @@ Single key presses are not kept: you can go back to the end of each entry, not t
 ## Delete and restore
 
 Everything can be deleted at any time. It goes to the trash for 30 days, and can be restored from there
-or deleted for good.
+or deleted for good. The trash is a table that shows what kind of record it was, who deleted it, and how long is
+left.
 
 | If you delete  | This goes with it                          | This stays                               |
 | -------------- | ------------------------------------------ | ---------------------------------------- |
@@ -29,7 +32,7 @@ or deleted for good.
 | a meeting      | its attendees                              | tasks about it                           |
 | a comment      | its answers                                |                                          |
 | a conversation | everything in it                           |                                          |
-| any of these   | comments, notifications and attached files | everything that only points to it        |
+| any of these   | comments, notifications and attached files | everything that it is only linked to     |
 
 - **Restoring** brings back what went along. What had been deleted before stays in the trash.
 - A task, a file or a document can be restored without what it was in. A comment or a line item cannot: what it belongs

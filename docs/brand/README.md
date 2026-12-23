@@ -10,6 +10,8 @@
 The colours are violet `#8b5cf6`, rose `#f43f5e`, amber `#fbbf24` and emerald `#34d399`, always in this
 order from left to right. The u stands alone, without the name next to it.
 
-The icons of the web app are in `apps/web/public`. `logo.png` there has a wider stroke and no bubbles, so
-that it stays clear when it is small. `icon-180.png` and `icon-maskable.png` fill the whole square, because
-phones cut the shape themselves.
+The icons of the web app are in `apps/web/public`. All of them come from `mark.png`, with its bubbles, in the
+exact middle of the square: change the mark, then run `node docs/brand/make-icons.mjs`. They have the colour of
+the night behind them, because the glass around the u disappears on white. `icon-180.png` and
+`icon-maskable.png` fill the whole square, because phones cut the shape themselves. `logo.png` has nothing
+behind it.

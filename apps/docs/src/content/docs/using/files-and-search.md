@@ -6,7 +6,8 @@ description: What happens to files, and how the search finds things.
 
 ## Files
 
-Drop files on the _Files_ page, on a task or beside a document, or paste a picture into a document. A
+Drop files on the _Files_ page or on the _Files_ tab of any record, or put them into its text. The tab has all files of
+the record and says which of them are in the text. A file stays with the record it was added to. A
 file can be up to 200 MB. It has a name, a description, comments and a history like everything else.
 
 Without a connection, files wait on your device and are uploaded later. Files you have opened once stay

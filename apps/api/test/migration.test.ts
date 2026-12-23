@@ -6,10 +6,14 @@ import { fileURLToPath } from "node:url";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { AccessService } from "../src/accounts/access.service.js";
 import { ActorsService } from "../src/actors/actors.service.js";
 import { connect, migrateDatabase } from "../src/database/database.js";
+import { toBlocks, toMarkdown } from "../src/documents/body-editor.js";
+import { FormerNotesService } from "../src/documents/former-notes.service.js";
+import { currentBody } from "../src/sync/bodies.js";
+import { SyncService } from "../src/sync/sync.service.js";
 
 const SERVER = process.env.DATABASE_URL ?? "postgresql://unite:unite@127.0.0.1:5432/unite";
 const MIGRATIONS = fileURLToPath(new URL("../migrations", import.meta.url));
@@ -113,6 +117,74 @@ it("keeps people when passwords go, but signs nobody in again who was signed out
   expect((await db.$client.query("select email, google_id from account")).rows).toEqual([
     { email: "anna@example.org", google_id: null },
   ]);
+  await db.$client.end();
+  await admin.query(`drop database ${name} with (force)`);
+  await admin.end();
+  await rm(before, { recursive: true });
+});
+
+it("turns the notes of a record into its text, also in the trash", async () => {
+  const admin = new pg.Client({ connectionString: SERVER });
+  await admin.connect();
+  const name = `test_${randomUUID().replaceAll("-", "")}`;
+  await admin.query(`create database ${name}`);
+  const url = new URL(SERVER);
+  url.pathname = name;
+  const before = await mkdtemp(join(tmpdir(), "unite-migrations-"));
+  await cp(MIGRATIONS, before, { recursive: true });
+  const journal = join(before, "meta/_journal.json");
+  const { entries, ...rest } = JSON.parse(await readFile(journal, "utf8"));
+  await writeFile(journal, JSON.stringify({ ...rest, entries: entries.slice(0, 13) }));
+  const pool = new pg.Pool({ connectionString: url.href });
+  await migrate(drizzle({ client: pool }), { migrationsFolder: before });
+  const [anna, task, company, silent] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
+  await pool.query("insert into actor (id, kind, name) values ($1, 'human', 'Anna')", [anna]);
+  const client = await pool.connect();
+  await client.query("begin");
+  const add = (id: string, type: string, seq: number, deletedAt?: Date) =>
+    client.query(
+      "insert into entity (id, type, version, seq, created_by, updated_by, created_at, updated_at, deleted_at) values ($1, $2, 1, $3, $4, $4, '2026-01-01', '2026-01-01', $5)",
+      [id, type, seq, anna, deletedAt],
+    );
+  await add(task, "task", 1);
+  await add(company, "company", 2, new Date());
+  await add(silent, "task", 3);
+  for (const [id, title, notes] of [
+    [task, "Call", "First line\nSecond line\n\n- one\n- two"],
+    [silent, "Nothing to say", ""],
+  ]) {
+    await client.query(
+      "insert into task (id, title, status, notes, position) values ($1, $2, 'inbox', $3, 'a0')",
+      [id, title, notes],
+    );
+  }
+  await client.query(
+    "insert into company (id, name, kind, website, email, phone, address, vat_id, notes) values ($1, 'Gone', 'other', '', '', '', '', '', 'Still here')",
+    [company],
+  );
+  await client.query("commit");
+  client.release();
+  await pool.end();
+
+  await migrateDatabase(url.href);
+  const db = connect(url.href);
+  const notes = new FormerNotesService(db, new SyncService(db, new ActorsService(db)));
+  notes.onApplicationBootstrap();
+  await vi.waitFor(async () => {
+    expect((await db.$client.query("select from former_note")).rows).toHaveLength(0);
+  }, 10_000);
+  await notes.onApplicationShutdown();
+  const textOf = async (id: string) =>
+    (await toMarkdown(toBlocks(await db.transaction((tx) => currentBody(tx, id))))).trim();
+  expect(await textOf(task)).toMatch(/^First line\\?\s*\nSecond line\n\n[*-]\s+one\n[*-]\s+two$/);
+  expect(await textOf(company)).toBe("Still here");
+  expect(await textOf(silent)).toBe("");
+  // Nobody has worked on it, so it stays where it is.
+  const { rows } = await db.$client.query(
+    "select version, deleted_at is not null as gone from entity where id = $1 and updated_at = '2026-01-01'",
+    [company],
+  );
+  expect(rows).toEqual([{ version: 1, gone: true }]);
   await db.$client.end();
   await admin.query(`drop database ${name} with (force)`);
   await admin.end();

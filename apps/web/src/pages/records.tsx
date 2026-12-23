@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { CreateButton } from "@/components/create-record";
 import { DocumentRows } from "@/components/document-rows";
 import { DocumentTable } from "@/components/document-table";
+import { ChoiceFilter } from "@/components/filter-select";
 import { Nothing } from "@/components/nothing";
 import { Page } from "@/components/page";
 import { RecentDocuments } from "@/components/recent-documents";
@@ -12,11 +13,11 @@ import { RecordBoard } from "@/components/record-board";
 import { RecordTable } from "@/components/record-table";
 import { Toolbar, Views } from "@/components/toolbar";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useSorting } from "@/hooks/use-sorting";
 import { useList } from "@/hooks/use-sync";
 import { useToday } from "@/hooks/use-today";
-import { fieldOf, nameOfOption } from "@/lib/fields";
+import { fieldOf } from "@/lib/fields";
+import { t } from "@/lib/i18n";
 import { sectionOf } from "@/lib/links";
 import { arrange, boardOf, filterOf, type ListFilter, viewsOf } from "@/lib/lists";
 import { type PlaceName, places } from "@/lib/navigation";
@@ -25,15 +26,15 @@ import { cn } from "@/lib/utils";
 
 /** What belongs into each list, for as long as it is empty. */
 const purposes: Partial<Record<EntityType, string>> = {
-  project: "Bring tasks, documents and meetings that belong together into one place.",
-  meeting: "Plan who meets when, and write down together what comes out of it.",
-  document: "Write together, and put documents inside each other.",
-  company: "Everyone you work with, and everything that belongs to them.",
-  contact: "The people behind the companies, or on their own.",
-  opportunity: "What could become a contract, from the first talk to the decision.",
-  proposal: "What you offer and for how much, with a number of its own.",
-  payment: "What comes in and goes out once. It becomes part of the forecast.",
-  recurring_payment: "Rent, salaries and subscriptions. They become part of the forecast.",
+  project: t("Bring tasks, documents and meetings that belong together into one place."),
+  meeting: t("Plan who meets when, and write down together what comes out of it."),
+  document: t("Write together, and put documents inside each other."),
+  company: t("Everyone you work with, and everything that belongs to them."),
+  contact: t("The people behind the companies, or on their own."),
+  opportunity: t("What could become a contract, from the first talk to the decision."),
+  proposal: t("What you offer and for how much, with a number of its own."),
+  payment: t("What comes in and goes out once. It becomes part of the forecast."),
+  recurring_payment: t("Rent, salaries and subscriptions. They become part of the forecast."),
 };
 
 function useListFilter(): ListFilter {
@@ -78,7 +79,7 @@ export function RecordsPage({ type }: { type: EntityType }) {
       {all.length === 0 ? (
         <Nothing
           icon={icon}
-          title={`No ${title.toLowerCase()} yet`}
+          title={t("{things}: nothing yet", { things: title })}
           action={<CreateButton type={type} />}
         >
           {purposes[type]}
@@ -96,8 +97,8 @@ export function RecordsPage({ type }: { type: EntityType }) {
           sorting={sorting}
         />
       ) : (
-        <Nothing icon={SearchXIcon} title="Nothing here">
-          Nothing in this list matches what you are looking for.
+        <Nothing icon={SearchXIcon} title={t("Nothing here")}>
+          {t("Nothing in this list matches what you are looking for.")}
         </Nothing>
       )}
     </Page>
@@ -147,20 +148,12 @@ function ListToolbar({ type, filter, isBoard }: ListToolbarProps) {
       <div className="flex flex-1 items-center justify-end gap-2 max-sm:contents">
         {/* A board shows every step next to the others. */}
         {hasChoice && (
-          <NativeSelect
-            size="sm"
-            aria-label={field.label}
+          <ChoiceFilter
+            field={field}
             className={cn(isCrowded && "max-sm:ml-auto")}
             value={filter.only}
-            onChange={(event) => setQuery({ only: event.target.value })}
-          >
-            <NativeSelectOption value="">{field.label}: all</NativeSelectOption>
-            {field.options.map((option) => (
-              <NativeSelectOption key={option} value={option}>
-                {nameOfOption(option)}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+            onChange={(only) => setQuery({ only })}
+          />
         )}
         <InputGroup
           className={cn(
@@ -170,8 +163,8 @@ function ListToolbar({ type, filter, isBoard }: ListToolbarProps) {
         >
           <InputGroupInput
             type="search"
-            aria-label="Filter by name"
-            placeholder="Filter by name"
+            aria-label={t("Filter by name")}
+            placeholder={t("Filter by name")}
             value={filter.find}
             onChange={(event) => setQuery({ find: event.target.value })}
           />

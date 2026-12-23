@@ -81,7 +81,7 @@ export class DemoServer {
       this.sessions.delete(sessionId);
       return this.tell({ event: "left", data: { sessionId } });
     }
-    const presence = { sessionId, actorId, focus };
+    const presence = { sessionId, actorId, focus, place: null };
     this.sessions.set(sessionId, presence);
     this.tell({ event: "moved", data: presence });
   }
@@ -127,8 +127,8 @@ export class DemoServer {
       onclose: null as ((event: { code: number }) => void) | null,
       close,
       send: (text: string) => {
-        const { data } = JSON.parse(text) as { data: Focus | null };
-        this.place(sessionId, actorId, data);
+        const { event, data } = JSON.parse(text) as { event: string; data: Focus | null };
+        if (event === "focus") this.place(sessionId, actorId, data);
       },
     };
     setTimeout(() => {

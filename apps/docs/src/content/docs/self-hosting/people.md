@@ -38,3 +38,11 @@ iPhones and iPads, unite has to be on the home screen first.
 
 The messages go through the push service of the browser, such as Google, Mozilla or Apple. They are
 encrypted, so the service cannot read them. Emails contain the title of a record, but not what was written.
+
+## Name, picture and language
+
+The name and the picture come from Google. Under _Settings_, _Account_, people can choose another picture, and go back
+to the one from Google.
+
+unite speaks English and German. It follows the browser, unless somebody chooses a language under _Settings_,
+_Language and theme_. Emails and notifications come in the same language.

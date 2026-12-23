@@ -1,5 +1,6 @@
 import { type Actor, signInPages } from "@unite/contracts";
 import { request } from "./api";
+import { forgetLanguage, t } from "./i18n";
 import { forgetPush } from "./push";
 import { setTheme } from "./theme";
 
@@ -46,7 +47,7 @@ const isEntrance = (section: string) =>
 /** Offline, the browser would stay signed in, so this fails instead. */
 export async function signOut() {
   const response = await fetch("/api/session", { method: "DELETE" }).catch(() => undefined);
-  if (!response?.ok) throw new Error("Signing out needs a connection to the server.");
+  if (!response?.ok) throw new Error(t("Signing out needs a connection to the server."));
 }
 
 /** After the copy on this device was removed. Loads the page again, so that nothing stays in memory. */
@@ -55,6 +56,7 @@ export async function leave(actorId: string) {
   // Another tab may have been faster, and somebody else may have signed in there.
   if (rememberedActor()?.id === actorId) localStorage.removeItem(KEY);
   setTheme("system");
+  forgetLanguage();
   // Whether the sidebar was open.
   // biome-ignore lint/suspicious/noDocumentCookie: the sidebar writes it the same way
   document.cookie = "sidebar_state=; path=/; max-age=0";

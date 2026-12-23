@@ -87,7 +87,6 @@ const companyFields = z.strictObject({
   phone: shortText,
   address: shortText,
   vatId: shortText.describe("VAT identification number"),
-  notes: longText,
 });
 
 const contactFields = z.strictObject({
@@ -96,7 +95,6 @@ const contactFields = z.strictObject({
   role: shortText.describe("What the person does at the company"),
   email: shortText,
   phone: shortText,
-  notes: longText,
 });
 
 /** Set by the server and the devices whenever the status says so, see `closing.ts`. */
@@ -113,7 +111,6 @@ const opportunityFields = z.strictObject({
   amount: amount.nullable(),
   probability: percent.nullable().describe("Chance of winning it, in percent"),
   closesOn: day.nullable().describe("When a decision is expected"),
-  notes: longText,
   closedAt,
 });
 
@@ -125,7 +122,6 @@ const projectFields = z.strictObject({
   ownerId: id.nullable().describe("Actor responsible for it"),
   startsOn: day.nullable(),
   dueOn: day.nullable(),
-  notes: longText,
   closedAt,
 });
 
@@ -140,7 +136,6 @@ const taskFields = z.strictObject({
     ),
   assigneeId: id.nullable().describe("Actor responsible for the task"),
   dueOn: day.nullable(),
-  notes: longText,
   closedAt,
   position,
 });
@@ -174,6 +169,11 @@ const attendeeFields = z.strictObject({
   actorId: id.nullable().describe("Set for a member of the workspace"),
   contactId: id.nullable().describe("Set for somebody else"),
   name: line.nullable().describe("Set for somebody who is not a contact and need not become one"),
+});
+
+const referenceFields = z.strictObject({
+  fromId: id.describe("Record that mentions the other one, for example a meeting"),
+  toId: id.describe("Record it is about, for example a project that was talked about there"),
 });
 
 const proposalFields = z.strictObject({
@@ -236,7 +236,6 @@ const recurringPaymentFields = z.strictObject({
   contactId: id.nullable(),
   projectId: id.nullable(),
   proposalId: id.nullable(),
-  notes: longText,
 });
 
 const paymentFields = z.strictObject({
@@ -257,7 +256,6 @@ const paymentFields = z.strictObject({
   contactId: id.nullable(),
   projectId: id.nullable(),
   proposalId: id.nullable(),
-  notes: longText,
 });
 
 /**
@@ -346,6 +344,7 @@ export interface EntityDataByType {
   document: z.infer<typeof documentFields>;
   meeting: z.infer<typeof meetingFields>;
   attendee: z.infer<typeof attendeeFields>;
+  reference: z.infer<typeof referenceFields>;
   proposal: z.infer<typeof proposalFields>;
   line_item: z.infer<typeof lineItemFields>;
   recurring_payment: z.infer<typeof recurringPaymentFields>;
@@ -376,13 +375,12 @@ export const entityDefinitions = {
       phone: "",
       address: "",
       vatId: "",
-      notes: "",
     },
   },
   contact: {
     create: contactFields.partial().required({ name: true }),
     update: contactFields.partial(),
-    defaults: { companyId: null, role: "", email: "", phone: "", notes: "" },
+    defaults: { companyId: null, role: "", email: "", phone: "" },
   },
   opportunity: {
     create: opportunityFields.partial().required({ name: true }),
@@ -396,7 +394,6 @@ export const entityDefinitions = {
       amount: null,
       probability: null,
       closesOn: null,
-      notes: "",
     },
   },
   project: {
@@ -410,7 +407,6 @@ export const entityDefinitions = {
       ownerId: null,
       startsOn: null,
       dueOn: null,
-      notes: "",
     },
   },
   task: {
@@ -423,7 +419,6 @@ export const entityDefinitions = {
       aboutId: null,
       assigneeId: null,
       dueOn: null,
-      notes: "",
       position: FIRST_POSITION,
     },
   },
@@ -460,6 +455,14 @@ export const entityDefinitions = {
     // Another person is another entry.
     update: z.strictObject({}),
     defaults: { actorId: null, contactId: null, name: null },
+  },
+  reference: {
+    create: referenceFields.refine(({ fromId, toId }) => fromId !== toId, {
+      message: "Nothing refers to itself",
+    }),
+    // Another record is another entry.
+    update: z.strictObject({}),
+    defaults: {},
   },
   proposal: {
     create: proposalFields.omit({ number: true }).partial().required({ title: true }),
@@ -507,7 +510,6 @@ export const entityDefinitions = {
       contactId: null,
       projectId: null,
       proposalId: null,
-      notes: "",
     },
   },
   payment: {
@@ -528,7 +530,6 @@ export const entityDefinitions = {
       contactId: null,
       projectId: null,
       proposalId: null,
-      notes: "",
     },
   },
   balance: { create: balanceFields, update: balanceFields.partial(), defaults: {} },
@@ -648,13 +649,27 @@ export interface Actor {
   ownerId: string | null;
   /** Can no longer sign in. The name still appears in the history. */
   disabled: boolean;
+  /** Changes with the picture, see `photoUrl`. Null for whoever has none. */
+  photo: string | null;
 }
 
+/** A small picture of somebody. The address changes with the picture, so browsers may keep it. */
+export const photoUrl = ({ id, photo }: Pick<Actor, "id" | "photo">) =>
+  `/api/actors/${id}/photo?v=${photo}`;
+
 /** How an actor is called on screen, such as "Anna's Claude". */
-export function displayName(actor: Actor, actors: readonly Actor[]): string {
+export function displayName(
+  actor: Actor,
+  actors: readonly Actor[],
+  language: "en" | "de" = "en",
+): string {
   const owner = actor.ownerId && actors.find(({ id }) => id === actor.ownerId);
-  if (owner) return `${owner.name}'s ${actor.name}`;
-  return actor.kind === "agent" ? `${actor.name} (agent)` : actor.name;
+  if (owner) {
+    return language === "de" ? `${actor.name} von ${owner.name}` : `${owner.name}'s ${actor.name}`;
+  }
+  return actor.kind === "agent"
+    ? `${actor.name} (${language === "de" ? "Agent" : "agent"})`
+    : actor.name;
 }
 
 /** Whether a comment calls the agent of whoever wrote it. */
@@ -664,7 +679,18 @@ export const callsAgent = (text: string) => /(?<![\w@.])@claude\b/i.test(text);
  * Types with a body: rich text that several people write at once. It is a Yjs document and travels as
  * updates that can be merged in any order, unlike fields, where the last change wins.
  */
-export const typesWithBody = ["document", "meeting", "proposal"] as const;
+export const typesWithBody = [
+  "document",
+  "meeting",
+  "proposal",
+  "company",
+  "contact",
+  "opportunity",
+  "project",
+  "task",
+  "recurring_payment",
+  "payment",
+] as const;
 export type TypeWithBody = (typeof typesWithBody)[number];
 export const hasBody = (type: EntityType): type is TypeWithBody =>
   (typesWithBody as readonly EntityType[]).includes(type);

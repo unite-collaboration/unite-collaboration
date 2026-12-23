@@ -50,6 +50,8 @@ export interface TaskView {
   who: string;
   when: "" | "today" | "week";
   project: string;
+  /** Only for the table. A board shows them all. */
+  status: string;
 }
 
 const days = { "": undefined, today: 0, week: 7 };
@@ -64,6 +66,7 @@ export function useTaskView() {
     who: params.get("who") ?? "",
     when: when === "today" || when === "week" ? when : "",
     project: params.get("project") ?? "",
+    status: (params.get("view") === "table" && params.get("status")) || "",
   };
   const people: Record<string, string | null | undefined> = {
     "": undefined,
@@ -86,9 +89,10 @@ export function useTaskView() {
   };
 }
 
-export function searchOf({ view, ...filters }: Partial<TaskView>) {
+export function searchOf({ view, status, ...filters }: Partial<TaskView>) {
   const params = new URLSearchParams();
   if (view === "table") params.set("view", view);
+  if (view === "table" && status) params.set("status", status);
   for (const [name, value] of Object.entries(filters)) if (value) params.set(name, value);
   return params.size ? `?${params}` : "";
 }

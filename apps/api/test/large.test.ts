@@ -7,15 +7,16 @@ it("sends large offline work in requests small enough for common proxies", async
   const workspace = await startWorkspace();
   const device = await Device.start(workspace.url, await workspace.addMember("human", "Anna"));
   device.goOffline();
+  const proposalId = await device.client.create("proposal", { title: "Long" });
   for (let index = 0; index < 30; index++) {
-    const notes = "ü".repeat(100_000);
-    await device.client.create("task", { title: `Long ${index}`, notes });
+    const description = "ü".repeat(100_000);
+    await device.client.create("line_item", { proposalId, title: `Long ${index}`, description });
   }
   device.goOnline();
   await vi.waitFor(() => expect(device.client.pendingCount).toBe(0), 15_000);
 
-  const { rows } = await workspace.sql.query("select count(*)::int as tasks from task");
-  expect(rows).toEqual([{ tasks: 30 }]);
+  const { rows } = await workspace.sql.query("select count(*)::int as items from line_item");
+  expect(rows).toEqual([{ items: 30 }]);
   expect(device.largestRequest).toBeGreaterThan(500_000);
   expect(device.largestRequest).toBeLessThan(1_000_000);
 
@@ -57,8 +58,10 @@ it("sends large answers compressed to those who understand it", async () => {
   const workspace = await startWorkspace();
   const member = await workspace.addMember("human", "Anna");
   const writer = await Device.start(workspace.url, member);
-  const notes = "Grüße ".repeat(10_000);
-  const id = await writer.client.create("task", { title: "Long", notes });
+  const description = "Grüße ".repeat(10_000);
+  const proposalId = await writer.client.create("proposal", { title: "Long" });
+  const item = { proposalId, title: "Long", description };
+  const id = await writer.client.create("line_item", item);
   await vi.waitFor(() => expect(writer.client.pendingCount).toBe(0), 15_000);
 
   const pull = async (encoding: string) => {
@@ -66,8 +69,8 @@ it("sends large answers compressed to those who understand it", async () => {
       headers: { authorization: `Bearer ${member.token}`, "accept-encoding": encoding },
     });
     const page = (await response.json()) as PullResponse;
-    const task = page.entities.find((entity) => entity.id === id);
-    expect(task?.data).toMatchObject({ notes });
+    const found = page.entities.find((entity) => entity.id === id);
+    expect(found?.data).toMatchObject({ description });
     return response.headers;
   };
   const compressed = await pull("br, gzip");

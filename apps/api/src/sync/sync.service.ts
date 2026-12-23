@@ -44,8 +44,8 @@ import {
   notification,
   withdrawn,
 } from "../database/schema.js";
-import { isValidUpdate, loadBody } from "../documents/body.js";
-import { replaceBlocks, toBlocks } from "../documents/body-editor.js";
+import { isValidUpdate, loadBody, readBlocks } from "../documents/body.js";
+import { type Block, replaceBlocks, toBlocks } from "../documents/body-editor.js";
 import { notify } from "../notifications/notify.js";
 import {
   appendUpdate,
@@ -118,6 +118,29 @@ export class SyncService {
     await this.db.transaction(async (tx) => {
       await lockFeed(tx);
       await tx.update(entity).set({ seq: nextSeq }).where(inArray(entity.id, entityIds));
+    });
+    this.changed.next();
+  }
+
+  /**
+   * Puts text that was stored elsewhere in front of what is in the body, also in the trash. Nobody has
+   * written it just now, so it is no edit. `done` belongs to the same transaction, so that it happens once.
+   */
+  async adoptText(entityId: string, blocks: Block[], done: (tx: Transaction) => Promise<unknown>) {
+    await this.db.transaction(async (tx) => {
+      await lockFeed(tx);
+      await done(tx);
+      const doc = await currentBody(tx, entityId);
+      const written = readBlocks(doc).some(({ runs }) => runs.length) ? toBlocks(doc) : [];
+      const update = replaceBlocks(doc, [...blocks, ...written]);
+      const [moved] = await tx
+        .update(entity)
+        .set({ seq: nextSeq })
+        .where(eq(entity.id, entityId))
+        .returning();
+      if (!moved) return;
+      await noteAuthor(tx, entityId, moved.updatedBy, update);
+      await appendUpdate(tx, entityId, moved.seq, update);
     });
     this.changed.next();
   }

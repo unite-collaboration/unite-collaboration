@@ -11,6 +11,13 @@
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: "Inter Variable", sans-serif;
+  --color-tone-gray: var(--tone-gray);
+  --color-tone-blue: var(--tone-blue);
+  --color-tone-violet: var(--tone-violet);
+  --color-tone-amber: var(--tone-amber);
+  --color-tone-green: var(--tone-green);
+  --color-tone-red: var(--tone-red);
+  --color-marker: var(--marker);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -77,6 +84,14 @@
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
+  /* How far something is, see `lib/choices.ts`. Dark enough to be read on a light tint of itself. */
+  --tone-gray: oklch(0.5 0.01 260);
+  --tone-blue: oklch(0.5 0.19 258);
+  --tone-violet: oklch(0.5 0.21 295);
+  --tone-amber: oklch(0.52 0.12 65);
+  --tone-green: oklch(0.49 0.12 152);
+  --tone-red: oklch(0.53 0.2 25);
+  --marker: oklch(0.87 0.16 92);
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -112,6 +127,13 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
+  --tone-gray: oklch(0.76 0.01 260);
+  --tone-blue: oklch(0.75 0.13 252);
+  --tone-violet: oklch(0.76 0.13 298);
+  --tone-amber: oklch(0.81 0.13 78);
+  --tone-green: oklch(0.78 0.14 155);
+  --tone-red: oklch(0.74 0.15 22);
+  --marker: oklch(0.72 0.14 88);
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.488 0.243 264.376);
@@ -122,16 +144,209 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
-/* The text starts where the title does. The handles of the blocks are to the left of it. */
-.bn-container .bn-editor {
+/* A drawer comes on top of the page without hiding it: people still see where they were. */
+[data-slot="sheet-overlay"] {
+  background: rgb(0 0 0 / 0.25);
+  backdrop-filter: none;
+}
+
+/*
+ * Installed on a computer, unite goes up to the top of its window, and what is there moves the window. The
+ * buttons of the window are on the left on a Mac and on the right elsewhere.
+ */
+@media (display-mode: window-controls-overlay) {
+  :root {
+    --bar: env(titlebar-area-height, 0px);
+    --bar-left: env(titlebar-area-x, 0px);
+    --bar-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+  }
+  .app-drag,
+  [data-slot="sidebar-header"] {
+    -webkit-app-region: drag;
+    app-region: drag;
+  }
+  .app-drag :is(a, button, input, [role="button"], [role="group"]),
+  [data-slot="sidebar-header"] > * {
+    -webkit-app-region: no-drag;
+    app-region: no-drag;
+  }
+  /* Below the buttons of the window. */
+  [data-slot="sidebar-header"] {
+    box-sizing: content-box;
+    padding-top: calc(var(--bar) + 0.25rem);
+  }
+  header.app-drag {
+    padding-right: max(1rem, calc(var(--bar-right) + 0.5rem));
+  }
+  /* With the sidebar folded away, they are above the page. */
+  [data-slot="sidebar"][data-state="collapsed"] ~ [data-slot="sidebar-inset"] header.app-drag {
+    padding-left: max(1rem, calc(var(--bar-left) - var(--sidebar-width-icon) + 0.5rem));
+  }
+}
+
+/* Where the window keeps a bar of its own, a line tells the two apart. */
+@media (display-mode: standalone) and (hover: hover) and (pointer: fine) {
+  #root::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 60;
+    height: 1px;
+    background: var(--border);
+  }
+}
+
+/*
+ * The editor in the letters and colours of the app. Named twice, because its own styles come later. The text
+ * starts where the title does, and the handles of the blocks are to the left of it.
+ */
+.bn-root.bn-root {
+  --bn-quote-border-color: var(--border);
+  --bn-quote-color: var(--muted-foreground);
+  --bn-divider-border-color: var(--border);
+  --bn-editor-placeholder-color: var(--muted-foreground);
+  --bn-file-placeholder-background: var(--muted);
+  --bn-file-placeholder-hover-background: var(--accent);
+  --bn-file-placeholder-color: var(--muted-foreground);
+  --bn-block-selection-background: color-mix(in oklab, var(--ring) 10%, transparent);
+  --bn-block-selection-border-color: color-mix(in oklab, var(--ring) 40%, transparent);
+  font-family: inherit;
+}
+.bn-container.bn-container .bn-editor {
   padding-inline: 0;
   background: transparent;
   color: var(--foreground);
+  font-family: inherit;
+  font-size: 0.9375rem;
+}
+.bn-container.bn-container .bn-block-outer {
+  line-height: 1.6;
+}
+/* The same as the checkbox of every form. */
+.bn-container .bn-editor input[type="checkbox"] {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  width: 1rem;
+  height: 1rem;
+  margin: 0.25rem 0.5rem 0 0;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+.bn-container .bn-editor input[type="checkbox"]:checked {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+.bn-container .bn-editor input[type="checkbox"]:checked::after {
+  width: 0.875rem;
+  height: 0.875rem;
+  background: var(--primary-foreground);
+  content: "";
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.bn-container .bn-editor input[type="checkbox"]:focus-visible {
+  outline: 3px solid color-mix(in oklab, var(--ring) 50%, transparent);
+}
+.dark .bn-container .bn-editor input[type="checkbox"]:not(:checked) {
+  background: color-mix(in oklab, var(--input) 30%, transparent);
+}
+.bn-container
+  .bn-editor
+  [data-content-type="checkListItem"][data-checked="true"]
+  .bn-inline-content {
+  color: var(--muted-foreground);
+}
+/* A record that is mentioned, looking like its badge. The icon comes from `RecordLinkStyle`. */
+.bn-container .bn-editor a[href^="/#/"] {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.5rem 0 0.375rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: color-mix(in oklab, var(--input) 30%, transparent);
+  color: var(--foreground);
+  font-weight: 500;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  text-decoration: none;
+  vertical-align: baseline;
+  cursor: pointer;
+}
+.bn-container .bn-editor a[href^="/#/"]:hover {
+  background: var(--muted);
+}
+.bn-container .bn-editor a[href^="/#/"]::before {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex: none;
+  background: var(--record-tone, var(--muted-foreground));
+  content: "";
+  mask-position: center;
+  mask-size: contain;
+}
+.bn-container .bn-editor .bn-block-content[data-content-type="codeBlock"] {
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 0.8125rem;
+}
+.bn-container .bn-editor .bn-block-content[data-content-type="codeBlock"] > pre {
+  padding: 1rem;
+}
+.bn-container .bn-editor .bn-block-content[data-content-type="codeBlock"] select {
+  color: inherit;
+}
+.bn-container.bn-container [data-file-block] :is(.bn-visual-media, .bn-add-file-button) {
+  border-radius: var(--radius-2xl);
+}
+.bn-root.bn-root .bn-side-menu-button {
+  width: 1.125rem;
+  height: 1.5rem;
+  border-radius: var(--radius-sm);
+  color: var(--muted-foreground);
+}
+.bn-root.bn-root :is(.bn-side-menu-button, .bn-toolbar-button, #bn-suggestion-menu) svg {
+  width: 1rem;
+  height: 1rem;
+}
+/* There is no room for them on a phone, and nothing to point with. */
+@media (width < 48rem) {
+  .bn-root.bn-root .bn-side-menu {
+    display: none;
+  }
+}
+.bn-root.bn-root .bn-toolbar {
+  gap: 0.125rem;
+  border: 0;
+  border-radius: var(--radius-2xl);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--foreground) 5%, transparent),
+    var(--shadow-2xl, 0 25px 50px -12px rgb(0 0 0 / 0.25));
+}
+.bn-root.bn-root .bn-toolbar-button {
+  height: 2rem;
+  min-width: 2rem;
+  padding-inline: 0.5rem;
+  border-radius: var(--radius-xl);
+  font-size: 0.875rem;
 }
 
 /* Headings in the text are smaller than the title above it. */
 .bn-container [data-content-type="heading"] {
   --level: 1.375em;
+}
+.bn-container
+  .bn-editor
+  > .bn-block-group
+  > .bn-block-outer:first-child
+  [data-content-type="heading"] {
+  padding-top: 3px;
 }
 .bn-container [data-content-type="heading"][data-level="2"] {
   --level: 1.2em;
@@ -159,4 +374,52 @@
   html {
     @apply font-sans;
   }
+}
+
+/*
+ * Who is where: the name of a person on their colour, the same at a cursor in a text as at a record, a field
+ * or a place in the sidebar. See `components/presence.tsx`.
+ */
+:root {
+  --person-light: 0%;
+}
+.dark {
+  --person-light: 8%;
+}
+.person-flag {
+  transition: opacity 0.2s ease-out;
+  @starting-style {
+    opacity: 0;
+  }
+}
+.person-cursor {
+  position: relative;
+}
+.person-cursor-line {
+  position: absolute;
+  top: 0.05em;
+  bottom: -0.15em;
+  left: -1px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--person);
+}
+.person-cursor-flag {
+  position: absolute;
+  /* Between the lines, so that the words above can still be read. */
+  bottom: calc(100% - 4px);
+  left: 0;
+  padding: 0 0.3125rem;
+  border-radius: 4px 4px 4px 0;
+  background: var(--person);
+  color: white;
+  font-size: 0.625rem;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 0.8125rem;
+  letter-spacing: normal;
+  text-decoration: none;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
 }

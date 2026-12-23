@@ -1,0 +1,270 @@
+import { type Actor, canAssignTo, displayName, type EntityType } from "@unite/contracts";
+import type { LocalEntity } from "@unite/sync";
+import { PlusIcon } from "lucide-react";
+import { type ComponentProps, type CSSProperties, useMemo, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxTrigger,
+} from "@/components/ui/combobox";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useActors, useClient } from "@/hooks/use-sync";
+import type { Field } from "@/lib/fields";
+import { language, locale, t } from "@/lib/i18n";
+import { newNameOf, titleOf } from "@/lib/links";
+import { rememberedActor } from "@/lib/session";
+import { cn } from "@/lib/utils";
+import { Choice } from "./choice";
+import { CreateDialog } from "./create-record";
+import { Person } from "./presence";
+import { RecordIcon } from "./record-badge";
+import { Shown } from "./value";
+
+/** Looks like text until somebody points at it. */
+const quietStyle =
+  "border-transparent bg-transparent px-2 font-normal hover:bg-muted aria-expanded:bg-muted dark:bg-transparent dark:hover:bg-muted pointer-fine:[&>svg:last-child]:opacity-0 pointer-fine:hover:[&>svg:last-child]:opacity-100 pointer-fine:aria-expanded:[&>svg:last-child]:opacity-100";
+
+export interface PickerProps
+  extends Pick<ComponentProps<"button">, "id" | "className" | "aria-invalid" | "aria-label"> {
+  style?: CSSProperties | undefined;
+  field: Field;
+  value: string;
+  /** Without a frame, for values that are read more often than changed. */
+  quiet?: boolean;
+  /** Opens it right away, when somebody has clicked already. */
+  defaultOpen?: boolean;
+  onChange: (event: { target: { value: string } }) => void;
+  onFocus?: (() => void) | undefined;
+  /** When nothing more will be chosen. */
+  onBlur?: (() => void) | undefined;
+}
+
+/** Whether a field is chosen from a list instead of being typed. */
+export const isPicked = ({ kind }: Field) =>
+  kind === "choice" || kind === "actor" || kind === "link";
+
+/** For every field that is chosen from a list: a few options, a person, or another record. */
+export const Picker = (props: PickerProps) =>
+  props.field.kind === "choice" ? <OptionPicker {...props} /> : <RecordPicker {...props} />;
+
+const Chosen = ({ field, value }: Pick<PickerProps, "field" | "value">) =>
+  value ? (
+    <span className="min-w-0 truncate">
+      <Shown field={field} value={value} />
+    </span>
+  ) : (
+    <span className="text-muted-foreground">{t("Empty")}</span>
+  );
+
+function OptionPicker(props: PickerProps) {
+  const { field, value, quiet, defaultOpen, onChange, onFocus, onBlur, className, ...rest } = props;
+  if (field.kind !== "choice") return null;
+  return (
+    <Select
+      value={value || null}
+      {...(defaultOpen && { defaultOpen })}
+      onValueChange={(next) => onChange({ target: { value: next ?? "" } })}
+      onOpenChange={(open) => (open ? onFocus?.() : onBlur?.())}
+    >
+      <SelectTrigger className={cn("w-full", quiet && quietStyle, className)} {...rest}>
+        <SelectValue>{() => <Chosen field={field} value={value} />}</SelectValue>
+      </SelectTrigger>
+      <SelectContent align="start" alignItemWithTrigger={false}>
+        <SelectGroup>
+          {!field.required && (
+            <SelectItem value={null}>
+              <span className="text-muted-foreground">{t("None")}</span>
+            </SelectItem>
+          )}
+          {field.options.map((option) => (
+            <SelectItem key={option} value={option}>
+              <Choice field={field.name} option={option} />
+            </SelectItem>
+          ))}
+        </SelectGroup>
+      </SelectContent>
+    </Select>
+  );
+}
+
+interface Option {
+  value: string;
+  label: string;
+  kind: "none" | "actor" | "record" | "new";
+  type?: EntityType;
+  actor?: Actor;
+  entity?: LocalEntity;
+}
+
+/** More are found by typing. */
+const LIMIT = 100;
+/** With more types, it would not be clear what to make. */
+const MAX_NEW = 2;
+
+/** Everyone or everything a field can point to. */
+function useOptions({ field, value }: PickerProps, isOpen: boolean): Option[] {
+  const client = useClient();
+  const actors = useActors();
+  return useMemo(() => {
+    if (!isOpen) return [];
+    const none: Option[] = field.required ? [] : [{ value: "", label: t("None"), kind: "none" }];
+    if (field.kind === "actor") {
+      const me = rememberedActor();
+      const canHave = (actor: Actor) =>
+        field.name !== "assigneeId" || (!!me && canAssignTo(actor, me));
+      const people = actors
+        .filter((actor) => actor.id === value || (!actor.disabled && canHave(actor)))
+        .map(
+          (actor): Option => ({
+            value: actor.id,
+            label: displayName(actor, actors, language),
+            kind: "actor",
+            actor,
+          }),
+        );
+      return [...none, ...people];
+    }
+    if (field.kind !== "link") return none;
+    const records = field.to
+      .flatMap((type): readonly LocalEntity[] => client.list(type))
+      .map(
+        (entity): Option => ({
+          value: entity.id,
+          label: titleOf(entity) || t("Untitled"),
+          kind: "record",
+          entity,
+        }),
+      )
+      .sort((a, b) => a.label.localeCompare(b.label, locale));
+    const creatable = field.to.length <= MAX_NEW ? field.to : [];
+    const made = creatable.map(
+      (type): Option => ({ value: `new:${type}`, label: newNameOf(type), kind: "new", type }),
+    );
+    return [...none, ...records, ...made];
+  }, [client, actors, field, value, isOpen]);
+}
+
+function RecordPicker(props: PickerProps) {
+  const { field, value, quiet, defaultOpen, onChange, onFocus, onBlur, className, ...rest } = props;
+  const [isOpen, setIsOpen] = useState(defaultOpen ?? false);
+  const [query, setQuery] = useState("");
+  const [creating, setCreating] = useState<{ type: EntityType; title: string }>();
+  /** The list closes when something new is wanted, but this is not finished yet. */
+  const goesOn = useRef(false);
+  const options = useOptions(props, isOpen);
+  const chosen = options.find((option) => option.value === value && value !== "") ?? null;
+
+  function choose(option: Option | null) {
+    if (option?.kind === "new" && option.type) {
+      goesOn.current = true;
+      setCreating({ type: option.type, title: query.trim() });
+    } else onChange({ target: { value: option?.value ?? "" } });
+  }
+
+  return (
+    <>
+      <Combobox<Option>
+        items={options}
+        value={chosen}
+        onValueChange={choose}
+        open={isOpen}
+        onOpenChange={(open) => {
+          setIsOpen(open);
+          if (open) onFocus?.();
+          else if (!goesOn.current) onBlur?.();
+        }}
+        onInputValueChange={setQuery}
+        itemToStringLabel={(option) => option.label}
+        isItemEqualToValue={(a, b) => a.value === b.value}
+        filter={(option, text) =>
+          option.kind === "new" || (option.kind === "none" ? !text : contains(option.label, text))
+        }
+        limit={LIMIT}
+        autoHighlight
+      >
+        <ComboboxTrigger
+          render={
+            <Button
+              variant="outline"
+              className={cn(
+                "w-full justify-between px-3 font-normal",
+                quiet && quietStyle,
+                className,
+              )}
+            />
+          }
+          {...rest}
+        >
+          <Chosen field={field} value={value} />
+        </ComboboxTrigger>
+        <ComboboxContent className="min-w-64">
+          <ComboboxInput showTrigger={false} placeholder={t("Search")} aria-label={t("Search")} />
+          <ComboboxEmpty>{t("Nothing found")}</ComboboxEmpty>
+          <ComboboxList>
+            {(option: Option) => (
+              <ComboboxItem key={option.value} value={option}>
+                <OptionLabel option={option} query={query.trim()} />
+              </ComboboxItem>
+            )}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>
+      {creating && (
+        <CreateDialog
+          type={creating.type}
+          suggest={{ title: creating.title, name: creating.title }}
+          open
+          onCreated={(id) => onChange({ target: { value: id } })}
+          onOpenChange={(open) => {
+            if (open) return;
+            goesOn.current = false;
+            setCreating(undefined);
+            onBlur?.();
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+const contains = (label: string, text: string) => {
+  const title = label.toLowerCase();
+  return text
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => title.includes(word));
+};
+
+function OptionLabel({ option, query }: { option: Option; query: string }) {
+  const { kind, label, actor, entity } = option;
+  if (kind === "none") return <span className="text-muted-foreground">{label}</span>;
+  if (kind === "new") {
+    return (
+      <>
+        <PlusIcon className="text-muted-foreground" />
+        <span className="truncate">
+          {query ? t("{label}: “{name}”", { label, name: query }) : label}
+        </span>
+      </>
+    );
+  }
+  return (
+    <>
+      {actor && <Person actor={actor} />}
+      {entity && <RecordIcon entity={entity} />}
+      <span className="truncate">{label}</span>
+    </>
+  );
+}

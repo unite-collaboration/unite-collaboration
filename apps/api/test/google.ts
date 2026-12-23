@@ -5,6 +5,7 @@ export interface GoogleUser {
   sub: string;
   email: string;
   name?: string | undefined;
+  picture?: string | undefined;
   /** Only accounts of a company have one. */
   hd?: string | undefined;
   email_verified?: boolean;
@@ -22,6 +23,8 @@ export function startGoogle() {
   /** Changes what is in the next ID token. */
   let forge: Record<string, unknown> = {};
   let isDown = false;
+
+  const shown = new Map<string, { image: Buffer; asked: number }>();
 
   const answer = (status: number, body: object) =>
     new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -69,6 +72,11 @@ export function startGoogle() {
   const real = globalThis.fetch;
   vi.stubGlobal("fetch", async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input);
+    const picture = shown.get(url);
+    if (picture) {
+      picture.asked++;
+      return new Response(new Uint8Array(picture.image));
+    }
     if (!url.startsWith("https://oauth2.googleapis.com/")) return real(input, init);
     if (isDown) throw new TypeError("fetch failed");
     const body = init?.body as URLSearchParams;
@@ -81,6 +89,12 @@ export function startGoogle() {
 
   return {
     revoked,
+    /** A picture at an address. Returns how often somebody has asked for it. */
+    show(address: string, image: Buffer) {
+      const picture = { image, asked: 0 };
+      shown.set(address, picture);
+      return () => picture.asked;
+    },
     /** Somebody agrees on the page of Google. Returns where that sends their browser. */
     agree(address: string, user: GoogleUser, without: string[] = []) {
       const query = new URL(address).searchParams;

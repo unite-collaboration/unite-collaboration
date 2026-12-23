@@ -6,6 +6,8 @@ it("stops soon, also if somebody holds a connection open and says nothing", asyn
   const workspace = await startWorkspace();
   const { hostname, port } = new URL(workspace.url);
   const socket = connect(Number(port), hostname);
+  // On a Mac, the server hanging up arrives as an error.
+  socket.on("error", () => {});
   await new Promise((done) => socket.once("connect", done));
   const closed = new Promise((done) => socket.once("close", done));
   const started = performance.now();

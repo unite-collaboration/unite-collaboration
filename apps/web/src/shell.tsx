@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
+import { RecordDrawer } from "@/components/record-drawer";
 import { Search } from "@/components/search";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { useKeepLanguage } from "@/hooks/use-keep-language";
 import { useLoading } from "@/hooks/use-loading";
-import { useKeepPush } from "@/hooks/use-push";
+import { useWhereabouts } from "@/hooks/use-presence";
+import { useKeepPush, useNotifyWhileOpen } from "@/hooks/use-push";
 import { useSync } from "@/hooks/use-sync";
 import { sections } from "@/lib/links";
 import { useAddress } from "@/lib/route";
@@ -24,6 +27,7 @@ export function Shell() {
   const client = useSync();
   const { loading, isFirst } = useLoading();
   useKeepPush();
+  useKeepLanguage();
   if (client.status === "signed-out") return <SignIn />;
   if (loading && isFirst) return <LoadingPage {...loading} />;
   return <Frame />;
@@ -31,6 +35,8 @@ export function Shell() {
 
 function Frame() {
   const [isSearching, setIsSearching] = useState(false);
+  useNotifyWhileOpen();
+  useWhereabouts();
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -48,6 +54,7 @@ function Frame() {
       <SidebarInset className="min-w-0">
         <CurrentPage />
       </SidebarInset>
+      <RecordDrawer />
       <Search open={isSearching} onOpenChange={setIsSearching} />
     </SidebarProvider>
   );

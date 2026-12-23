@@ -10,12 +10,24 @@ You need [Node.js](https://nodejs.org) 22.23.4 or later, [pnpm](https://pnpm.io)
 pnpm install
 pnpm db:up   # Postgres, and a stand-in for the S3 bucket
 pnpm build
-export GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… MEMBERS=you@gmail.com
 pnpm dev
 ```
 
-Signing in needs [a Google client](/docs/self-hosting/google/) of your own. Its redirect URI for development is
-`http://localhost:5173/api/session/google/callback`. The tests need none.
+## Sign in
+
+In development, a stand-in takes the place of Google. It asks who you want to be and lets you in without a password. To
+try working together, sign in as somebody else in a private window. It works only on your own computer: with another
+`PUBLIC_URL`, or in production, the server refuses to start with it.
+
+To use the real Google, make [a client](/docs/self-hosting/google/) of your own with the redirect URI
+`http://localhost:5173/api/session/google/callback`, and turn the stand-in off:
+
+```bash
+export GOOGLE_STAND_IN= GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… MEMBERS=you@gmail.com
+pnpm dev
+```
+
+## Addresses
 
 | Service | Address                            |
 | ------- | ---------------------------------- |

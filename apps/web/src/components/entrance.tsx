@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Logo } from "./logo";
+import { LivingLogo } from "./living-logo";
 
 interface EntranceProps {
   title: string;
@@ -14,9 +14,9 @@ export function Entrance({ title, description, children }: EntranceProps) {
     document.title = "unite";
   }, []);
   return (
-    <main className="flex min-h-svh w-full items-center justify-center bg-muted/50 p-6 dark:bg-background md:p-10">
-      <div className="flex w-full max-w-sm flex-col gap-6">
-        <Logo className="size-14 self-center" />
+    <main className="flex min-h-svh w-full items-center justify-center bg-background p-6 md:p-10">
+      <div className="flex w-full max-w-sm flex-col gap-8">
+        <LivingLogo className="size-32 self-center" />
         <Card>
           <CardHeader>
             <CardTitle>

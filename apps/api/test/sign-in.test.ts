@@ -1,6 +1,8 @@
-import type { DeviceSession } from "@unite/contracts";
-import { describe, expect, it, vi } from "vitest";
-import { googleClient } from "../src/accounts/google.service.js";
+import { type Actor, type DeviceSession, photoUrl } from "@unite/contracts";
+import sharp from "sharp";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { startStandIn } from "../dev/google.js";
+import { GoogleService, googleAddresses, googleClient } from "../src/accounts/google.service.js";
 import { Limiter, placeOf } from "../src/accounts/limiter.js";
 import { Browser, google, join, newUser, query, signIn, workspace } from "./accounts.js";
 import { Device, eventually } from "./workspace.js";
@@ -10,6 +12,61 @@ const quietly = async <T>(work: () => Promise<T>) => {
   const result = await work().finally(() => silent.mockRestore());
   return result;
 };
+
+const pictures = async (color: string) =>
+  sharp({ create: { width: 600, height: 400, channels: 3, background: color } })
+    .png()
+    .toBuffer();
+
+describe("pictures of people", () => {
+  const photoOf = async (browser: Browser, name: string) => {
+    const { body } = await browser.call("GET", "sync/pull?cursor=0");
+    const { id, photo } = body.actors.find((actor: Actor) => actor.name === name);
+    const response = await fetch(`${workspace.url}${photoUrl({ id, photo })}`, {
+      headers: { cookie: `unite_session=${browser.token}` },
+    });
+    return { photo, response };
+  };
+  const colorOf = async (response: Response) =>
+    (await sharp(await response.arrayBuffer()).stats()).dominant;
+
+  it("takes the one from Google, until somebody chooses another", async () => {
+    google.show("https://lh3.googleusercontent.com/a/face=s256-c", await pictures("#ff0000"));
+    const picture = "https://lh3.googleusercontent.com/a/face=s96-c";
+    const user = newUser({ name: "Pia", picture });
+    const browser = new Browser();
+    await browser.signIn(user);
+    await eventually(async () => expect((await photoOf(browser, "Pia")).photo).toBeTruthy());
+    const first = await photoOf(browser, "Pia");
+    expect(first.response.headers.get("content-type")).toBe("image/webp");
+    expect((await colorOf(first.response)).r).toBeGreaterThan(200);
+
+    const image = (await pictures("#0000ff")).toString("base64");
+    expect((await browser.call("PUT", "account/photo", { image })).status).toBe(204);
+    const own = await photoOf(browser, "Pia");
+    expect(own.photo).not.toBe(first.photo);
+    expect((await colorOf(own.response)).b).toBeGreaterThan(200);
+    expect((await browser.call("GET", "account")).body.account.hasOwnPhoto).toBe(true);
+    // Signing in again does not take it away.
+    await browser.signIn(user);
+    expect((await photoOf(browser, "Pia")).photo).toBe(own.photo);
+
+    await browser.call("DELETE", "account/photo");
+    expect((await photoOf(browser, "Pia")).photo).toBe(first.photo);
+  });
+
+  it("refuses what is no picture, and never looks anywhere but at Google", async () => {
+    const asked = google.show("https://intern.example/secret", Buffer.from("secret"));
+    const browser = new Browser();
+    await browser.signIn(newUser({ name: "Quin", picture: "https://intern.example/secret" }));
+    const image = Buffer.from("no picture").toString("base64");
+    const answer = await quietly(() => browser.call("PUT", "account/photo", { image }));
+    expect(answer.status).toBe(400);
+    expect((await photoOf(browser, "Quin")).photo).toBeNull();
+    expect(asked()).toBe(0);
+    expect((await fetch(`${workspace.url}/api/actors/${newUser().sub}/photo`)).status).toBe(401);
+  });
+});
 
 describe("signing in with Google", () => {
   it("asks for what unite needs, and keeps the secrets of the way there in the browser", async () => {
@@ -62,6 +119,8 @@ describe("signing in with Google", () => {
         email: user.email,
         permissions: ["read_mail", "read_calendars", "write_events"],
         emailAlerts: true,
+        language: "en",
+        hasOwnPhoto: false,
       },
     });
     const { rows } = await query("select refresh_token from account where email = $1", [
@@ -259,5 +318,57 @@ describe("devices", () => {
     expect((await a.browser.call("DELETE", `account/sessions/${target?.id}`)).status).toBe(404);
     await a.browser.call("DELETE", "account/sessions");
     expect(await b.browser.check()).toBe(200);
+  });
+});
+
+describe("the stand-in for Google in development", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("answers like Google, with whoever was chosen", async () => {
+    const server = await startStandIn(0);
+    vi.stubEnv("PUBLIC_URL", "http://localhost:5173");
+    vi.stubEnv("GOOGLE_STAND_IN", server.url);
+    try {
+      const service = new GoogleService();
+      const { url, question } = service.ask({ insisted: false });
+      expect(await (await fetch(url)).text()).toContain("mira@example.org");
+      const choose = (email: string) =>
+        fetch(
+          `${url.replace("/auth?", "/choose?")}&${new URLSearchParams({ email, name: "Mira" })}`,
+          {
+            redirect: "manual",
+          },
+        );
+      const back = new URL((await choose("mira@example.org")).headers.get("location") ?? "");
+      expect(back.origin + back.pathname).toBe("http://localhost:5173/api/session/google/callback");
+      expect(back.searchParams.get("state")).toBe(question.state);
+      const code = back.searchParams.get("code") ?? "";
+      const person = await service.exchange(code, question);
+      expect(person).toMatchObject({
+        email: "mira@example.org",
+        name: "Mira",
+        company: "example.org",
+      });
+      expect(person.permissions).toHaveLength(3);
+      expect(person.refreshToken).toBeTruthy();
+      await expect(
+        service.exchange(code, { ...question, verifier: "x".repeat(43) }),
+      ).rejects.toThrow("expired");
+    } finally {
+      await server.stop();
+    }
+  });
+
+  it("is refused everywhere but on the own computer", () => {
+    vi.stubEnv("GOOGLE_STAND_IN", "http://localhost:3001");
+    vi.stubEnv("PUBLIC_URL", "https://unite.example.org");
+    expect(googleAddresses).toThrow("only for development");
+    vi.stubEnv("PUBLIC_URL", "http://localhost:5173");
+    expect(googleAddresses().api).toBe("http://localhost:3001/");
+    vi.stubEnv("GOOGLE_STAND_IN", "https://google.example.org");
+    expect(googleAddresses).toThrow("only for development");
+    vi.stubEnv("GOOGLE_STAND_IN", "http://localhost:3001");
+    vi.stubEnv("NODE_ENV", "production");
+    expect(googleAddresses).toThrow("only for development");
   });
 });

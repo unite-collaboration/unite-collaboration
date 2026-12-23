@@ -21,7 +21,6 @@ const task = (title: string, data: Partial<EntityDataByType["task"]> = {}, day?:
     assigneeId: null,
     dueOn: null,
     closedAt: day ? at(day) : null,
-    notes: "",
     position: `a${count++}`,
     ...data,
   },

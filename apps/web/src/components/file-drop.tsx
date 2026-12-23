@@ -1,9 +1,17 @@
 import { TriangleAlertIcon, UploadIcon } from "lucide-react";
-import { type ChangeEvent, type ReactNode, useRef, useState } from "react";
+import {
+  type ChangeEvent,
+  type ComponentProps,
+  type DragEvent,
+  type ReactNode,
+  useRef,
+  useState,
+} from "react";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useClient } from "@/hooks/use-sync";
 import { addFiles } from "@/lib/files";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** Adds files, and remembers what went wrong. `targetId` is what they belong to. */
@@ -17,27 +25,99 @@ export function useAddFiles(targetId?: string) {
 }
 
 type Adding = ReturnType<typeof useAddFiles>;
+type OnFiles = (files: File[]) => void;
+
+/** Whether files are held over something, and what it needs to take them. */
+function useDrop(onFiles: OnFiles) {
+  const [isOver, setIsOver] = useState(false);
+  const isFiles = (event: DragEvent) => event.dataTransfer.types.includes("Files");
+  return {
+    isOver,
+    handlers: {
+      onDragOver: (event: DragEvent) => {
+        if (!isFiles(event)) return;
+        event.preventDefault();
+        setIsOver(true);
+      },
+      onDragLeave: () => setIsOver(false),
+      onDrop: (event: DragEvent) => {
+        if (!isFiles(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        setIsOver(false);
+        onFiles([...event.dataTransfer.files]);
+      },
+    },
+  };
+}
+
+/** A hidden input, and what opens it. */
+function useChoice(onFiles: OnFiles) {
+  const input = useRef<HTMLInputElement>(null);
+  function choose(event: ChangeEvent<HTMLInputElement>) {
+    // Copied, because clearing the field empties its list. Clearing allows the same file again.
+    const files = [...(event.target.files ?? [])];
+    event.target.value = "";
+    onFiles(files);
+  }
+  return {
+    open: () => input.current?.click(),
+    element: (
+      <input
+        ref={input}
+        type="file"
+        multiple
+        hidden
+        aria-label={t("Files to add")}
+        onChange={choose}
+      />
+    ),
+  };
+}
 
 export function AddFilesButton({
   add,
   variant = "default",
 }: Pick<Adding, "add"> & { variant?: "default" | "outline" }) {
-  const input = useRef<HTMLInputElement>(null);
-
-  function choose(event: ChangeEvent<HTMLInputElement>) {
-    // Copied, because clearing the field empties its list. Clearing allows the same file again.
-    const files = [...(event.target.files ?? [])];
-    event.target.value = "";
-    void add(files);
-  }
-
+  const choice = useChoice((files) => void add(files));
   return (
     <>
-      <Button variant={variant} size="sm" onClick={() => input.current?.click()}>
+      <Button variant={variant} size="sm" onClick={choice.open}>
         <UploadIcon data-icon="inline-start" />
-        Add files
+        {t("Add files")}
       </Button>
-      <input ref={input} type="file" multiple hidden aria-label="Files to add" onChange={choose} />
+      {choice.element}
+    </>
+  );
+}
+
+interface DropZoneProps extends Pick<ComponentProps<"button">, "className"> {
+  onFiles: OnFiles;
+}
+
+/** A place that shows that files can be dropped on it, or chosen with a click. */
+export function DropZone({ onFiles, className }: DropZoneProps) {
+  const { isOver, handlers } = useDrop(onFiles);
+  const choice = useChoice(onFiles);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={choice.open}
+        className={cn(
+          "flex w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border border-muted-foreground/40 border-dashed px-4 py-6 text-center text-muted-foreground text-sm outline-none transition-colors hover:border-ring hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50",
+          isOver && "border-ring bg-muted text-foreground",
+          className,
+        )}
+        {...handlers}
+      >
+        <UploadIcon aria-hidden="true" className="mb-1 size-5" />
+        <span className="font-medium text-foreground">
+          {isOver ? t("Let go to add them") : t("Drop files here")}
+        </span>
+        <span className="text-xs">{t("or click to choose them")}</span>
+      </button>
+      {choice.element}
     </>
   );
 }
@@ -48,29 +128,18 @@ interface FileDropProps extends Adding {
   children?: ReactNode;
 }
 
-/** An area that takes files. */
+/** A whole area that takes files, wherever they are dropped in it. */
 export function FileDrop({ add, problem, label, className, children }: FileDropProps) {
-  const [over, setOver] = useState(false);
+  const { isOver, handlers } = useDrop((files) => void add(files));
   return (
     <section
       aria-label={label}
       className={cn(
         "flex flex-col gap-4 rounded-2xl",
-        over && "outline-2 outline-ring outline-dashed outline-offset-4",
+        isOver && "outline-2 outline-ring outline-dashed outline-offset-4",
         className,
       )}
-      onDragOver={(event) => {
-        if (!event.dataTransfer.types.includes("Files")) return;
-        event.preventDefault();
-        setOver(true);
-      }}
-      onDragLeave={() => setOver(false)}
-      onDrop={(event) => {
-        if (!event.dataTransfer.types.includes("Files")) return;
-        event.preventDefault();
-        setOver(false);
-        void add([...event.dataTransfer.files]);
-      }}
+      {...handlers}
     >
       {problem && (
         <Alert variant="destructive">

@@ -24,7 +24,6 @@ const payment = (data: Partial<Payment>): Payment => ({
   contactId: null,
   projectId: null,
   proposalId: null,
-  notes: "",
   ...data,
 });
 type Recurring = EntityDataByType["recurring_payment"];
@@ -42,7 +41,6 @@ const rent: Recurring = {
   contactId: null,
   projectId: null,
   proposalId: null,
-  notes: "",
 };
 const today = "2026-01-01";
 const balances = [
@@ -142,6 +140,7 @@ describe("mentions", () => {
     name,
     ownerId,
     disabled: false,
+    photo: null,
   });
 
   it("are found by name", () => {

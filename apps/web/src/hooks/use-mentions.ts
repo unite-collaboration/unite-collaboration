@@ -1,5 +1,6 @@
 import { type Actor, canBeMentioned, displayName } from "@unite/contracts";
 import { useState } from "react";
+import { language } from "@/lib/i18n";
 import { rememberedActor } from "@/lib/session";
 import { useActors } from "./use-sync";
 
@@ -26,7 +27,7 @@ export function useMentions(
     ...(hasClaude ? [{ name: "claude", label: "Claude" }] : []),
     ...actors
       .filter((actor) => canBeMentioned(actor) && actor.id !== own)
-      .map((actor) => ({ name: actor.name, label: displayName(actor, actors), actor })),
+      .map((actor) => ({ name: actor.name, label: displayName(actor, actors, language), actor })),
   ];
   const suggestions =
     query === undefined

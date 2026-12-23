@@ -2,6 +2,7 @@ import {
   BODY_FRAGMENT,
   cutSnippet,
   describeData,
+  EMPTY_BODY,
   type Entity,
   isSearchable,
   type SearchHit,
@@ -48,7 +49,7 @@ export function searchLocally(
 /** The text of a document, one line per block. */
 export function toPlainText(updates: string[]): string {
   const doc = new Y.Doc();
-  for (const update of updates) Y.applyUpdate(doc, fromBase64(update));
+  for (const update of [EMPTY_BODY, ...updates]) Y.applyUpdate(doc, fromBase64(update));
   const lines: string[] = [];
   const visit = (node: Y.XmlFragment) => {
     for (const child of node.toArray()) {

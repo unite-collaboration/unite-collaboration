@@ -1,33 +1,43 @@
-import type { CreateData, EntityType } from "@unite/contracts";
-import { PlusIcon } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type EntityType, entityDefinitions, hasBody } from "@unite/contracts";
+import { PaperclipIcon, PlusIcon, XIcon } from "lucide-react";
+import { type FormEvent, type KeyboardEvent, lazy, Suspense, useRef, useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { useClient } from "@/hooks/use-sync";
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
+import { type DraftFile, useCreate } from "@/hooks/use-create";
+import { useUrlsIn } from "@/hooks/use-text-files";
 import { today } from "@/hooks/use-today";
-import { fieldOf, fieldsOf, fromInput } from "@/lib/fields";
-import { hrefOf, typeNames } from "@/lib/links";
+import { type Field as AnyField, fieldsOf, fromInput, toInput } from "@/lib/fields";
+import { describeSize } from "@/lib/files";
+import { t } from "@/lib/i18n";
+import { newNameOf } from "@/lib/links";
 import { AnyInput } from "./field-input";
+import { DropZone } from "./file-drop";
 
-/** What is worth asking for right away. Everything else can follow on the page of the record. */
-const asked: Partial<Record<EntityType, string[]>> = {
-  task: ["assigneeId", "dueOn"],
-  meeting: ["startsAt"],
-  contact: ["companyId"],
-  opportunity: ["companyId"],
-  proposal: ["companyId"],
+/** The editor is large, so it only comes when somebody makes something. */
+const DraftEditor = lazy(() => import("./draft-editor"));
+
+/** What people think of first. Everything else follows below. */
+const first: Partial<Record<EntityType, string[]>> = {
+  task: ["status", "assigneeId", "dueOn", "projectId"],
+  meeting: ["startsAt", "endsAt", "location"],
   payment: ["direction", "amount", "dueOn"],
   recurring_payment: ["direction", "amount", "rhythm", "startsOn"],
 };
+
+/** Follow from something else, or make no sense before there is a record. */
+const later = new Set(["closedAt", "recurringId", "recurringOn", "settledUntil"]);
 
 const suggested = (type: EntityType): Record<string, string> => {
   if (type === "payment") return { direction: "in", dueOn: today() };
@@ -35,145 +45,236 @@ const suggested = (type: EntityType): Record<string, string> => {
   return { direction: "out", rhythm: "monthly", startsOn: today() };
 };
 
+const isTitle = ({ name }: AnyField) => name === "title" || name === "name";
+
+function fieldsToFill(type: EntityType) {
+  const names = first[type] ?? [];
+  const rank = ({ name }: AnyField) => (names.includes(name) ? names.indexOf(name) : names.length);
+  return fieldsOf(type)
+    .filter((field) => !isTitle(field) && !later.has(field.name))
+    .toSorted((a, b) => rank(a) - rank(b));
+}
+
 interface CreateDialogProps {
   type: EntityType;
   /** What the new record already knows, for example the company it was added to. */
   preset?: Record<string, unknown> | undefined;
-  /** What is in the fields to begin with. */
+  /** What is in the fields to begin with, as somebody would type it. */
   suggest?: Record<string, string>;
   title?: string;
   description?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Whoever asked for it goes on with it. Otherwise, a note says that it is there. */
+  onCreated?: (id: string) => void;
 }
 
-/** The one way to make something new: say what it is called, and go on from there. */
+/**
+ * The one way to make something new. It comes from the right, over the page somebody is on, so that they
+ * can say everything at once and are still where they were afterwards.
+ */
 export function CreateDialog({
   type,
   open,
   onOpenChange,
-  preset,
-  suggest,
-  title = `New ${typeNames[type].toLowerCase()}`,
+  title = newNameOf(type),
   description,
+  ...form
 }: CreateDialogProps) {
+  const start = useRef<HTMLTextAreaElement>(null);
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          {description && <DialogDescription>{description}</DialogDescription>}
-        </DialogHeader>
-        <CreateForm
-          type={type}
-          preset={preset}
-          suggest={suggest}
-          onDone={() => onOpenChange(false)}
-        />
-      </DialogContent>
-    </Dialog>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        initialFocus={start}
+        className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-xl"
+      >
+        <SheetHeader className="pb-2">
+          <SheetTitle className="font-normal text-muted-foreground text-sm">{title}</SheetTitle>
+          {description && <SheetDescription>{description}</SheetDescription>}
+        </SheetHeader>
+        <CreateForm type={type} start={start} onDone={() => onOpenChange(false)} {...form} />
+      </SheetContent>
+    </Sheet>
   );
 }
 
-interface CreateFormProps extends Pick<CreateDialogProps, "type" | "preset"> {
-  suggest: Record<string, string> | undefined;
+interface CreateFormProps extends Pick<CreateDialogProps, "type" | "preset" | "suggest"> {
+  start: { current: HTMLTextAreaElement | null };
+  onCreated?: ((id: string) => void) | undefined;
   onDone: () => void;
 }
 
-function CreateForm({ type, preset = {}, suggest, onDone }: CreateFormProps) {
-  const client = useClient();
-  const [values, setValues] = useState(() => ({ ...suggested(type), ...suggest }));
-  const [isChecked, setIsChecked] = useState(false);
-  const title = fieldsOf(type).find(({ name }) => name === "title" || name === "name");
-  const others = (asked[type] ?? []).filter((name) => !(name in preset));
-  const fields = [
-    ...(title && !(title.name in preset) ? [title] : []),
-    ...others.flatMap((name) => fieldOf(type, name) ?? []),
-  ];
+function startValues({
+  type,
+  preset,
+  suggest,
+}: Pick<CreateFormProps, "type" | "preset" | "suggest">) {
+  const known: Record<string, unknown> = { ...entityDefinitions[type].defaults, ...preset };
+  const values = fieldsOf(type).map((field) => [field.name, toInput(field, known[field.name])]);
+  return { ...Object.fromEntries(values), ...suggested(type), ...suggest } as Record<
+    string,
+    string
+  >;
+}
 
-  async function create(event: FormEvent) {
+function CreateForm({ type, preset = {}, suggest, start, onCreated, onDone }: CreateFormProps) {
+  const [values, setValues] = useState(() => startValues({ type, preset, suggest }));
+  const [files, setFiles] = useState<DraftFile[]>([]);
+  const [isChecked, setIsChecked] = useState(false);
+  const { create, draft, isBusy } = useCreate(type);
+  const inText = useUrlsIn(draft);
+  const add = (file: File) => {
+    const url = URL.createObjectURL(file);
+    setFiles((current) => [...current, { file, url }]);
+    return url;
+  };
+  /** While the drawer closes, the shortcut would still make the same thing again. */
+  const isSent = useRef(false);
+  const title = fieldsOf(type).find(isTitle);
+  const fields = fieldsToFill(type);
+  const change = (name: string, value: string) =>
+    setValues((current) => ({ ...current, [name]: value }));
+  const read = (field: AnyField) => fromInput(field, values[field.name] ?? "");
+  const isWrong = (field: AnyField) => isChecked && read(field) === undefined;
+
+  async function submit(event: FormEvent) {
     event.preventDefault();
-    const entries = fields.map((field) => [field.name, fromInput(field, values[field.name] ?? "")]);
+    // One can be open on top of another: a new company for a new project.
+    event.stopPropagation();
+    const entries = [...(title ? [title] : []), ...fields].map((field) => [
+      field.name,
+      read(field),
+    ]);
     if (entries.some(([, value]) => value === undefined)) {
       setIsChecked(true);
+      if (title && isEmpty(values[title.name])) start.current?.focus();
       return;
     }
-    const known = entries.filter(([, value]) => value !== null && value !== "");
-    const data = { ...preset, ...Object.fromEntries(known) } as CreateData<EntityType>;
-    const id = await client.create(type, data);
+    if (isSent.current) return;
+    isSent.current = true;
+    const data = { ...preset, ...Object.fromEntries(entries) };
+    const id = await create(data, files, !onCreated).catch((problem: unknown) => {
+      isSent.current = false;
+      throw problem;
+    });
+    onCreated?.(id);
     onDone();
-    location.hash = hrefOf({ type, id });
   }
 
   return (
-    <form onSubmit={create} className="contents" noValidate>
-      <FieldGroup>
-        {fields.map((field) => {
-          const value = values[field.name] ?? "";
-          const isWrong = isChecked && fromInput(field, value) === undefined;
-          const id = `new-${field.name}`;
-          return (
-            <Field key={field.name} data-invalid={isWrong || undefined}>
-              <FieldLabel htmlFor={id}>{field.label}</FieldLabel>
-              <AnyInput
-                id={id}
-                type={type}
-                field={field}
-                value={value}
-                aria-invalid={isWrong}
-                onChange={({ target }) => {
-                  const next = target.value;
-                  setValues((current) => ({ ...current, [field.name]: next }));
-                }}
-              />
+    <form
+      onSubmit={(event) => void submit(event)}
+      onKeyDown={(event: KeyboardEvent<HTMLFormElement>) => {
+        if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.currentTarget.requestSubmit();
+      }}
+      className="flex min-h-0 flex-1 flex-col"
+      noValidate
+    >
+      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pt-1 pb-6">
+        {title && (
+          <div className="flex flex-col gap-1">
+            <Textarea
+              ref={start}
+              rows={1}
+              maxLength={500}
+              aria-label={title.label}
+              aria-invalid={isWrong(title)}
+              placeholder={title.label}
+              value={values[title.name] ?? ""}
+              onChange={({ target }) => change(title.name, target.value.replace(/\n/g, " "))}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+                event.preventDefault();
+                if (!event.metaKey && !event.ctrlKey) event.currentTarget.form?.requestSubmit();
+              }}
+              className="min-h-0 resize-none rounded-none border-0 bg-transparent px-0 py-1 font-semibold text-2xl tracking-tight focus-visible:ring-0 aria-invalid:ring-0 md:text-2xl dark:bg-transparent"
+            />
+            {isWrong(title) && <FieldError>{t("Give it a name first.")}</FieldError>}
+          </div>
+        )}
+        <FieldGroup className="gap-2">
+          {fields.map((field) => (
+            <Field
+              key={field.name}
+              orientation="horizontal"
+              data-invalid={isWrong(field) || undefined}
+              className="*:data-[slot=field-label]:flex-none"
+            >
+              <FieldLabel
+                htmlFor={`new-${type}-${field.name}`}
+                className="w-28 font-normal text-muted-foreground sm:w-36"
+              >
+                {field.label}
+              </FieldLabel>
+              <div className="min-w-0 flex-1">
+                <AnyInput
+                  id={`new-${type}-${field.name}`}
+                  type={type}
+                  field={field}
+                  value={values[field.name] ?? ""}
+                  aria-invalid={isWrong(field)}
+                  onChange={({ target }) => change(field.name, target.value)}
+                />
+              </div>
             </Field>
-          );
-        })}
-      </FieldGroup>
-      <DialogFooter>
-        <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
-        <Button type="submit">Create</Button>
-      </DialogFooter>
+          ))}
+        </FieldGroup>
+        {hasBody(type) && (
+          <div className="min-h-36 border-t pt-5">
+            <Suspense>
+              <DraftEditor doc={draft} onFile={add} />
+            </Suspense>
+          </div>
+        )}
+        <DropZone onFiles={(added) => added.forEach(add)} />
+        <ul aria-label={t("Files")} className="-mt-3 flex flex-col gap-1 empty:hidden">
+          {files.map(({ file, url }, index) => (
+            <li key={url} className="flex items-center gap-2">
+              <PaperclipIcon aria-hidden="true" className="size-4 text-muted-foreground" />
+              <span className="min-w-0 flex-1 truncate">{file.name}</span>
+              <span className="text-muted-foreground text-xs">{describeSize(file.size)}</span>
+              {inText.has(url) ? (
+                <Badge variant="secondary">{t("In the text")}</Badge>
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label={t("Remove {name}", { name: file.name })}
+                  onClick={() => setFiles(files.toSpliced(index, 1))}
+                >
+                  <XIcon />
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <SheetFooter className="flex-row justify-end border-t py-4">
+        <SheetClose render={<Button variant="outline" />}>{t("Cancel")}</SheetClose>
+        <Button type="submit" disabled={isBusy}>
+          {isBusy && <Spinner data-icon="inline-start" />}
+          {t("Create")}
+        </Button>
+      </SheetFooter>
     </form>
   );
 }
+
+const isEmpty = (value: string | undefined) => !value?.trim();
 
 /** Always at the top right of a list. */
 export function CreateButton({ type, preset }: Pick<CreateDialogProps, "type" | "preset">) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button size="sm" onClick={() => setOpen(true)}>
+      <Button size="sm" aria-label={newNameOf(type)} onClick={() => setOpen(true)}>
         <PlusIcon data-icon="inline-start" />
         {/* On a phone, the title of the page needs the room. */}
-        <span>
-          New<span className="max-sm:sr-only"> {typeNames[type].toLowerCase()}</span>
-        </span>
-      </Button>
-      <CreateDialog type={type} preset={preset} open={open} onOpenChange={setOpen} />
-    </>
-  );
-}
-
-/** At the end of a column of a board. */
-export function AddToColumn({
-  type,
-  preset,
-  column,
-}: Pick<CreateDialogProps, "type" | "preset"> & { column: string }) {
-  const [open, setOpen] = useState(false);
-  const name = typeNames[type].toLowerCase();
-  return (
-    <>
-      <Button
-        variant="ghost"
-        size="sm"
-        aria-label={`Add ${name} to ${column}`}
-        className="justify-start self-start text-muted-foreground"
-        onClick={() => setOpen(true)}
-      >
-        <PlusIcon data-icon="inline-start" />
-        Add {name}
+        <span className="max-sm:hidden">{newNameOf(type)}</span>
+        <span className="sm:hidden">{t("New")}</span>
       </Button>
       <CreateDialog type={type} preset={preset} open={open} onOpenChange={setOpen} />
     </>

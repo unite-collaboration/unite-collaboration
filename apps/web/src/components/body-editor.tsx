@@ -1,5 +1,5 @@
 import type { TypeWithBody } from "@unite/contracts";
-import type { Body } from "@unite/sync";
+import type { Body, LocalEntity } from "@unite/sync";
 import { lazy, Suspense, useEffect, useState } from "react";
 import type { Place } from "@/hooks/use-comments";
 import { useClient, useSync } from "@/hooks/use-sync";
@@ -8,7 +8,9 @@ const Editor = lazy(() => import("./editor"));
 
 interface BodyEditorProps {
   type: TypeWithBody;
-  id: string;
+  entity: LocalEntity;
+  /** The place somebody is writing a comment about. */
+  draft?: Place | undefined;
   onComment: (draft: Place) => void;
 }
 
@@ -19,7 +21,8 @@ export function BodyEditor(props: BodyEditorProps) {
   return <OpenBody key={resets} {...props} />;
 }
 
-function OpenBody({ type, id, onComment }: BodyEditorProps) {
+function OpenBody({ type, entity, draft, onComment }: BodyEditorProps) {
+  const { id } = entity;
   const client = useClient();
   const [body, setBody] = useState<Body>();
 
@@ -46,7 +49,7 @@ function OpenBody({ type, id, onComment }: BodyEditorProps) {
   if (!body) return null;
   return (
     <Suspense>
-      <Editor body={body} entityId={id} onComment={onComment} />
+      <Editor body={body} entity={entity} draft={draft} onComment={onComment} />
     </Suspense>
   );
 }

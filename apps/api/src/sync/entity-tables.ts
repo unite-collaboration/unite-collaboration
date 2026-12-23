@@ -32,6 +32,7 @@ import {
   project,
   proposal,
   recurringPayment,
+  reference,
   settings,
   task,
 } from "../database/schema.js";
@@ -48,6 +49,7 @@ const tables = {
   document,
   meeting,
   attendee,
+  reference,
   proposal,
   line_item: lineItem,
   recurring_payment: recurringPayment,

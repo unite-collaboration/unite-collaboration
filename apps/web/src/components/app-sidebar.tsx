@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/sidebar";
 import { useConversations } from "@/hooks/use-conversations";
 import { useInbox } from "@/hooks/use-inbox";
+import { t } from "@/lib/i18n";
 import { type PlaceName, places } from "@/lib/navigation";
 import { useAddress, useRoute } from "@/lib/route";
 import { NavMain } from "./nav-main";
@@ -40,9 +41,9 @@ export function AppSidebar({
       <SidebarHeader className="h-16 justify-center">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton variant="outline" tooltip="Search" onClick={onSearch}>
+            <SidebarMenuButton variant="outline" tooltip={t("Search")} onClick={onSearch}>
               <SearchIcon />
-              <span>Search</span>
+              <span>{t("Search")}</span>
               <kbd className="ml-auto text-muted-foreground text-xs">
                 {/Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘K" : "Ctrl K"}
               </kbd>

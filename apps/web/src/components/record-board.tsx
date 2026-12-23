@@ -1,12 +1,13 @@
-import type { EntityType, UpdateData } from "@unite/contracts";
+import type { CreateData, EntityType, UpdateData } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { useMoney } from "@/hooks/use-settings";
 import { useClient } from "@/hooks/use-sync";
 import { useWorth } from "@/hooks/use-worth";
+import { lookOf } from "@/lib/choices";
 import { fieldOf, nameOfOption } from "@/lib/fields";
+import { newNameOf } from "@/lib/links";
 import { boardOf } from "@/lib/lists";
 import { Board } from "./board";
-import { AddToColumn } from "./create-record";
 
 interface RecordBoardProps {
   type: EntityType;
@@ -25,13 +26,12 @@ export function RecordBoard({ type, entities, search = "" }: RecordBoardProps) {
   const columns = step.options.map((option) => {
     const inside = entities.filter(({ data }) => read(data, board.by) === option);
     const sum = inside.reduce((total, entity) => total + worthOf(entity), 0);
-    const title = nameOfOption(option);
     return {
       id: option,
-      title,
+      title: nameOfOption(option),
       entities: inside,
       note: sum > 0 ? money(sum, 0) : undefined,
-      footer: <AddToColumn type={type} preset={{ [board.by]: option }} column={title} />,
+      look: lookOf(board.by, option),
     };
   });
   return (
@@ -42,6 +42,12 @@ export function RecordBoard({ type, entities, search = "" }: RecordBoardProps) {
       onMove={(id, option) =>
         client.update(type, id, { [board.by]: option } as UpdateData<EntityType>)
       }
+      addLabel={newNameOf(type)}
+      onAdd={(title, option) => {
+        const name = fieldOf(type, "title") ? "title" : "name";
+        const data = { [name]: title, [board.by]: option };
+        return client.create(type, data as unknown as CreateData<EntityType>);
+      }}
     />
   );
 }

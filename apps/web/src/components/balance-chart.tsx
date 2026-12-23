@@ -17,9 +17,10 @@ import {
 import type { useForecast } from "@/hooks/use-forecast";
 import { useMoney } from "@/hooks/use-settings";
 import { shortDay } from "@/lib/fields";
+import { t } from "@/lib/i18n";
 
 const chartConfig = {
-  balance: { label: "Balance", color: "var(--primary)" },
+  balance: { label: t("Balance"), color: "var(--primary)" },
 } satisfies ChartConfig;
 
 /** After the block `chart-area-interactive` of shadcn. */
@@ -32,9 +33,11 @@ export default function BalanceChart({
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2>Balance</h2>
+          <h2>{t("Balance")}</h2>
         </CardTitle>
-        <CardDescription>At the end of each of the next {weeks.length} weeks</CardDescription>
+        <CardDescription>
+          {t("At the end of each of the next {n} weeks", { n: weeks.length })}
+        </CardDescription>
       </CardHeader>
       <CardContent className="px-2 sm:px-6">
         <ChartContainer config={chartConfig} className="aspect-auto h-64 w-full">
@@ -64,7 +67,7 @@ export default function BalanceChart({
             <ChartTooltip
               content={
                 <ChartTooltipContent
-                  labelFormatter={(day) => `Week from ${shortDay(String(day))}`}
+                  labelFormatter={(day) => t("Week from {day}", { day: shortDay(String(day)) })}
                   formatter={(cents) => (
                     <span className="font-medium tabular-nums">{money(Number(cents))}</span>
                   )}
@@ -75,6 +78,8 @@ export default function BalanceChart({
               dataKey="balance"
               // Straight lines: a curve would show amounts that never happen.
               type="linear"
+              // Below zero, too, the colour is under the line.
+              baseValue="dataMin"
               fill="url(#fill-balance)"
               stroke="var(--color-balance)"
               strokeWidth={2}

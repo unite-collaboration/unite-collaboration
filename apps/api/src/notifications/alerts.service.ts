@@ -3,7 +3,13 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from "@nestjs/common";
-import { type Actor, describeData, displayName, type EntityDataByType } from "@unite/contracts";
+import {
+  type Actor,
+  describeData,
+  displayName,
+  type EntityDataByType,
+  type Language,
+} from "@unite/contracts";
 import { and, asc, eq, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import type { Subscription } from "rxjs";
 import { ActorsService } from "../actors/actors.service.js";
@@ -29,11 +35,22 @@ const MAX_TEXT = 200;
 const MAX_IN_EMAIL = 10;
 
 type Reason = EntityDataByType["notification"]["reason"];
-const phrases: Record<Reason, string> = {
-  mentioned: "mentioned you",
-  assigned: "assigned you",
-  commented: "commented",
+const phrases: Record<Language, Record<Reason, (name: string) => string>> = {
+  en: {
+    mentioned: (name) => `${name} mentioned you`,
+    assigned: (name) => `${name} assigned you`,
+    commented: (name) => `${name} commented`,
+  },
+  de: {
+    mentioned: (name) => `${name} hat dich erwähnt`,
+    assigned: (name) => `${name} hat dir etwas zugewiesen`,
+    commented: (name) => `${name} hat kommentiert`,
+  },
 };
+const words = {
+  en: { somebody: "Somebody", conversation: "a conversation" },
+  de: { somebody: "Jemand", conversation: "eine Unterhaltung" },
+} satisfies Record<Language, unknown>;
 
 /** Sends what is new in the inbox of people: at once to their devices, later by email if they did not look. */
 @Injectable()
@@ -139,7 +156,11 @@ export class AlertsService implements OnApplicationBootstrap, OnApplicationShutd
         const lines = news.slice(0, MAX_IN_EMAIL);
         await this.mail.send(
           to.email,
-          letters.news(news[0]?.recipientName ?? "", lines, news.length - lines.length),
+          letters(to.language).news(
+            news[0]?.recipientName ?? "",
+            lines,
+            news.length - lines.length,
+          ),
         );
       }
     } catch (error) {
@@ -165,6 +186,10 @@ export class AlertsService implements OnApplicationBootstrap, OnApplicationShutd
       .orderBy(asc(entity.updatedAt));
     if (!rows.length) return [];
     const actors = await this.actors.list();
+    const accounts = await this.db
+      .select({ actorId: account.actorId, language: account.language })
+      .from(account);
+    const languageOf = new Map(accounts.map(({ actorId, language }) => [actorId, language]));
     return this.db.transaction(async (tx) => {
       const news = [];
       for (const { notification: entry } of rows) {
@@ -175,14 +200,15 @@ export class AlertsService implements OnApplicationBootstrap, OnApplicationShutd
         const { reason, byId, commentId } = newest ?? entry;
         const said = commentId && (await readVisible(tx, commentId, recipient));
         const by = actors.find(({ id }) => id === byId);
-        const name = by ? displayName(by, actors) : "Somebody";
+        const language = languageOf.get(recipient.id) ?? "en";
+        const name = by ? displayName(by, actors, language) : words[language].somebody;
         const isPrivate = about.row.audience !== null;
-        const subject = isPrivate ? "a conversation" : describeData(about.data).title;
+        const subject = isPrivate ? words[language].conversation : describeData(about.data).title;
         news.push({
           id: entry.id,
           recipientId: recipient.id,
           recipientName: recipient.name,
-          title: `${name} ${phrases[reason]}`,
+          title: phrases[language][reason](name),
           text: [subject, said && describeData(said.data).text]
             .filter(Boolean)
             .join(": ")

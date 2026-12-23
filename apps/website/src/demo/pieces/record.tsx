@@ -2,7 +2,7 @@ import { subjects } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { Comments } from "@/components/comments";
 import { LineItems } from "@/components/line-items";
-import { NotesField, RecordFields, TitleField } from "@/components/record-fields";
+import { RecordFields, TitleField } from "@/components/record-fields";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Toaster } from "@/components/ui/toast";
 import { useEntity, useViewing } from "@/hooks/use-sync";
@@ -38,12 +38,11 @@ function Details({ entity }: { entity: LocalEntity }) {
     <>
       <DialogTitle className="sr-only">{titleOf(entity)}</DialogTitle>
       <DialogDescription>
-        {typeNames[type]}. In the app, this is a page of its own, with files and history.
+        {typeNames[type]}. In the app, this is a page of its own, with a text, files and history.
       </DialogDescription>
       <TitleField entity={entity} />
       {type === "proposal" && <LineItems proposalId={id} />}
       <RecordFields entity={entity} />
-      <NotesField entity={entity} />
       {(subjects as readonly string[]).includes(type) && (
         <Comments targetId={id} draft={undefined} onDraftDone={() => {}} />
       )}

@@ -5,6 +5,7 @@ import {
   type EntityVersion,
   entityTypes,
   type GooglePermission,
+  languages,
   MAX_FILE_BYTES,
   type Mention,
   meetingStatuses,
@@ -79,6 +80,23 @@ export const actor = pgTable(
   ],
 );
 
+/** What people look like, small and square. One from Google, and one they chose, which goes first. */
+export const actorPhoto = pgTable(
+  "actor_photo",
+  {
+    actorId: uuid("actor_id")
+      .notNull()
+      .references(() => actor.id),
+    isOwn: boolean("is_own").notNull(),
+    image: bytes().notNull(),
+    /** Beginning of its SHA-256 hash. */
+    version: text().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.actorId, table.isOwn] })],
+);
+
+export const languageName = pgEnum("language", languages);
+
 const EMAIL = "'^[^[:space:]@]+@[^[:space:]@]+$'";
 
 /** The Google account a person signs in with. */
@@ -103,6 +121,8 @@ export const account = pgTable(
     /** What `refreshToken` is good for. */
     permissions: jsonb().$type<GooglePermission[]>().notNull().default([]),
     emailAlerts: boolean("email_alerts").notNull().default(true),
+    /** What emails and push messages are written in. */
+    language: languageName().notNull().default("en"),
   },
   (table) => [
     check(
@@ -314,7 +334,6 @@ export const company = pgTable(
     phone: text().notNull(),
     address: text().notNull(),
     vatId: text("vat_id").notNull(),
-    notes: text().notNull(),
   },
   (table) => [
     isNamed("company", table.name),
@@ -324,7 +343,6 @@ export const company = pgTable(
       [table.phone, SHORT],
       [table.address, SHORT],
       [table.vatId, SHORT],
-      [table.notes, LONG],
     ]),
   ],
 );
@@ -339,7 +357,6 @@ export const contact = pgTable(
     role: text().notNull(),
     email: text().notNull(),
     phone: text().notNull(),
-    notes: text().notNull(),
   },
   (table) => [
     isNamed("contact", table.name),
@@ -347,7 +364,6 @@ export const contact = pgTable(
       [table.role, SHORT],
       [table.email, SHORT],
       [table.phone, SHORT],
-      [table.notes, LONG],
     ]),
     index("contact_company").on(table.companyId),
   ],
@@ -368,12 +384,10 @@ export const opportunity = pgTable(
     amount: cents("amount"),
     probability: integer(),
     closesOn: day("closes_on"),
-    notes: text().notNull(),
     closedAt: closedAt(),
   },
   (table) => [
     isNamed("opportunity", table.name),
-    fits("opportunity", [[table.notes, LONG]]),
     areDays("opportunity", [table.closesOn]),
     isAmount("opportunity", table.amount),
     closes("opportunity", table.stage, table.closedAt, closedStates.opportunity),
@@ -395,12 +409,10 @@ export const project = pgTable(
     ownerId: uuid("owner_id").references(() => actor.id),
     startsOn: day("starts_on"),
     dueOn: day("due_on"),
-    notes: text().notNull(),
     closedAt: closedAt(),
   },
   (table) => [
     isNamed("project", table.name),
-    fits("project", [[table.notes, LONG]]),
     areDays("project", [table.startsOn, table.dueOn]),
     closes("project", table.status, table.closedAt, closedStates.project),
     index("project_company").on(table.companyId),
@@ -419,13 +431,11 @@ export const task = pgTable(
     aboutId: uuid("about_id").references(() => entity.id, setNull),
     assigneeId: uuid("assignee_id").references(() => actor.id),
     dueOn: day("due_on"),
-    notes: text().notNull(),
     closedAt: closedAt(),
     position: position().notNull(),
   },
   (table) => [
     isNamed("task", table.title),
-    fits("task", [[table.notes, LONG]]),
     areDays("task", [table.dueOn]),
     isPlaced("task", table.position),
     index("task_position").on(table.position),
@@ -500,6 +510,24 @@ export const attendee = pgTable(
       "attendee_is_somebody",
       sql`num_nonnulls(${table.actorId}, ${table.contactId}, ${table.name}) = 1`,
     ),
+  ],
+);
+
+export const reference = pgTable(
+  "reference",
+  {
+    id: entityId(),
+    fromId: uuid("from_id")
+      .notNull()
+      .references(() => entity.id),
+    toId: uuid("to_id")
+      .notNull()
+      .references(() => entity.id),
+  },
+  (table) => [
+    check("reference_to_another", sql`${table.fromId} <> ${table.toId}`),
+    index("reference_from").on(table.fromId),
+    index("reference_to").on(table.toId),
   ],
 );
 
@@ -583,11 +611,9 @@ export const recurringPayment = pgTable(
     contactId: contactId(),
     projectId: projectId(),
     proposalId: proposalId(),
-    notes: text().notNull(),
   },
   (table) => [
     isNamed("recurring_payment", table.title),
-    fits("recurring_payment", [[table.notes, LONG]]),
     areDays("recurring_payment", [table.startsOn, table.endsOn, table.settledUntil]),
     isAmount("recurring_payment", table.amount, "0"),
     isPercent("recurring_payment", table.probability),
@@ -615,11 +641,9 @@ export const payment = pgTable(
     contactId: contactId(),
     projectId: projectId(),
     proposalId: proposalId(),
-    notes: text().notNull(),
   },
   (table) => [
     isNamed("payment", table.title),
-    fits("payment", [[table.notes, LONG]]),
     areDays("payment", [table.dueOn, table.paidOn, table.recurringOn]),
     isAmount("payment", table.amount, "0"),
     isPercent("payment", table.probability),
@@ -855,6 +879,17 @@ export const bodyUpdate = pgTable(
   },
   (table) => [index("body_update_entity").on(table.entityId)],
 );
+
+/**
+ * What was in the field `notes` before those records had a text. Turned into one after the update, see
+ * `former-notes.service.ts`.
+ */
+export const formerNote = pgTable("former_note", {
+  entityId: uuid("entity_id")
+    .primaryKey()
+    .references(() => entity.id, cascade),
+  text: text().notNull(),
+});
 
 /** Which actor is behind a Yjs client. This is how the history knows who wrote what. */
 export const bodyAuthor = pgTable(

@@ -14,11 +14,19 @@ export const focusSchema = z.strictObject({
 
 export type Focus = z.infer<typeof focusSchema>;
 
+/**
+ * The part of the app somebody has open, by its name in the address, such as `liquidity`. It never says
+ * which record or conversation: only `focus` does, and only to those who may know.
+ */
+export const placeSchema = z.string().regex(/^[a-z-]{1,40}$/);
+
 export interface Presence {
   /** One per browser tab or agent connection. */
   sessionId: string;
   actorId: string;
   focus: Focus | null;
+  /** Null for agents, and for people who are looking at something else than unite. */
+  place: string | null;
 }
 
 /** Messages the server sends on the live connection. */

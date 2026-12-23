@@ -8,6 +8,7 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
+import { t } from "@/lib/i18n";
 import { titleOf } from "@/lib/links";
 import { useClient } from "./use-sync";
 
@@ -33,16 +34,16 @@ export function useAnnouncements(places: ReadonlyMap<UniqueIdentifier, string> =
   const client = useClient();
   const nameOf = (id: UniqueIdentifier) => places.get(id) ?? titleOf(client.get(String(id)));
   const announcements: Announcements = {
-    onDragStart: ({ active }) => `Picked up ${nameOf(active.id)}.`,
+    onDragStart: ({ active }) => t("Picked up {name}.", { name: nameOf(active.id) }),
     onDragOver: ({ active, over }) =>
-      over && over.id !== active.id ? `At ${nameOf(over.id)}.` : undefined,
-    onDragEnd: ({ active }) => `Dropped ${nameOf(active.id)}.`,
-    onDragCancel: ({ active }) => `${nameOf(active.id)} is back in its place.`,
+      over && over.id !== active.id ? t("At {name}.", { name: nameOf(over.id) }) : undefined,
+    onDragEnd: ({ active }) => t("Dropped {name}.", { name: nameOf(active.id) }),
+    onDragCancel: ({ active }) => t("{name} is back in its place.", { name: nameOf(active.id) }),
   };
   return {
     announcements,
     screenReaderInstructions: {
-      draggable: "Press space to pick it up, the arrows to move it, and space again to drop it.",
+      draggable: t("Press space to pick it up, the arrows to move it, and space again to drop it."),
     },
   };
 }

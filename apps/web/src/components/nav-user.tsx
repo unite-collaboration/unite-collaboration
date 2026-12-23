@@ -27,15 +27,16 @@ import {
 } from "@/components/ui/sidebar";
 import { useActors } from "@/hooks/use-sync";
 import { nameOfOption } from "@/lib/fields";
+import { t } from "@/lib/i18n";
 import { rememberedActor } from "@/lib/session";
 import { setTheme, type Theme, themes, useTheme } from "@/lib/theme";
 import { Person } from "./presence";
 import { SignOutDialog, useSignOut } from "./sign-out-dialog";
 
 const items = [
-  { title: "Account", href: "#/settings/account", icon: UserIcon },
-  { title: "Notifications", href: "#/settings/notifications", icon: BellIcon },
-  { title: "Your Claude", href: "#/settings/claude", icon: BotIcon },
+  { title: t("Account"), href: "#/settings/account", icon: UserIcon },
+  { title: t("Notifications"), href: "#/settings/notifications", icon: BellIcon },
+  { title: t("Your Claude"), href: "#/settings/claude", icon: BotIcon },
 ];
 
 export function NavUser() {
@@ -74,7 +75,7 @@ export function NavUser() {
             <DropdownMenuGroup>
               <DropdownMenuItem onClick={() => void signOut.ask()}>
                 <LogOutIcon />
-                Sign out
+                {t("Sign out")}
               </DropdownMenuItem>
             </DropdownMenuGroup>
           </DropdownMenuContent>
@@ -90,7 +91,7 @@ function ThemeMenu() {
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
         <SunMoonIcon />
-        Theme
+        {t("Theme")}
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent>
         <DropdownMenuRadioGroup

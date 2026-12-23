@@ -5,6 +5,8 @@ import { AccountController } from "./accounts/account.controller.js";
 import { AccountsService } from "./accounts/accounts.service.js";
 import { GoogleService } from "./accounts/google.service.js";
 import { Limiter } from "./accounts/limiter.js";
+import { PhotosController } from "./accounts/photos.controller.js";
+import { PhotosService } from "./accounts/photos.service.js";
 import { SessionController } from "./accounts/session.controller.js";
 import { ActorsService } from "./actors/actors.service.js";
 import { AuthGuard } from "./actors/auth.guard.js";
@@ -12,6 +14,7 @@ import { AgentsController } from "./agents/agents.controller.js";
 import { AgentsService } from "./agents/agents.service.js";
 import { DatabaseModule } from "./database/database.module.js";
 import { DocumentsService } from "./documents/documents.service.js";
+import { FormerNotesService } from "./documents/former-notes.service.js";
 import { FilesController } from "./files/files.controller.js";
 import { FilesService } from "./files/files.service.js";
 import { StorageService } from "./files/storage.service.js";
@@ -38,6 +41,7 @@ import { SyncService } from "./sync/sync.service.js";
     HealthController,
     SessionController,
     AccountController,
+    PhotosController,
     PushController,
     SyncController,
     FilesController,
@@ -50,6 +54,7 @@ import { SyncService } from "./sync/sync.service.js";
     AccessService,
     GoogleService,
     AccountsService,
+    PhotosService,
     Limiter,
     MailService,
     PushService,
@@ -57,6 +62,7 @@ import { SyncService } from "./sync/sync.service.js";
     SyncService,
     EntitiesService,
     DocumentsService,
+    FormerNotesService,
     StorageService,
     FilesService,
     ModelService,

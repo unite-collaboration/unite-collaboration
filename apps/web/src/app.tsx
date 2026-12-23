@@ -6,6 +6,7 @@ import { Failure } from "@/components/failure";
 import { Toaster } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SyncProvider } from "@/hooks/use-sync";
+import { t } from "@/lib/i18n";
 import { useAddress } from "@/lib/route";
 import { leave, rememberedActor } from "@/lib/session";
 import { SignedIn, SignIn } from "@/pages/sign-in";
@@ -57,8 +58,8 @@ function Workspace({ actor }: { actor: Actor }) {
 
   if (failed) {
     return (
-      <Entrance title="unite cannot start here">
-        <p>This browser does not allow storing data on the device.</p>
+      <Entrance title={t("unite cannot start here")}>
+        <p>{t("This browser does not allow storing data on the device.")}</p>
       </Entrance>
     );
   }

@@ -40,6 +40,8 @@ export interface GoogleAccount {
   id: string;
   email: string;
   name: string | undefined;
+  /** Address of their picture. */
+  picture?: string | undefined;
   /** The domain of the company whose Google Workspace this account belongs to. */
   company: string | undefined;
   /** Only when they agreed just now. Google does not repeat it. */
@@ -51,6 +53,30 @@ export function googleClient() {
   const { GOOGLE_CLIENT_ID: id, GOOGLE_CLIENT_SECRET: secret } = process.env;
   if (!id || !secret) throw new Error("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET have to be set");
   return { id, secret };
+}
+
+const isLocal = ({ hostname }: URL) => ["localhost", "127.0.0.1"].includes(hostname);
+
+/**
+ * Where Google is. For development, `GOOGLE_STAND_IN` names a server that lets anybody in as anybody, see
+ * `dev/google.ts`. An installation for others must never start with it.
+ */
+export function googleAddresses() {
+  const standIn = process.env.GOOGLE_STAND_IN;
+  if (!standIn) {
+    return {
+      signIn: "https://accounts.google.com/o/oauth2/v2/auth",
+      api: "https://oauth2.googleapis.com/",
+      /** Only the stand-in has one place for them. */
+      pictures: undefined,
+    };
+  }
+  const isDevelopment = process.env.NODE_ENV !== "production";
+  if (!isDevelopment || !isLocal(publicUrl()) || !isLocal(new URL(standIn))) {
+    throw new Error("GOOGLE_STAND_IN is only for development on your own computer");
+  }
+  const { href, origin } = new URL("/", standIn);
+  return { signIn: new URL("/auth", standIn).href, api: href, pictures: origin };
 }
 
 /** Has to be entered at Google exactly like this. */
@@ -70,6 +96,7 @@ const claimsSchema = z.object({
   email: emailSchema,
   email_verified: z.literal(true),
   name: z.string().optional(),
+  picture: z.string().optional(),
   hd: z.string().toLowerCase().optional(),
 });
 
@@ -85,7 +112,7 @@ export class GoogleService {
       verifier: newSecret(),
     };
     const { domains, addresses } = members();
-    const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+    const url = new URL(googleAddresses().signIn);
     url.search = new URLSearchParams({
       client_id: googleClient().id,
       redirect_uri: returnUrl(),
@@ -135,6 +162,7 @@ export class GoogleService {
       id: claims.sub,
       email: claims.email,
       name: claims.name,
+      picture: claims.picture,
       company: claims.hd,
       refreshToken: answer.refresh_token,
       permissions: (Object.keys(SCOPES) as GooglePermission[]).filter((permission) =>
@@ -151,7 +179,7 @@ export class GoogleService {
   }
 
   private post(path: "token" | "revoke", input: Record<string, string>) {
-    return fetch(`https://oauth2.googleapis.com/${path}`, {
+    return fetch(`${googleAddresses().api}${path}`, {
       method: "POST",
       body: new URLSearchParams(input),
       signal: AbortSignal.timeout(TIMEOUT_MS),

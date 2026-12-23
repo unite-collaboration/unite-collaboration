@@ -13,7 +13,8 @@ import {
 } from "@/components/ui/command";
 import { useSearch } from "@/hooks/use-search";
 import { useClient } from "@/hooks/use-sync";
-import { hrefOfPlace, sections, typeNames } from "@/lib/links";
+import { t } from "@/lib/i18n";
+import { hrefOfPlace, newNameOf, sections, typeNames } from "@/lib/links";
 import { type PlaceName, places, typeIcons } from "@/lib/navigation";
 import { CreateDialog } from "./create-record";
 import { Thumbnail } from "./thumbnail";
@@ -31,8 +32,8 @@ export function Search({ open, onOpenChange }: SearchProps) {
       <CommandDialog
         open={open}
         onOpenChange={onOpenChange}
-        title="Search"
-        description="Search in everything, go to a page or make something new."
+        title={t("Search")}
+        description={t("Search in everything, go to a page or make something new.")}
         className="top-4 sm:top-24 sm:max-w-xl"
       >
         <Results onDone={() => onOpenChange(false)} onCreate={setCreating} />
@@ -63,7 +64,8 @@ function Results({ onDone, onCreate }: ResultsProps) {
   const words = query.toLowerCase();
   const goTo = pages.filter(([, { title }]) => title.toLowerCase().startsWith(words));
   const create = creatable.filter((type) =>
-    `new ${typeNames[type].toLowerCase()}`
+    newNameOf(type)
+      .toLowerCase()
       .split(" ")
       .some((_, index, all) => all.slice(index).join(" ").startsWith(words)),
   );
@@ -74,16 +76,16 @@ function Results({ onDone, onCreate }: ResultsProps) {
 
   return (
     // The server and the device do the searching.
-    <Command shouldFilter={false} label="Search">
+    <Command shouldFilter={false} label={t("Search")}>
       <CommandInput
-        placeholder="Search in everything"
+        placeholder={t("Search in everything")}
         value={text}
         maxLength={500}
         onValueChange={setText}
       />
       <CommandList className="max-h-[min(60vh,32rem)]">
         {goTo.length > 0 && (
-          <CommandGroup heading="Go to">
+          <CommandGroup heading={t("Go to")}>
             {goTo.map(([name, { title, icon: Icon }]) => (
               <CommandItem key={name} value={`go ${name}`} onSelect={() => open(`#/${name}`)}>
                 <Icon />
@@ -93,7 +95,7 @@ function Results({ onDone, onCreate }: ResultsProps) {
           </CommandGroup>
         )}
         {create.length > 0 && (
-          <CommandGroup heading="Create">
+          <CommandGroup heading={t("Create")}>
             {create.map((type) => (
               <CommandItem
                 key={type}
@@ -104,28 +106,28 @@ function Results({ onDone, onCreate }: ResultsProps) {
                 }}
               >
                 <PlusIcon />
-                New {typeNames[type].toLowerCase()}
+                {newNameOf(type)}
               </CommandItem>
             ))}
           </CommandGroup>
         )}
         {matches && matches.length > 0 && (
-          <CommandGroup heading="Matches">
+          <CommandGroup heading={t("Matches")}>
             {matches.map((hit) => (
               <Hit key={hit.id} hit={hit} onOpen={open} />
             ))}
           </CommandGroup>
         )}
         {related.length > 0 && (
-          <CommandGroup heading="About something similar">
+          <CommandGroup heading={t("About something similar")}>
             {related.map((hit) => (
               <Hit key={hit.id} hit={hit} onOpen={open} />
             ))}
           </CommandGroup>
         )}
         <div role="status" className="px-4 py-3 text-muted-foreground text-sm empty:hidden">
-          {matches?.length === 0 && "Nothing contains these words. "}
-          {offline && "Offline: only what is on this device, and only exact words."}
+          {matches?.length === 0 && `${t("Nothing contains these words.")} `}
+          {offline && t("Offline: only what is on this device, and only exact words.")}
         </div>
       </CommandList>
     </Command>

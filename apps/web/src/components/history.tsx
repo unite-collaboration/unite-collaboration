@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useSync } from "@/hooks/use-sync";
 import { describeValue, fieldOf, labelOf } from "@/lib/fields";
+import { language, locale, t } from "@/lib/i18n";
 import { colorOf, Person } from "./presence";
 
 /** While someone is writing the history changes all the time. Reading it does not need that. */
@@ -19,10 +20,10 @@ const REFRESH_MS = 1_500;
 const technicalFields = new Set(["hash", "size", "mimeType"]);
 
 const summaries: Record<EntityVersion["operation"], string> = {
-  create: "created this",
+  create: t("created this"),
   update: "",
-  delete: "deleted this",
-  restore: "restored this",
+  delete: t("deleted this"),
+  restore: t("restored this"),
 };
 
 /** Loads now, and again a moment after `key` changed. Undefined while there is no answer. */
@@ -51,9 +52,10 @@ export function History({ entity }: { entity: LocalEntity }) {
   const [shown, setShown] = useState<number>();
   const url = `/api/entities/${entity.id}/history`;
   const versions = useLoaded<EntityVersion[]>(url, entity.updatedAt);
-  if (!versions) return <p className="text-muted-foreground">Available when you are online.</p>;
+  if (!versions)
+    return <p className="text-muted-foreground">{t("Available when you are online.")}</p>;
   return (
-    <ol aria-label="History" className="flex flex-col gap-1">
+    <ol aria-label={t("History")} className="flex flex-col gap-1">
       {versions.map((entry) => (
         <li key={entry.version} className="flex flex-col gap-2">
           <Entry
@@ -97,12 +99,14 @@ function Entry({ entry, open, onToggle }: EntryProps) {
         const actor = actors.find(({ id }) => id === actorId);
         // When something was closed follows from its status.
         const told = fields.filter((field) => field !== "closedAt" || fields.length === 1);
-        const names = `changed ${told.map((field) => labelOf(field).toLowerCase()).join(", ")}`;
+        const names = t("changed {fields}", { fields: told.map(nameOfField).join(", ") });
         return (
           <span key={actorId} className="flex items-start gap-2">
             {actor && <Person actor={actor} />}
             <span className="pt-0.5">
-              {actor && <span className="font-medium">{displayName(actor, actors)} </span>}
+              {actor && (
+                <span className="font-medium">{displayName(actor, actors, language)} </span>
+              )}
               {summaries[entry.operation] || names}
             </span>
           </span>
@@ -137,7 +141,7 @@ function Changes({ url, entry, entity, isCurrent }: ChangesProps) {
         <Block key={block.id} block={block} />
       ))}
       {!fields.length && !blocks.length && (
-        <p className="text-muted-foreground">No visible changes.</p>
+        <p className="text-muted-foreground">{t("No visible changes.")}</p>
       )}
       {!isCurrent && (
         <Button
@@ -145,7 +149,7 @@ function Changes({ url, entry, entity, isCurrent }: ChangesProps) {
           size="sm"
           onClick={() => void client.restore(entity.type, entity.id, entry.version)}
         >
-          Restore this version
+          {t("Restore this version")}
         </Button>
       )}
     </div>
@@ -157,8 +161,8 @@ function Changes({ url, entry, entity, isCurrent }: ChangesProps) {
 }
 
 const notes: Partial<Record<BlockChange["kind"], string>> = {
-  formatted: "Formatting changed: ",
-  moved: "Moved: ",
+  formatted: `${t("Formatting changed")}: `,
+  moved: `${t("Moved")}: `,
 };
 
 function Block({ block }: { block: BlockChange }) {
@@ -186,7 +190,7 @@ function Parts({ parts }: { parts: TextPart[] }) {
     return (
       <ins
         key={key}
-        title={author && displayName(author, actors)}
+        title={author && displayName(author, actors, language)}
         className="bg-muted no-underline"
         style={{ borderBottom: `2px solid ${colorOf(actors, author?.id ?? "")}` }}
       >
@@ -196,9 +200,13 @@ function Parts({ parts }: { parts: TextPart[] }) {
   });
 }
 
+/** Nouns are not written small in German. */
+const nameOfField = (field: string) =>
+  language === "de" ? labelOf(field) : labelOf(field).toLowerCase();
+
 function formatPeriod(start: string, end: string) {
   const isLongAgo = new Date(start).getFullYear() !== new Date().getFullYear();
-  const format = new Intl.DateTimeFormat(undefined, {
+  const format = new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "short",
     hour: "numeric",

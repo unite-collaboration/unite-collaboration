@@ -1,4 +1,6 @@
-export const day = (at: string) => new Date(at).toLocaleDateString([], { dateStyle: "medium" });
+import { locale, t } from "./i18n";
+
+export const day = (at: string) => new Date(at).toLocaleDateString(locale, { dateStyle: "medium" });
 
 /** "Firefox on Windows" says more than what browsers really call themselves. */
 export function nameOf({ userAgent }: { userAgent: string }) {
@@ -17,5 +19,5 @@ export function nameOf({ userAgent }: { userAgent: string }) {
     ["Mac", /Mac OS/],
     ["Linux", /Linux/],
   ]);
-  return [browser, system].filter(Boolean).join(" on ") || userAgent || "Unknown device";
+  return [browser, system].filter(Boolean).join(t(" on ")) || userAgent || t("Unknown device");
 }

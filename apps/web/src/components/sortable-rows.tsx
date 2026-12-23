@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { useAnnouncements, useDragSensors } from "@/hooks/use-drag";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** How far to move something sideways to put it one level deeper. */
@@ -99,6 +100,7 @@ export function SortableRow({ id, name, className, children }: SortableRowProps)
   return (
     <TableRow
       ref={sortable.setNodeRef}
+      data-record={id}
       className={cn("group/row", className, isDragging && "relative z-10 bg-muted!")}
       // Rows only go up and down. How far to the side is told by the indentation.
       style={{ transform: CSS.Translate.toString(transform && { ...transform, x: 0 }), transition }}
@@ -111,7 +113,7 @@ export function SortableRow({ id, name, className, children }: SortableRowProps)
           className="cursor-grab touch-none text-muted-foreground pointer-fine:opacity-0 focus-visible:opacity-100 group-hover/row:opacity-100"
           {...attributes}
           {...listeners}
-          aria-label={`Move ${name}`}
+          aria-label={t("Move {name}", { name })}
         >
           <GripVerticalIcon />
         </Button>

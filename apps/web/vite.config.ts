@@ -25,9 +25,11 @@ export default defineConfig({
         name: "unite",
         short_name: "unite",
         display: "standalone",
+        // The app goes up to the top of its window, see `index.css`.
+        display_override: ["window-controls-overlay", "standalone"],
         start_url: "/",
         background_color: "#ffffff",
-        theme_color: "#ffffff",
+        theme_color: "#fafafa",
         icons: [
           { src: "icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "icon-512.png", sizes: "512x512", type: "image/png" },

@@ -1,4 +1,4 @@
-import type { EntityDataByType, EntityType } from "@unite/contracts";
+import type { EntityType, UpdateData } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Field, fromInput, toInput } from "@/lib/fields";
@@ -33,7 +33,7 @@ export function useField(entity: LocalEntity, field: Field) {
     if (text === undefined) return;
     const value = fromInput(field, text);
     if (value === undefined) return;
-    await client.update(type, id, { [name]: value } as Partial<EntityDataByType[EntityType]>);
+    await client.update(type, id, { [name]: value } as UpdateData<EntityType>);
     // Not while "1.5" is on its way to "1.55": the stored value looks different.
     setDraft((current) => (current === toInput(field, value) ? undefined : current));
   }, [client, type, id, name, field]);

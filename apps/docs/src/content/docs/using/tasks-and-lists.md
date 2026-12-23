@@ -20,7 +20,8 @@ meeting, and be given to a person or to your own Claude.
 ## Board or table
 
 Tasks are shown as a board or as a table. Both can be limited to a person, a project, and what is due today
-or in the next 7 days, including everything overdue. A task you add there gets the same person, project
+or in the next 7 days, including everything overdue. The table can also show just one status. Point at a column and an empty card appears: click it and
+type. A task you add there gets the same person, project
 and day. What you finish today stays in sight until tomorrow.
 
 The filters are part of the address, so you can bookmark "My tasks, today" or send a view to someone. "My
@@ -41,16 +42,57 @@ Nothing changes its place while you are editing.
 unite notes when a task or project was done, an opportunity was won or lost, and a proposal was answered.
 Opening it again removes that.
 
-A meeting is `created`, then `prepared`, and `debriefed` once the notes and tasks from it are done. People
+A meeting is `created`, then `prepared`, and `debriefed` once its text and the tasks from it are done. People
 and agents set that themselves: unite does not guess it from the date.
+
+Attendees can be members, contacts, or just a name. Members are shown with their face and lead to your messages with them,
+contacts have a frame and lead to their page.
+
+## What belongs together
+
+The _Details_ on the right say what a record belongs to, such as the project of a task: one of each kind.
+
+_Links_ shows everything else around it, and any number of it: what belongs to it, what it is about, and where it comes up. A
+daily meeting can be linked to every project, opportunity and task you talked about, and each of those shows the meeting in
+turn. Press _Link something_ to find a record or to make a new one, or mention it with `@` in the text. If what you choose
+could belong here and belongs to nothing yet, it does from then on. The cross only removes the link, not the record.
+
+Wherever another record is mentioned, it is a badge with the icon of its list, in the colour of its status.
+
+At the top of a record, you see who changed it last. While you change it yourself, it says whether everything is saved.
+
+## New records
+
+_New_ opens a drawer on the right, with everything a record has: its fields, its text and its files. The page behind
+it stays where it was. Only the title is needed, and Ctrl+Enter (⌘Enter) saves.
+
+Fields that lead to another record are for choosing and for making: if the company is not there yet, type its name
+and create it. Afterwards you are back where you were, with the new company chosen.
+
+Every status has its own colour and icon, the same on boards, in tables and in lists.
+
+## Right click
+
+A right click on a record, wherever it is shown, does what is needed most without opening it: change its status, its day or who is
+responsible, copy its link, or delete it. The same is behind the three dots on its page.
+
+_Open at the side_ shows the record in a drawer, with everything that is on its page, while the list stays where it is.
+The arrows at its top turn it into a page.
 
 ## See what others are doing
 
-Wherever a record is shown, you see who is at it: in lists, on the board and on its own page. If Anna
-changes the due date of a task on its page, the due date is marked in her colour on your board, and
-changes while she types. Agents look the same.
+Whoever is somewhere right now is shown by a small flag: their name on their colour. It looks the same everywhere, also
+at their cursor in a text. A face means something else, such as who is responsible.
 
-Someone who has not typed for a minute counts as looking, no longer as editing.
+- **In the sidebar**, next to the part of the app they have open.
+- **At the top of a page**, if they have the same page open.
+- **At a record** in lists and on the board, as soon as they click it, open it or move it. A card gets a frame in their
+  colour, too.
+- **At a field** they are editing, with a frame around it. What they type appears while they type it.
+
+A pencil in the flag means that they are editing. After a minute without typing, they only count as looking. Somebody who
+closes unite or goes to another tab of the browser disappears. Of a private conversation, only those who take part see
+who is in it. Agents look the same.
 
 ## Your day
 

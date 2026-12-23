@@ -252,6 +252,18 @@ it("sends the email also to those without any device, unless they do not want it
   await call(ben, "PATCH", "account", { emailAlerts: true });
 });
 
+it("speaks the language of whoever gets it", async () => {
+  expect((await call(ben, "PATCH", "account", { language: "de" })).status).toBe(204);
+  const phone = await subscribe(ben);
+  await assign("Plakat");
+  await eventually(() => expect(phone.messages).toHaveLength(1));
+  expect(phone.messages[0]).toMatchObject({ title: "Anna hat dir etwas zugewiesen" });
+  await letTimePass();
+  await eventually(() => expect(mailbox.mails).toHaveLength(1));
+  expect(mailbox.mails[0]?.subject).toBe("Anna hat dir etwas zugewiesen: Plakat");
+  await call(ben, "PATCH", "account", { language: "en" });
+});
+
 it("tries again when the push service or the mail server is away", async () => {
   const phone = await subscribe(ben);
   status = 503;

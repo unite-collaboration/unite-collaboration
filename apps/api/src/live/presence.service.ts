@@ -40,7 +40,8 @@ export class PresenceService implements OnApplicationShutdown {
   }
 
   enter(sessionId: string, actor: Actor) {
-    this.set({ presence: { sessionId, actorId: actor.id, focus: null }, viewers: null, moves: 0 });
+    const presence = { sessionId, actorId: actor.id, focus: null, place: null };
+    this.set({ presence, viewers: null, moves: 0 });
   }
 
   async focus(sessionId: string, actor: Actor, focus: Focus | null) {
@@ -53,6 +54,13 @@ export class PresenceService implements OnApplicationShutdown {
     if (session?.moves !== moves) return;
     const presence = { ...session.presence, focus: isAmong(viewers, actor) ? focus : null };
     this.set({ presence, viewers, moves });
+  }
+
+  /** Which part of the app somebody has open. Everybody may know that, because it names no record. */
+  place(sessionId: string, place: string | null) {
+    const session = this.sessions.get(sessionId);
+    if (!session || session.presence.place === place) return;
+    this.set({ ...session, presence: { ...session.presence, place } });
   }
 
   leave(sessionId: string) {

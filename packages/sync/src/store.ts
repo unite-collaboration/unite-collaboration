@@ -157,6 +157,23 @@ export class Store {
     return [...(body ? [toBase64(body)] : []), ...editsOf(entityId, mutations)];
   }
 
+  /** All texts at once, for searching in them. Most records have none, and are not in it. */
+  async readBodies(): Promise<Map<string, string[]>> {
+    const tx = this.db.transaction(["bodies", "queue"]);
+    const [ids, bodies, mutations] = await Promise.all([
+      tx.objectStore("bodies").getAllKeys(),
+      tx.objectStore("bodies").getAll(),
+      tx.objectStore("queue").getAll(),
+    ]);
+    const texts = new Map(ids.map((id, index) => [id, [toBase64(bodies[index] as Uint8Array)]]));
+    for (const mutation of mutations) {
+      if (mutation.op !== "edit") continue;
+      const known = texts.get(mutation.entityId) ?? [];
+      texts.set(mutation.entityId, [...known, mutation.update]);
+    }
+    return texts;
+  }
+
   async nextBatch(size: number): Promise<QueuedMutation[]> {
     const tx = this.db.transaction("queue");
     const [mutations, positions] = await Promise.all([

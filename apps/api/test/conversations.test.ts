@@ -252,8 +252,13 @@ describe("a conversation", () => {
       device.client.presence.find(({ actorId }) => actorId === anna.actor.id)?.focus;
     const all: unknown[] = [];
     const stop = c.client.watch("presence", () => all.push(seenBy(c)));
+    a.client.setPlace("messages");
     a.client.setFocus({ entityId: conversationId, field: "name", activity: "editing" });
     await eventually(() => expect(seenBy(b)?.entityId).toBe(conversationId));
+    // That somebody has their messages open is no secret. What they have open there is.
+    await eventually(() =>
+      expect(c.client.presenceIn("messages")).toMatchObject([{ focus: null }]),
+    );
     const late = await Device.start(workspace.url, carla);
     await eventually(() => expect(late.client.presence.length).toBeGreaterThan(2));
     expect(seenBy(late)).toBeNull();
@@ -266,6 +271,11 @@ describe("a conversation", () => {
     c.client.setFocus({ entityId: conversationId, field: null, activity: "viewing" });
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(b.client.presenceAt(conversationId)).toEqual([]);
+    // A place is only ever the name of a part of the app.
+    a.client.setPlace(conversationId);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(JSON.stringify(c.client.presence)).not.toContain(conversationId);
+    a.client.setPlace(null);
     c.client.setFocus(null);
     a.client.setFocus(null);
   });

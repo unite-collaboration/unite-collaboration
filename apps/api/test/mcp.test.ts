@@ -49,8 +49,8 @@ it("shows an agent's focus and edits live, like a person's", async () => {
     expect(agentFocus()).toEqual({ entityId: id, field: null, activity: "viewing" }),
   );
 
-  await call("focus", { entityId: id, field: "notes", activity: "editing" });
-  await vi.waitFor(() => expect(agentFocus()).toMatchObject({ field: "notes" }));
+  await call("focus", { entityId: id, field: "body", activity: "editing" });
+  await vi.waitFor(() => expect(agentFocus()).toMatchObject({ field: "body" }));
 
   await call("update_task", { id, title: "Prepare the offer" });
   await vi.waitFor(() => {

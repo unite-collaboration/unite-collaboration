@@ -4,6 +4,7 @@ import { type Actor, emailSchema } from "@unite/contracts";
 import { AccessService } from "./accounts/access.service.js";
 import { AccountsService } from "./accounts/accounts.service.js";
 import { GoogleService } from "./accounts/google.service.js";
+import { PhotosService } from "./accounts/photos.service.js";
 import { ActorsService } from "./actors/actors.service.js";
 import { connect, databaseUrl, migrateDatabase } from "./database/database.js";
 import { feedState } from "./database/schema.js";
@@ -30,7 +31,14 @@ const db = connect(databaseUrl());
 const actors = new ActorsService(db);
 const access = new AccessService(db, actors);
 const sync = new SyncService(db, actors);
-const accounts = new AccountsService(db, actors, access, new GoogleService(), sync);
+const accounts = new AccountsService(
+  db,
+  actors,
+  access,
+  new GoogleService(),
+  sync,
+  new PhotosService(db, sync),
+);
 
 async function find(kind?: Actor["kind"], wanted = name): Promise<Actor> {
   if (!wanted) throw new Problem(USAGE);

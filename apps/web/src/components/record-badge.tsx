@@ -1,0 +1,48 @@
+import type { LocalEntity } from "@unite/sync";
+import { Badge } from "@/components/ui/badge";
+import { stateOf, textTones } from "@/lib/choices";
+import { nameOfOption } from "@/lib/fields";
+import { t } from "@/lib/i18n";
+import { titleOf, typeNames } from "@/lib/links";
+import { typeIcons } from "@/lib/navigation";
+import { cn } from "@/lib/utils";
+
+interface RecordProps {
+  entity: LocalEntity;
+  className?: string;
+}
+
+/** What a record is, by the icon of its list, and how far it is, by the colour of its status. */
+export function RecordIcon({ entity, className }: RecordProps) {
+  const Icon = typeIcons[entity.type];
+  const state = stateOf(entity);
+  return Icon ? (
+    <Icon
+      aria-hidden="true"
+      className={cn(
+        "size-4 shrink-0",
+        state ? textTones[state.tone] : "text-muted-foreground",
+        className,
+      )}
+    />
+  ) : null;
+}
+
+/** The same in words, for whoever points at it. */
+export function kindOf(entity: LocalEntity) {
+  const state = stateOf(entity);
+  const name = typeNames[entity.type];
+  return state ? `${name}: ${nameOfOption(state.option)}` : name;
+}
+
+/** Another record, wherever one is mentioned. */
+export const RecordBadge = ({ entity, className }: RecordProps) => (
+  <Badge
+    variant="outline"
+    title={`${titleOf(entity)} (${kindOf(entity)})`}
+    className={cn("min-w-0 max-w-full shrink justify-start align-middle", className)}
+  >
+    <RecordIcon entity={entity} />
+    <span className="truncate">{titleOf(entity) || t("Untitled")}</span>
+  </Badge>
+);

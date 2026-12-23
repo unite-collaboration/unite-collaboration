@@ -9,6 +9,7 @@ import {
   relations,
 } from "@unite/contracts";
 import type { SyncClient } from "@unite/sync";
+import { language, locale, translate } from "./i18n";
 import { titleOf } from "./links";
 
 /** How a field is shown and edited. Derived from the contracts, so that it is always complete. */
@@ -21,6 +22,8 @@ export type Field = FieldKind & { name: string; label: string; required: boolean
 
 const labels: Record<string, string> = {
   targetId: "Belongs to",
+  fromId: "From",
+  toId: "To",
   vatId: "VAT number",
   aboutId: "About",
   parentId: "Inside",
@@ -43,7 +46,7 @@ const labels: Record<string, string> = {
 /** "settledUntil" becomes "Settled until", and "companyId" becomes "Company". */
 export function labelOf(field: string) {
   const words = field.replace(/Id$/, "").replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`);
-  return labels[field] ?? words.charAt(0).toUpperCase() + words.slice(1);
+  return translate(labels[field] ?? words.charAt(0).toUpperCase() + words.slice(1));
 }
 
 /** The parts of a Zod schema that say what is in it. */
@@ -126,7 +129,7 @@ export function fromInput(field: Field, text: string): unknown {
 
 /** In the currency of the workspace. */
 export const formatMoney = (client: SyncClient, cents: number, digits = 2) =>
-  (cents / 100).toLocaleString(undefined, {
+  (cents / 100).toLocaleString(locale, {
     style: "currency",
     currency: client.settings.currency,
     minimumFractionDigits: digits,
@@ -135,11 +138,11 @@ export const formatMoney = (client: SyncClient, cents: number, digits = 2) =>
 
 /** A day without its year, for what is near. */
 export const shortDay = (day: string) =>
-  new Date(`${day}T00:00:00`).toLocaleDateString([], { day: "numeric", month: "short" });
+  new Date(`${day}T00:00:00`).toLocaleDateString(locale, { day: "numeric", month: "short" });
 
 /** The year only matters when it is another one. */
 const dateOf = (date: Date) =>
-  date.toLocaleDateString([], {
+  date.toLocaleDateString(locale, {
     day: "numeric",
     month: "short",
     ...(date.getFullYear() !== new Date().getFullYear() && { year: "numeric" }),
@@ -147,20 +150,21 @@ const dateOf = (date: Date) =>
 
 /** Only the time, for where the day is known. */
 export const timeOf = (moment: Date | string) =>
-  new Date(moment).toLocaleTimeString([], { timeStyle: "short" });
+  new Date(moment).toLocaleTimeString(locale, { timeStyle: "short" });
 
 const momentOf = (date: Date) => `${dateOf(date)}, ${timeOf(date)}`;
 
 /** A day the way people say it: "Tomorrow", "Dec 28", "Jan 5, 2027". */
 export function describeDay(day: string, today: string): string {
-  if (day === today) return "Today";
-  if (day === addDays(today, 1)) return "Tomorrow";
-  if (day === addDays(today, -1)) return "Yesterday";
+  if (day === today) return translate("Today");
+  if (day === addDays(today, 1)) return translate("Tomorrow");
+  if (day === addDays(today, -1)) return translate("Yesterday");
   return dateOf(new Date(`${day}T00:00:00`));
 }
 
 /** "in" becomes "In". */
-export const nameOfOption = (option: string) => option.charAt(0).toUpperCase() + option.slice(1);
+export const nameOfOption = (option: string) =>
+  translate(option.charAt(0).toUpperCase() + option.slice(1));
 
 /** Numbers that are a part of something. */
 const percents = new Set(["probability", "discount", "taxRate"]);
@@ -176,14 +180,14 @@ export function describeValue(
     case "money":
       return formatMoney(client, Number(value));
     case "number":
-      return percents.has(field.name) ? `${value}%` : String(value);
+      return percents.has(field.name) ? `${value}%` : Number(value).toLocaleString(locale);
     case "day":
       return dateOf(new Date(`${value}T00:00:00`));
     case "moment":
       return momentOf(new Date(String(value)));
     case "actor": {
       const actor: Actor | undefined = client.actors.find(({ id }) => id === value);
-      return actor ? displayName(actor, client.actors) : "";
+      return actor ? displayName(actor, client.actors, language) : "";
     }
     case "link":
       return titleOf(client.get(String(value)));

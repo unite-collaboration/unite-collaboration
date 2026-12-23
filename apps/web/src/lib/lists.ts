@@ -1,6 +1,7 @@
 import { type EntityDataByType, type EntityType, outlineOf } from "@unite/contracts";
 import type { LocalEntity, SyncClient } from "@unite/sync";
 import { describeValue, type Field, fieldOf } from "./fields";
+import { locale, t } from "./i18n";
 import { titleOf } from "./links";
 
 /** What matters most about each type, in the order people look for it. */
@@ -43,8 +44,8 @@ const boards: Partial<Record<EntityType, BoardOf>> = {
 export const boardOf = (type: EntityType) => boards[type];
 
 const boardAndTable = [
-  { id: "", title: "Board" },
-  { id: "table", title: "Table" },
+  { id: "", title: t("Board") },
+  { id: "table", title: t("Table") },
 ];
 
 /**
@@ -54,26 +55,26 @@ const boardAndTable = [
 const views: { [T in EntityType]?: ViewOf<T>[] } = {
   project: [...boardAndTable],
   document: [
-    { id: "", title: "Outline" },
-    { id: "table", title: "Table" },
+    { id: "", title: t("Outline") },
+    { id: "table", title: t("Table") },
   ],
   meeting: [
     {
       id: "",
-      title: "Upcoming",
+      title: t("Upcoming"),
       shows: ({ startsAt }, today) => !startsAt || new Date(startsAt) >= startOf(today),
     },
     {
       id: "past",
-      title: "Past",
+      title: t("Past"),
       shows: ({ startsAt }, today) => !!startsAt && new Date(startsAt) < startOf(today),
     },
   ],
   opportunity: [...boardAndTable],
   proposal: [...boardAndTable],
   payment: [
-    { id: "", title: "Open", shows: ({ paidOn }) => !paidOn },
-    { id: "paid", title: "Paid", shows: ({ paidOn }) => !!paidOn },
+    { id: "", title: t("Unpaid"), shows: ({ paidOn }) => !paidOn },
+    { id: "paid", title: t("Paid"), shows: ({ paidOn }) => !!paidOn },
   ],
 };
 export const viewsOf = (type: EntityType) => (views[type] ?? []) as View[];
@@ -97,7 +98,7 @@ const by =
   (a, b) =>
     read(a as LocalEntity<T>).localeCompare(read(b as LocalEntity<T>));
 
-const byTitle: Compare = (a, b) => titleOf(a).localeCompare(titleOf(b));
+const byTitle: Compare = (a, b) => titleOf(a).localeCompare(titleOf(b), locale);
 const LAST = "~";
 
 /** The first step first, and what is finished last. */
@@ -146,7 +147,9 @@ export function sortBy(
     return isTime ? String(value) : describeValue(client, field, value).toLowerCase() || undefined;
   };
   const compare = (a: string | number, b: string | number) =>
-    typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b));
+    typeof a === "number" && typeof b === "number"
+      ? a - b
+      : String(a).localeCompare(String(b), locale);
   return entities
     .map((entity) => ({ entity, key: keyOf(entity) }))
     .sort((a, b) => {

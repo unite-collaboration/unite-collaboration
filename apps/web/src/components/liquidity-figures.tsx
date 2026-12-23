@@ -2,6 +2,7 @@ import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/comp
 import { useForecast } from "@/hooks/use-forecast";
 import { useMoney } from "@/hooks/use-settings";
 import { shortDay } from "@/lib/fields";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** Whether the money lasts, in four numbers. */
@@ -10,18 +11,28 @@ export function LiquidityFigures({ weeks }: { weeks: number }) {
   const { latest, lowest, ...total } = useForecast(weeks);
   const cards = [
     {
-      title: "In the bank",
-      value: latest ? money(latest.amount, 0) : "Unknown",
-      note: latest ? `Entered for ${shortDay(latest.on)}` : "Enter the balance of your account",
+      title: t("In the bank"),
+      value: latest ? money(latest.amount, 0) : t("Unknown"),
+      note: latest
+        ? t("Entered for {day}", { day: shortDay(latest.on) })
+        : t("Enter the balance of your account"),
     },
     {
-      title: "Lowest point",
+      title: t("Lowest point"),
       value: money(lowest.balance, 0),
-      note: `In the week from ${shortDay(lowest.from)}`,
+      note: t("In the week from {day}", { day: shortDay(lowest.from) }),
       isBad: lowest.balance < 0,
     },
-    { title: "Coming in", value: money(total.in, 0), note: `In the next ${weeks} weeks` },
-    { title: "Going out", value: money(total.out, 0), note: `In the next ${weeks} weeks` },
+    {
+      title: t("Coming in"),
+      value: money(total.in, 0),
+      note: t("In the next {n} weeks", { n: weeks }),
+    },
+    {
+      title: t("Going out"),
+      value: money(total.out, 0),
+      note: t("In the next {n} weeks", { n: weeks }),
+    },
   ];
   return (
     <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">

@@ -1,10 +1,15 @@
-import { displayName, TRASH_DAYS } from "@unite/contracts";
+import { displayName, type EntityType, TRASH_DAYS } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { RotateCcwIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
+import { Ago } from "@/components/ago";
+import { FilterSelect } from "@/components/filter-select";
 import { Nothing } from "@/components/nothing";
 import { Page } from "@/components/page";
+import { Person } from "@/components/presence";
+import { TableFrame } from "@/components/table-frame";
 import { Thumbnail } from "@/components/thumbnail";
+import { Toolbar } from "@/components/toolbar";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,16 +22,16 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemMedia,
-  ItemTitle,
-} from "@/components/ui/item";
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { useActors } from "@/hooks/use-sync";
 import { useTrash } from "@/hooks/use-trash";
+import { language, locale, n, t } from "@/lib/i18n";
 import { titleOf, typeNames } from "@/lib/links";
 import { typeIcons } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
@@ -34,14 +39,20 @@ import { cn } from "@/lib/utils";
 export function TrashPage() {
   const { items, restore, erase } = useTrash();
   const actors = useActors();
+  const [only, setOnly] = useState<EntityType | "">("");
   const [toErase, setToErase] = useState<string[]>([]);
-  const only = toErase.length === 1 && items.find(({ entity }) => entity.id === toErase[0]);
+  const single = toErase.length === 1 && items.find(({ entity }) => entity.id === toErase[0]);
   const all = items.map(({ entity }) => entity);
+  const types = [...new Set(all.map(({ type }) => type))].sort((a, b) =>
+    typeNames[a].localeCompare(typeNames[b], locale),
+  );
+  // The last one of a type may have been restored.
+  const type = types.find((each) => each === only);
+  const shown = items.filter(({ entity }) => !type || entity.type === type);
 
   return (
     <Page
-      title="Trash"
-      layout="narrow"
+      title={t("Trash")}
       actions={
         items.length > 0 && (
           <Button
@@ -49,65 +60,125 @@ export function TrashPage() {
             size="sm"
             onClick={() => setToErase(all.map(({ id }) => id))}
           >
-            Empty trash
+            {t("Empty trash")}
           </Button>
         )
       }
     >
       {items.length === 0 ? (
-        <Nothing icon={Trash2Icon} title="The trash is empty">
-          What is deleted stays here for {TRASH_DAYS} days and can be restored.
+        <Nothing icon={Trash2Icon} title={t("The trash is empty")}>
+          {t("What is deleted stays here for {n} days and can be restored.", { n: TRASH_DAYS })}
         </Nothing>
       ) : (
-        <p className="text-muted-foreground text-sm">
-          What was deleted stays here for {TRASH_DAYS} days, together with what belongs to it. After
-          that, it is gone for good.
-        </p>
+        <>
+          <Toolbar>
+            <p className="min-w-0 flex-1 basis-64 text-muted-foreground text-sm">
+              {t(
+                "What was deleted stays here for {n} days, together with what belongs to it. After that, it is gone for good.",
+                { n: TRASH_DAYS },
+              )}
+            </p>
+            {types.length > 1 && (
+              <FilterSelect
+                label={t("Type")}
+                all={t("All types")}
+                value={type ?? ""}
+                options={types.map((each) => ({
+                  value: each,
+                  label: typeNames[each],
+                  look: <TypeName type={each} />,
+                }))}
+                onChange={(value) => setOnly(value as EntityType | "")}
+              />
+            )}
+          </Toolbar>
+          <TableFrame>
+            <Table aria-label={t("Trash")}>
+              <TableHeader>
+                <TableRow className="*:text-muted-foreground">
+                  <TableHead>{t("Name")}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t("Type")}</TableHead>
+                  <TableHead className="hidden lg:table-cell">{t("Deleted by")}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t("Deleted")}</TableHead>
+                  <TableHead>{t("Time left")}</TableHead>
+                  <TableHead>
+                    <span className="sr-only">{t("Actions")}</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {shown.map(({ entity, deletedBy, daysLeft }) => (
+                  <TableRow key={entity.id}>
+                    <TableCell className="w-full max-w-0 min-w-32">
+                      <span className="flex items-center gap-2">
+                        <Picture entity={entity} />
+                        <span className="truncate font-medium">
+                          {titleOf(entity) || t("Untitled")}
+                        </span>
+                      </span>
+                    </TableCell>
+                    <TableCell className="hidden text-muted-foreground sm:table-cell">
+                      {typeNames[entity.type]}
+                    </TableCell>
+                    <TableCell className="hidden lg:table-cell">
+                      {deletedBy && (
+                        <span className="flex items-center gap-1.5">
+                          <Person actor={deletedBy} />
+                          {displayName(deletedBy, actors, language)}
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell className="hidden text-muted-foreground md:table-cell">
+                      <Ago at={entity.updatedAt} />
+                    </TableCell>
+                    <TableCell
+                      className={cn(
+                        "text-muted-foreground tabular-nums",
+                        daysLeft <= 3 && "text-destructive",
+                      )}
+                    >
+                      {daysLeft === 0 ? t("Goes any moment") : n(daysLeft, "{n} day", "{n} days")}
+                    </TableCell>
+                    <TableCell>
+                      <span className="flex items-center justify-end gap-1">
+                        <Button variant="outline" size="sm" onClick={() => restore(entity)}>
+                          <RotateCcwIcon data-icon="inline-start" />
+                          <span className="max-sm:sr-only">{t("Restore")}</span>
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={t("Delete {title} for good", { title: titleOf(entity) })}
+                          title={t("Delete for good")}
+                          onClick={() => setToErase([entity.id])}
+                        >
+                          <Trash2Icon />
+                        </Button>
+                      </span>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableFrame>
+        </>
       )}
-      <ItemGroup aria-label="Deleted" className="empty:hidden">
-        {items.map(({ entity, deletedBy, daysLeft }) => (
-          <Item key={entity.id} role="listitem" variant="outline" size="xs">
-            <Picture entity={entity} />
-            <ItemContent className="min-w-40">
-              <ItemTitle>{titleOf(entity)}</ItemTitle>
-              <ItemDescription>
-                {typeNames[entity.type]}
-                {deletedBy && `, deleted by ${displayName(deletedBy, actors)}`}.{" "}
-                <span className={cn(daysLeft <= 3 && "text-destructive")}>
-                  {describeRest(daysLeft)}
-                </span>
-              </ItemDescription>
-            </ItemContent>
-            <ItemActions>
-              <Button variant="outline" size="sm" onClick={() => restore(entity)}>
-                <RotateCcwIcon data-icon="inline-start" />
-                Restore
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`Delete ${titleOf(entity)} now`}
-                onClick={() => setToErase([entity.id])}
-              >
-                <Trash2Icon />
-              </Button>
-            </ItemActions>
-          </Item>
-        ))}
-      </ItemGroup>
       <AlertDialog open={toErase.length > 0} onOpenChange={(open) => !open && setToErase([])}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Delete {only ? `“${titleOf(only.entity)}”` : `${toErase.length} records`} for good?
+              {single
+                ? t("Delete “{title}” for good?", { title: titleOf(single.entity) })
+                : t("Delete {n} records for good?", { n: toErase.length })}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Everything in it, the comments and the history are removed for everyone. This cannot
-              be undone.
+              {t(
+                "Everything in it, the comments and the history are removed for everyone. This cannot be undone.",
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("Cancel")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={() => {
@@ -115,7 +186,7 @@ export function TrashPage() {
                 setToErase([]);
               }}
             >
-              Delete for good
+              {t("Delete for good")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -126,16 +197,18 @@ export function TrashPage() {
 
 function Picture({ entity }: { entity: LocalEntity }) {
   const Icon = typeIcons[entity.type];
-  return entity.type === "file" ? (
-    <ItemMedia>
-      <Thumbnail file={entity as LocalEntity<"file">} className="size-10" />
-    </ItemMedia>
-  ) : (
-    <ItemMedia variant="icon">{Icon && <Icon aria-hidden="true" />}</ItemMedia>
-  );
+  if (entity.type === "file") {
+    return <Thumbnail file={entity as LocalEntity<"file">} className="size-6 rounded-md" />;
+  }
+  return Icon && <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />;
 }
 
-function describeRest(days: number) {
-  if (days === 0) return "Goes any moment";
-  return days === 1 ? "1 day left" : `${days} days left`;
+function TypeName({ type }: { type: EntityType }) {
+  const Icon = typeIcons[type];
+  return (
+    <span className="flex items-center gap-2 pl-1.5">
+      {Icon && <Icon aria-hidden="true" className="text-muted-foreground" />}
+      {typeNames[type]}
+    </span>
+  );
 }

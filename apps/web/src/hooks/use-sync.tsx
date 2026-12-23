@@ -59,22 +59,32 @@ export const usePresence = (entityId: string, field?: string): readonly Presence
 
 export const useActors = () => useTopic("status", (client) => client.actors);
 
-/** What this person has open. There is only one page at a time. */
-let opened: string | null = null;
+/** Everyone else who is in the workspace, wherever that is. */
+export const usePresent = (): readonly Presence[] =>
+  useTopic("presence", (client) => client.presence);
 
-/** Shows others that this person has the entity open. */
+/** What this person has open, the latest last: a drawer lies on top of a page that is still there. */
+let opened: { id: string }[] = [];
+
+export const hasOpened = () => opened.length > 0;
+
+/** Shows others that this person has the entity open. Nothing without an id. */
 export function useViewing({ id }: Pick<Entity, "id">) {
   const client = useClient();
   useEffect(() => {
-    opened = id;
+    if (!id) return;
+    const place = { id };
+    opened = [...opened, place];
     leaveField(client);
     return () => {
-      opened = null;
+      opened = opened.filter((each) => each !== place);
       leaveField(client);
     };
   }, [client, id]);
 }
 
 /** After editing something, also in a table, this person is back at what they have open. */
-export const leaveField = (client: SyncClient) =>
-  client.setFocus(opened ? { entityId: opened, field: null, activity: "viewing" } : null);
+export function leaveField(client: SyncClient) {
+  const id = opened.at(-1)?.id;
+  client.setFocus(id ? { entityId: id, field: null, activity: "viewing" } : null);
+}

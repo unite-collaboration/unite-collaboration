@@ -1,0 +1,89 @@
+import { hasBody } from "@unite/contracts";
+import type { LocalEntity } from "@unite/sync";
+import { CheckIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useClient } from "@/hooks/use-sync";
+import { today } from "@/hooks/use-today";
+import { useOwnAgent } from "@/lib/agent";
+import { t } from "@/lib/i18n";
+import { Attendees } from "./attendees";
+import { BodyEditor } from "./body-editor";
+import { CallStatus } from "./call-status";
+import type { Draft } from "./comments";
+import { FileActions, FileContent } from "./file-content";
+import { LineItems } from "./line-items";
+import { ProjectTasks } from "./project-tasks";
+import { DescriptionField, TitleField } from "./record-fields";
+import { RecurringDates } from "./recurring-dates";
+
+interface RecordContentProps {
+  entity: LocalEntity;
+  /** The place in the text somebody is writing a comment about. */
+  draft?: Draft | undefined;
+  onComment: (draft: Draft) => void;
+}
+
+/** What a record is about, the same on its page and in the drawer. */
+export function RecordContent({ entity, draft, onComment }: RecordContentProps) {
+  return (
+    <>
+      <div className="flex flex-col gap-1">
+        <TitleField entity={entity} />
+        <TaskCall entity={entity} />
+      </div>
+      <Content entity={entity} draft={draft} onComment={onComment} />
+    </>
+  );
+}
+
+/** What can be done with some types only. */
+export function RecordActions({ entity }: { entity: LocalEntity }) {
+  if (entity.type === "file") return <FileActions file={entity as LocalEntity<"file">} />;
+  if (entity.type === "payment")
+    return <SettlePayment payment={entity as LocalEntity<"payment">} />;
+  return null;
+}
+
+/** The most important first. */
+function Content({ entity, draft, onComment }: RecordContentProps) {
+  const { id, type } = entity;
+  if (type === "file") {
+    return (
+      <>
+        <FileContent file={entity as LocalEntity<"file">} />
+        <DescriptionField entity={entity} />
+      </>
+    );
+  }
+  return (
+    <>
+      {type === "meeting" && <Attendees meetingId={id} />}
+      {type === "proposal" && <LineItems proposalId={id} />}
+      {type === "recurring_payment" && (
+        <RecurringDates entity={entity as LocalEntity<"recurring_payment">} />
+      )}
+      {type === "project" && <ProjectTasks projectId={id} />}
+      {hasBody(type) && (
+        <BodyEditor entity={entity} type={type} draft={draft} onComment={onComment} />
+      )}
+    </>
+  );
+}
+
+/** How far an agent has got with a task that was assigned to it. */
+function TaskCall({ entity: { id, request } }: { entity: LocalEntity }) {
+  const ownAgent = useOwnAgent();
+  if (!request) return null;
+  return <CallStatus id={id} request={request} own={ownAgent?.id === request.agentId} />;
+}
+
+function SettlePayment({ payment: { id, data } }: { payment: LocalEntity<"payment"> }) {
+  const client = useClient();
+  if (data.paidOn) return null;
+  return (
+    <Button size="sm" onClick={() => void client.update("payment", id, { paidOn: today() })}>
+      <CheckIcon data-icon="inline-start" />
+      {t("Mark as paid")}
+    </Button>
+  );
+}

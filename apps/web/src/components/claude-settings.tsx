@@ -13,6 +13,7 @@ import {
   InputGroupTextarea,
 } from "@/components/ui/input-group";
 import { useAgentConnection } from "@/hooks/use-agent-connection";
+import { t } from "@/lib/i18n";
 import { ActionButton, LabeledInput, Message } from "./form";
 import { SettingsCard } from "./settings-card";
 
@@ -35,42 +36,44 @@ export function ClaudeSettings() {
   return (
     <>
       <SettingsCard
-        title="Your Claude"
-        description="Write @claude in a comment, or assign a task to your own Claude, and it takes over. It may do what you may do, and everyone sees that it was your Claude."
-        action={connection && <Badge variant="secondary">Connected</Badge>}
+        title={t("Your Claude")}
+        description={t(
+          "Write @claude in a comment, or assign a task to your own Claude, and it takes over. It may do what you may do, and everyone sees that it was your Claude.",
+        )}
+        action={connection && <Badge variant="secondary">{t("Connected")}</Badge>}
       >
         {connection !== undefined && (
           <form onSubmit={save} className="w-full" key={connection?.webhookUrl}>
             <FieldGroup>
               <LabeledInput
-                label="Webhook address of your routine"
+                label={t("Webhook address of your routine")}
                 name="url"
                 type="url"
                 defaultValue={connection?.webhookUrl}
                 placeholder="https://api.anthropic.com/v1/claude_code/routines/…/fire"
               />
               <LabeledInput
-                label="Token of the webhook"
+                label={t("Token of the webhook")}
                 name="token"
                 type="password"
                 autoComplete="off"
                 required={!connection}
-                placeholder={connection ? "Stored. Leave empty to keep it." : "sk-ant-oat01-…"}
+                placeholder={connection ? t("Stored. Leave empty to keep it.") : "sk-ant-oat01-…"}
               />
               <div className="flex flex-wrap gap-2">
                 <ActionButton type="submit" busy={busy}>
-                  {connection ? "Save" : "Connect"}
+                  {connection ? t("Save") : t("Connect")}
                 </ActionButton>
                 {connection && (
                   <>
                     <Button variant="outline" disabled={busy} onClick={actions.test}>
-                      Test
+                      {t("Test")}
                     </Button>
                     <Button variant="outline" disabled={busy} onClick={actions.renewToken}>
-                      New access token
+                      {t("New access token")}
                     </Button>
                     <Button variant="destructive" disabled={busy} onClick={actions.disconnect}>
-                      Disconnect
+                      {t("Disconnect")}
                     </Button>
                   </>
                 )}
@@ -81,7 +84,7 @@ export function ClaudeSettings() {
         {connection?.problem && !message && (
           <Alert variant="destructive">
             <TriangleAlertIcon />
-            <AlertTitle>The last call did not work</AlertTitle>
+            <AlertTitle>{t("The last call did not work")}</AlertTitle>
             <AlertDescription>{connection.problem}</AlertDescription>
           </Alert>
         )}
@@ -89,34 +92,38 @@ export function ClaudeSettings() {
       </SettingsCard>
       {token && (
         <SettingsCard
-          title="Access for Claude"
-          description="Now give Claude access to unite. This token is shown only once, and whoever has it can act as your Claude."
+          title={t("Access for Claude")}
+          description={t(
+            "Now give Claude access to unite. This token is shown only once, and whoever has it can act as your Claude.",
+          )}
         >
-          <Copyable label="Address" value={`${location.origin}/api/mcp`} />
-          <Copyable label="Header Authorization" value={`Bearer ${token}`} />
+          <Copyable label={t("Address")} value={`${location.origin}/api/mcp`} />
+          <Copyable label={t("Header Authorization")} value={`Bearer ${token}`} />
         </SettingsCard>
       )}
       {/* Whoever has no connection yet needs this first. */}
       <Collapsible key={String(connection === null)} defaultOpen={connection === null}>
         <CollapsibleTrigger render={<Button variant="ghost" />}>
-          How to set it up
+          {t("How to set it up")}
           <ChevronDownIcon data-icon="inline-end" />
         </CollapsibleTrigger>
         <CollapsibleContent>
           <ol className="flex list-decimal flex-col gap-3 py-3 pl-8 text-sm">
             <li>
-              In Claude, create a routine with an API trigger. Copy its address and token into the
-              fields above.
+              {t(
+                "In Claude, create a routine with an API trigger. Copy its address and token into the fields above.",
+              )}
             </li>
             <li>
-              In Claude, add a custom connector with the address and the header that appear here,
-              and allow it in the routine.
+              {t(
+                "In Claude, add a custom connector with the address and the header that appear here, and allow it in the routine.",
+              )}
             </li>
             <li>
-              Use this as the prompt of the routine:
-              <Copyable label="Prompt" value={ROUTINE_PROMPT} long />
+              {t("Use this as the prompt of the routine:")}
+              <Copyable label={t("Prompt")} value={ROUTINE_PROMPT} long />
             </li>
-            <li>Press Test. Claude then appears at the top as somebody who is here.</li>
+            <li>{t("Press Test. Claude then appears at the top as somebody who is here.")}</li>
           </ol>
         </CollapsibleContent>
       </Collapsible>
@@ -134,11 +141,11 @@ function Copyable({ label, value, long }: { label: string; value: string; long?:
         <Input readOnly aria-label={label} value={value} className="font-mono text-xs" />
         <InputGroupAddon align={long ? "block-end" : "inline-end"}>
           <InputGroupButton
-            aria-label={`Copy ${label}`}
+            aria-label={t("Copy {name}", { name: label })}
             onClick={() => void navigator.clipboard.writeText(value).then(() => setCopied(true))}
           >
             {copied ? <CheckIcon /> : <CopyIcon />}
-            {copied ? "Copied" : "Copy"}
+            {copied ? t("Copied") : t("Copy")}
           </InputGroupButton>
         </InputGroupAddon>
       </InputGroup>

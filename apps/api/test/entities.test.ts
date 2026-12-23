@@ -78,6 +78,8 @@ const shown = (device: Device, id: string) => device.client.get(id) !== undefine
 
 describe("every type", () => {
   it("arrives on other devices with all its fields, also when it was made offline", async () => {
+    // Mentions are found by the names a device knows.
+    await eventually(() => expect(a.client.actors.map(({ id }) => id)).toContain(ben.actor.id));
     a.goOffline();
     const { client } = a;
     const ids: string[] = [];
@@ -117,6 +119,7 @@ describe("every type", () => {
     await make("attendee", { meetingId, contactId });
     await make("attendee", { meetingId, actorId: ben.actor.id });
     await make("attendee", { meetingId, name: "Somebody new" });
+    await make("reference", { fromId: meetingId, toId: opportunityId });
     const proposalId = await make("proposal", {
       title: "Offer",
       opportunityId,
@@ -298,6 +301,7 @@ describe("every relation", () => {
     payment: () => ({ title: "Payment", direction: "in", amount: 1, dueOn: "2026-01-01" }),
     line_item: () => ({ title: "Item" }),
     attendee: async () => ({ meetingId: await make("meeting") }),
+    reference: async () => ({ fromId: await make("meeting"), toId: await make("project") }),
     conversation: () => ({}),
     participant: () => ({ actorId: ben.actor.id }),
     message: async () => ({ conversationId: await make("conversation"), body: "Message" }),
@@ -389,6 +393,38 @@ describe("every relation", () => {
     }
     await checkIntegrity();
   }, 60_000);
+
+  it("lets any record refer to any number of others", async () => {
+    const meetingId = await a.client.create("meeting", { title: "Daily" });
+    const about = [
+      await a.client.create("project", { name: "One" }),
+      await a.client.create("project", { name: "Two" }),
+      await a.client.create("opportunity", { name: "Three" }),
+    ];
+    for (const toId of about) await a.client.create("reference", { fromId: meetingId, toId });
+    await settle();
+    const found = () => b.client.list("reference").filter(({ data }) => data.fromId === meetingId);
+    expect(found().map(({ data }) => data.toId)).toEqual(expect.arrayContaining(about));
+
+    // It is no use without either side, and comes back with it.
+    await a.client.delete("project", about[0] as string);
+    await settle();
+    expect(found()).toHaveLength(2);
+    await a.client.restore("project", about[0] as string, 1);
+    await settle();
+    expect(found()).toHaveLength(3);
+
+    const [one] = found();
+    await expect(
+      a.client.create("reference", { fromId: meetingId, toId: meetingId }),
+    ).rejects.toThrow();
+    await expect(
+      workspace.sql.query("update reference set to_id = from_id where id = $1", [one?.id]),
+    ).rejects.toThrow("reference_to_another");
+    await expect(
+      workspace.sql.query("update reference set to_id = id where id = $1", [one?.id]),
+    ).rejects.toThrow("cannot be a reference");
+  });
 
   it("lets somebody take part in a meeting as a member, a contact or just a name", async () => {
     const meetingId = await a.client.create("meeting", { title: "Lunch" });
@@ -609,7 +645,7 @@ describe("limits", () => {
       ["delete from task where id = $1", [taskId], "has no fields"],
       ["update entity set type = 'project' where id = $1", [taskId], "has no fields"],
       ["insert into feed_state default values", [], "feed_state_single"],
-      ["insert into body_update values (-1, $1, '')", [taskId], "entity_id cannot be a task"],
+      ["insert into body_update values (-1, $1, '')", [itemId], "entity_id cannot be a line_item"],
       ["update actor set owner_id = id", [], "actor_owned"],
     ];
     for (const [query, values, reason] of refused) {
@@ -681,7 +717,7 @@ describe("closing", () => {
       expect([closedAt(device, taskId), closedAt(device, dealId)]).toEqual([task, deal]);
     }
     // Other changes do not move it, and opening it again removes it.
-    await b.client.update("task", taskId, { notes: "Reached them" });
+    await b.client.update("task", taskId, { title: "Reached them" });
     await b.client.update("opportunity", dealId, { stage: "negotiation" });
     await settle();
     expect([closedAt(a, taskId), closedAt(a, dealId)]).toEqual([task, null]);
@@ -1024,6 +1060,56 @@ describe("presence", () => {
     a.goOnline();
     // After the connection is back, everyone is where they were.
     await eventually(() => expect(b.client.presenceAt(id, "dueOn")).toHaveLength(1));
+  });
+
+  it("shows who has which part of the app open, until they leave or look away", async () => {
+    const where = (place: string) => b.client.presenceIn(place).map(({ actorId }) => actorId);
+    const there = [anna.actor.id];
+    const settings = vi.fn();
+    b.client.watch("presence:place:settings", settings);
+    a.client.setPlace("liquidity");
+    await eventually(() => expect(where("liquidity")).toEqual(there));
+
+    a.client.setPlace("payments");
+    await eventually(() => expect(where("payments")).toEqual(there));
+    expect(where("liquidity")).toEqual([]);
+
+    // What they look at there comes back together with the place.
+    const id = await a.client.create("task", { title: "In between" });
+    a.client.setFocus({ entityId: id, field: null, activity: "viewing" });
+    await eventually(() => expect(b.client.presenceAt(id)).toHaveLength(1));
+    a.client.setAway(true);
+    await eventually(() => expect([...where("payments"), ...b.client.presenceAt(id)]).toEqual([]));
+    expect(b.client.presence.some(({ actorId }) => actorId === anna.actor.id)).toBe(true);
+    a.client.setAway(false);
+    await eventually(() => expect(where("payments")).toEqual(there));
+    await eventually(() => expect(b.client.presenceAt(id)).toHaveLength(1));
+
+    a.goOffline();
+    await eventually(() => expect(where("payments")).toEqual([]));
+    a.goOnline();
+    await eventually(() => expect(where("payments")).toEqual(there));
+    a.client.setFocus(null);
+    a.client.setPlace(null);
+    await eventually(() => expect(where("payments")).toEqual([]));
+    expect(settings).not.toHaveBeenCalled();
+  });
+
+  it("goes from one field to the next without a step in between", async () => {
+    const id = await a.client.create("task", { title: "Quick" });
+    await settle();
+    const seen: unknown[] = [];
+    const stop = b.client.watch(`presence:${id}`, () =>
+      seen.push(b.client.presenceAt(id)[0]?.focus?.field),
+    );
+    a.client.setFocus({ entityId: id, field: "title", activity: "editing" });
+    await eventually(() => expect(b.client.presenceAt(id, "title")).toHaveLength(1));
+    a.client.setFocus({ entityId: id, field: null, activity: "viewing" });
+    a.client.setFocus({ entityId: id, field: "dueOn", activity: "editing" });
+    await eventually(() => expect(b.client.presenceAt(id, "dueOn")).toHaveLength(1));
+    stop();
+    expect(seen).toEqual(["title", "dueOn"]);
+    a.client.setFocus(null);
   });
 
   it("only tells what has changed", async () => {

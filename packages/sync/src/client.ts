@@ -9,7 +9,6 @@ import {
   entityDefinitions,
   type Focus,
   fileUrl,
-  hasBody,
   isSearchable,
   type LiveMessage,
   lastPosition,
@@ -33,7 +32,7 @@ import {
   withClosing,
 } from "@unite/contracts";
 import { Body } from "./body.js";
-import { PresenceBoard } from "./presence.js";
+import { PresenceBoard, placeKey } from "./presence.js";
 import { searchLocally, toPlainText } from "./search.js";
 import { type QueuedMutation, type RejectedMutation, type Snapshot, Store } from "./store.js";
 import { Topics } from "./topics.js";
@@ -48,6 +47,8 @@ const POLL_MS = 30_000;
 const UNAUTHORIZED = 4401;
 /** Somebody who has not typed for this long is no longer editing. */
 const IDLE_MS = 60_000;
+/** Going from one field or page to the next is one step for others, without a moment of being nowhere. */
+const SETTLE_MS = 40;
 
 export type Topic =
   EntityType | "trash" | "status" | "presence" | `presence:${string}` | (string & {});
@@ -108,6 +109,9 @@ export class SyncClient {
   private readonly tabs: BroadcastChannel;
   private socket: WebSocket | undefined;
   private focus: Focus | null = null;
+  private place: string | null = null;
+  private isAway = false;
+  private settleTimer: ReturnType<typeof setTimeout> | undefined;
   private idleTimer: ReturnType<typeof setTimeout> | undefined;
   private ownSessionId: string | undefined;
 
@@ -259,6 +263,21 @@ export class SyncClient {
     return this.live.at(entityId, field);
   }
 
+  /** Who has a part of the app open, such as `liquidity`, whatever they are looking at there. */
+  presenceIn(place: string): readonly Presence[] {
+    return this.live.at(placeKey(place));
+  }
+
+  /** Whose copy this is. */
+  get actorId() {
+    return this.options.actorId;
+  }
+
+  /** What others see this person at. */
+  get ownFocus(): Focus | null {
+    return this.focus;
+  }
+
   /** Why files that were added here do not reach the server, if there is a problem. */
   get uploadProblem() {
     return this.uploadError;
@@ -271,8 +290,8 @@ export class SyncClient {
 
   /**
    * Calls back only after changes to one thing: the id of an entity, a type for `list`, "trash",
-   * "status", or `presence:` with the id of an entity. With thousands of records on screen, that way
-   * only those that changed are drawn again.
+   * "status", or `presence:` with the id of an entity or a `placeKey`. With thousands of records on
+   * screen, that way only those that changed are drawn again.
    */
   watch(topic: Topic, listener: () => void): () => void {
     return this.topics.subscribe(topic, listener);
@@ -475,7 +494,26 @@ export class SyncClient {
     }
     if (JSON.stringify(focus) === JSON.stringify(this.focus)) return;
     this.focus = focus;
-    this.sendFocus();
+    this.settle();
+  }
+
+  /** The part of the app this person has open, by its name in the address. */
+  setPlace(place: string | null) {
+    if (place === this.place) return;
+    this.place = place;
+    this.settle();
+  }
+
+  /** Whoever looks at another tab or program is nowhere, until they are back where they were. */
+  setAway(isAway: boolean) {
+    if (isAway === this.isAway) return;
+    this.isAway = isAway;
+    this.settle();
+  }
+
+  private settle() {
+    clearTimeout(this.settleTimer);
+    this.settleTimer = setTimeout(() => this.sendFocus(), SETTLE_MS);
   }
 
   /** How much is only on this device and would be lost with `removeCopy`. */
@@ -507,16 +545,15 @@ export class SyncClient {
     this.closed = true;
     clearTimeout(this.syncTimer);
     clearTimeout(this.idleTimer);
+    clearTimeout(this.settleTimer);
     clearTimeout(this.socketTimer);
     this.socket?.close();
   }
 
   private async searchHere(text: string): Promise<SearchHit[]> {
-    const texts = new Map<string, string>();
     const entities = [...this.view.values()].filter((entity) => !this.isInTrash(entity));
-    for (const { id, type } of entities) {
-      if (hasBody(type)) texts.set(id, toPlainText(await this.store.readBody(id)));
-    }
+    const bodies = await this.store.readBodies();
+    const texts = new Map([...bodies].map(([id, updates]) => [id, toPlainText(updates)]));
     return searchLocally(entities, texts, text);
   }
 
@@ -887,7 +924,9 @@ export class SyncClient {
 
   private sendFocus() {
     if (this.ownSessionId && this.socket?.readyState === WebSocket.OPEN) {
-      this.socket.send(JSON.stringify({ event: "focus", data: this.focus }));
+      const [focus, place] = this.isAway ? [null, null] : [this.focus, this.place];
+      this.socket.send(JSON.stringify({ event: "focus", data: focus }));
+      this.socket.send(JSON.stringify({ event: "place", data: place }));
     }
   }
 }

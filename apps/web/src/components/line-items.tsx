@@ -15,12 +15,15 @@ import {
 import { useMoney } from "@/hooks/use-settings";
 import { useClient, useEntity, useList } from "@/hooks/use-sync";
 import { fieldOf } from "@/lib/fields";
+import { t, translate } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { FieldInput } from "./field-input";
 import { LongLine } from "./long-line";
+import { Mark } from "./presence";
 import { QuietInput } from "./quiet-input";
 import { Section } from "./section";
 import { type Drop, SortableRow, SortableRows } from "./sortable-rows";
+import { TableFrame } from "./table-frame";
 
 const columns = ["title", "quantity", "unit", "unitPrice", "taxRate"].flatMap(
   (name) => fieldOf("line_item", name) ?? [],
@@ -70,47 +73,49 @@ export function LineItems({ proposalId }: { proposalId: string }) {
 
   return (
     <Section
-      title="Line items"
-      note={proposal?.data.number && `Proposal ${proposal.data.number}`}
+      title={t("Line items")}
+      note={proposal?.data.number && t("Proposal {number}", { number: proposal.data.number })}
       action={
         <Button
           variant="outline"
           size="sm"
-          onClick={() => void client.create("line_item", { proposalId, title: "New item" })}
+          onClick={() => void client.create("line_item", { proposalId, title: t("New item") })}
         >
           <PlusIcon data-icon="inline-start" />
-          Add item
+          {t("Add item")}
         </Button>
       }
     >
       {items.length === 0 ? (
-        <p className="text-muted-foreground">Nothing is offered yet.</p>
+        <p className="text-muted-foreground">{t("Nothing is offered yet.")}</p>
       ) : (
         <SortableRows ids={shown.map(({ id }) => id)} onDrop={(drop) => void move(drop)}>
           {/* Where a row does not fit, the numbers are below the title. */}
           <div className="@container">
-            <Table className="@max-lg:block">
-              <TableHeader className="@max-lg:sr-only">
-                <TableRow>
-                  <TableHead className="w-8">
-                    <span className="sr-only">Move</span>
-                  </TableHead>
-                  {columns.map(({ name, label }) => (
-                    <TableHead key={name} className="pr-0 text-muted-foreground">
-                      {label}
+            <TableFrame>
+              <Table className="@max-lg:block">
+                <TableHeader className="@max-lg:sr-only">
+                  <TableRow>
+                    <TableHead className="w-8">
+                      <span className="sr-only">{t("Move")}</span>
                     </TableHead>
+                    {columns.map(({ name, label }) => (
+                      <TableHead key={name} className="pr-0 text-muted-foreground">
+                        {label}
+                      </TableHead>
+                    ))}
+                    <TableHead>
+                      <span className="sr-only">{t("Remove")}</span>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="@max-lg:block">
+                  {shown.map((item) => (
+                    <LineItem key={item.id} item={item as LocalEntity} />
                   ))}
-                  <TableHead>
-                    <span className="sr-only">Remove</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody className="@max-lg:block">
-                {shown.map((item) => (
-                  <LineItem key={item.id} item={item as LocalEntity} />
-                ))}
-              </TableBody>
-            </Table>
+                </TableBody>
+              </Table>
+            </TableFrame>
           </div>
         </SortableRows>
       )}
@@ -121,7 +126,9 @@ export function LineItems({ proposalId }: { proposalId: string }) {
               key={label}
               className={cn("contents", label === "Total" && "font-semibold *:pt-1.5")}
             >
-              <dt className={cn(label !== "Total" && "text-muted-foreground")}>{label}</dt>
+              <dt className={cn(label !== "Total" && "text-muted-foreground")}>
+                {translate(label)}
+              </dt>
               <dd>{money(amount)}</dd>
             </div>
           ))}
@@ -171,12 +178,15 @@ function LineItem({ item }: { item: LocalEntity }) {
             <QuietInput entity={item} field={field} />
           )}
           {field.name === "title" && description && (text || isDescribed) && (
-            <FieldInput
-              entity={item}
-              field={description}
-              placeholder="What it includes"
-              className="min-h-9 whitespace-pre-wrap rounded-lg border-transparent bg-transparent px-2 py-1 text-muted-foreground hover:bg-muted dark:bg-transparent"
-            />
+            <div className="relative">
+              <FieldInput
+                entity={item}
+                field={description}
+                placeholder={t("What it includes")}
+                className="min-h-9 whitespace-pre-wrap rounded-lg border-transparent bg-transparent px-2 py-1 text-muted-foreground hover:bg-muted dark:bg-transparent"
+              />
+              <Mark id={item.id} field={description.name} />
+            </div>
           )}
         </TableCell>
       ))}
@@ -186,7 +196,7 @@ function LineItem({ item }: { item: LocalEntity }) {
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={`Describe ${title}`}
+              aria-label={t("Describe {title}", { title })}
               onClick={() => setIsDescribed(true)}
             >
               <TextIcon />
@@ -195,7 +205,7 @@ function LineItem({ item }: { item: LocalEntity }) {
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={`Remove ${title}`}
+            aria-label={t("Remove {name}", { name: title })}
             onClick={() => void client.delete("line_item", item.id)}
           >
             <XIcon />

@@ -46,12 +46,11 @@ You need Node.js 22.23.4 or later, pnpm and Docker.
 pnpm install
 pnpm db:up   # Postgres, and a stand-in for the S3 bucket
 pnpm build
-export GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… MEMBERS=you@gmail.com
 pnpm dev
 ```
 
-Signing in needs a [Google client](apps/docs/src/content/docs/self-hosting/google.md) of your own, with
-`http://localhost:5173/api/session/google/callback` as its redirect URI.
+A stand-in for Google lets you sign in as anybody. How to use the real one is in
+[Set up](apps/docs/src/content/docs/development/setup.md).
 
 The API creates and updates its tables when it starts. It needs `DATABASE_URL` and the `S3_` settings;
 the values for `pnpm db:up` are in [`apps/api/.env.development`](apps/api/.env.development). Tests use

@@ -2,17 +2,19 @@ import { DndContext, DragOverlay, MeasuringStrategy, useDroppable } from "@dnd-k
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { LocalEntity } from "@unite/sync";
-import { memo, type ReactNode, useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Item, ItemContent, ItemFooter, ItemTitle } from "@/components/ui/item";
 import { useBoard } from "@/hooks/use-board";
 import { useAnnouncements, useDragSensors } from "@/hooks/use-drag";
+import { badgeTones, columnTones, type Look, textTones } from "@/lib/choices";
 import { type Field, fieldOf } from "@/lib/fields";
+import { t } from "@/lib/i18n";
 import { hrefOf, titleOf } from "@/lib/links";
 import { cn } from "@/lib/utils";
-import { Live, useOutline, Visitors } from "./presence";
+import { useOutline, Visitors } from "./presence";
 import { PersonOf, Value } from "./value";
 
 /** Cards per column, until somebody asks for more. */
@@ -21,10 +23,10 @@ const STEP = 50;
 interface BoardColumn {
   id: string;
   title: string;
+  look: Look;
   /** For example what everything in it is worth. */
   note?: string | undefined;
   entities: readonly LocalEntity[];
-  footer?: ReactNode;
 }
 
 interface BoardProps {
@@ -37,13 +39,17 @@ interface BoardProps {
   isOrdered?: boolean;
   /** `afterId` is the card above the place where it was dropped, or null at the top. */
   onMove: (id: string, columnId: string, afterId: string | null) => Promise<unknown>;
+  /** Makes a card with this title in a column. `label` is what stands where it will be. */
+  onAdd: (title: string, columnId: string) => unknown;
+  addLabel: string;
 }
 
 /**
  * Columns with cards that can be dragged with the mouse, a finger or the keyboard. Every column scrolls by
- * itself, so that its name and the way to add something always stay in sight.
+ * itself, so that its name always stays in sight. Where the next card would be, somebody can write one.
  */
-export function Board({ columns, details, search = "", isOrdered = false, onMove }: BoardProps) {
+export function Board(props: BoardProps) {
+  const { columns, details, search = "", isOrdered = false, onMove, onAdd, addLabel } = props;
   const entities = useMemo(
     () => new Map(columns.flatMap((column) => column.entities.map((each) => [each.id, each]))),
     [columns],
@@ -76,6 +82,9 @@ export function Board({ columns, details, search = "", isOrdered = false, onMove
             cards={(cards[column.id] ?? []).flatMap((id) => entities.get(id) ?? [])}
             details={names}
             search={search}
+            isDragging={active !== undefined}
+            onAdd={onAdd}
+            addLabel={addLabel}
           />
         ))}
       </div>
@@ -93,14 +102,17 @@ export function Board({ columns, details, search = "", isOrdered = false, onMove
   );
 }
 
-interface ColumnProps {
+interface ColumnProps extends Pick<BoardProps, "onAdd" | "addLabel"> {
   column: BoardColumn;
   cards: LocalEntity[];
   details: string;
   search: string;
+  isDragging: boolean;
 }
 
-function Column({ column: { id, title, note, footer }, cards, details, search }: ColumnProps) {
+function Column({ column, cards, details, search, isDragging, onAdd, addLabel }: ColumnProps) {
+  const { id, title, note, look } = column;
+  const Icon = look.icon;
   const [count, setCount] = useState(STEP);
   const { setNodeRef, isOver } = useDroppable({ id });
   const shown = cards.slice(0, count);
@@ -109,29 +121,84 @@ function Column({ column: { id, title, note, footer }, cards, details, search }:
       ref={setNodeRef}
       aria-label={title}
       className={cn(
-        "flex min-h-0 min-w-0 snap-start flex-col rounded-2xl bg-muted/50 transition-colors",
-        isOver && "bg-muted",
+        "group/column flex min-h-0 min-w-0 snap-start flex-col rounded-2xl transition-shadow",
+        columnTones[look.tone],
+        isOver && "ring-2 ring-ring/40",
       )}
     >
       <header className="flex items-center gap-1.5 px-4 pt-3 pb-2 text-sm">
+        {Icon && (
+          <Icon aria-hidden="true" className={cn("size-4 shrink-0", textTones[look.tone])} />
+        )}
         <h2 className="truncate font-medium">{title}</h2>
-        <Badge variant="secondary">{cards.length}</Badge>
+        <Badge className={badgeTones[look.tone]}>{cards.length}</Badge>
         {note && <span className="ml-auto text-muted-foreground text-xs tabular-nums">{note}</span>}
       </header>
       <SortableContext items={shown.map((card) => card.id)} strategy={verticalListSortingStrategy}>
-        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 py-1">
+        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pt-2 pb-1">
           {shown.map((entity) => (
             <SortableCard key={entity.id} entity={entity} details={details} search={search} />
           ))}
           {cards.length > count && (
             <Button variant="ghost" size="sm" onClick={() => setCount(count + STEP)}>
-              Show more ({cards.length - count})
+              {t("Show more ({n})", { n: cards.length - count })}
             </Button>
+          )}
+          {!isDragging && (
+            <NewCard
+              label={addLabel}
+              column={title}
+              isAlone={cards.length === 0}
+              onAdd={(text) => onAdd(text, id)}
+            />
           )}
         </div>
       </SortableContext>
-      {footer && <div className="flex flex-col p-2">{footer}</div>}
     </section>
+  );
+}
+
+interface NewCardProps {
+  label: string;
+  column: string;
+  isAlone: boolean;
+  onAdd: (title: string) => unknown;
+}
+
+/**
+ * Looks like the card it will become, and appears when somebody points at the column. After Enter, there
+ * is room for the next one. What was typed counts, also without Enter.
+ */
+function NewCard({ label, column, isAlone, onAdd }: NewCardProps) {
+  const add = (input: HTMLTextAreaElement) => {
+    const title = input.value.trim();
+    input.value = "";
+    if (title) onAdd(title);
+  };
+  return (
+    <textarea
+      rows={1}
+      maxLength={500}
+      aria-label={t("{label} in {column}", { label, column })}
+      placeholder={`+ ${label}`}
+      autoComplete="off"
+      className={cn(
+        "field-sizing-content sticky bottom-0 min-h-19 shrink-0 cursor-pointer resize-none rounded-2xl border border-dashed bg-card px-3 py-2.5 text-base outline-none transition-opacity placeholder:text-muted-foreground hover:border-ring focus:cursor-text focus:border-ring focus:border-solid focus:opacity-100 focus:ring-[3px] focus:ring-ring/50 md:text-sm",
+        !isAlone && "pointer-fine:not-focus:opacity-0",
+        "group-hover/column:opacity-100!",
+      )}
+      onBlur={(event) => add(event.currentTarget)}
+      onKeyDown={(event) => {
+        if (event.nativeEvent.isComposing) return;
+        if (event.key === "Enter") {
+          event.preventDefault();
+          add(event.currentTarget);
+        } else if (event.key === "Escape") {
+          event.currentTarget.value = "";
+          event.currentTarget.blur();
+        }
+      }}
+    />
   );
 }
 
@@ -151,6 +218,7 @@ function SortableCard(props: CardProps) {
   return (
     <div
       ref={sortable.setNodeRef}
+      data-record={props.entity.id}
       className={cn("touch-manipulation rounded-2xl", isDragging && "opacity-40")}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       {...listeners}
@@ -179,7 +247,7 @@ const Card = memo(function Card(props: CardProps) {
     <Item
       variant="outline"
       size="xs"
-      className="bg-card [-webkit-touch-callout:none]"
+      className="relative bg-card [-webkit-touch-callout:none]"
       style={useOutline(id)}
       // The browser would drag the address instead of the card.
       render={
@@ -192,16 +260,13 @@ const Card = memo(function Card(props: CardProps) {
       }
     >
       <ItemContent>
-        <ItemTitle className="line-clamp-3 wrap-anywhere">
-          <Live id={id} field={fieldOf(type, "title") ? "title" : "name"}>
-            {titleOf(entity)}
-          </Live>
-        </ItemTitle>
+        <ItemTitle className="line-clamp-3 wrap-anywhere">{titleOf(entity)}</ItemTitle>
       </ItemContent>
-      <Visitors id={id} />
+      {/* On the edge, so that nobody takes it for whose card it is. */}
+      <Visitors id={id} className="absolute -top-2 right-3 z-10" />
       {known.length > 0 && (
-        <ItemFooter className="items-end text-muted-foreground text-xs">
-          <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-1">
+        <ItemFooter className="min-w-0 items-end text-muted-foreground text-xs">
+          <span className="flex min-w-0 flex-1 flex-wrap gap-x-3 gap-y-1 *:min-w-0 *:max-w-full">
             {known.filter(isFact).map((field) => (
               <Value key={field.name} entity={entity} field={field} />
             ))}
@@ -209,9 +274,8 @@ const Card = memo(function Card(props: CardProps) {
           {known
             .filter((field) => !isFact(field))
             .map((field) => (
-              <Live key={field.name} id={id} field={field.name}>
-                <PersonOf id={String(read(entity, field.name))} />
-              </Live>
+              // Never with an outline: that would look like somebody who is here.
+              <PersonOf key={field.name} id={String(read(entity, field.name))} />
             ))}
         </ItemFooter>
       )}

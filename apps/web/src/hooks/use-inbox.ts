@@ -1,12 +1,13 @@
 import { type EntityDataByType, linksOf } from "@unite/contracts";
+import { t } from "@/lib/i18n";
 import { hrefOfPlace, titleOf } from "@/lib/links";
 import { rememberedActor } from "@/lib/session";
 import { useSync } from "./use-sync";
 
 const reasons: Record<EntityDataByType["notification"]["reason"], string> = {
-  mentioned: "mentioned you in",
-  assigned: "assigned you to",
-  commented: "commented on",
+  mentioned: t("mentioned you in"),
+  assigned: t("assigned you to"),
+  commented: t("commented on"),
 };
 
 /** What this person has not dealt with yet, newest first. */
@@ -27,7 +28,7 @@ export function useInbox() {
           id: notification.id,
           by: client.actors.find(({ id }) => id === data.byId),
           reason: reasons[data.reason],
-          title: titleOf(about) || "a conversation",
+          title: titleOf(about) || t("a conversation"),
           href: hrefOfPlace(client, client.get(data.commentId ?? "") ?? about),
           text: comment ? titleOf(client.get(comment.id)) : "",
           at: notification.updatedAt,

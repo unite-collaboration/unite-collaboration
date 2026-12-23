@@ -1,6 +1,6 @@
 # Oberfläche
 
-Stand: 22. Dezember 2026.
+Stand: 23. Dezember 2026.
 
 ## Regeln für jede Seite
 
@@ -12,8 +12,23 @@ Stand: 22. Dezember 2026.
 5. **Leere Seiten erklären sich** und bieten an, das Erste anzulegen.
 6. **Nur Ungewöhnliches meldet sich.** „Online“ steht nirgends, „Offline“ schon.
 7. **Löschen fragt nicht,** denn der Papierkorb hebt es auf. Endgültiges fragt.
+8. **Anlegen in einer Schublade von rechts,** nie in einem kleinen Fenster: alle Felder, Text und Dateien auf einmal. Die
+   Seite dahinter bleibt sichtbar. Was in einem Verknüpfungsfeld fehlt, legt man dort an und kehrt zurück.
+9. **Rechtsklick** auf jeden Eintrag, wo immer er steht, bietet das Häufigste an. Dasselbe steht auf seiner Seite hinter
+   den drei Punkten.
+   Ein Klick öffnet die Seite. „In der Seitenleiste öffnen“ zeigt denselben Eintrag in einer Schublade über der Liste.
+   Nichts verlässt sich auf Tabs oder Fenster des Browsers, denn unite soll auch in einer eigenen App laufen.
+10. **Jeder Status hat eine Farbe und ein Symbol,** überall dieselben. Grau: nicht begonnen. Blau: läuft. Bernstein: wartet.
+    Grün: gelungen. Rot: nicht. Festgelegt in `choices.ts`.
+
+## Tabellen
+
+Jede Tabelle steht in einem Rahmen, mit getöntem Kopf und leicht abgesetzten Zeilen (`TableFrame`), auch die Gliederung der
+Dokumente.
 
 ## Navigation
+
+Die Seitenleiste zeigt nur Orte, keine Einträge: Projekte und Dokumente direkt darin haben wir ausprobiert und verworfen.
 
 | Gruppe        | Orte                                          | Frage dahinter                       |
 | ------------- | --------------------------------------------- | ------------------------------------ |
@@ -28,13 +43,15 @@ Die Suche (⌘K) führt zu jedem Ort und jedem Eintrag und legt Neues an.
 ## Seiten
 
 - **Today** beantwortet morgens: Was muss ich tun, wen treffe ich, was ist neu? Der Tag in einer Zeile,
-  dann Überfälliges zuerst, abhaken direkt hier. Termine stehen Tag für Tag, mit der Uhrzeit vorne.
+  dann drei gerahmte Karten: eigene Aufgaben (überfällig, heute fällig, als Nächstes), Meetings Tag für Tag mit der Uhrzeit vorne, Inbox.
 - **Inbox** ist fertig, wenn sie leer ist. Öffnen erledigt einen Eintrag. Was von heute ist, steht für
   sich.
-- **Messages:** links die Unterhaltungen, rechts die offene. Am Telefon nacheinander. Jeder Tag
+- **Messages:** links alle Personen und darunter die Gruppen, rechts der Chat. Ein Klick auf einen Namen genügt,
+  auch wenn noch nichts geschrieben wurde. Am Telefon nacheinander. Jeder Tag
   beginnt mit einer Linie. Dateien, Antworten auf
   einzelne Nachrichten, Ändern und Löschen der eigenen.
-- **Tasks:** Board zum Planen, Tabelle zum Abarbeiten. Filter nach Person, Termin und Projekt.
+- **Tasks:** Board zum Planen, Tabelle zum Abarbeiten. Filter nach Person, Termin und Projekt, in der Tabelle auch nach Status. Filter sehen überall aus wie die Werte, nach denen sie filtern. In der
+  Spalte, auf die jemand zeigt, erscheint eine leere Karte zum Losschreiben.
 - **Projects, Opportunities und Proposals:** Board nach Status oder Phase, mit der Summe je Spalte, wo es um
   Geld geht. Daneben dieselbe Tabelle wie überall.
 - **Listen** ohne Board zeigen zuerst, was offen ist; Erledigtes ist ein Reiter weiter. Jeder Wert ist in der
@@ -47,22 +64,66 @@ Die Suche (⌘K) führt zu jedem Ort und jedem Eintrag und legt Neues an.
   bleibt zum Sortieren.
 - **Liquidity:** Kontostand, tiefster Punkt, Ein- und Ausgänge, dann der Verlauf über 13 Wochen. Die
   schwächste Woche ist markiert.
-- **Settings:** erst, was mich betrifft, dann, was alle betrifft.
+- **Settings:** eine eigene Leiste mit zwei Gruppen: _Personal_ (nur für mich) und _Workspace_ (für alle).
+- **Trash:** eine Tabelle mit Typ, wer gelöscht hat und wie lange noch Zeit ist.
 
 ## Seite eines Eintrags
 
 Links, worum es geht: Titel, das Wichtigste der Art (Tasks eines Projekts, Positionen eines Proposals,
-Teilnehmende eines Meetings, nächste Termine einer wiederkehrenden Zahlung), Text oder Notizen, und was dazugehört. Neues von dort aus ist schon verknüpft.
+Teilnehmende eines Meetings, nächste Termine einer wiederkehrenden Zahlung) und der Text.
 
-Rechts, was jeder Eintrag hat, immer gleich: Details, Comments, Files, History.
+Rechts, hinter einer Linie von ganz oben bis ganz unten, was jeder Eintrag hat, immer gleich, in vier Reitern:
+
+- **Details:** die eigenen Felder, auch wozu der Eintrag gehört.
+- **Links:** alles andere rundherum, von beiden Seiten: was dazugehört, worum es geht und wo es vorkommt. Eine Suche über alle
+  Arten verknüpft Bestehendes oder legt Neues an.
+- **Comments** und **Files:** alle Dateien, mit dem Hinweis, welche im Text stehen. Wozu eine Datei gehört, ändert sich nicht.
+
+Der Verlauf ist hinter den drei Punkten und dem Rechtsklick.
+
+**Ein anderer Eintrag ist überall eine Marke** (`RecordBadge`): Symbol seiner Liste in der Farbe seines Status, dahinter der
+Titel. In Tabellen, auf Karten, in Feldern und im Text.
+
+**Im Text:** `/` und das Plus fügen Neues ein, auch Dateien. `@` erwähnt einen Eintrag und verknüpft ihn. Die Punkte neben
+einem Block können zwei Dinge: kommentieren und löschen. Farben für Text gibt es nicht. Kommentiertes ist gelb markiert, einzelne
+Wörter ebenso wie ganze Blöcke jeder Art.
+
+**In der Kopfzeile** steht zurückhaltend, wer den Eintrag zuletzt geändert hat. Wer selbst ändert, sieht stattdessen, ob alles
+gespeichert ist.
+
+Teilnehmende sind Marken: Mitglieder mit Gesicht (führt zu den Nachrichten), Kontakte mit Rahmen und Symbol (führt zum
+Kontakt), alle anderen nur als Name. Hinzufügen ist eine weitere, gestrichelte Marke.
 
 Felder sehen aus wie Text, bis jemand darauf zeigt oder hineingeht. Werte stehen dort wie in Übersichten, etwa mit dem
 Gesicht der Person. Überschriften im Text sind kleiner als der Titel.
+
+## Wer gerade da ist
+
+Anwesenheit hat genau ein Zeichen: das **Fähnchen**, der Vorname in Weiß auf der Farbe der Person. Es sieht am Cursor im
+Text genauso aus wie an einer Karte. Ein Gesicht heißt immer etwas anderes, etwa wer zuständig ist.
+
+- **Seitenleiste:** am Bereich, den jemand offen hat, auch ohne Eintrag, etwa Liquidität. Mehrere werden gezählt.
+- **Kopfzeile:** nur wer dieselbe Seite offen hat. Wer geht, verschwindet dort und steht am neuen Bereich.
+- **Eintrag:** in Zeilen hinter dem Titel, auf Karten an der Kante, dazu ein Rahmen in der Farbe. Anklicken, Aufnehmen
+  und Verschieben zählt schon.
+- **Feld und Tabellenzelle:** Rahmen und Fähnchen an der Oberkante, ohne dass sich etwas verschiebt.
+
+Ein Stift im Fähnchen heißt: bearbeitet gerade. Ein Tab im Hintergrund zählt nicht als da. Niemand sieht sich selbst, auch
+nicht aus einem zweiten Tab.
 
 ## Hell und dunkel
 
 Von sich aus wie das Gerät, umstellbar im eigenen Menü und in den Settings. Das gilt für das Gerät, nicht für
 die Person, und verschwindet beim Abmelden. Farben kommen immer aus dem Theme, nie fest aus einer Komponente.
+
+## Sprache
+
+Deutsch oder Englisch, von sich aus wie der Browser, umstellbar in den Settings. Jeder Text steht im Code auf Englisch in
+`t()`, die Übersetzung in `german.ts`. Fehlt eine, schlägt die Typprüfung an. Wir sagen „du“.
+
+## Fenster als App
+
+Installiert reicht unite bis an den oberen Rand des Fensters. Wo das nicht geht, trennt eine Linie Fenster und App.
 
 ## Zeit und Personen
 

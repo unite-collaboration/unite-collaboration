@@ -36,7 +36,7 @@ const part = (...to: EntityType[]): Relation => ({ to, kind: "part" });
 
 const member = (...to: EntityType[]): Relation => ({ to, kind: "member" });
 
-/** What people can comment on and attach files to. */
+/** What people can comment on, attach files to, and refer to. */
 export const subjects = [
   "company",
   "contact",
@@ -81,6 +81,8 @@ export const relations: Relations = {
     projectId: link("project"),
   },
   attendee: { meetingId: part("meeting"), contactId: part("contact") },
+  // Any record can refer to any number of others. Both show it, and it goes with either of them.
+  reference: { fromId: part(...subjects), toId: part(...subjects) },
   proposal: {
     opportunityId: link("opportunity"),
     companyId: link("company"),
@@ -136,6 +138,7 @@ export function linksOf({ type, data }: Pick<Entity, "type" | "data">) {
 /** Types that make sense only as a part of something else, so they are not searched or listed. */
 const HIDDEN: readonly EntityType[] = [
   "attendee",
+  "reference",
   "participant",
   "notification",
   "balance",
@@ -149,7 +152,7 @@ export function describeData(data: EntityData): { title: string; text: string } 
   const title = "title" in data ? data.title : "name" in data ? (data.name ?? "") : "";
   const values = data as unknown as Record<string, unknown>;
   const text = ["role", "location", "email", "phone", "address", "website", "vatId"]
-    .concat("description", "notes")
+    .concat("description")
     .map((field) => values[field])
     .filter((value) => typeof value === "string" && value)
     .join("\n");

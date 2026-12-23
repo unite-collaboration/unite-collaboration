@@ -4,19 +4,20 @@ import { LiquidityFigures } from "@/components/liquidity-figures";
 import { Nothing } from "@/components/nothing";
 import { Page } from "@/components/page";
 import { Section } from "@/components/section";
+import { TableFrame } from "@/components/table-frame";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -31,6 +32,7 @@ import { useMoney } from "@/hooks/use-settings";
 import { useClient } from "@/hooks/use-sync";
 import { today } from "@/hooks/use-today";
 import { fieldOf, fromInput, shortDay } from "@/lib/fields";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** Drawing charts takes a lot of code, so it only comes with this page. */
@@ -45,54 +47,59 @@ export function LiquidityPage() {
   const isEmpty = !latest && !total.in && !total.out;
   if (isEmpty) {
     return (
-      <Page title="Liquidity" actions={<EnterBalance />}>
-        <Nothing icon={ChartLineIcon} title="No forecast yet" action={<EnterBalance />}>
-          Enter what is in the bank today. Together with payments and recurring payments, it shows
-          how long the money lasts.
+      <Page title={t("Liquidity")} actions={<EnterBalance />}>
+        <Nothing icon={ChartLineIcon} title={t("No forecast yet")} action={<EnterBalance />}>
+          {t(
+            "Enter what is in the bank today. Together with payments and recurring payments, it shows how long the money lasts.",
+          )}
         </Nothing>
       </Page>
     );
   }
   return (
-    <Page title="Liquidity" actions={<EnterBalance />}>
+    <Page title={t("Liquidity")} actions={<EnterBalance />}>
       <LiquidityFigures weeks={WEEKS} />
       <Suspense fallback={<Skeleton className="h-92 rounded-2xl" />}>
         <BalanceChart weeks={weeks} lowest={lowest} />
       </Suspense>
-      <Section title="Week by week">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="text-muted-foreground">Week from</TableHead>
-              <TableHead className="text-right text-muted-foreground">In</TableHead>
-              <TableHead className="text-right text-muted-foreground">Out</TableHead>
-              <TableHead className="text-right text-muted-foreground">Balance</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody className="tabular-nums">
-            {weeks.map((week) => (
-              <TableRow key={week.from}>
-                <TableCell>
-                  {shortDay(week.from)}
-                  {week.from === lowest.from && (
-                    <Badge variant="secondary" className="ml-2">
-                      Lowest
-                    </Badge>
-                  )}
-                </TableCell>
-                <TableCell className="text-right">{week.in ? `+${money(week.in)}` : ""}</TableCell>
-                <TableCell className="text-right text-muted-foreground">
-                  {week.out ? `−${money(week.out)}` : ""}
-                </TableCell>
-                <TableCell
-                  className={cn("text-right font-medium", week.balance < 0 && "text-destructive")}
-                >
-                  {money(week.balance)}
-                </TableCell>
+      <Section title={t("Week by week")}>
+        <TableFrame>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="text-muted-foreground">{t("Week from")}</TableHead>
+                <TableHead className="text-right text-muted-foreground">{t("In")}</TableHead>
+                <TableHead className="text-right text-muted-foreground">{t("Out")}</TableHead>
+                <TableHead className="text-right text-muted-foreground">{t("Balance")}</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody className="tabular-nums">
+              {weeks.map((week) => (
+                <TableRow key={week.from}>
+                  <TableCell>
+                    {shortDay(week.from)}
+                    {week.from === lowest.from && (
+                      <Badge variant="secondary" className="ml-2">
+                        {t("Lowest")}
+                      </Badge>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {week.in ? `+${money(week.in)}` : ""}
+                  </TableCell>
+                  <TableCell className="text-right text-muted-foreground">
+                    {week.out ? `−${money(week.out)}` : ""}
+                  </TableCell>
+                  <TableCell
+                    className={cn("text-right font-medium", week.balance < 0 && "text-destructive")}
+                  >
+                    {money(week.balance)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableFrame>
       </Section>
     </Page>
   );
@@ -104,17 +111,17 @@ function EnterBalance() {
     <>
       <Button size="sm" onClick={() => setOpen(true)}>
         <LandmarkIcon data-icon="inline-start" />
-        Enter balance
+        {t("Enter balance")}
       </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Balance of the bank account</DialogTitle>
-            <DialogDescription>The forecast starts from the latest one.</DialogDescription>
-          </DialogHeader>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent>
+          <SheetHeader>
+            <SheetTitle>{t("Balance of the bank account")}</SheetTitle>
+            <SheetDescription>{t("The forecast starts from the latest one.")}</SheetDescription>
+          </SheetHeader>
           <BalanceForm onDone={() => setOpen(false)} />
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
     </>
   );
 }
@@ -134,10 +141,10 @@ function BalanceForm({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <form onSubmit={save} className="contents">
-      <FieldGroup>
+    <form onSubmit={save} className="flex flex-1 flex-col">
+      <FieldGroup className="flex-1 px-6">
         <Field data-invalid={isWrong || undefined}>
-          <FieldLabel htmlFor="balance-amount">Amount</FieldLabel>
+          <FieldLabel htmlFor="balance-amount">{t("Amount")}</FieldLabel>
           <Input
             id="balance-amount"
             name="amount"
@@ -145,17 +152,17 @@ function BalanceForm({ onDone }: { onDone: () => void }) {
             autoComplete="off"
             aria-invalid={isWrong}
           />
-          {isWrong && <FieldError>Enter a number, for example 12500,00.</FieldError>}
+          {isWrong && <FieldError>{t("Enter a number, for example 12500,00.")}</FieldError>}
         </Field>
         <Field>
-          <FieldLabel htmlFor="balance-on">Day</FieldLabel>
+          <FieldLabel htmlFor="balance-on">{t("Day")}</FieldLabel>
           <Input id="balance-on" name="on" type="date" defaultValue={today()} />
         </Field>
       </FieldGroup>
-      <DialogFooter>
-        <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
-        <Button type="submit">Save</Button>
-      </DialogFooter>
+      <SheetFooter className="flex-row justify-end border-t py-4">
+        <SheetClose render={<Button variant="outline" />}>{t("Cancel")}</SheetClose>
+        <Button type="submit">{t("Save")}</Button>
+      </SheetFooter>
     </form>
   );
 }

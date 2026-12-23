@@ -7,6 +7,7 @@
     "MODEL_CACHE",
     "AGENT_WEBHOOK_ORIGINS",
     "PUBLIC_URL",
+    "GOOGLE_STAND_IN",
     "GOOGLE_CLIENT_ID",
     "GOOGLE_CLIENT_SECRET",
     "MEMBERS",
@@ -19,6 +20,13 @@
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**"], "env": ["SITE_URL"] },
     "typecheck": { "dependsOn": ["^build"] },
     "test": { "dependsOn": ["^build"], "env": ["DATABASE_URL", "S3_*", "CHAOS_SEEDS"] },
-    "dev": { "dependsOn": ["^build"], "cache": false, "persistent": true }
+    "dev": { "dependsOn": ["^build"], "cache": false, "persistent": true },
+    "@unite/api#dev": {
+      "dependsOn": ["^build"],
+      "with": ["@unite/api#dev:google"],
+      "cache": false,
+      "persistent": true
+    },
+    "dev:google": { "cache": false, "persistent": true }
   }
 }

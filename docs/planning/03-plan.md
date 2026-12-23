@@ -34,6 +34,7 @@ Spalten:
 actor            Mensch oder Agent
 entity           id, Typ, Version, Feed-Nummer, wer und wann, gelöscht, Publikum
  ├─ task, project, document, meeting + attendee, file, comment, notification
+ ├─ reference            verbindet zwei beliebige Einträge
  ├─ conversation + participant + message
  ├─ company, contact, opportunity, proposal + line_item
  └─ recurring_payment, payment, balance, settings
@@ -69,6 +70,10 @@ Proposals und Zahlungen stehen für sich. Ihre Verknüpfungen sind echte Spalten
 sie in SQL verbinden kann, und dürfen immer leer sein. Was zu einer Firma gehören kann, kann stattdessen zu
 einem Kontakt gehören. Wer an einem Meeting teilnimmt, ist ein Mitglied, ein Kontakt oder nur ein Name. Pflicht ist eine Verknüpfung nur
 bei `part`.
+
+**Verweise:** Felder wie `projectId` sagen, wozu etwas gehört, und davon gibt es je Art eines. Worum es sonst noch geht, hält
+`reference` fest: zwei Einträge, beliebig viele je Eintrag, auf beiden Seiten sichtbar. Ein Daily verweist so auf jedes
+besprochene Projekt, und das Projekt zeigt das Daily. Doppelte (offline angelegt) sind erlaubt und werden einmal gezeigt.
 
 **Dokumente** liegen beliebig tief ineinander und haben dort eine Reihenfolge. Jedes kann für sich zu Firma,
 Kontakt oder Projekt gehören, auch wenn es in einem anderen liegt; vererbt wird nichts. Dass keines in sich

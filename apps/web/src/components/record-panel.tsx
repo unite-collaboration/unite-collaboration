@@ -3,11 +3,14 @@ import type { LocalEntity } from "@unite/sync";
 import { useEffect, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useComments } from "@/hooks/use-comments";
-import { typeNames } from "@/lib/links";
+import { canBeLinked, useLinks } from "@/hooks/use-links";
+import { useList } from "@/hooks/use-sync";
+import { t } from "@/lib/i18n";
+import { nameWithin } from "@/lib/links";
 import { setQuery, useAddress } from "@/lib/route";
-import { Attachments, useAttachments } from "./attachments";
+import { Attachments } from "./attachments";
 import { Comments, type Draft } from "./comments";
-import { History } from "./history";
+import { Links } from "./links";
 import { RecordFields } from "./record-fields";
 
 interface RecordPanelProps {
@@ -15,60 +18,75 @@ interface RecordPanelProps {
   /** Somebody wants to comment on a place in the text. */
   draft?: Draft | undefined;
   onDraftDone?: () => void;
+  /** In the drawer. The address says only what is open on the page behind it. */
+  isBeside?: boolean;
+  className?: string;
 }
 
-const panels = ["details", "comments", "files", "history"];
+const panels = ["details", "links", "comments", "files"];
 
 /** What every record has, always on the same side and in the same order. */
-export function RecordPanel({ entity, draft, onDraftDone = () => {} }: RecordPanelProps) {
-  const asked = new URLSearchParams(useAddress().query).get("panel") ?? "";
+export function RecordPanel(props: RecordPanelProps) {
+  const { entity, draft, onDraftDone = () => {}, isBeside = false, className } = props;
+  const { query } = useAddress();
+  const [chosen, setChosen] = useState("");
+  const asked = isBeside ? chosen : (new URLSearchParams(query).get("panel") ?? "");
   const open = panels.includes(asked) ? asked : "details";
   const [hasDraft, setHasDraft] = useState(false);
   const { threads } = useComments(entity.id);
   const comments = threads.filter(({ first }) => !first.data.resolvedAt).length;
-  const files = useAttachments(entity.id).length;
-  const show = (panel: string) => setQuery({ panel: panel === "details" ? "" : panel });
+  const files = useList("file").filter(({ data }) => data.targetId === entity.id).length;
+  const links = useLinks(entity);
+  const show = isBeside
+    ? setChosen
+    : (panel: string) => setQuery({ panel: panel === "details" ? "" : panel });
 
-  if (Boolean(draft) !== hasDraft) setHasDraft(Boolean(draft));
+  if (Boolean(draft) !== hasDraft) {
+    setHasDraft(Boolean(draft));
+    if (draft) setChosen("comments");
+  }
   useEffect(() => {
-    if (hasDraft) setQuery({ panel: "comments" });
-  }, [hasDraft]);
+    if (hasDraft && !isBeside) setQuery({ panel: "comments" });
+  }, [hasDraft, isBeside]);
 
   return (
-    <aside
-      aria-label={`About this ${typeNames[entity.type].toLowerCase()}`}
-      className="w-full shrink-0 lg:sticky lg:top-16 lg:max-h-[calc(100svh-4rem)] lg:w-80 2xl:w-96 lg:self-start lg:overflow-y-auto lg:border-l lg:pb-4 lg:pr-1 lg:pl-6"
-    >
+    <aside aria-label={t("About {name}", { name: nameWithin(entity.type) })} className={className}>
       <Tabs value={open} onValueChange={(value) => show(String(value))} className="gap-5">
-        <TabsList className="w-full">
-          <TabsTrigger value="details">Details</TabsTrigger>
+        <TabsList className="w-full *:gap-1 *:px-1.5">
+          <TabsTrigger value="details">{t("Details")}</TabsTrigger>
+          {canBeLinked(entity.type) && (
+            <TabsTrigger value="links">
+              {t("Links")} <Count value={links.connections.length} />
+            </TabsTrigger>
+          )}
           <TabsTrigger value="comments">
-            Comments <Count value={comments} />
+            {t("Comments")} <Count value={comments} />
           </TabsTrigger>
           {entity.type !== "file" && (
             <TabsTrigger value="files">
-              Files <Count value={files} />
+              {t("Files")} <Count value={files} />
             </TabsTrigger>
           )}
-          <TabsTrigger value="history">History</TabsTrigger>
         </TabsList>
         <TabsContent value="details">
           <RecordFields entity={entity} />
         </TabsContent>
+        {canBeLinked(entity.type) && (
+          <TabsContent value="links">
+            <Links entity={entity} {...links} />
+          </TabsContent>
+        )}
         <TabsContent value="comments">
           <Comments targetId={entity.id} draft={draft} onDraftDone={onDraftDone} />
         </TabsContent>
         {entity.type !== "file" && (
           <TabsContent value="files">
-            <Attachments targetId={entity.id} />
+            <Attachments target={entity} />
           </TabsContent>
         )}
-        <TabsContent value="history">
-          <History entity={entity} />
-        </TabsContent>
       </Tabs>
       {hasBody(entity.type) && (
-        <p className="sr-only">Type @ in the text to comment on a paragraph.</p>
+        <p className="sr-only">{t("Type @ in the text to comment on a paragraph.")}</p>
       )}
     </aside>
   );

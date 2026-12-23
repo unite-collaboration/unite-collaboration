@@ -1,5 +1,6 @@
 import { Progress } from "@/components/ui/progress";
 import { searchOf, useTasks } from "@/hooks/use-tasks";
+import { t } from "@/lib/i18n";
 import { AddTask } from "./add-task";
 import { LinkButton } from "./link-button";
 import { RecordTable } from "./record-table";
@@ -11,17 +12,17 @@ export function ProjectTasks({ projectId }: { projectId: string }) {
   const done = tasks.filter(({ data }) => data.status === "done").length;
   return (
     <Section
-      title="Tasks"
-      note={tasks.length > 0 && `${done} of ${tasks.length} done`}
+      title={t("Tasks")}
+      note={tasks.length > 0 && t("{done} of {all} done", { done, all: tasks.length })}
       action={
         <LinkButton variant="outline" size="sm" href={`#/tasks${searchOf({ project: projectId })}`}>
-          Open as board
+          {t("Open as board")}
         </LinkButton>
       }
     >
       {tasks.length > 0 && (
         <>
-          <Progress value={(done / tasks.length) * 100} aria-label="Done" />
+          <Progress value={(done / tasks.length) * 100} aria-label={t("Done")} />
           <RecordTable
             type="task"
             entities={tasks}

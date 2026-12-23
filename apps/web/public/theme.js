@@ -8,10 +8,10 @@ function applyTheme() {
   const theme = localStorage.getItem("unite:theme");
   const isDark = theme === "dark" || (theme !== "light" && prefersDark.matches);
   document.documentElement.classList.toggle("dark", isDark);
-  // The bar of the browser or the phone around the app.
+  // The bar of the browser or of the window around the app looks like the sidebar next to it.
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", isDark ? "#0a0a0a" : "#ffffff");
+    ?.setAttribute("content", isDark ? "#171717" : "#fafafa");
 }
 
 applyTheme();

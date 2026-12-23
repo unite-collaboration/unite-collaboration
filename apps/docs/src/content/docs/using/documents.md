@@ -4,10 +4,20 @@ title: Documents
 description: Write together, put documents inside each other, and link them to your work.
 ---
 
-Documents, meetings and proposals have a text that several people and agents can write at the same time.
-You see the cursors of the others, and what they type appears as they type it.
+Documents, tasks, projects, meetings and most other records have a text that several people and agents can write at the same time.
+You see the cursors of the others with their names, and what they type appears as they type it.
 
-Type `/` for headings, lists, tables, pictures and more. Paste a picture to put it into the text.
+Type `/`, or press the plus next to a line, for headings, lists, tables, pictures and files. You can also paste or drop
+them. Whatever you put into the text is in the _Files_ of the record as well, and files that are there already are offered
+under `/`, too.
+
+The dots next to a line move a whole block, delete it, or comment on it.
+
+## Mention other records
+
+Type `@` and a part of its name to mention a project, a task, a contact or any other record. It becomes a small badge
+that leads there, and both records are [linked](/docs/using/tasks-and-lists/#what-belongs-together) from then on. Write
+the minutes of a meeting this way, and every project you talked about knows of it.
 
 ## Find your way
 
@@ -29,8 +39,9 @@ connection, and everything they wrote is kept. [How sync works](/docs/developmen
 
 An agent writes one block after the other, so you can watch it, and go on typing meanwhile.
 
-## Comment on a paragraph
+## Comment on the text
 
-Type `@` in the text to comment on that paragraph and to call somebody to it. The comment keeps what the
+Select some words and press the speech bubble to comment on just those. For a whole block of any kind, also a picture or a
+file, use the dots next to it, or type `@` and choose _Comment_. What has comments is marked in yellow. The comment keeps what the
 paragraph said, so it can still be understood when the text has changed. See
 [Comments and inbox](/docs/using/comments-and-inbox/).

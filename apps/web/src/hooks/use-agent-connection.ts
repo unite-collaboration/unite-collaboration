@@ -1,6 +1,7 @@
 import type { AgentConnection } from "@unite/contracts";
 import { useEffect, useState } from "react";
 import { agentApi } from "@/lib/agent";
+import { t, translate } from "@/lib/i18n";
 import { useAction } from "./use-action";
 
 /** How the Claude of this person is connected, and everything that can be done about it. */
@@ -25,25 +26,25 @@ export function useAgentConnection() {
         const saved = await agentApi.connect({ webhookUrl, ...(webhookToken && { webhookToken }) });
         setConnection(saved);
         if (saved.token) setToken(saved.token);
-        return "Saved.";
+        return t("Saved.");
       }),
     test: () =>
       run(async () => {
         const { problem } = await agentApi.test();
-        if (problem) throw new Error(problem);
-        return "Claude was started. In a minute or two it should appear at the top.";
+        if (problem) throw new Error(translate(problem));
+        return t("Claude was started. In a minute or two it should appear at the top.");
       }),
     renewToken: () =>
       run(async () => {
         setToken((await agentApi.renewToken()).token);
-        return "The old access token no longer works.";
+        return t("The old access token no longer works.");
       }),
     disconnect: () =>
       run(async () => {
         await agentApi.disconnect();
         setConnection(null);
         setToken(undefined);
-        return "Disconnected. Your Claude has no access any more.";
+        return t("Disconnected. Your Claude has no access any more.");
       }),
   };
 }

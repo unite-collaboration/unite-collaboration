@@ -92,6 +92,20 @@
       "when": 1798013151546,
       "tag": "0012_google_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798017197074,
+      "tag": "0013_rich_text_photos_language",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798024156142,
+      "tag": "0014_references",
+      "breakpoints": true
     }
   ]
 }

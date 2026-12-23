@@ -1,14 +1,15 @@
 import { ConflictException, Injectable } from "@nestjs/common";
 import { type Account, type AccountSettings, personNameSchema } from "@unite/contracts";
-import { eq, or, sql } from "drizzle-orm";
+import { and, eq, or, sql } from "drizzle-orm";
 import { ActorsService } from "../actors/actors.service.js";
 import type { Database, Transaction } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
-import { account, actor } from "../database/schema.js";
+import { account, actor, actorPhoto } from "../database/schema.js";
 import { SyncService } from "../sync/sync.service.js";
 import { AccessService, revokeSessions } from "./access.service.js";
 import { type GoogleAccount, GoogleService, type Question, SignInError } from "./google.service.js";
 import { mayJoin } from "./members.js";
+import { PhotosService } from "./photos.service.js";
 
 /**
  * Who belongs to which Google account. Whoever `MEMBERS` lets in joins by signing in for the first time.
@@ -24,6 +25,7 @@ export class AccountsService {
     private readonly access: AccessService,
     private readonly google: GoogleService,
     private readonly sync: SyncService,
+    private readonly photos: PhotosService,
   ) {}
 
   /** Signs in whoever comes back from Google. */
@@ -55,12 +57,14 @@ export class AccountsService {
             .values({ ...change, actorId, email: person.email })
             .returning();
       return {
+        actorId,
         isNews: !hasAccount || isRenamed,
         lasts: saved?.refreshToken != null,
         token: await this.access.open(tx, actorId, userAgent, question.previousHash),
       };
     });
     if (result.isNews) this.sync.announce();
+    if (person.picture) void this.photos.takeFromGoogle(result.actorId, person.picture);
     return result;
   }
 
@@ -68,14 +72,21 @@ export class AccountsService {
   async find(actorId: string): Promise<Account | null> {
     const [found] = await this.db.select().from(account).where(eq(account.actorId, actorId));
     if (!found) return null;
-    const { email, googleId, permissions, emailAlerts } = found;
-    return { email, permissions: googleId ? permissions : null, emailAlerts };
+    const { email, googleId, permissions, emailAlerts, language } = found;
+    const own = and(eq(actorPhoto.actorId, actorId), eq(actorPhoto.isOwn, true));
+    const hasOwnPhoto = (await this.db.$count(actorPhoto, own)) > 0;
+    return {
+      email,
+      permissions: googleId ? permissions : null,
+      emailAlerts,
+      language,
+      hasOwnPhoto,
+    };
   }
 
-  async change(actorId: string, { emailAlerts }: AccountSettings) {
-    if (emailAlerts !== undefined) {
-      await this.db.update(account).set({ emailAlerts }).where(eq(account.actorId, actorId));
-    }
+  async change(actorId: string, settings: AccountSettings) {
+    if (Object.values(settings).every((value) => value === undefined)) return;
+    await this.db.update(account).set(settings).where(eq(account.actorId, actorId));
   }
 
   /**

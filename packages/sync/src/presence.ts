@@ -2,23 +2,27 @@ import type { Presence } from "@unite/contracts";
 
 const NOBODY: readonly Presence[] = [];
 
+/** What people who have a part of the app open are listed under. */
+export const placeKey = (place: string) => `place:${place}`;
+
 /** Who is where, sorted by what they are looking at. Answers stay the same until they change. */
 export class PresenceBoard {
   private sessions = new Map<string, Presence>();
   private ownSessionId: string | undefined;
   private others: readonly Presence[] = NOBODY;
-  /** By entity, and by entity and field. */
+  /** By part of the app, by entity, and by entity and field. */
   private places = new Map<string, readonly Presence[]>();
 
   get all() {
     return this.others;
   }
 
-  at(entityId: string, field?: string): readonly Presence[] {
-    return this.places.get(field === undefined ? entityId : `${entityId}:${field}`) ?? NOBODY;
+  /** `where` is the id of an entity or a `placeKey`. */
+  at(where: string, field?: string): readonly Presence[] {
+    return this.places.get(field === undefined ? where : `${where}:${field}`) ?? NOBODY;
   }
 
-  /** Each of these returns the ids of the entities where something is different now. */
+  /** Each of these returns the entities and parts of the app where something is different now. */
   replace(sessions: Presence[], ownSessionId: string | undefined): Set<string> {
     const before = [...this.sessions.values()];
     this.ownSessionId = ownSessionId;
@@ -42,20 +46,28 @@ export class PresenceBoard {
     this.others = [...this.sessions.values()].filter(
       (each) => each.sessionId !== this.ownSessionId,
     );
-    const ids = new Set(changed.flatMap(({ focus }) => (focus ? [focus.entityId] : [])));
-    for (const id of ids) {
-      for (const key of [...this.places.keys()]) if (key.startsWith(id)) this.places.delete(key);
+    const touched = new Set(changed.flatMap(whereIs));
+    for (const where of touched) {
+      for (const key of [...this.places.keys()]) {
+        if (key === where || key.startsWith(`${where}:`)) this.places.delete(key);
+      }
     }
     for (const presence of this.others) {
-      const { focus } = presence;
-      if (!focus || !ids.has(focus.entityId)) continue;
+      const { focus, place } = presence;
+      if (place && touched.has(placeKey(place))) this.add(placeKey(place), presence);
+      if (!focus || !touched.has(focus.entityId)) continue;
       this.add(focus.entityId, presence);
       if (focus.field !== null) this.add(`${focus.entityId}:${focus.field}`, presence);
     }
-    return ids;
+    return touched;
   }
 
   private add(key: string, presence: Presence) {
     this.places.set(key, [...(this.places.get(key) ?? []), presence]);
   }
 }
+
+const whereIs = ({ focus, place }: Presence) => [
+  ...(focus ? [focus.entityId] : []),
+  ...(place ? [placeKey(place)] : []),
+];

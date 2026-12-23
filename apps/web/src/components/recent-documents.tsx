@@ -3,10 +3,11 @@ import { useMemo } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { type PreviewLine, usePreview } from "@/hooks/use-preview";
 import { useSync } from "@/hooks/use-sync";
+import { t } from "@/lib/i18n";
 import { hrefOf, titleOf } from "@/lib/links";
 import { cn } from "@/lib/utils";
 import { Ago } from "./ago";
-import { Live, useOutline, Visitors } from "./presence";
+import { useOutline, Visitors } from "./presence";
 import { PersonOf } from "./value";
 
 const MAX_CARDS = 4;
@@ -21,12 +22,16 @@ export function RecentDocuments({ documents }: { documents: readonly LocalEntity
   );
   return (
     <ul
-      aria-label="Edited last"
+      aria-label={t("Edited last")}
       // One row, with as many cards as there is room for. On a phone, they are swiped.
       className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 py-1 sm:grid sm:snap-none sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] sm:grid-rows-1 sm:auto-rows-[0] sm:gap-y-0 sm:overflow-hidden"
     >
       {recent.map((document) => (
-        <li key={`${document.id} ${resets}`} className="w-3/5 shrink-0 snap-start sm:w-auto">
+        <li
+          key={`${document.id} ${resets}`}
+          data-record={document.id}
+          className="w-3/5 shrink-0 snap-start sm:w-auto"
+        >
           <DocumentCard document={document} />
         </li>
       ))}
@@ -51,9 +56,7 @@ function DocumentCard({ document }: { document: LocalEntity }) {
       <span className="flex flex-1 flex-col gap-1.5 border-t p-3">
         <span className="flex items-center gap-2">
           <span className="min-w-0 flex-1 truncate font-medium">
-            <Live id={id} field="title">
-              {titleOf(document) || "Untitled"}
-            </Live>
+            {titleOf(document) || t("Untitled")}
           </span>
           <Visitors id={id} />
         </span>

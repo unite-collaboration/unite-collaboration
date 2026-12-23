@@ -7,12 +7,13 @@ import { Item, ItemActions, ItemContent, ItemTitle } from "@/components/ui/item"
 import { useDates } from "@/hooks/use-dates";
 import { useMoney } from "@/hooks/use-settings";
 import { toInput } from "@/lib/fields";
+import { locale, t } from "@/lib/i18n";
 import { hrefOf } from "@/lib/links";
 import { CreateDialog } from "./create-record";
 import { Section } from "./section";
 
 const longDay = (day: string) =>
-  new Date(`${day}T00:00:00`).toLocaleDateString([], { dateStyle: "long" });
+  new Date(`${day}T00:00:00`).toLocaleDateString(locale, { dateStyle: "long" });
 
 /** When it is due next. A single date can be paid as planned, or turn out differently. */
 export function RecurringDates({ entity }: { entity: LocalEntity<"recurring_payment"> }) {
@@ -22,8 +23,8 @@ export function RecurringDates({ entity }: { entity: LocalEntity<"recurring_paym
   const [changing, setChanging] = useState<string>();
   const { title, direction, category, companyId, contactId, projectId, proposalId } = data;
   return (
-    <Section title="Next dates">
-      {open.length === 0 && <p className="text-muted-foreground">No more dates.</p>}
+    <Section title={t("Next dates")}>
+      {open.length === 0 && <p className="text-muted-foreground">{t("No more dates.")}</p>}
       <ul className="flex flex-col empty:hidden">
         {open.map(({ on, isDue, payment }, index) => (
           <li key={on} className="border-b last:border-b-0">
@@ -31,13 +32,13 @@ export function RecurringDates({ entity }: { entity: LocalEntity<"recurring_paym
               <ItemContent>
                 <ItemTitle>
                   {longDay(on)}
-                  {isDue && <Badge variant="secondary">Due</Badge>}
+                  {isDue && <Badge variant="secondary">{t("Due")}</Badge>}
                 </ItemTitle>
               </ItemContent>
               <ItemActions className="tabular-nums">
                 {payment ? (
                   <a href={hrefOf(payment)} className="hover:underline">
-                    {payment.data.amount ? money(payment.data.amount) : "Skipped"}
+                    {payment.data.amount ? money(payment.data.amount) : t("Skipped")}
                   </a>
                 ) : (
                   money(data.amount)
@@ -46,7 +47,7 @@ export function RecurringDates({ entity }: { entity: LocalEntity<"recurring_paym
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    aria-label={`Change only ${longDay(on)}`}
+                    aria-label={t("Change only {day}", { day: longDay(on) })}
                     onClick={() => setChanging(on)}
                   >
                     <PencilIcon />
@@ -55,7 +56,7 @@ export function RecurringDates({ entity }: { entity: LocalEntity<"recurring_paym
                 {index === 0 && (
                   <Button variant="outline" size="sm" onClick={() => void settle(on)}>
                     <CheckIcon data-icon="inline-start" />
-                    {payment ? "Settled" : "Paid as planned"}
+                    {payment ? t("Settled") : t("Paid as planned")}
                   </Button>
                 )}
               </ItemActions>
@@ -85,7 +86,7 @@ export function RecurringDates({ entity }: { entity: LocalEntity<"recurring_paym
             dueOn: changing,
           }}
           title={longDay(changing)}
-          description="Only this date changes. An amount of 0 skips it."
+          description={t("Only this date changes. An amount of 0 skips it.")}
           open
           onOpenChange={(open) => !open && setChanging(undefined)}
         />

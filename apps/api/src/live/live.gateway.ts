@@ -10,7 +10,7 @@ import {
   SubscribeMessage,
   WebSocketGateway,
 } from "@nestjs/websockets";
-import { type Actor, focusSchema, type LiveMessage } from "@unite/contracts";
+import { type Actor, focusSchema, type LiveMessage, placeSchema } from "@unite/contracts";
 import { Subscription } from "rxjs";
 import { WebSocket } from "ws";
 import { type Access, AccessService } from "../accounts/access.service.js";
@@ -18,7 +18,8 @@ import { isFromElsewhere, readToken } from "../actors/credentials.js";
 import { SyncService } from "../sync/sync.service.js";
 import { PresenceService } from "./presence.service.js";
 
-const HEARTBEAT_MS = 20_000;
+/** Whoever vanishes without a word is still shown for up to twice as long. */
+const HEARTBEAT_MS = 10_000;
 const MAX_BACKLOG_BYTES = 4_000_000;
 /** Close code clients take as "sign in again". */
 const UNAUTHORIZED = 4401;
@@ -98,6 +99,13 @@ export class LiveGateway
     if (session && focus.success) {
       await this.presence.focus(session.id, session.actor, focus.data);
     }
+  }
+
+  @SubscribeMessage("place")
+  place(@ConnectedSocket() socket: WebSocket, @MessageBody() body: unknown) {
+    const session = this.sessions.get(socket);
+    const place = placeSchema.nullable().safeParse(body ?? null);
+    if (session && place.success) this.presence.place(session.id, place.data);
   }
 
   onApplicationShutdown() {

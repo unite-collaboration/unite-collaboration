@@ -1,44 +1,28 @@
-import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
+import { hasBody } from "@unite/contracts";
+import type { LocalEntity } from "@unite/sync";
 import { useList } from "@/hooks/use-sync";
-import { describeSize, describeState } from "@/lib/files";
-import { hrefOf } from "@/lib/links";
-import { AddFilesButton, FileDrop, useAddFiles } from "./file-drop";
-import { Thumbnail } from "./thumbnail";
+import { useTextFiles } from "@/hooks/use-text-files";
+import { t } from "@/lib/i18n";
+import { FileCard } from "./file-card";
+import { DropZone, FileDrop, useAddFiles } from "./file-drop";
 
-export const useAttachments = (targetId: string) =>
-  useList("file")
-    .filter(({ data }) => data.targetId === targetId)
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-
-/** The files of a record. */
-export function Attachments({ targetId }: { targetId: string }) {
-  const files = useAttachments(targetId);
-  const adding = useAddFiles(targetId);
+/** All files of a record, whether its text shows them or not. They can be dropped anywhere on this part. */
+export function Attachments({ target: { id, type } }: { target: LocalEntity }) {
+  const adding = useAddFiles(id);
+  const inText = useTextFiles(hasBody(type) ? type : undefined, id);
+  const files = useList("file")
+    .filter(({ data }) => data.targetId === id)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return (
-    <FileDrop label="Files" className="min-h-40" {...adding}>
-      {files.length === 0 && (
-        <p className="text-muted-foreground">Drop files here, or choose them.</p>
-      )}
-      <ul className="flex flex-col gap-2 empty:hidden">
+    <FileDrop {...adding} label={t("Files")}>
+      <DropZone onFiles={(added) => void adding.add(added)} className="py-4" />
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-4 empty:hidden">
         {files.map((file) => (
-          <li key={file.id}>
-            <Item size="xs" variant="outline" render={<a href={hrefOf(file)} />}>
-              <ItemMedia>
-                <Thumbnail file={file} className="size-10" />
-              </ItemMedia>
-              <ItemContent className="min-w-0">
-                <ItemTitle>{file.data.name}</ItemTitle>
-                <ItemDescription>
-                  {describeState(file) ?? describeSize(file.data.size)}
-                </ItemDescription>
-              </ItemContent>
-            </Item>
+          <li key={file.id} data-record={file.id} className="min-w-0">
+            <FileCard file={file} isInText={inText.has(file.id)} />
           </li>
         ))}
       </ul>
-      <div>
-        <AddFilesButton variant="outline" add={adding.add} />
-      </div>
     </FileDrop>
   );
 }

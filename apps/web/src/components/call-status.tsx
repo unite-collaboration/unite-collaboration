@@ -4,14 +4,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { agentApi } from "@/lib/agent";
+import { t } from "@/lib/i18n";
 import { LinkButton } from "./link-button";
 
 const states: Record<AgentRequest["state"], string> = {
-  waiting: "Claude is being called",
-  called: "Claude is starting",
-  working: "Claude is working on it",
+  waiting: t("Claude is being called"),
+  called: t("Claude is starting"),
+  working: t("Claude is working on it"),
   done: "",
-  failed: "Claude did not answer",
+  failed: t("Claude did not answer"),
 };
 
 interface CallStatusProps {
@@ -41,12 +42,12 @@ export function CallStatus({ id, request, own }: CallStatusProps) {
           target="_blank"
           rel="noreferrer"
         >
-          Watch
+          {t("Watch")}
         </LinkButton>
       )}
       {own && hasFailed && (
         <Button variant="link" size="xs" onClick={() => void agentApi.retry(id).catch(() => {})}>
-          Try again
+          {t("Try again")}
         </Button>
       )}
     </div>

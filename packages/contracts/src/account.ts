@@ -19,16 +19,29 @@ export const personNameSchema = z
 export const googlePermissions = ["read_mail", "read_calendars", "write_events"] as const;
 export type GooglePermission = (typeof googlePermissions)[number];
 
+/** What unite can be read in. */
+export const languages = ["en", "de"] as const;
+export type Language = (typeof languages)[number];
+
+/** A picture somebody chose for themselves, in Base64. The server makes it small and square. */
+export const photoSchema = z.strictObject({ image: z.base64().max(15_000_000) });
+export type Photo = z.infer<typeof photoSchema>;
+
 export interface Account {
   email: string;
   /** What Google may be asked for. Null until they have signed in with Google for the first time. */
   permissions: GooglePermission[] | null;
   /** Whether an email follows when something in the inbox stays unopened. */
   emailAlerts: boolean;
+  /** For emails and push messages. Follows what they chose in the app. */
+  language: Language;
+  /** Whether they chose their picture themselves. Otherwise it is the one from Google. */
+  hasOwnPhoto: boolean;
 }
 
 export const accountSettingsSchema = z.strictObject({
   emailAlerts: z.boolean().optional(),
+  language: z.enum(languages).optional(),
 });
 export type AccountSettings = z.infer<typeof accountSettingsSchema>;
 

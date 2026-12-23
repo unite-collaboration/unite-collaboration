@@ -14,13 +14,15 @@ import {
 import { useSteady } from "@/hooks/use-steady";
 import { useEntity } from "@/hooks/use-sync";
 import { fieldOf } from "@/lib/fields";
+import { t } from "@/lib/i18n";
 import { hrefOf, titleOf, typeNames } from "@/lib/links";
 import { typeIcons } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { Ago } from "./ago";
 import { CreateDialog } from "./create-record";
-import { Live, Visitors } from "./presence";
+import { Visitors } from "./presence";
 import { SortableRow } from "./sortable-rows";
+import { TableFrame } from "./table-frame";
 import { PersonOf, Value } from "./value";
 
 interface DocumentRowsProps {
@@ -51,35 +53,43 @@ export function DocumentRows({
   const add = useCallback((id: string) => setAddingTo(id), []);
   return (
     <div className="flex min-w-0 flex-col items-start gap-2">
-      <Table aria-label="Documents">
-        <TableHeader className="sr-only">
-          <TableRow>
-            {!isFound && <TableHead>Move</TableHead>}
-            <TableHead>Title</TableHead>
-            <TableHead>Belongs to</TableHead>
-            <TableHead>Edited</TableHead>
-            <TableHead>Add</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {shown.map((document) => (
-            <DocumentRow
-              key={document.id}
-              document={document}
-              search={search}
-              isFound={isFound}
-              depth={depths?.get(document.id) ?? 0}
-              hasInside={withInside?.has(document.id) ?? false}
-              isFolded={folded?.has(document.id) ?? false}
-              onFold={onFold}
-              onAdd={add}
-            />
-          ))}
-        </TableBody>
-      </Table>
+      <TableFrame>
+        <Table aria-label={t("Documents")}>
+          <TableHeader>
+            <TableRow className="*:text-muted-foreground">
+              {!isFound && (
+                <TableHead>
+                  <span className="sr-only">{t("Move")}</span>
+                </TableHead>
+              )}
+              <TableHead>{t("Title")}</TableHead>
+              <TableHead className="hidden sm:table-cell">{t("Belongs to")}</TableHead>
+              <TableHead>{t("Edited")}</TableHead>
+              <TableHead>
+                <span className="sr-only">{t("Add")}</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {shown.map((document) => (
+              <DocumentRow
+                key={document.id}
+                document={document}
+                search={search}
+                isFound={isFound}
+                depth={depths?.get(document.id) ?? 0}
+                hasInside={withInside?.has(document.id) ?? false}
+                isFolded={folded?.has(document.id) ?? false}
+                onFold={onFold}
+                onAdd={add}
+              />
+            ))}
+          </TableBody>
+        </Table>
+      </TableFrame>
       {hidden > 0 && (
         <Button variant="ghost" size="sm" onClick={showMore}>
-          Show more ({hidden})
+          {t("Show more ({n})", { n: hidden })}
         </Button>
       )}
       {addingTo && (
@@ -108,13 +118,12 @@ interface DocumentRowProps {
 /** Deeper ones are not indented any further, so that there is room for the title. */
 const MAX_INDENT = 10;
 
-const rowStyle =
-  "border-0 has-aria-expanded:bg-transparent has-aria-expanded:hover:bg-muted/50 [&>td]:py-1 [&>td:first-child]:rounded-l-xl [&>td:last-child]:rounded-r-xl";
+const rowStyle = "[&>td]:py-1";
 
 const DocumentRow = memo(function DocumentRow(props: DocumentRowProps) {
   const { document, search, isFound, depth, hasInside, isFolded, onFold, onAdd } = props;
   const { id, updatedAt, updatedBy } = document;
-  const title = titleOf(document) || "Untitled";
+  const title = titleOf(document) || t("Untitled");
   const Icon = hasInside ? NotebookTextIcon : FileTextIcon;
   const levels = Array.from({ length: Math.min(depth, MAX_INDENT) }, (_, level) => level);
   const cells = (
@@ -132,7 +141,7 @@ const DocumentRow = memo(function DocumentRow(props: DocumentRowProps) {
               size="icon-xs"
               className="text-muted-foreground aria-expanded:not-hover:bg-transparent"
               aria-expanded={!isFolded}
-              aria-label={`Inside ${title}`}
+              aria-label={t("Inside {title}", { title })}
               onClick={() => onFold?.(id, !isFolded)}
             >
               <ChevronRightIcon className={cn("transition-transform", !isFolded && "rotate-90")} />
@@ -145,14 +154,10 @@ const DocumentRow = memo(function DocumentRow(props: DocumentRowProps) {
             className="flex min-w-0 flex-1 items-center gap-2 self-stretch rounded-lg px-1.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
             <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-            <span className="truncate font-medium">
-              <Live id={id} field="title">
-                {title}
-              </Live>
-            </span>
+            <span className="truncate font-medium">{title}</span>
+            <Visitors id={id} />
             {isFound && <Around document={document as LocalEntity<"document">} />}
           </a>
-          <Visitors id={id} />
         </span>
       </TableCell>
       <TableCell className="hidden max-w-64 sm:table-cell">
@@ -169,7 +174,7 @@ const DocumentRow = memo(function DocumentRow(props: DocumentRowProps) {
           variant="ghost"
           size="icon-xs"
           className="text-muted-foreground focus-visible:opacity-100 group-hover/row:opacity-100 pointer-fine:opacity-0"
-          aria-label={`New document inside ${title}`}
+          aria-label={t("New document inside {title}", { title })}
           onClick={() => onAdd(id)}
         >
           <PlusIcon />
@@ -177,7 +182,12 @@ const DocumentRow = memo(function DocumentRow(props: DocumentRowProps) {
       </TableCell>
     </>
   );
-  if (isFound) return <TableRow className={cn("group/row", rowStyle)}>{cells}</TableRow>;
+  if (isFound)
+    return (
+      <TableRow data-record={id} className={cn("group/row", rowStyle)}>
+        {cells}
+      </TableRow>
+    );
   return (
     <SortableRow id={id} name={title} className={rowStyle}>
       {cells}
@@ -188,7 +198,13 @@ const DocumentRow = memo(function DocumentRow(props: DocumentRowProps) {
 /** What a document is inside of, where the outline does not show it. */
 function Around({ document }: { document: LocalEntity<"document"> }) {
   const parent = useEntity(document.data.parentId, "document");
-  return parent && <span className="truncate text-muted-foreground">in {titleOf(parent)}</span>;
+  return (
+    parent && (
+      <span className="truncate text-muted-foreground">
+        {t("in {title}", { title: titleOf(parent) })}
+      </span>
+    )
+  );
 }
 
 const owners: Record<string, EntityType> = {

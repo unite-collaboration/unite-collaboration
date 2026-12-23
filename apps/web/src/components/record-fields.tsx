@@ -4,19 +4,23 @@ import { useId } from "react";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { useEntity } from "@/hooks/use-sync";
 import { type Field as AnyField, fieldOf, fieldsOf } from "@/lib/fields";
+import { t } from "@/lib/i18n";
 import { hrefOf, titleOf } from "@/lib/links";
-import { Ago } from "./ago";
 import { FieldInput } from "./field-input";
 import { LinkButton } from "./link-button";
 import { LongLine } from "./long-line";
-import { Visitors } from "./presence";
+import { Mark } from "./presence";
 import { QuietInput } from "./quiet-input";
-import { PersonOf } from "./value";
+import { RecordBadge } from "./record-badge";
 
 const readField = (entity: LocalEntity, name: string) =>
   (entity.data as unknown as Record<string, unknown>)[name];
 
 const isTitle = ({ name }: AnyField) => name === "title" || name === "name";
+
+/** A file may be shown in the text of what it belongs to, so it stays there. */
+const isSettled = (entity: LocalEntity, { name }: AnyField) =>
+  entity.type === "file" && name === "targetId" && Boolean(readField(entity, name));
 
 /** Everything short there is to say about a record, one below the other. */
 export function RecordFields({ entity }: { entity: LocalEntity }) {
@@ -28,34 +32,42 @@ export function RecordFields({ entity }: { entity: LocalEntity }) {
       (field.name !== "closedAt" || readField(entity, field.name)),
   );
   return (
-    <div className="@container flex w-full flex-col gap-4">
+    <div className="@container w-full">
       <FieldGroup className="gap-1">
         {fields.map((field) => (
           <Property key={field.name} entity={entity} field={field} />
         ))}
       </FieldGroup>
-      <p className="flex items-center gap-2 border-t pt-4 text-muted-foreground text-xs">
-        <PersonOf id={entity.updatedBy} />
-        <span>
-          Edited <Ago at={entity.updatedAt} />
-        </span>
-      </p>
     </div>
   );
 }
 
 function Property({ entity, field }: { entity: LocalEntity; field: AnyField }) {
   const id = useId();
+  const target = useEntity(isSettled(entity, field) ? String(readField(entity, field.name)) : "");
+  if (target) {
+    return (
+      <div className="flex min-h-9 items-center gap-3 text-sm">
+        <span className="w-26 @md:w-44 shrink-0 text-muted-foreground">{field.label}</span>
+        <a
+          href={hrefOf(target)}
+          data-record={target.id}
+          className="flex min-w-0 rounded-full px-2 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+          <RecordBadge entity={target} className="hover:bg-muted" />
+        </a>
+      </div>
+    );
+  }
   return (
     <Field orientation="horizontal" className="*:data-[slot=field-label]:flex-none">
-      <FieldLabel htmlFor={id} className="w-20 @md:w-44 font-normal text-muted-foreground">
+      <FieldLabel htmlFor={id} className="w-26 @md:w-44 font-normal text-muted-foreground">
         {field.label}
       </FieldLabel>
       <div className="flex min-w-0 flex-1 items-center gap-1">
         <div className="min-w-0 flex-1">
           <QuietInput id={id} entity={entity} field={field} />
         </div>
-        <Visitors id={entity.id} field={field.name} />
         <Follow field={field} value={readField(entity, field.name)} />
       </div>
     </Field>
@@ -72,7 +84,7 @@ function Follow({ field, value }: { field: AnyField; value: unknown }) {
     <LinkButton
       variant="ghost"
       size="icon-sm"
-      aria-label={`Open ${target ? titleOf(target) : String(value)}`}
+      aria-label={t("Open {title}", { title: target ? titleOf(target) : String(value) })}
       href={href}
       {...(isOutside && { target: "_blank", rel: "noreferrer" })}
     >
@@ -103,25 +115,27 @@ export function TitleField({ entity }: { entity: LocalEntity }) {
   );
 }
 
-/** What somebody wants to remember, for records that have no text of their own. */
-export function NotesField({ entity }: { entity: LocalEntity }) {
+/** What a file is about. Everything else has a text of its own. */
+export function DescriptionField({ entity }: { entity: LocalEntity }) {
   const id = useId();
-  const field = fieldOf(entity.type, entity.type === "file" ? "description" : "notes");
+  const field = fieldOf(entity.type, "description");
   if (!field) return null;
   return (
     <Field>
       <FieldLabel htmlFor={id} className="text-muted-foreground">
         {field.label}
-        <Visitors id={entity.id} field={field.name} />
       </FieldLabel>
-      <FieldInput
-        id={id}
-        entity={entity}
-        field={field}
-        placeholder="Write something down"
-        // The text starts where the title does.
-        className="-mx-3 w-auto! rounded-xl border-transparent bg-transparent py-1 leading-relaxed hover:bg-muted/50 focus-visible:border-transparent focus-visible:bg-muted/50 focus-visible:ring-0 dark:bg-transparent"
-      />
+      {/* The text starts where the title does. */}
+      <div className="relative -mx-3 w-auto!">
+        <FieldInput
+          id={id}
+          entity={entity}
+          field={field}
+          placeholder={t("Write something down")}
+          className="rounded-xl border-transparent bg-transparent py-1 leading-relaxed hover:bg-muted/50 focus-visible:border-transparent focus-visible:bg-muted/50 focus-visible:ring-0 dark:bg-transparent"
+        />
+        <Mark id={entity.id} field={field.name} />
+      </div>
     </Field>
   );
 }

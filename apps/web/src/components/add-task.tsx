@@ -2,6 +2,7 @@ import { PlusIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { t } from "@/lib/i18n";
 
 interface AddTaskProps {
   onAdd: (title: string) => unknown;
@@ -10,7 +11,7 @@ interface AddTaskProps {
 }
 
 /** For writing down one task after the other without leaving the page. */
-export function AddTask({ onAdd, label = "Add task" }: AddTaskProps) {
+export function AddTask({ onAdd, label = t("Add task") }: AddTaskProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   function add(event: FormEvent<HTMLFormElement>) {
@@ -31,7 +32,7 @@ export function AddTask({ onAdd, label = "Add task" }: AddTaskProps) {
         onClick={() => setIsOpen(true)}
       >
         <PlusIcon data-icon="inline-start" />
-        Add task
+        {t("Add task")}
       </Button>
     );
   }
@@ -41,7 +42,7 @@ export function AddTask({ onAdd, label = "Add task" }: AddTaskProps) {
         ref={(element) => element?.focus()}
         name="title"
         aria-label={label}
-        placeholder="What is there to do?"
+        placeholder={t("What is there to do?")}
         maxLength={500}
         autoComplete="off"
         onKeyDown={({ key }) => key === "Escape" && setIsOpen(false)}

@@ -46,6 +46,7 @@ People see what you are looking at: reading or changing a record moves your focu
 Call who_is_here to see what others are looking at. If someone is editing a field, do not change that field. The body of a document is different: there, everyone can write at the same time.
 Documents, meetings and proposals have a text that consists of blocks. Read them with get, then use edit_text to change only the blocks you mean to change.
 Records point to each other with fields such as projectId. find with linkedTo returns what points to a record. Attendees of a meeting and line items of a proposal are records of their own.
+Whatever else is about each other is connected by a reference, a record with fromId and toId. A meeting can have any number of them, for example to every project, opportunity and task that was talked about, and each of those shows the meeting too. Look with find linkedTo before you create one, so that nothing is connected twice. A field such as projectId is for the one thing a record belongs to.
 Documents can be inside other documents, as deep as you like: see parentId, and outline for an overview.
 Nothing has to belong to anything: a contact needs no company, a payment no proposal, a document no project.
 To bring in a lot at once, use create_many. For a large file, send its bytes to PUT /api/blobs/<SHA-256 in hex> with your access token and the content type application/octet-stream, then call create_file with that hash.
@@ -321,7 +322,7 @@ export class McpToolsService {
                 data: z
                   .record(z.string(), z.unknown())
                   .describe("The same fields as in create_<type>, also createdAt and updatedAt"),
-                markdown: markdown.describe("The text of a document, meeting or proposal"),
+                markdown: markdown.describe("The text of the record"),
               }),
             )
             .min(1)
@@ -544,7 +545,7 @@ export class McpToolsService {
       "edit_text",
       {
         description:
-          "Write in the text of a document, meeting or proposal. People see your cursor and each block as it appears. Changes are applied in order.",
+          "Write in the text of a record, such as the notes of a task or a meeting. People see your cursor and each block as it appears. Changes are applied in order.",
         inputSchema: { id, changes: z.array(bodyChangeSchema).min(1).max(50) },
       },
       async ({ id: documentId, changes }) => {

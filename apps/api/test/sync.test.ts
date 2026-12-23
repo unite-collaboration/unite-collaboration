@@ -77,16 +77,16 @@ describe("offline work", () => {
     const [a, b] = [await device(anna), await device(ben)];
     const known = await sharedTask(a, b);
     a.goOffline();
-    await a.client.update("task", known, { notes: "written offline" });
+    await a.client.update("task", known, { dueOn: "2030-01-01" });
     const id = await a.client.create("task", { title: "New" });
     a.crash();
     await a.start();
-    expect(task(a, known)?.data.notes).toBe("written offline");
+    expect(task(a, known)?.data.dueOn).toBe("2030-01-01");
     expect(task(a, id)).toBeDefined();
 
     a.goOnline();
     await eventually(() => {
-      expect(task(b, known)?.data.notes).toBe("written offline");
+      expect(task(b, known)?.data.dueOn).toBe("2030-01-01");
       expect(task(b, id)).toBeDefined();
     });
   });
@@ -231,7 +231,7 @@ describe("server", () => {
     const [zero, emoji] = [randomUUID(), randomUUID()];
     const response = await push([
       create("task", { title: "Zero\u0000 byte" }, zero),
-      create("task", { title: "Half \ud83d", notes: "Whole 😀" }, emoji),
+      create("task", { title: "Half \ud83d and whole 😀" }, emoji),
       create("task", { title: "Year", dueOn: "0000-01-01" }),
       create("meeting", { title: "Moment", startsAt: "0000-01-01T00:00:00Z" }),
       create("meeting", { title: "Moment", startsAt: "9999-12-31T23:59:59-05:00" }),
@@ -247,7 +247,7 @@ describe("server", () => {
       "applied",
     ]);
     expect((await history(zero))[0]?.data).toMatchObject({ title: "Zero byte" });
-    expect((await history(emoji))[0]?.data).toMatchObject({ title: "Half ", notes: "Whole 😀" });
+    expect((await history(emoji))[0]?.data).toMatchObject({ title: "Half  and whole 😀" });
   });
 
   it("refuses what only the database notices, instead of trying for ever", async () => {
@@ -289,12 +289,16 @@ describe("server", () => {
 
   it("does not reset fields an update leaves out", async () => {
     const a = await device(anna);
-    const id = await a.client.create("task", { title: "Keep", status: "someday", notes: "Notes" });
+    const id = await a.client.create("task", {
+      title: "Keep",
+      status: "someday",
+      dueOn: "2030-01-01",
+    });
     await a.client.update("task", id, { title: "Kept" });
     await eventually(() => expect(a.client.pendingCount).toBe(0));
     expect((await history(id))[0]).toMatchObject({
       changes: [{ actorId: anna.actor.id, fields: ["title"] }],
-      data: { title: "Kept", status: "someday", notes: "Notes" },
+      data: { title: "Kept", status: "someday", dueOn: "2030-01-01" },
     });
   });
 
@@ -542,7 +546,10 @@ describe("chaos", () => {
         created.add(await actor.client.create("task", { title: `Task ${step}` }));
       } else if (dice < 57) await actor.client.delete("task", target.id);
       else if (dice < 78) await actor.client.update("task", target.id, { title: `Title ${step}` });
-      else await actor.client.update("task", target.id, { notes: `Notes ${step}` });
+      else {
+        const dueOn = `${2_000 + step}-01-01`;
+        await actor.client.update("task", target.id, { dueOn });
+      }
       if (dice % 10 === 0) await new Promise((resolve) => setTimeout(resolve, 10));
     }
 
@@ -554,7 +561,7 @@ describe("chaos", () => {
         .sort((one, other) => one.id.localeCompare(other.id));
     await eventually(async () => {
       const { rows } = await workspace.sql.query(
-        `select id, version, title, notes from entity join task using (id)
+        `select id, version, title, due_on::text as "dueOn" from entity join task using (id)
          where deleted_at is null order by id`,
       );
       for (const each of all) {
@@ -563,7 +570,7 @@ describe("chaos", () => {
           id,
           version,
           title: data.title,
-          notes: data.notes,
+          dueOn: data.dueOn,
         }));
         expect(seen).toEqual(rows);
       }

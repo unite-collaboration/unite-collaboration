@@ -20,6 +20,9 @@ const publicColumns = {
   disabled: sql<boolean>`("actor"."disabled_at" is not null or exists (
     select from "actor" as "owner"
     where "owner"."id" = "actor"."owner_id" and "owner"."disabled_at" is not null))`,
+  photo: sql<string | null>`(
+    select "version" from "actor_photo" where "actor_photo"."actor_id" = "actor"."id"
+    order by "is_own" desc limit 1)`,
 };
 
 @Injectable()
@@ -32,7 +35,7 @@ export class ActorsService {
     const created = { id: randomUUID(), kind: "agent" as const, name, ownerId };
     await this.db.insert(actor).values({ ...created, tokenHash: hashSecret(token) });
     await ensureSettings(this.db, created.id);
-    return { actor: { ...created, disabled: false } satisfies Actor, token };
+    return { actor: { ...created, disabled: false, photo: null } satisfies Actor, token };
   }
 
   /** Somebody who can sign in only once they have an account or a session. */
@@ -40,7 +43,7 @@ export class ActorsService {
     const created = { id: randomUUID(), kind: "human" as const, name, ownerId: null };
     await tx.insert(actor).values(created);
     await ensureSettings(tx, created.id);
-    return { ...created, disabled: false };
+    return { ...created, disabled: false, photo: null };
   }
 
   async find(id: string): Promise<Actor | undefined> {

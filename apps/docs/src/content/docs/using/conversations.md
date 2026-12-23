@@ -8,6 +8,9 @@ Everything in unite is visible to everybody, except conversations and your inbox
 in a conversation see it, with its messages, files and the comments on them. Others cannot find it either,
 and do not see who is looking at it.
 
+_Messages_ lists everybody in the workspace. Click a name and write: there is nothing to set up first. For
+several people, make a group with the plus next to _Groups_.
+
 - Attach files with the plus, by dropping them, or by pasting a picture.
 - Whoever is added sees everything that was said before.
 - When somebody leaves, the conversation disappears from their devices.

@@ -1,10 +1,17 @@
+import type { Focus } from "@unite/contracts";
 import type { SyncClient } from "@unite/sync";
 import { Awareness } from "y-protocols/awareness";
-import type { Doc } from "yjs";
-import { colorOf } from "@/components/presence";
+import {
+  createAbsolutePositionFromRelativePosition,
+  createRelativePositionFromJSON,
+  type Doc,
+} from "yjs";
+import { colorOf, nameOnFlag, toneOf } from "@/components/presence";
 
 /** Moving the cursor should not send a message per pixel. */
 const SEND_MS = 80;
+/** Whoever only uses a menu or a button of the editor is still at the same place in the text. */
+const LEAVE_MS = 1_500;
 
 /**
  * Connects the editor's cursors with the presence everyone already has, so that there is one answer
@@ -18,6 +25,9 @@ export function connectAwareness(client: SyncClient, doc: Doc, entityId: string)
   const send = () => {
     timer = undefined;
     const cursor = awareness.getLocalState()?.cursor;
+    // They are at a field or at another record by now, and that has been said already.
+    const own = client.ownFocus;
+    if (!cursor && (own?.entityId !== entityId || own.field !== "body")) return;
     client.setFocus(
       cursor
         ? {
@@ -31,19 +41,30 @@ export function connectAwareness(client: SyncClient, doc: Doc, entityId: string)
     );
   };
 
+  /**
+   * A cursor is told right away, and what was written before it a moment later. Until that is here, it
+   * points at something nobody knows yet, and the editor would show nothing at all.
+   */
+  const isKnown = ({ anchor, head }: NonNullable<Focus["cursor"]>) =>
+    [anchor, head].every((position) =>
+      createAbsolutePositionFromRelativePosition(createRelativePositionFromJSON(position), doc),
+    );
+
   const show = () => {
+    const states = awareness.getStates();
     const present = new Map<number, object>();
     for (const { sessionId, actorId, focus } of client.presence) {
       if (focus?.entityId !== entityId || !focus.cursor) continue;
+      if (actorId === client.actorId) continue;
       const number = numbers.get(sessionId) ?? -1 - numbers.size;
       numbers.set(sessionId, number);
-      const name = client.actors.find(({ id }) => id === actorId)?.name ?? "";
-      present.set(number, {
-        user: { name, color: colorOf(client.actors, actorId) },
-        cursor: focus.cursor,
-      });
+      const before = states.get(number)?.cursor as Focus["cursor"];
+      // It stays where it was until then.
+      const cursor = isKnown(focus.cursor) ? focus.cursor : before;
+      if (!cursor) continue;
+      const name = nameOnFlag(client.actors, actorId);
+      present.set(number, { user: { name, color: colorOf(client.actors, actorId) }, cursor });
     }
-    const states = awareness.getStates();
     const changes = { added: [] as number[], updated: [] as number[], removed: [] as number[] };
     for (const number of numbers.values()) {
       const [before, after] = [states.get(number), present.get(number)];
@@ -62,13 +83,24 @@ export function connectAwareness(client: SyncClient, doc: Doc, entityId: string)
   };
 
   let sent = "null";
+  let isLeaving = false;
   awareness.on("change", (_changes: unknown, origin: unknown) => {
     const cursor = JSON.stringify(awareness.getLocalState()?.cursor ?? null);
     if (origin !== "local" || cursor === sent) return;
     sent = cursor;
-    timer ??= setTimeout(send, SEND_MS);
+    if (cursor === "null") {
+      clearTimeout(timer);
+      timer = setTimeout(send, LEAVE_MS);
+      isLeaving = true;
+      return;
+    }
+    if (isLeaving) clearTimeout(timer);
+    if (isLeaving || !timer) timer = setTimeout(send, SEND_MS);
+    isLeaving = false;
   });
-  const unsubscribe = client.subscribe(show);
+  const unsubscribe = client.watch("presence", show);
+  // Before the editor draws the new text, so that text and cursor move together.
+  doc.on("beforeObserverCalls", show);
   show();
 
   return {
@@ -76,7 +108,25 @@ export function connectAwareness(client: SyncClient, doc: Doc, entityId: string)
     disconnect() {
       clearTimeout(timer);
       unsubscribe();
+      doc.off("beforeObserverCalls", show);
       awareness.destroy();
     },
   };
+}
+
+/** The cursor of somebody else, with the same flag that shows them everywhere. It is always there. */
+export function drawCursor({ name, color }: { name: string; color: string }): HTMLElement {
+  const cursor = document.createElement("span");
+  cursor.className = "person-cursor";
+  cursor.style.setProperty("--person", toneOf(color));
+  const line = document.createElement("span");
+  line.className = "person-cursor-line";
+  line.contentEditable = "false";
+  const flag = document.createElement("span");
+  flag.className = "person-flag person-cursor-flag";
+  flag.textContent = name;
+  line.append(flag);
+  // Without letters around it, browsers put their own cursor in the wrong place.
+  cursor.append("\u2060", line, "\u2060");
+  return cursor;
 }

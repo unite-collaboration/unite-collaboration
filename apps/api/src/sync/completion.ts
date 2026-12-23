@@ -109,6 +109,7 @@ export async function tidy<T extends EntityData>(
 
 const membersIn = async (tx: Transaction) =>
   (await tx.select().from(actor)).map(({ id, kind, name, ownerId, disabledAt }) => ({
+    photo: null,
     id,
     kind,
     name,

@@ -2,15 +2,17 @@ import { type Actor, displayName, isUnread } from "@unite/contracts";
 import type { LocalEntity, SyncClient } from "@unite/sync";
 import { useMemo } from "react";
 import { addFiles } from "@/lib/files";
+import { language, t } from "@/lib/i18n";
 import { rememberedActor } from "@/lib/session";
-import { useActors, useClient, useList } from "./use-sync";
+import { useActors, useClient, useList, useSync } from "./use-sync";
 
 export interface Conversation {
+  /** Empty as long as nothing was said to somebody. */
   id: string;
   title: string;
   people: Actor[];
   messages: LocalEntity<"message">[];
-  entity: LocalEntity<"conversation">;
+  entity: LocalEntity<"conversation"> | undefined;
   latest: LocalEntity<"message"> | undefined;
   unread: number;
   /** How this person takes part. */
@@ -55,13 +57,62 @@ export function useConversations(): Conversation[] {
           messages: all,
           latest: all.at(-1),
           title:
-            data.name || others.map((other) => displayName(other, actors)).join(", ") || "Only you",
+            data.name ||
+            others.map((other) => displayName(other, actors, language)).join(", ") ||
+            t("Only you"),
           unread: own ? all.filter((message) => isUnread(message, own.data)).length : 0,
           at: all.at(-1)?.createdAt ?? createdAt,
         };
       })
       .toSorted((a, b) => b.at.localeCompare(a.at));
   }, [actors, conversations, participants, messages, me]);
+}
+
+export interface Colleague {
+  actor: Actor;
+  /** What the two have said to each other. A new one if that is nothing yet. */
+  conversation: Conversation;
+  isHere: boolean;
+}
+
+/**
+ * Everyone this person can write to, whether they have done so or not, and the conversations with several
+ * people or a name. Whoever wrote last comes first.
+ */
+export function useContacts() {
+  const conversations = useConversations();
+  const { actors, presence } = useSync();
+  const me = rememberedActor()?.id;
+  const isDirect = ({ entity, people }: Conversation) => !entity?.data.name && people.length === 2;
+  const direct = conversations.filter(isDirect);
+  const colleagues = actors
+    .filter(({ id, kind, disabled }) => id !== me && kind === "human" && !disabled)
+    .map((actor): Colleague => {
+      const known = direct.find(({ people }) => people.some(({ id }) => id === actor.id));
+      return {
+        actor,
+        conversation: known ?? {
+          id: "",
+          title: displayName(actor, actors, language),
+          people: [actor],
+          messages: [],
+          entity: undefined,
+          latest: undefined,
+          unread: 0,
+          own: undefined,
+        },
+        isHere: presence.some(({ actorId }) => actorId === actor.id),
+      };
+    });
+  const at = ({ conversation }: Colleague) => conversation.latest?.createdAt ?? "";
+  const shown = new Set(colleagues.map(({ conversation }) => conversation.id));
+  return {
+    colleagues: colleagues.toSorted(
+      (a, b) => at(b).localeCompare(at(a)) || a.actor.name.localeCompare(b.actor.name),
+    ),
+    // Also those with somebody who is no longer here.
+    groups: conversations.filter(({ id }) => !shown.has(id)),
+  };
 }
 
 /** The conversation without a name that exactly these people already have with this person. */

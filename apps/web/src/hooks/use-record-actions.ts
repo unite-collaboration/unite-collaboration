@@ -1,0 +1,261 @@
+import {
+  type Actor,
+  addDays,
+  canAssignTo,
+  displayName,
+  type EntityType,
+  type UpdateData,
+} from "@unite/contracts";
+import type { LocalEntity } from "@unite/sync";
+import {
+  CalendarClockIcon,
+  CheckIcon,
+  CircleDotIcon,
+  CopyIcon,
+  HistoryIcon,
+  LinkIcon,
+  type LucideIcon,
+  PanelRightOpenIcon,
+  PanelTopOpenIcon,
+  PlusIcon,
+  Trash2Icon,
+  UserIcon,
+} from "lucide-react";
+import { toast } from "@/components/ui/toast";
+import { describeDay, type Field, fieldOf, nameOfOption } from "@/lib/fields";
+import { language, t } from "@/lib/i18n";
+import { hrefOf, nameWithin, newNameOf, sectionOf, titleOf } from "@/lib/links";
+import { typeIcons } from "@/lib/navigation";
+import { isPageOf, openBeside } from "@/lib/route";
+import { rememberedActor } from "@/lib/session";
+import { useRemove } from "./use-remove";
+import { useClient } from "./use-sync";
+import { today } from "./use-today";
+
+export interface Choosable {
+  id: string;
+  label: string;
+  /** Shown like an option of this field. */
+  option?: string;
+  actor?: Actor;
+}
+
+export interface RecordAction {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  isDestructive?: boolean;
+  run?: () => unknown;
+  /** Instead of `run`: one of several values. */
+  choose?: {
+    field: Field;
+    current: string;
+    options: Choosable[];
+    run: (id: string) => unknown;
+  };
+}
+
+/** The fields worth changing without opening a record. */
+const quick: Partial<Record<EntityType, string[]>> = {
+  task: ["status", "assigneeId", "dueOn"],
+  project: ["status", "ownerId", "dueOn"],
+  opportunity: ["stage", "ownerId", "closesOn"],
+  proposal: ["status", "validUntil"],
+  meeting: ["status"],
+  company: ["kind"],
+};
+
+/** What can be added to a record from outside, and by which field it belongs to it. */
+const additions: Partial<Record<EntityType, { type: EntityType; field: string }[]>> = {
+  project: [{ type: "task", field: "projectId" }],
+  document: [{ type: "document", field: "parentId" }],
+  company: [
+    { type: "contact", field: "companyId" },
+    { type: "opportunity", field: "companyId" },
+  ],
+  opportunity: [
+    { type: "proposal", field: "opportunityId" },
+    { type: "task", field: "aboutId" },
+  ],
+  contact: [{ type: "task", field: "aboutId" }],
+  meeting: [{ type: "task", field: "aboutId" }],
+  proposal: [{ type: "task", field: "aboutId" }],
+};
+
+export interface NewRecord {
+  type: EntityType;
+  preset: Record<string, unknown>;
+}
+
+const icons: Partial<Record<Field["kind"], LucideIcon>> = {
+  choice: CircleDotIcon,
+  actor: UserIcon,
+  day: CalendarClockIcon,
+};
+
+/**
+ * What can be done with a record, in groups. The menu on its page and the one that opens with a right click
+ * offer the same. `onNew` opens the drawer for something that belongs to it, `onHistory` that with its
+ * earlier versions.
+ */
+export function useRecordActions(
+  onNew: (record: NewRecord) => void,
+  onHistory: (entity: LocalEntity) => void,
+) {
+  const client = useClient();
+  const remove = useRemove();
+
+  const optionsOf = (field: Field, current: string): Choosable[] => {
+    const none = field.required ? [] : [{ id: "", label: t("None") }];
+    if (field.kind === "choice") {
+      return field.options.map((option) => ({ id: option, label: nameOfOption(option), option }));
+    }
+    if (field.kind === "actor") {
+      const me = rememberedActor();
+      const people = client.actors.filter(
+        (actor) =>
+          !actor.disabled && (field.name !== "assigneeId" || (!!me && canAssignTo(actor, me))),
+      );
+      return [
+        ...people.map((actor) => ({
+          id: actor.id,
+          label: displayName(actor, client.actors, language),
+          actor,
+        })),
+        ...none,
+      ];
+    }
+    const now = today();
+    const days = [now, addDays(now, 1), addDays(now, 7)];
+    if (current && !days.includes(current)) days.unshift(current);
+    const labels = new Map([[addDays(now, 7), t("In a week")]]);
+    return [
+      ...days.map((day) => ({ id: day, label: labels.get(day) ?? describeDay(day, now) })),
+      ...none,
+    ];
+  };
+
+  const change = ({ type, id, data }: LocalEntity, name: string): RecordAction[] => {
+    const field = fieldOf(type, name);
+    if (!field) return [];
+    const current = String((data as unknown as Record<string, unknown>)[name] ?? "");
+    return [
+      {
+        id: name,
+        label: field.label,
+        icon: icons[field.kind] ?? CircleDotIcon,
+        choose: {
+          field,
+          current,
+          options: optionsOf(field, current),
+          run: (value) =>
+            client.update(type, id, { [name]: value || null } as UpdateData<EntityType>),
+        },
+      },
+    ];
+  };
+
+  const copy = async (text: string, note: string) => {
+    await navigator.clipboard.writeText(text);
+    toast.add({ title: note });
+  };
+
+  /** `isOpen` leaves out what makes no sense on the page of the record itself. */
+  return (entity: LocalEntity, isOpen = false): RecordAction[][] => {
+    const { id, type } = entity;
+    const title = titleOf(entity);
+    const isText = type === "message" || type === "comment";
+    const own = entity.createdBy === rememberedActor()?.id;
+    const removal: RecordAction = {
+      id: "delete",
+      label: t("Delete {name}", { name: nameWithin(type) }),
+      icon: Trash2Icon,
+      isDestructive: true,
+      run: async () => {
+        // Its page would be empty.
+        if (isPageOf(id)) location.hash = `#/${sectionOf(type) ?? "today"}`;
+        await remove(entity, isText ? t("Deleted") : t("“{title}” is in the trash", { title }));
+      },
+    };
+    if (isText) {
+      const text = (entity.data as { body: string }).body;
+      return [
+        text
+          ? [
+              {
+                id: "copy",
+                label: t("Copy text"),
+                icon: CopyIcon,
+                run: () => copy(text, t("Text copied")),
+              },
+            ]
+          : [],
+        own ? [removal] : [],
+      ];
+    }
+    const href = hrefOf(entity);
+    const isUnpaid = type === "payment" && !(entity.data as { paidOn: string | null }).paidOn;
+    return [
+      isOpen
+        ? []
+        : [
+            {
+              id: "open",
+              label: t("Open"),
+              icon: PanelTopOpenIcon,
+              run: () => {
+                location.hash = href;
+              },
+            },
+            ...(type !== "conversation"
+              ? [
+                  {
+                    id: "beside",
+                    label: t("Open at the side"),
+                    icon: PanelRightOpenIcon,
+                    run: () => openBeside(id),
+                  },
+                ]
+              : []),
+          ],
+      [
+        ...(quick[type] ?? []).flatMap((name) => change(entity, name)),
+        ...(isUnpaid
+          ? [
+              {
+                id: "paid",
+                label: t("Mark as paid"),
+                icon: CheckIcon,
+                run: () => client.update("payment", id, { paidOn: today() }),
+              },
+            ]
+          : []),
+      ],
+      (additions[type] ?? []).map((addition) => ({
+        id: `new-${addition.type}`,
+        label: newNameOf(addition.type),
+        icon: typeIcons[addition.type] ?? PlusIcon,
+        run: () => onNew({ type: addition.type, preset: { [addition.field]: id } }),
+      })),
+      [
+        ...(type !== "conversation"
+          ? [
+              {
+                id: "history",
+                label: t("History"),
+                icon: HistoryIcon,
+                run: () => onHistory(entity),
+              },
+            ]
+          : []),
+        {
+          id: "link",
+          label: t("Copy link"),
+          icon: LinkIcon,
+          run: () => copy(new URL(href, location.href).href, t("Link copied")),
+        },
+      ],
+      [removal],
+    ];
+  };
+}

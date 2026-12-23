@@ -8,6 +8,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
+import { locale, t } from "@/lib/i18n";
 
 interface LoadingPageProps {
   received: number;
@@ -24,18 +25,18 @@ export function LoadingPage({ received, interrupted }: LoadingPageProps) {
             {interrupted ? <CloudOffIcon /> : <Spinner aria-hidden="true" />}
           </EmptyMedia>
           <EmptyTitle role="status">
-            {interrupted ? "The server cannot be reached" : "Loading your workspace"}
+            {interrupted ? t("The server cannot be reached") : t("Loading your workspace")}
           </EmptyTitle>
           <EmptyDescription>
             {interrupted
-              ? "Loading continues by itself as soon as there is a connection."
-              : "This is only needed the first time on this device."}
+              ? t("Loading continues by itself as soon as there is a connection.")
+              : t("This is only needed the first time on this device.")}
           </EmptyDescription>
         </EmptyHeader>
         {received > 0 && (
           // Not read out: it changes too often.
           <EmptyContent aria-hidden="true" className="text-muted-foreground tabular-nums">
-            {received.toLocaleString("en")} entries so far
+            {t("{n} entries so far", { n: received.toLocaleString(locale) })}
           </EmptyContent>
         )}
       </Empty>

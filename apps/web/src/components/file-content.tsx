@@ -6,6 +6,7 @@ import { toast } from "@/components/ui/toast";
 import { useClient } from "@/hooks/use-sync";
 import { useOwnAgent } from "@/lib/agent";
 import { describeSize, describeState, openFile, usePreview } from "@/lib/files";
+import { t } from "@/lib/i18n";
 import { setQuery } from "@/lib/route";
 import { Thumbnail } from "./thumbnail";
 
@@ -16,7 +17,7 @@ export function FileActions({ file }: FileProps) {
   const agent = useOwnAgent();
 
   function describe() {
-    const body = "@claude Please look at this file and write a short description of it.";
+    const body = t("@claude Please look at this file and write a short description of it.");
     void client.create("comment", { targetId: file.id, body });
     setQuery({ panel: "comments" });
   }
@@ -26,7 +27,7 @@ export function FileActions({ file }: FileProps) {
       {agent && (
         <Button variant="outline" size="sm" className="hidden md:flex" onClick={describe}>
           <BotIcon data-icon="inline-start" />
-          Let Claude describe it
+          {t("Let Claude describe it")}
         </Button>
       )}
       <Button
@@ -38,7 +39,7 @@ export function FileActions({ file }: FileProps) {
         }
       >
         <ExternalLinkIcon data-icon="inline-start" />
-        Open
+        {t("Open")}
       </Button>
     </>
   );
@@ -65,7 +66,7 @@ export function FileContent({ file }: FileProps) {
       {content?.text && (
         <Collapsible className="w-full">
           <CollapsibleTrigger render={<Button variant="outline" size="sm" />}>
-            Text in this file
+            {t("Text in this file")}
             <ChevronDownIcon data-icon="inline-end" />
           </CollapsibleTrigger>
           <CollapsibleContent>

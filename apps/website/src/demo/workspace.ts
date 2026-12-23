@@ -22,6 +22,7 @@ const person = (number: number, name: string): Actor => ({
   name,
   ownerId: null,
   disabled: false,
+  photo: null,
 });
 
 /** Whoever visits the website is Robin. Everybody and everything here is made up. */
@@ -35,6 +36,7 @@ export const claude: Actor = {
   name: "Claude",
   ownerId: robin.id,
   disabled: false,
+  photo: null,
 };
 export const actors = [robin, mia, jonas, nora, claude];
 
@@ -147,7 +149,6 @@ export function makeWorkspace(): { entities: Entity[]; landmarks: Landmarks } {
     projectId: covers,
     assigneeId: robin.id,
     dueOn: day(1),
-    notes: "The author likes the paper cut-outs. The publisher wants something louder.",
   });
   const miaAt = add("task", {
     title: "Set the type for the programme",

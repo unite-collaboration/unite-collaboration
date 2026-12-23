@@ -9,8 +9,8 @@ files. A comment can be answered, and a thread can be marked as resolved.
 
 ## Mention people
 
-Type `@` in a comment to choose a person, or Claude. To comment on one paragraph of a document, meeting
-or proposal, type `@` in its text.
+Type `@` in a comment to choose a person, or Claude. To comment on a part of a
+text, see [Documents](/docs/using/documents/#comment-on-the-text).
 
 Your inbox shows when somebody mentions you, assigns something to you, or comments on something you are
 responsible for or have commented on. Opening an entry clears it. Only you, and your own agent, can see
@@ -25,5 +25,9 @@ A mention stays with the person, also when they get another name later.
 
 Turn them on under _Settings_, _Notifications_, on each device where you want them. On iPhones and iPads, put
 unite on the home screen first.
+
+Some browsers have no service that can wake them up. unite then tells you what is new as long as it is open. In
+Brave, that service is only switched off: turn on _Use Google services for push messaging_ under
+`brave://settings/privacy`, start Brave again, and switch the notifications off and on.
 
 Emails contain the title of a record, but never what somebody wrote.
