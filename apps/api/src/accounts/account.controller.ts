@@ -8,11 +8,12 @@ import {
   Param,
   Patch,
 } from "@nestjs/common";
-import { type AccountSettings, accountSettingsSchema } from "@unite/contracts";
+import { type AccountSettings, accountSettingsSchema, type Joining } from "@unite/contracts";
 import { z } from "zod";
 import { CurrentPerson, type Person } from "../actors/auth.guard.js";
 import { AccessService } from "./access.service.js";
 import { AccountsService } from "./accounts.service.js";
+import { members } from "./members.js";
 
 /** What belongs to a person alone, and where they are signed in. */
 @Controller("account")
@@ -34,6 +35,12 @@ export class AccountController {
     @Body({ schema: accountSettingsSchema }) settings: AccountSettings,
   ) {
     await this.accounts.change(actor.id, settings);
+  }
+
+  /** For people only: agents have no use for the addresses of others. */
+  @Get("joining")
+  joining(@CurrentPerson() _: Person): Joining {
+    return members();
   }
 
   // Devices

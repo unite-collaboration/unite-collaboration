@@ -166,7 +166,7 @@ interface NewCardProps {
 }
 
 /**
- * Looks like the card it will become, and appears when somebody points at the column. After Enter, there
+ * The outline of the card it will become, and appears when somebody points at the column. After Enter, there
  * is room for the next one. What was typed counts, also without Enter.
  */
 function NewCard({ label, column, isAlone, onAdd }: NewCardProps) {
@@ -183,7 +183,9 @@ function NewCard({ label, column, isAlone, onAdd }: NewCardProps) {
       placeholder={`+ ${label}`}
       autoComplete="off"
       className={cn(
-        "field-sizing-content sticky bottom-0 min-h-19 shrink-0 cursor-pointer resize-none rounded-2xl border border-dashed bg-card px-3 py-2.5 text-base outline-none transition-opacity placeholder:text-muted-foreground hover:border-ring focus:cursor-text focus:border-ring focus:border-solid focus:opacity-100 focus:ring-[3px] focus:ring-ring/50 md:text-sm",
+        "field-sizing-content sticky bottom-0 min-h-19 shrink-0 cursor-pointer resize-none rounded-2xl border border-muted-foreground/30 border-dashed bg-card/25 px-3 py-2.5 text-base leading-5 outline-none backdrop-blur-sm transition-opacity placeholder:text-muted-foreground hover:border-ring focus:cursor-text focus:border-ring focus:border-solid focus:bg-card focus:opacity-100 focus:ring-[3px] focus:ring-ring/50 md:text-sm",
+        // In the middle, until somebody writes where the title will be.
+        "not-focus:placeholder-shown:py-6.75 not-focus:placeholder-shown:text-center",
         !isAlone && "pointer-fine:not-focus:opacity-0",
         "group-hover/column:opacity-100!",
       )}

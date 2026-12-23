@@ -37,8 +37,11 @@ interface PageProps {
   actions?: ReactNode;
   /** `narrow` for what is read from top to bottom, `screen` for what scrolls by itself. */
   layout?: "wide" | "narrow" | "screen";
-  /** Between the sidebar and the page, for what there is to choose from. Not on a phone. */
-  bar?: ReactNode;
+  /**
+   * Between the sidebar and the page, for what there is to choose from. Not on a phone. Its title is that of the
+   * place, so the page beside it only says what was chosen.
+   */
+  bar?: { title: string; content: ReactNode };
   /** On the right, for what is worth knowing about it. */
   panel?: ReactNode;
   /** The record it is about, if it is about one. */
@@ -57,19 +60,34 @@ export function Page(props: PageProps) {
     document.title = title ? `${title} – unite` : "unite";
   }, [title]);
   return (
-    <RecordMenuArea className="flex min-w-0 flex-1 flex-col lg:flex-row">
+    <RecordMenuArea
+      className={cn("flex min-w-0 flex-1 flex-col lg:flex-row", bar && "md:flex-row")}
+    >
       {bar && (
         <div className="hidden w-72 shrink-0 border-r md:block">
-          <div className="sticky top-0 flex h-svh flex-col">{bar}</div>
+          <div className="sticky top-0 flex h-svh flex-col">
+            <div data-bar="" className="app-drag flex h-16 shrink-0 items-center gap-2 px-4">
+              <FoldSidebar />
+              <h2 className="truncate text-sm">{bar.title}</h2>
+            </div>
+            {bar.content}
+          </div>
         </div>
       )}
-      <div className={cn("flex min-w-0 flex-col lg:flex-1", layout === "screen" && "h-svh")}>
-        <header className="app-drag sticky top-0 z-10 flex h-16 shrink-0 items-center gap-2 bg-background px-4">
-          <SidebarTrigger className="-ml-1" />
-          <Separator
-            orientation="vertical"
-            className="mr-2 data-vertical:h-4 data-vertical:self-auto"
-          />
+      <div
+        className={cn(
+          "flex min-w-0 flex-col lg:flex-1",
+          bar && "md:flex-1",
+          layout === "screen" && "h-svh",
+        )}
+      >
+        <header
+          data-beside={bar && ""}
+          className="app-drag sticky top-0 z-10 flex h-16 shrink-0 items-center gap-2 bg-background px-4"
+        >
+          <div className={cn("flex items-center gap-2", bar && "md:hidden")}>
+            <FoldSidebar />
+          </div>
           {parent && (
             // Where there is no room for the whole way.
             <LinkButton
@@ -84,7 +102,7 @@ export function Page(props: PageProps) {
           )}
           <Breadcrumb className="min-w-0 flex-1">
             <BreadcrumbList className="flex-nowrap">
-              {parents.map((parent) => (
+              {(bar ? [] : parents).map((parent) => (
                 <Fragment key={parent.href}>
                   <BreadcrumbItem className="hidden min-w-0 md:block">
                     <BreadcrumbLink href={parent.href} className="block truncate">
@@ -95,7 +113,7 @@ export function Page(props: PageProps) {
                 </Fragment>
               ))}
               <BreadcrumbItem className="min-w-0">
-                <h1 className="truncate">
+                <h1 className={cn("truncate", bar?.title === title && "md:sr-only")}>
                   <BreadcrumbPage>{title}</BreadcrumbPage>
                 </h1>
               </BreadcrumbItem>
@@ -125,6 +143,14 @@ export function Page(props: PageProps) {
     </RecordMenuArea>
   );
 }
+
+/** Always at the very left, next to what it folds away. */
+const FoldSidebar = () => (
+  <>
+    <SidebarTrigger className="-ml-1" />
+    <Separator orientation="vertical" className="mr-2 data-vertical:h-4 data-vertical:self-auto" />
+  </>
+);
 
 /** Who else has the same page open right now. The sidebar says where everybody else is. */
 function Present({ recordId }: { recordId: string | undefined }) {

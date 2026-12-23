@@ -64,7 +64,6 @@ export const german = {
   Workspace: "Workspace",
 
   // Fields
-  About: "Betrifft",
   Address: "Adresse",
   Amount: "Betrag",
   Assignee: "Zuständig",
@@ -432,7 +431,6 @@ export const german = {
   "Line items": "Positionen",
   Lowest: "Tiefststand",
   "Lowest point": "Tiefster Stand",
-  Money: "Geld",
   Net: "Netto",
   "Next dates": "Nächste Termine",
   "No forecast yet": "Noch keine Vorschau",
@@ -515,6 +513,8 @@ export const german = {
   "This is not a picture that can be read.": "Dieses Bild lässt sich nicht lesen.",
   "Unknown device": "Unbekanntes Gerät",
   "Use the one from Google": "Das von Google verwenden",
+  "Remove the picture": "Bild entfernen",
+  "Your picture was removed": "Dein Bild wurde entfernt",
   "Whoever belongs to your company joins by signing in with Google.":
     "Wer zu eurer Firma gehört, kommt dazu, indem er oder sie sich mit Google anmeldet.",
   "What is new in your inbox appears on this device. If you do not open it within an hour, you get an email.":
@@ -548,16 +548,51 @@ export const german = {
     "Du meldest dich mit {email} an, und dein Name kommt von dort. Was unite sonst noch darf, entscheidest du. Bisher wird hier noch nichts davon verwendet.",
 
   // Claude
-  "Access for Claude": "Zugang für Claude",
+  "You work in unite, a shared workspace, on behalf of the person this scheduled task belongs to.\nThe message that starts you only tells you that there is something to do.\n1. Call get_requests of the unite connector. If it returns nothing, stop.\n2. For each request, read the record it is about with get, and files with read_file.\n3. Do what is asked directly in unite. Do not change anything nobody asked for.\n4. Finish every request with answer_request: say briefly what you did, or what you need to know.":
+    "Du arbeitest in unite, einem gemeinsamen Workspace, im Auftrag der Person, der diese geplante Aufgabe gehört.\nDie Nachricht, die dich startet, sagt nur, dass es etwas zu tun gibt.\n1. Ruf get_requests des Connectors unite auf. Kommt nichts zurück, hör auf.\n2. Lies zu jeder Anfrage mit get den Eintrag, um den es geht, und Dateien mit read_file.\n3. Erledige direkt in unite, worum du gebeten wirst. Ändere nichts, worum niemand gebeten hat.\n4. Schließ jede Anfrage mit answer_request ab: Sag kurz, was du gemacht hast oder was du noch wissen musst.",
+  "Who can join": "Wer beitreten kann",
+  "Whoever signs in with one of these at Google. This is set on the server, as MEMBERS.":
+    "Wer sich damit bei Google anmeldet. Festgelegt wird das am Server, als MEMBERS.",
+  "It takes two steps: with the webhook, unite can wake your Claude. With MCP, your Claude can read and write in unite.":
+    "Dafür braucht es zwei Schritte: Über den Webhook kann unite deinen Claude wecken. Über MCP kann dein Claude in unite lesen und schreiben.",
+  "1. Webhook: unite wakes your Claude": "1. Webhook: unite weckt deinen Claude",
+  "For this, Claude has a scheduled task, which used to be called a routine.":
+    "Dafür gibt es bei Claude eine geplante Aufgabe („Scheduled task“), früher Routine genannt.",
+  "Open the scheduled tasks of Claude and press “New task”.":
+    "Öffne bei Claude die geplanten Aufgaben und klick auf „New task“.",
+  "Use this as the prompt:": "Verwende das als Prompt:",
+  "As the trigger, choose “API”. If Claude asks for a repository, choose any: it is not used.":
+    "Wähle als Trigger „API“. Falls Claude nach einem Repository fragt, wähle irgendeines: Es wird nicht verwendet.",
+  "Create the task. Copy its “Fire URL” and the token into the fields below. Claude shows the token only once.":
+    "Leg die Aufgabe an. Kopiere ihre „Fire URL“ und den Token in die Felder unten. Claude zeigt den Token nur einmal.",
+  "Webhook address (Fire URL)": "Webhook-Adresse (Fire URL)",
+  "2. MCP: your Claude works in unite": "2. MCP: Dein Claude arbeitet in unite",
+  "With this address and an access token, Claude reads and writes in unite.":
+    "Mit dieser Adresse und einem Zugangstoken liest und schreibt Claude in unite.",
+  "Your access token appears here as soon as the webhook is connected.":
+    "Dein Zugangstoken erscheint hier, sobald der Webhook verbunden ist.",
+  "This is your access token": "Das ist dein Zugangstoken",
+  "It is shown only now. Whoever has it can act as your Claude.":
+    "Er wird nur jetzt gezeigt. Wer ihn hat, kann als dein Claude handeln.",
+  "Open the connectors of Claude, press “Add” and then “Add custom connector”.":
+    "Öffne bei Claude die Connectors, klick auf „Add“ und dann auf „Add custom connector“.",
+  "With a Team or Enterprise plan, only an owner of it can add one.":
+    "Bei einem Team- oder Enterprise-Plan kann das nur ein Owner.",
+  "Enter the address from above. Add the request header “authorization” with the value from above, including the word Bearer.":
+    "Trag die Adresse von oben ein. Füge den Request-Header „authorization“ mit dem Wert von oben hinzu, samt dem Wort Bearer.",
+  "Open your scheduled task again. In the advanced settings, unite has to be among the connectors.":
+    "Öffne deine geplante Aufgabe noch einmal. In den erweiterten Einstellungen muss unite bei den Connectors dabei sein.",
+  "Also in Claude Code": "Auch in Claude Code",
+  "Run this once in a terminal, and unite is there in all your projects.":
+    "Führ das einmal im Terminal aus, und unite ist in allen deinen Projekten da.",
+  "Put your access token in the place of the dots.":
+    "Setz deinen Zugangstoken anstelle der Punkte ein.",
+  Command: "Befehl",
+  "If you no longer have it. The old one then stops working everywhere.":
+    "Falls du ihn nicht mehr hast. Der alte funktioniert dann nirgends mehr.",
   "Header Authorization": "Header Authorization",
   "How to set it up": "So richtest du es ein",
-  "In Claude, add a custom connector with the address and the header that appear here, and allow it in the routine.":
-    "Füge in Claude einen eigenen Connector mit der Adresse und dem Header hinzu, die hier erscheinen, und erlaube ihn in der Routine.",
-  "In Claude, create a routine with an API trigger. Copy its address and token into the fields above.":
-    "Leg in Claude eine Routine mit einem API-Trigger an. Kopiere ihre Adresse und ihren Token in die Felder oben.",
   "New access token": "Neuer Zugangstoken",
-  "Now give Claude access to unite. This token is shown only once, and whoever has it can act as your Claude.":
-    "Gib Claude jetzt Zugang zu unite. Dieser Token wird nur einmal gezeigt, und wer ihn hat, kann als dein Claude handeln.",
   "Press Test. Claude then appears at the top as somebody who is here.":
     "Klick auf Testen. Claude erscheint dann oben als anwesend.",
   Prompt: "Prompt",
@@ -565,8 +600,6 @@ export const german = {
   Test: "Testen",
   "The last call did not work": "Der letzte Aufruf hat nicht funktioniert",
   "Token of the webhook": "Token des Webhooks",
-  "Use this as the prompt of the routine:": "Verwende das als Prompt der Routine:",
-  "Webhook address of your routine": "Webhook-Adresse deiner Routine",
   "Write @claude in a comment, or assign a task to your own Claude, and it takes over. It may do what you may do, and everyone sees that it was your Claude.":
     "Schreib @claude in einen Kommentar oder gib deinem eigenen Claude eine Aufgabe, und er übernimmt. Er darf, was du darfst, und alle sehen, dass es dein Claude war.",
   Connect: "Verbinden",
@@ -640,7 +673,6 @@ export const german = {
   Offline: "Offline",
   "Saving…": "Speichert …",
   Saved: "Gespeichert",
-  "by {name}": "von {name}",
   "Some things may be missing for a moment.": "Einiges fehlt vielleicht noch kurz.",
   "Something went wrong": "Etwas ist schiefgegangen",
   "That did not work.": "Das hat nicht geklappt.",

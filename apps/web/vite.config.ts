@@ -1,8 +1,17 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+
+/** Browsers keep the icon of an installed app until its address changes, so that says what is in it. */
+function icon(name: string, size: number) {
+  const content = readFileSync(new URL(`./public/${name}`, import.meta.url));
+  const version = createHash("sha256").update(content).digest("hex").slice(0, 8);
+  return { src: `${name}?v=${version}`, sizes: `${size}x${size}`, type: "image/png" };
+}
 
 export default defineConfig({
   plugins: [
@@ -31,9 +40,9 @@ export default defineConfig({
         background_color: "#ffffff",
         theme_color: "#fafafa",
         icons: [
-          { src: "icon-192.png", sizes: "192x192", type: "image/png" },
-          { src: "icon-512.png", sizes: "512x512", type: "image/png" },
-          { src: "icon-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+          icon("icon-192.png", 192),
+          icon("icon-512.png", 512),
+          { ...icon("icon-maskable.png", 512), purpose: "maskable" },
         ],
       },
     }),

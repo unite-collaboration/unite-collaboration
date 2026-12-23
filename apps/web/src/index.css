@@ -179,7 +179,9 @@
     padding-right: max(1rem, calc(var(--bar-right) + 0.5rem));
   }
   /* With the sidebar folded away, they are above the page. */
-  [data-slot="sidebar"][data-state="collapsed"] ~ [data-slot="sidebar-inset"] header.app-drag {
+  [data-slot="sidebar"][data-state="collapsed"]
+    ~ [data-slot="sidebar-inset"]
+    :is(header.app-drag:not([data-beside]), [data-bar]) {
     padding-left: max(1rem, calc(var(--bar-left) - var(--sidebar-width-icon) + 0.5rem));
   }
 }

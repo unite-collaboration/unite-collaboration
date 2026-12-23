@@ -25,7 +25,7 @@ const labels: Record<string, string> = {
   fromId: "From",
   toId: "To",
   vatId: "VAT number",
-  aboutId: "About",
+  aboutId: "Belongs to",
   parentId: "Inside",
   assigneeId: "Assignee",
   dueOn: "Due",

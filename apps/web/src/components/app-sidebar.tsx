@@ -1,5 +1,6 @@
 import { SearchIcon } from "lucide-react";
 import { type ComponentProps, useEffect } from "react";
+import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import {
   Sidebar,
   SidebarContent,
@@ -44,9 +45,10 @@ export function AppSidebar({
             <SidebarMenuButton variant="outline" tooltip={t("Search")} onClick={onSearch}>
               <SearchIcon />
               <span>{t("Search")}</span>
-              <kbd className="ml-auto text-muted-foreground text-xs">
-                {/Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘K" : "Ctrl K"}
-              </kbd>
+              <KbdGroup className="ml-auto group-data-[collapsible=icon]:hidden">
+                <Kbd>{/Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘" : "Ctrl"}</Kbd>
+                <Kbd>K</Kbd>
+              </KbdGroup>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

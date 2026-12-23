@@ -3,6 +3,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { RecordDrawer } from "@/components/record-drawer";
 import { Search } from "@/components/search";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { useChecking } from "@/hooks/use-checking";
 import { useKeepLanguage } from "@/hooks/use-keep-language";
 import { useLoading } from "@/hooks/use-loading";
 import { useWhereabouts } from "@/hooks/use-presence";
@@ -25,10 +26,13 @@ import { TrashPage } from "@/pages/trash";
 
 export function Shell() {
   const client = useSync();
+  const isChecking = useChecking();
   const { loading, isFirst } = useLoading();
   useKeepPush();
   useKeepLanguage();
   if (client.status === "signed-out") return <SignIn />;
+  // The page is about to load again, see `leave`.
+  if (isChecking || client.status === "erased") return null;
   if (loading && isFirst) return <LoadingPage {...loading} />;
   return <Frame />;
 }

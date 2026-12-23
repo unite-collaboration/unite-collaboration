@@ -102,3 +102,39 @@ it("has loaded an empty workspace", async () => {
   await openWith(serverWith([0]), crypto.randomUUID());
   await vi.waitFor(() => expect(client.loading).toBeUndefined());
 });
+
+it("does not know whether somebody is signed in until the server has answered", async () => {
+  let answer = (_: Response) => {};
+  const fetch = () => new Promise<Response>((resolve) => (answer = resolve));
+  client.close();
+  client = await SyncClient.open({ ...options, fetch, actorId: crypto.randomUUID() });
+  await vi.waitFor(() => expect(client.isChecking).toBe(true));
+  // What is shown at the moment it is known must already be the right thing.
+  const seen: string[] = [];
+  client.subscribe(() => client.isChecking || seen.push(client.status));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  answer(new Response("{}", { status: 401 }));
+  await vi.waitFor(() => expect(client.isChecking).toBe(false));
+  expect(new Set(seen)).toEqual(new Set(["signed-out"]));
+});
+
+it("stays signed out when the connection breaks after that", async () => {
+  let isBroken = false;
+  const fetch = vi.fn(async () => {
+    if (isBroken) throw new TypeError("offline");
+    return new Response("{}", { status: 401 });
+  });
+  client.close();
+  client = await SyncClient.open({ ...options, fetch, actorId: crypto.randomUUID() });
+  await vi.waitFor(() => expect(client.status).toBe("signed-out"));
+  isBroken = true;
+  const before = fetch.mock.calls.length;
+  await vi.waitFor(() => expect(fetch.mock.calls.length).toBeGreaterThan(before), 3_000);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(client.status).toBe("signed-out");
+});
+
+it("no longer waits for an answer when the server cannot be reached", async () => {
+  await vi.waitFor(() => expect(client.isChecking).toBe(false));
+  expect(client.status).toBe("offline");
+});

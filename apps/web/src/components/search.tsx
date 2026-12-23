@@ -1,6 +1,5 @@
 import type { EntityType, SearchHit } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
-import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 import {
   Command,
@@ -11,6 +10,7 @@ import {
   CommandList,
   CommandShortcut,
 } from "@/components/ui/command";
+import { useGridKeys } from "@/hooks/use-grid-keys";
 import { useSearch } from "@/hooks/use-search";
 import { useClient } from "@/hooks/use-sync";
 import { t } from "@/lib/i18n";
@@ -34,7 +34,7 @@ export function Search({ open, onOpenChange }: SearchProps) {
         onOpenChange={onOpenChange}
         title={t("Search")}
         description={t("Search in everything, go to a page or make something new.")}
-        className="top-4 sm:top-24 sm:max-w-xl"
+        className="top-4 sm:top-24 sm:max-w-3xl"
       >
         <Results onDone={() => onOpenChange(false)} onCreate={setCreating} />
       </CommandDialog>
@@ -53,6 +53,10 @@ const pages = Object.entries(places) as [PlaceName, (typeof places)[PlaceName]][
 /** Files are added, not written. */
 const creatable = Object.values(sections).filter((type) => type !== "file");
 
+/** Next to each other, so that everything there is fits without scrolling. */
+const tiles =
+  "**:[[cmdk-group-items]]:grid **:[[cmdk-group-items]]:grid-cols-2 sm:**:[[cmdk-group-items]]:grid-cols-3 [&_[cmdk-item]>svg:last-child]:hidden";
+
 interface ResultsProps {
   onDone: () => void;
   onCreate: (type: EntityType) => void;
@@ -61,6 +65,7 @@ interface ResultsProps {
 function Results({ onDone, onCreate }: ResultsProps) {
   const [text, setText] = useState("");
   const { query, matches, related, offline } = useSearch(text);
+  const keys = useGridKeys(text !== "");
   const words = query.toLowerCase();
   const goTo = pages.filter(([, { title }]) => title.toLowerCase().startsWith(words));
   const create = creatable.filter((type) =>
@@ -76,39 +81,43 @@ function Results({ onDone, onCreate }: ResultsProps) {
 
   return (
     // The server and the device do the searching.
-    <Command shouldFilter={false} label={t("Search")}>
+    <Command shouldFilter={false} label={t("Search")} {...keys}>
       <CommandInput
         placeholder={t("Search in everything")}
         value={text}
         maxLength={500}
         onValueChange={setText}
       />
-      <CommandList className="max-h-[min(60vh,32rem)]">
+      <CommandList className="max-h-[min(70vh,36rem)]">
         {goTo.length > 0 && (
-          <CommandGroup heading={t("Go to")}>
+          <CommandGroup heading={t("Go to")} className={tiles}>
             {goTo.map(([name, { title, icon: Icon }]) => (
               <CommandItem key={name} value={`go ${name}`} onSelect={() => open(`#/${name}`)}>
-                <Icon />
-                {title}
+                <Icon className="text-muted-foreground" />
+                <span className="truncate">{title}</span>
               </CommandItem>
             ))}
           </CommandGroup>
         )}
         {create.length > 0 && (
-          <CommandGroup heading={t("Create")}>
-            {create.map((type) => (
-              <CommandItem
-                key={type}
-                value={`new ${type}`}
-                onSelect={() => {
-                  onDone();
-                  onCreate(type);
-                }}
-              >
-                <PlusIcon />
-                {newNameOf(type)}
-              </CommandItem>
-            ))}
+          <CommandGroup heading={t("Create")} className={tiles}>
+            {create.map((type) => {
+              const Icon = typeIcons[type];
+              return (
+                <CommandItem
+                  key={type}
+                  value={`new ${type}`}
+                  aria-label={newNameOf(type)}
+                  onSelect={() => {
+                    onDone();
+                    onCreate(type);
+                  }}
+                >
+                  {Icon && <Icon className="text-muted-foreground" />}
+                  <span className="truncate">{typeNames[type]}</span>
+                </CommandItem>
+              );
+            })}
           </CommandGroup>
         )}
         {matches && matches.length > 0 && (

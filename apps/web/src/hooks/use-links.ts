@@ -58,8 +58,9 @@ function connectionsOf(client: SyncClient, { id, type }: LocalEntity): Connectio
 export function useLinks(entity: LocalEntity) {
   const client = useSync();
   const { id, type } = entity;
-  const connections = connectionsOf(client, entity);
   const own = new Set(linksOf(entity).map((each) => each.id));
+  // What its own fields say is not repeated, also if the text mentions it.
+  const connections = connectionsOf(client, entity).filter((each) => !own.has(each.entity.id));
   const isLinked = (other: string) =>
     other === id || own.has(other) || connections.some((each) => each.entity.id === other);
 

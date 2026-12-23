@@ -23,7 +23,7 @@ import {
 import { useActors, useClient } from "@/hooks/use-sync";
 import type { Field } from "@/lib/fields";
 import { language, locale, t } from "@/lib/i18n";
-import { newNameOf, titleOf } from "@/lib/links";
+import { newNameOf, titleOf, typeNames } from "@/lib/links";
 import { rememberedActor } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { Choice } from "./choice";
@@ -59,13 +59,23 @@ export const isPicked = ({ kind }: Field) =>
 export const Picker = (props: PickerProps) =>
   props.field.kind === "choice" ? <OptionPicker {...props} /> : <RecordPicker {...props} />;
 
+/** A field for several types does not say by its name what can be chosen. */
+const EXAMPLES = 3;
+const emptyText = (field: Field) =>
+  field.kind === "link" && field.to.length > 1
+    ? `${field.to
+        .slice(0, EXAMPLES)
+        .map((type) => typeNames[type])
+        .join(", ")}${field.to.length > EXAMPLES ? " …" : ""}`
+    : t("Empty");
+
 const Chosen = ({ field, value }: Pick<PickerProps, "field" | "value">) =>
   value ? (
     <span className="min-w-0 truncate">
       <Shown field={field} value={value} />
     </span>
   ) : (
-    <span className="text-muted-foreground">{t("Empty")}</span>
+    <span className="min-w-0 truncate text-muted-foreground">{emptyText(field)}</span>
   );
 
 function OptionPicker(props: PickerProps) {
@@ -106,6 +116,8 @@ interface Option {
   type?: EntityType;
   actor?: Actor;
   entity?: LocalEntity;
+  /** Only if there are several types to choose from. */
+  typeName?: string;
 }
 
 /** More are found by typing. */
@@ -145,6 +157,7 @@ function useOptions({ field, value }: PickerProps, isOpen: boolean): Option[] {
           label: titleOf(entity) || t("Untitled"),
           kind: "record",
           entity,
+          ...(field.to.length > 1 && { typeName: typeNames[entity.type] }),
         }),
       )
       .sort((a, b) => a.label.localeCompare(b.label, locale));
@@ -189,7 +202,10 @@ function RecordPicker(props: PickerProps) {
         itemToStringLabel={(option) => option.label}
         isItemEqualToValue={(a, b) => a.value === b.value}
         filter={(option, text) =>
-          option.kind === "new" || (option.kind === "none" ? !text : contains(option.label, text))
+          option.kind === "new" ||
+          (option.kind === "none"
+            ? !text
+            : contains(`${option.label} ${option.typeName ?? ""}`, text))
         }
         limit={LIMIT}
         autoHighlight
@@ -248,7 +264,7 @@ const contains = (label: string, text: string) => {
 };
 
 function OptionLabel({ option, query }: { option: Option; query: string }) {
-  const { kind, label, actor, entity } = option;
+  const { kind, label, actor, entity, typeName } = option;
   if (kind === "none") return <span className="text-muted-foreground">{label}</span>;
   if (kind === "new") {
     return (
@@ -265,6 +281,9 @@ function OptionLabel({ option, query }: { option: Option; query: string }) {
       {actor && <Person actor={actor} />}
       {entity && <RecordIcon entity={entity} />}
       <span className="truncate">{label}</span>
+      {typeName && (
+        <span className="ml-auto shrink-0 pl-2 text-muted-foreground text-xs">{typeName}</span>
+      )}
     </>
   );
 }

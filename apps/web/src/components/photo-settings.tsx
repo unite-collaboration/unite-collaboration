@@ -1,7 +1,8 @@
-import type { Account } from "@unite/contracts";
-import { ImageUpIcon, RotateCcwIcon } from "lucide-react";
+import { type Account, type Actor, photoUrl } from "@unite/contracts";
+import { ImageUpIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import { useAction } from "@/hooks/use-action";
 import { useActors } from "@/hooks/use-sync";
 import { accountApi } from "@/lib/account";
@@ -25,10 +26,28 @@ export function PhotoSettings({ account, onChange }: PhotoSettingsProps) {
   const actor = useActors().find(({ id }) => id === me?.id) ?? me;
   if (!actor) return null;
 
-  const choose = (file: File) =>
+  const choose = (file: Blob) =>
     run(async () => {
       await accountApi.setPhoto({ image: await toPortrait(file) });
       await onChange();
+    });
+
+  const remove = (from: Actor) =>
+    run(async () => {
+      // It is nowhere else, so it is kept until the note is gone.
+      const before = await fetch(photoUrl(from)).then((response) => response.blob());
+      await accountApi.removePhoto();
+      await onChange();
+      const note = toast.add({
+        title: t("Your picture was removed"),
+        actionProps: {
+          children: t("Undo"),
+          onClick: () => {
+            void choose(before);
+            toast.close(note);
+          },
+        },
+      });
     });
 
   return (
@@ -53,19 +72,13 @@ export function PhotoSettings({ account, onChange }: PhotoSettingsProps) {
               {t("Choose a picture")}
             </ActionButton>
             {account?.hasOwnPhoto && (
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={busy}
-                onClick={() =>
-                  void run(async () => {
-                    await accountApi.removePhoto();
-                    await onChange();
-                  })
-                }
-              >
-                <RotateCcwIcon data-icon="inline-start" />
-                {t("Use the one from Google")}
+              <Button variant="ghost" size="sm" disabled={busy} onClick={() => void remove(actor)}>
+                {account.hasGooglePhoto ? (
+                  <RotateCcwIcon data-icon="inline-start" />
+                ) : (
+                  <Trash2Icon data-icon="inline-start" />
+                )}
+                {account.hasGooglePhoto ? t("Use the one from Google") : t("Remove the picture")}
               </Button>
             )}
           </div>

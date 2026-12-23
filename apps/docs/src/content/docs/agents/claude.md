@@ -13,23 +13,40 @@ at the top, in the field it is editing and in the history.
 
 ## Requirements
 
-- A Claude plan that includes [routines](https://code.claude.com/docs/en/routines). Each call counts
+- A Claude plan that includes [scheduled tasks](https://code.claude.com/docs/en/routines), which used to be called routines. Each call counts
   against your usage.
 - unite must be reachable from the internet over HTTPS, because Claude connects to it.
 
 ## Set it up
 
-1. In Claude, create a routine with an API trigger. You get an address and a token.
-2. In unite, open _Settings_, then _Your Claude_, and enter both. unite then shows an address and an access
-   token for Claude, once.
-3. In Claude, add a custom connector with that address and the header `Authorization`. Allow it in the
-   routine.
-4. Copy the prompt from _How to set it up_ on the same page into the routine.
-5. Press _Test_. After a minute or two, your Claude appears at the top.
+There are two connections, one for each direction. _Settings_, _Your Claude_ has everything you need to copy.
+
+**Webhook: unite wakes your Claude**
+
+1. Open [claude.ai/code/routines](https://claude.ai/code/routines) and press _New task_.
+2. Copy the prompt from the settings of unite into it.
+3. Choose _API_ as the trigger. If Claude asks for a repository, choose any: it is not used.
+4. Create the task. Enter its _Fire URL_ and its token in unite and press _Connect_. Claude shows the token only once.
+
+**MCP: your Claude works in unite**
+
+1. unite now shows an address and an access token, once.
+2. Open the [connectors](https://claude.ai/customize/connectors) of Claude, press _Add_ and then _Add custom connector_.
+   With a Team or Enterprise plan, only an owner of it can do that.
+3. Enter the address, and the request header `authorization` with `Bearer` and the token.
+4. Open the scheduled task again. In its advanced settings, unite has to be among the connectors.
+5. Press _Test_ in unite. After a minute or two, your Claude appears at the top.
+
+To use unite in Claude Code as well, run this once:
+
+```bash
+claude mcp add --transport http --scope user unite https://unite.example.org/api/mcp \
+  --header "Authorization: Bearer <token>"
+```
 
 ## What happens with a comment
 
-unite saves the comment together with the request, so none gets lost, and calls your routine. The call
+unite saves the comment together with the request, so none gets lost, and calls your scheduled task. The call
 only says that there is something to do. Your Claude fetches the comment through its own access.
 
 In documents, meetings and proposals, type `@` in the text to comment on that paragraph. Claude is then
@@ -56,7 +73,7 @@ Tasks that an agent assigns, that are done already, or that were brought in from
 
 - Whoever has the access token can act as your Claude. _New access token_ in the settings makes the old
   one useless, and _Disconnect_ ends all access.
-- The webhook token is stored in the database and never shown again. All it can do is start your routine.
+- The webhook token is stored in the database and never shown again. All it can do is start your scheduled task.
 - Claude reads what others write in unite. As with any assistant, somebody could try to mislead it with
   a text or a file. Every change it makes is in the history and can be undone.
 - unite only calls `https://api.anthropic.com`. For another provider with the same interface, set

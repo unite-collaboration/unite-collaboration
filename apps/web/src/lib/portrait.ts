@@ -3,7 +3,7 @@ import { t } from "./i18n";
 const SIZE = 512;
 
 /** The middle of a picture, small enough to be sent, in Base64. */
-export async function toPortrait(file: File): Promise<string> {
+export async function toPortrait(file: Blob): Promise<string> {
   const picture = await createImageBitmap(file).catch(() => {
     throw new Error(t("This picture cannot be read. Try a JPEG or PNG."));
   });

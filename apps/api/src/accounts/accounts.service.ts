@@ -1,6 +1,6 @@
 import { ConflictException, Injectable } from "@nestjs/common";
 import { type Account, type AccountSettings, personNameSchema } from "@unite/contracts";
-import { and, eq, or, sql } from "drizzle-orm";
+import { eq, or, sql } from "drizzle-orm";
 import { ActorsService } from "../actors/actors.service.js";
 import type { Database, Transaction } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
@@ -73,14 +73,17 @@ export class AccountsService {
     const [found] = await this.db.select().from(account).where(eq(account.actorId, actorId));
     if (!found) return null;
     const { email, googleId, permissions, emailAlerts, language } = found;
-    const own = and(eq(actorPhoto.actorId, actorId), eq(actorPhoto.isOwn, true));
-    const hasOwnPhoto = (await this.db.$count(actorPhoto, own)) > 0;
+    const photos = await this.db
+      .select({ isOwn: actorPhoto.isOwn })
+      .from(actorPhoto)
+      .where(eq(actorPhoto.actorId, actorId));
     return {
       email,
       permissions: googleId ? permissions : null,
       emailAlerts,
       language,
-      hasOwnPhoto,
+      hasOwnPhoto: photos.some(({ isOwn }) => isOwn),
+      hasGooglePhoto: photos.some(({ isOwn }) => !isOwn),
     };
   }
 

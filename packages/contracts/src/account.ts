@@ -37,6 +37,14 @@ export interface Account {
   language: Language;
   /** Whether they chose their picture themselves. Otherwise it is the one from Google. */
   hasOwnPhoto: boolean;
+  /** Whether there is one from Google to go back to. */
+  hasGooglePhoto: boolean;
+}
+
+/** Who can join by signing in, see `MEMBERS`: whole companies, and single people. */
+export interface Joining {
+  domains: string[];
+  addresses: string[];
 }
 
 export const accountSettingsSchema = z.strictObject({

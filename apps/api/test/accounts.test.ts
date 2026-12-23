@@ -86,6 +86,15 @@ describe("joining", () => {
   });
 });
 
+describe("who can join", () => {
+  it("is shown to members, and to nobody else", async () => {
+    const browser = new Browser();
+    expect((await browser.call("GET", "account/joining")).status).toBe(401);
+    await browser.signIn(newUser());
+    expect((await browser.call("GET", "account/joining")).body).toEqual(members());
+  });
+});
+
 describe("who somebody is", () => {
   it("depends on the Google account, not on its address", async () => {
     const { user, id } = await join();

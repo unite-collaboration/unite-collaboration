@@ -101,6 +101,7 @@ export class SyncClient {
   private resetCount = 0;
   private currentStatus: SyncStatus = "offline";
   private isLoaded = false;
+  private hasAnswer = false;
   /** Counts changes to the state above, to notice when a read from disk is already outdated. */
   private revision = 0;
 
@@ -221,6 +222,14 @@ export class SyncClient {
 
   get status() {
     return this.currentStatus;
+  }
+
+  /**
+   * Whether it is still open if this person is signed in, because the server has neither answered nor
+   * turned out to be unreachable since this client was opened.
+   */
+  get isChecking() {
+    return !this.hasAnswer;
   }
 
   /**
@@ -728,6 +737,13 @@ export class SyncClient {
     this.notify();
   }
 
+  private setAnswered() {
+    if (this.hasAnswer) return;
+    this.hasAnswer = true;
+    this.topics.touch("status");
+    this.notify();
+  }
+
   // Synchronisation
 
   /** Starts a sync now, or right after the running one. */
@@ -760,7 +776,10 @@ export class SyncClient {
         await this.removeCopy().catch(() => this.setStatus("signed-out"));
         return;
       }
-      this.setStatus(error instanceof SignedOutError ? "signed-out" : "offline");
+      // Whoever is signed out stays so without a connection, until the server says otherwise.
+      if (error instanceof SignedOutError) this.setStatus("signed-out");
+      else if (this.currentStatus !== "signed-out") this.setStatus("offline");
+      this.setAnswered();
       delay = backoff(this.syncFailures++);
       if (this.loading) {
         // The status may be the same as before, but now it is known that the server cannot be reached.
@@ -876,6 +895,7 @@ export class SyncClient {
       throw reason.success ? new AccessEndedError() : new SignedOutError();
     }
     if (!response.ok) throw new Error(`${path} failed with ${response.status}`);
+    this.setAnswered();
     return (await response.json()) as T;
   }
 

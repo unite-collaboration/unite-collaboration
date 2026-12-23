@@ -11,8 +11,8 @@ import {
   FolderIcon,
   InboxIcon,
   type LucideIcon,
+  MessageCircleIcon,
   MessageSquareIcon,
-  MessagesSquareIcon,
   PaperclipIcon,
   RepeatIcon,
   SettingsIcon,
@@ -34,7 +34,7 @@ export interface Place {
 export const places = {
   today: { title: t("Today"), icon: SunIcon },
   inbox: { title: t("Inbox"), icon: InboxIcon },
-  messages: { title: t("Messages"), icon: MessagesSquareIcon },
+  messages: { title: t("Messages"), icon: MessageCircleIcon },
   tasks: { title: t("Tasks"), icon: CircleCheckIcon },
   projects: { title: t("Projects"), icon: FolderIcon },
   meetings: { title: t("Meetings"), icon: CalendarIcon },
@@ -77,6 +77,6 @@ export const typeIcons: Partial<Record<EntityType, LucideIcon>> = {
   payment: BanknoteIcon,
   recurring_payment: RepeatIcon,
   comment: MessageSquareIcon,
-  message: MessagesSquareIcon,
-  conversation: MessagesSquareIcon,
+  message: MessageCircleIcon,
+  conversation: MessageCircleIcon,
 };

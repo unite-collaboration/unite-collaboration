@@ -5,6 +5,8 @@ import { createRequire } from "node:module";
 const sharp = createRequire(new URL("../../apps/api/package.json", import.meta.url))("sharp");
 const here = (path) => new URL(path, import.meta.url).pathname;
 const web = (name) => here(`../../apps/web/public/${name}`);
+const website = (name) => here(`../../apps/website/public/${name}`);
+const docs = (name) => here(`../../apps/docs/${name}`);
 
 // Without what is empty around it, so that the middle of the file is the middle of the u.
 const mark = await sharp(here("mark.png")).trim().png().toBuffer();
@@ -67,5 +69,9 @@ const files = {
   [web("icon-maskable.png")]: await icon(512, { share: 0.68 }),
   [web("logo.png")]: await scaled(384),
   [web("favicon.ico")]: ico(small),
+  [website("logo.png")]: await scaled(192),
+  [website("favicon.ico")]: ico(small),
+  [docs("src/assets/logo.png")]: await scaled(192),
+  [docs("public/favicon.ico")]: ico(small),
 };
 for (const [path, data] of Object.entries(files)) await writeFile(path, data);

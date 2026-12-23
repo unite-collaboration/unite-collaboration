@@ -2,7 +2,7 @@ import { displayName } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import {
   LogOutIcon,
-  MessagesSquareIcon,
+  MessageCircleIcon,
   MoreHorizontalIcon,
   PlusIcon,
   UsersIcon,
@@ -76,7 +76,7 @@ export function MessagesPage({ id }: { id?: string | undefined }) {
       {...(open && { parents: [{ title: t("Messages"), href: "#/messages" }] })}
       layout="screen"
       meetingPoint={open?.id}
-      bar={people}
+      bar={{ title: t("Messages"), content: people }}
       actions={open?.entity && <ConversationMenu conversation={open} entity={open.entity} />}
     >
       {open ? (
@@ -89,7 +89,7 @@ export function MessagesPage({ id }: { id?: string | undefined }) {
         <>
           <div className="-mx-4 flex min-h-0 flex-1 flex-col md:hidden">{people}</div>
           <div className="hidden flex-1 md:flex">
-            <Nothing icon={MessagesSquareIcon} title={t("Whom do you want to write to?")}>
+            <Nothing icon={MessageCircleIcon} title={t("Whom do you want to write to?")}>
               {t("Choose somebody on the left. Only those who take part can read it.")}
             </Nothing>
           </div>
@@ -106,9 +106,6 @@ interface PeopleProps extends ReturnType<typeof useContacts> {
 function People({ colleagues, groups, open }: PeopleProps) {
   return (
     <nav aria-label={t("Conversations")} className="flex min-h-0 flex-1 flex-col">
-      <div className="app-drag hidden h-16 shrink-0 items-center px-4 md:flex">
-        <h2 className="font-medium text-sm">{t("Messages")}</h2>
-      </div>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2 pb-4">
         <Group title={t("People")}>
           {colleagues.length === 0 && (

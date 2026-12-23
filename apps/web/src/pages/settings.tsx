@@ -20,6 +20,7 @@ import { Person } from "@/components/presence";
 import { RecordFields } from "@/components/record-fields";
 import { SettingsCard } from "@/components/settings-card";
 import { SignOutDialog, useSignOut } from "@/components/sign-out-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -88,7 +89,7 @@ const groups: { title: string; note: string; sections: SettingsSection[] }[] = [
     note: t("For everyone"),
     sections: [
       { id: "people", title: t("Members"), icon: UsersIcon, content: PeopleSection },
-      { id: "workspace", title: t("Money"), icon: CoinsIcon, content: WorkspaceSection },
+      { id: "workspace", title: t("Finance"), icon: CoinsIcon, content: WorkspaceSection },
     ],
   },
 ];
@@ -103,14 +104,7 @@ export function SettingsPage({ section }: { section?: string | undefined }) {
       title={open.title}
       parents={[{ title: `${t("Settings")}: ${open.group.title}`, href: "#/settings" }]}
       layout="narrow"
-      bar={
-        <>
-          <div className="app-drag flex h-16 shrink-0 items-center px-4">
-            <h2 className="font-medium text-sm">{t("Settings")}</h2>
-          </div>
-          <Sections open={open.id} className="px-2" />
-        </>
-      }
+      bar={{ title: t("Settings"), content: <Sections open={open.id} className="px-2" /> }}
     >
       {/* On a phone, there is no room for them at the side. */}
       <Sections open={open.id} className="md:hidden" />
@@ -348,25 +342,48 @@ function DevicesSection() {
 }
 
 function PeopleSection() {
+  const action = useAction();
+  const [joining] = useLoaded(accountApi.joining, action);
   const members = useActors().filter(({ kind, disabled }) => kind === "human" && !disabled);
   return (
-    <SettingsCard
-      title={t("Members")}
-      description={t("Whoever belongs to your company joins by signing in with Google.")}
-    >
-      <ItemGroup>
-        {members.map((actor) => (
-          <Item key={actor.id} role="listitem" size="xs" className="px-0">
-            <ItemMedia>
-              <Person actor={actor} size="default" />
-            </ItemMedia>
-            <ItemContent>
-              <ItemTitle>{actor.name}</ItemTitle>
-            </ItemContent>
-          </Item>
-        ))}
-      </ItemGroup>
-    </SettingsCard>
+    <>
+      <SettingsCard
+        title={t("Members")}
+        description={t("Whoever belongs to your company joins by signing in with Google.")}
+      >
+        <ItemGroup>
+          {members.map((actor) => (
+            <Item key={actor.id} role="listitem" size="xs" className="px-0">
+              <ItemMedia>
+                <Person actor={actor} size="default" />
+              </ItemMedia>
+              <ItemContent>
+                <ItemTitle>{actor.name}</ItemTitle>
+              </ItemContent>
+            </Item>
+          ))}
+        </ItemGroup>
+      </SettingsCard>
+      <SettingsCard
+        title={t("Who can join")}
+        description={t(
+          "Whoever signs in with one of these at Google. This is set on the server, as MEMBERS.",
+        )}
+      >
+        {joining && (
+          <ul aria-label={t("Who can join")} className="flex flex-wrap gap-2">
+            {[...joining.domains.map((domain) => `@${domain}`), ...joining.addresses].map(
+              (each) => (
+                <li key={each}>
+                  <Badge variant="secondary">{each}</Badge>
+                </li>
+              ),
+            )}
+          </ul>
+        )}
+        <Message message={action.message} />
+      </SettingsCard>
+    </>
   );
 }
 
@@ -374,7 +391,7 @@ function WorkspaceSection() {
   const [settings] = useList("settings");
   return (
     <SettingsCard
-      title={t("Money")}
+      title={t("Finance")}
       description={t("This applies to everyone, and to what is new.")}
     >
       {settings && <RecordFields entity={settings} />}

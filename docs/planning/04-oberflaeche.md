@@ -38,7 +38,13 @@ Die Seitenleiste zeigt nur Orte, keine Einträge: Projekte und Dokumente direkt 
 | **Finance**   | Liquidity, Payments, Recurring payments       | Reicht das Geld?                     |
 | (unten)       | Trash, Settings, eigener Name                 | Selten gebraucht, immer sichtbar     |
 
-Die Suche (⌘K) führt zu jedem Ort und jedem Eintrag und legt Neues an.
+Die Suche (⌘K) führt zu jedem Ort und jedem Eintrag und legt Neues an. Orte und Neues stehen als Raster
+nebeneinander, damit alles ohne Scrollen zu sehen ist; die Pfeiltasten gehen in alle Richtungen. Treffer stehen untereinander.
+
+Hat eine Seite links eine eigene Spalte (Messages, Settings), steht dort oben der Name des Ortes mit dem Knopf für die
+Seitenleiste. Daneben steht nur, was gewählt ist.
+
+Im eigenen Menü gibt es nur das Konto und das Abmelden: Alles andere steht in den Settings.
 
 ## Seiten
 
@@ -75,7 +81,7 @@ Teilnehmende eines Meetings, nächste Termine einer wiederkehrenden Zahlung) und
 Rechts, hinter einer Linie von ganz oben bis ganz unten, was jeder Eintrag hat, immer gleich, in vier Reitern:
 
 - **Details:** die eigenen Felder, auch wozu der Eintrag gehört.
-- **Links:** alles andere rundherum, von beiden Seiten: was dazugehört, worum es geht und wo es vorkommt. Eine Suche über alle
+- **Links:** alles andere rundherum, ohne zu wiederholen, was in den Details steht, von beiden Seiten: was dazugehört, worum es geht und wo es vorkommt. Eine Suche über alle
   Arten verknüpft Bestehendes oder legt Neues an.
 - **Comments** und **Files:** alle Dateien, mit dem Hinweis, welche im Text stehen. Wozu eine Datei gehört, ändert sich nicht.
 
@@ -88,7 +94,7 @@ Titel. In Tabellen, auf Karten, in Feldern und im Text.
 einem Block können zwei Dinge: kommentieren und löschen. Farben für Text gibt es nicht. Kommentiertes ist gelb markiert, einzelne
 Wörter ebenso wie ganze Blöcke jeder Art.
 
-**In der Kopfzeile** steht zurückhaltend, wer den Eintrag zuletzt geändert hat. Wer selbst ändert, sieht stattdessen, ob alles
+**In der Kopfzeile** steht zurückhaltend, wann der Eintrag zuletzt geändert wurde, mit dem Gesicht dazu. Wer selbst ändert, sieht stattdessen, ob alles
 gespeichert ist.
 
 Teilnehmende sind Marken: Mitglieder mit Gesicht (führt zu den Nachrichten), Kontakte mit Rahmen und Symbol (führt zum
@@ -115,7 +121,7 @@ nicht aus einem zweiten Tab.
 
 ## Hell und dunkel
 
-Von sich aus wie das Gerät, umstellbar im eigenen Menü und in den Settings. Das gilt für das Gerät, nicht für
+Von sich aus wie das Gerät, umstellbar in den Settings. Das gilt für das Gerät, nicht für
 die Person, und verschwindet beim Abmelden. Farben kommen immer aus dem Theme, nie fest aus einer Komponente.
 
 ## Sprache

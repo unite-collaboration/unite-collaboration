@@ -1,4 +1,3 @@
-import { displayName } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import {
   CheckIcon,
@@ -10,8 +9,9 @@ import {
 import type { ReactNode } from "react";
 import { useSaving } from "@/hooks/use-saving";
 import { useActors } from "@/hooks/use-sync";
-import { language, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { Ago } from "./ago";
+import { NamedPerson } from "./presence";
 
 /**
  * Whether the own changes have arrived. Whoever only looks at a record sees who changed it last instead.
@@ -45,8 +45,15 @@ function LastEdit({ entity }: { entity: LocalEntity }) {
   const actor = actors.find(({ id }) => id === entity.updatedBy);
   return (
     <Quiet icon={PencilLineIcon}>
-      {t("Edited")} <Ago at={entity.updatedAt} />
-      {actor && ` ${t("by {name}", { name: displayName(actor, actors, language) })}`}
+      <span className="flex items-center gap-1.5">
+        <span className="sr-only">{t("Edited")}</span>
+        <Ago at={entity.updatedAt} />
+        {actor && (
+          <span className="-mr-1 flex [&_[data-slot=avatar-fallback]]:text-[0.5rem] [&_[data-slot=avatar]]:size-4">
+            <NamedPerson actor={actor} />
+          </span>
+        )}
+      </span>
     </Quiet>
   );
 }

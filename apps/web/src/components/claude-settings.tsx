@@ -1,5 +1,12 @@
-import { CheckIcon, ChevronDownIcon, CopyIcon, TriangleAlertIcon } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import type { AgentConnection } from "@unite/contracts";
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  CopyIcon,
+  KeyRoundIcon,
+  TriangleAlertIcon,
+} from "lucide-react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,22 +24,14 @@ import { t } from "@/lib/i18n";
 import { ActionButton, LabeledInput, Message } from "./form";
 import { SettingsCard } from "./settings-card";
 
-const ROUTINE_PROMPT = `You work in unite, a shared workspace, on behalf of the person this routine belongs to.
-The message that starts you only tells you that there is something to do.
-1. Call get_requests of the unite connector. If it returns nothing, stop.
-2. For each request, read the record it is about with get, and files with read_file.
-3. Do what is asked directly in unite. Do not change anything nobody asked for.
-4. Finish every request with answer_request: say briefly what you did, or what you need to know.`;
+/** In the language somebody uses unite in, so that Claude works in it, too. */
+const PROMPT = t(
+  "You work in unite, a shared workspace, on behalf of the person this scheduled task belongs to.\nThe message that starts you only tells you that there is something to do.\n1. Call get_requests of the unite connector. If it returns nothing, stop.\n2. For each request, read the record it is about with get, and files with read_file.\n3. Do what is asked directly in unite. Do not change anything nobody asked for.\n4. Finish every request with answer_request: say briefly what you did, or what you need to know.",
+);
 
+/** Two connections, one for each direction. Each has its own steps and everything that is needed for them. */
 export function ClaudeSettings() {
   const { connection, token, busy, message, ...actions } = useAgentConnection();
-
-  function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const values = new FormData(event.currentTarget);
-    void actions.save(String(values.get("url")).trim(), String(values.get("token")).trim());
-  }
-
   return (
     <>
       <SettingsCard
@@ -42,44 +41,22 @@ export function ClaudeSettings() {
         )}
         action={connection && <Badge variant="secondary">{t("Connected")}</Badge>}
       >
-        {connection !== undefined && (
-          <form onSubmit={save} className="w-full" key={connection?.webhookUrl}>
-            <FieldGroup>
-              <LabeledInput
-                label={t("Webhook address of your routine")}
-                name="url"
-                type="url"
-                defaultValue={connection?.webhookUrl}
-                placeholder="https://api.anthropic.com/v1/claude_code/routines/…/fire"
-              />
-              <LabeledInput
-                label={t("Token of the webhook")}
-                name="token"
-                type="password"
-                autoComplete="off"
-                required={!connection}
-                placeholder={connection ? t("Stored. Leave empty to keep it.") : "sk-ant-oat01-…"}
-              />
-              <div className="flex flex-wrap gap-2">
-                <ActionButton type="submit" busy={busy}>
-                  {connection ? t("Save") : t("Connect")}
-                </ActionButton>
-                {connection && (
-                  <>
-                    <Button variant="outline" disabled={busy} onClick={actions.test}>
-                      {t("Test")}
-                    </Button>
-                    <Button variant="outline" disabled={busy} onClick={actions.renewToken}>
-                      {t("New access token")}
-                    </Button>
-                    <Button variant="destructive" disabled={busy} onClick={actions.disconnect}>
-                      {t("Disconnect")}
-                    </Button>
-                  </>
-                )}
-              </div>
-            </FieldGroup>
-          </form>
+        {connection === null && (
+          <p className="text-sm">
+            {t(
+              "It takes two steps: with the webhook, unite can wake your Claude. With MCP, your Claude can read and write in unite.",
+            )}
+          </p>
+        )}
+        {connection && (
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" disabled={busy} onClick={actions.test}>
+              {t("Test")}
+            </Button>
+            <Button variant="destructive" disabled={busy} onClick={actions.disconnect}>
+              {t("Disconnect")}
+            </Button>
+          </div>
         )}
         {connection?.problem && !message && (
           <Alert variant="destructive">
@@ -90,46 +67,185 @@ export function ClaudeSettings() {
         )}
         <Message message={message} />
       </SettingsCard>
-      {token && (
-        <SettingsCard
-          title={t("Access for Claude")}
-          description={t(
-            "Now give Claude access to unite. This token is shown only once, and whoever has it can act as your Claude.",
-          )}
-        >
-          <Copyable label={t("Address")} value={`${location.origin}/api/mcp`} />
-          <Copyable label={t("Header Authorization")} value={`Bearer ${token}`} />
-        </SettingsCard>
+      {connection !== undefined && (
+        <>
+          <WebhookSettings connection={connection} busy={busy} onSave={actions.save} />
+          <AccessSettings
+            isConnected={connection !== null}
+            token={token}
+            busy={busy}
+            onRenew={actions.renewToken}
+          />
+        </>
       )}
-      {/* Whoever has no connection yet needs this first. */}
-      <Collapsible key={String(connection === null)} defaultOpen={connection === null}>
-        <CollapsibleTrigger render={<Button variant="ghost" />}>
-          {t("How to set it up")}
-          <ChevronDownIcon data-icon="inline-end" />
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <ol className="flex list-decimal flex-col gap-3 py-3 pl-8 text-sm">
-            <li>
-              {t(
-                "In Claude, create a routine with an API trigger. Copy its address and token into the fields above.",
-              )}
-            </li>
-            <li>
-              {t(
-                "In Claude, add a custom connector with the address and the header that appear here, and allow it in the routine.",
-              )}
-            </li>
-            <li>
-              {t("Use this as the prompt of the routine:")}
-              <Copyable label={t("Prompt")} value={ROUTINE_PROMPT} long />
-            </li>
-            <li>{t("Press Test. Claude then appears at the top as somebody who is here.")}</li>
-          </ol>
-        </CollapsibleContent>
-      </Collapsible>
     </>
   );
 }
+
+interface WebhookSettingsProps {
+  connection: AgentConnection | null;
+  busy: boolean;
+  onSave: (url: string, token: string) => unknown;
+}
+
+function WebhookSettings({ connection, busy, onSave }: WebhookSettingsProps) {
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const values = new FormData(event.currentTarget);
+    void onSave(String(values.get("url")).trim(), String(values.get("token")).trim());
+  }
+
+  return (
+    <SettingsCard
+      title={t("1. Webhook: unite wakes your Claude")}
+      description={t("For this, Claude has a scheduled task, which used to be called a routine.")}
+    >
+      <Steps isOpen={!connection}>
+        <li>
+          {t("Open the scheduled tasks of Claude and press “New task”.")}{" "}
+          <Outside href="https://claude.ai/code/routines" />
+        </li>
+        <li>
+          {t("Use this as the prompt:")}
+          <Copyable label={t("Prompt")} value={PROMPT} long />
+        </li>
+        <li>
+          {t(
+            "As the trigger, choose “API”. If Claude asks for a repository, choose any: it is not used.",
+          )}
+        </li>
+        <li>
+          {t(
+            "Create the task. Copy its “Fire URL” and the token into the fields below. Claude shows the token only once.",
+          )}
+        </li>
+      </Steps>
+      <form onSubmit={save} className="w-full" key={connection?.webhookUrl}>
+        <FieldGroup>
+          <LabeledInput
+            label={t("Webhook address (Fire URL)")}
+            name="url"
+            type="url"
+            defaultValue={connection?.webhookUrl}
+            placeholder="https://api.anthropic.com/v1/claude_code/routines/…/fire"
+          />
+          <LabeledInput
+            label={t("Token of the webhook")}
+            name="token"
+            type="password"
+            autoComplete="off"
+            required={!connection}
+            placeholder={connection ? t("Stored. Leave empty to keep it.") : "sk-ant-oat01-…"}
+          />
+          <ActionButton type="submit" busy={busy} className="self-start">
+            {connection ? t("Save") : t("Connect")}
+          </ActionButton>
+        </FieldGroup>
+      </form>
+    </SettingsCard>
+  );
+}
+
+interface AccessSettingsProps {
+  isConnected: boolean;
+  /** Only right after it was made. */
+  token: string | undefined;
+  busy: boolean;
+  onRenew: () => unknown;
+}
+
+function AccessSettings({ isConnected, token, busy, onRenew }: AccessSettingsProps) {
+  const address = `${location.origin}/api/mcp`;
+  const bearer = `Bearer ${token ?? "…"}`;
+  return (
+    <SettingsCard
+      title={t("2. MCP: your Claude works in unite")}
+      description={t("With this address and an access token, Claude reads and writes in unite.")}
+    >
+      {!isConnected && (
+        <p className="text-muted-foreground text-sm">
+          {t("Your access token appears here as soon as the webhook is connected.")}
+        </p>
+      )}
+      {token && (
+        <Alert>
+          <KeyRoundIcon />
+          <AlertTitle>{t("This is your access token")}</AlertTitle>
+          <AlertDescription>
+            {t("It is shown only now. Whoever has it can act as your Claude.")}
+          </AlertDescription>
+        </Alert>
+      )}
+      <div className="flex w-full flex-col gap-3">
+        <Copyable label={t("Address")} value={address} />
+        {token && <Copyable label={t("Header Authorization")} value={bearer} />}
+      </div>
+      <Steps isOpen={!isConnected || token !== undefined}>
+        <li>
+          {t("Open the connectors of Claude, press “Add” and then “Add custom connector”.")}{" "}
+          <Outside href="https://claude.ai/customize/connectors" />
+          <p className="pt-1 text-muted-foreground">
+            {t("With a Team or Enterprise plan, only an owner of it can add one.")}
+          </p>
+        </li>
+        <li>
+          {t(
+            "Enter the address from above. Add the request header “authorization” with the value from above, including the word Bearer.",
+          )}
+        </li>
+        <li>
+          {t(
+            "Open your scheduled task again. In the advanced settings, unite has to be among the connectors.",
+          )}
+        </li>
+        <li>{t("Press Test. Claude then appears at the top as somebody who is here.")}</li>
+      </Steps>
+      <div className="w-full text-sm">
+        <h3 className="font-medium">{t("Also in Claude Code")}</h3>
+        <p className="text-muted-foreground">
+          {t("Run this once in a terminal, and unite is there in all your projects.")}{" "}
+          {!token && t("Put your access token in the place of the dots.")}
+        </p>
+        <Copyable
+          label={t("Command")}
+          value={`claude mcp add --transport http --scope user unite ${address} --header "Authorization: ${bearer}"`}
+          long
+        />
+      </div>
+      {isConnected && (
+        <div className="flex flex-col items-start gap-2 text-sm">
+          <Button variant="outline" disabled={busy} onClick={onRenew}>
+            {t("New access token")}
+          </Button>
+          <p className="text-muted-foreground">
+            {t("If you no longer have it. The old one then stops working everywhere.")}
+          </p>
+        </div>
+      )}
+    </SettingsCard>
+  );
+}
+
+/** Out of the way for whoever has done them already. */
+function Steps({ isOpen, children }: { isOpen: boolean; children: ReactNode }) {
+  return (
+    <Collapsible key={String(isOpen)} defaultOpen={isOpen} className="w-full">
+      <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="-ml-3" />}>
+        {t("How to set it up")}
+        <ChevronDownIcon data-icon="inline-end" />
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <ol className="flex list-decimal flex-col gap-3 pt-3 pl-5 text-sm">{children}</ol>
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
+
+const Outside = ({ href }: { href: string }) => (
+  <a href={href} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+    {href.replace("https://", "")}
+  </a>
+);
 
 function Copyable({ label, value, long }: { label: string; value: string; long?: boolean }) {
   const [copied, setCopied] = useState(false);

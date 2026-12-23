@@ -1,13 +1,14 @@
 import { hasBody } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useComments } from "@/hooks/use-comments";
 import { canBeLinked, useLinks } from "@/hooks/use-links";
 import { useList } from "@/hooks/use-sync";
 import { t } from "@/lib/i18n";
 import { nameWithin } from "@/lib/links";
-import { setQuery, useAddress } from "@/lib/route";
+import { setQuery, showPanelBeside, useAddress } from "@/lib/route";
 import { Attachments } from "./attachments";
 import { Comments, type Draft } from "./comments";
 import { Links } from "./links";
@@ -18,7 +19,7 @@ interface RecordPanelProps {
   /** Somebody wants to comment on a place in the text. */
   draft?: Draft | undefined;
   onDraftDone?: () => void;
-  /** In the drawer. The address says only what is open on the page behind it. */
+  /** In the drawer, which has a place of its own in the address. */
   isBeside?: boolean;
   className?: string;
 }
@@ -28,43 +29,38 @@ const panels = ["details", "links", "comments", "files"];
 /** What every record has, always on the same side and in the same order. */
 export function RecordPanel(props: RecordPanelProps) {
   const { entity, draft, onDraftDone = () => {}, isBeside = false, className } = props;
-  const { query } = useAddress();
-  const [chosen, setChosen] = useState("");
-  const asked = isBeside ? chosen : (new URLSearchParams(query).get("panel") ?? "");
+  const { query, besidePanel } = useAddress();
+  const asked = isBeside ? besidePanel : (new URLSearchParams(query).get("panel") ?? "");
   const open = panels.includes(asked) ? asked : "details";
-  const [hasDraft, setHasDraft] = useState(false);
+  const hasDraft = Boolean(draft);
   const { threads } = useComments(entity.id);
   const comments = threads.filter(({ first }) => !first.data.resolvedAt).length;
   const files = useList("file").filter(({ data }) => data.targetId === entity.id).length;
   const links = useLinks(entity);
-  const show = isBeside
-    ? setChosen
-    : (panel: string) => setQuery({ panel: panel === "details" ? "" : panel });
 
-  if (Boolean(draft) !== hasDraft) {
-    setHasDraft(Boolean(draft));
-    if (draft) setChosen("comments");
-  }
   useEffect(() => {
-    if (hasDraft && !isBeside) setQuery({ panel: "comments" });
+    if (hasDraft) show("comments", isBeside);
   }, [hasDraft, isBeside]);
 
   return (
     <aside aria-label={t("About {name}", { name: nameWithin(entity.type) })} className={className}>
-      <Tabs value={open} onValueChange={(value) => show(String(value))} className="gap-5">
+      <Tabs value={open} onValueChange={(value) => show(String(value), isBeside)} className="gap-5">
         <TabsList className="w-full *:gap-1 *:px-1.5">
           <TabsTrigger value="details">{t("Details")}</TabsTrigger>
           {canBeLinked(entity.type) && (
             <TabsTrigger value="links">
-              {t("Links")} <Count value={links.connections.length} />
+              <span className="flex-1">{t("Links")}</span>
+              <Count value={links.connections.length} />
             </TabsTrigger>
           )}
           <TabsTrigger value="comments">
-            {t("Comments")} <Count value={comments} />
+            <span className="flex-1">{t("Comments")}</span>
+            <Count value={comments} />
           </TabsTrigger>
           {entity.type !== "file" && (
             <TabsTrigger value="files">
-              {t("Files")} <Count value={files} />
+              <span className="flex-1">{t("Files")}</span>
+              <Count value={files} />
             </TabsTrigger>
           )}
         </TabsList>
@@ -92,5 +88,19 @@ export function RecordPanel(props: RecordPanelProps) {
   );
 }
 
+function show(panel: string, isBeside: boolean) {
+  const asked = panel === "details" ? "" : panel;
+  if (isBeside) showPanelBeside(asked);
+  else setQuery({ panel: asked });
+}
+
+/** At the right edge of the tab, small enough that its name stays what people read. */
 const Count = ({ value }: { value: number }) =>
-  value > 0 && <span className="text-muted-foreground tabular-nums">{value}</span>;
+  value > 0 && (
+    <Badge
+      variant="secondary"
+      className="h-4 min-w-4 bg-foreground/8 px-1 text-[0.625rem] text-muted-foreground leading-none tabular-nums"
+    >
+      {value}
+    </Badge>
+  );

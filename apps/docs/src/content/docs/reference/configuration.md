@@ -62,4 +62,4 @@ The image already sets these. They matter only if you run the server in another 
 
 ## Settings in the app
 
-Currency, tax rate and the next proposal number are not here: everybody can change them under _Settings_, _Money_.
+Currency, tax rate and the next proposal number are not here: everybody can change them under _Settings_, _Finance_.

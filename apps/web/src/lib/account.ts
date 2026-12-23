@@ -1,4 +1,4 @@
-import type { Account, AccountSettings, DeviceSession, Photo } from "@unite/contracts";
+import type { Account, AccountSettings, DeviceSession, Joining, Photo } from "@unite/contracts";
 import { request } from "./api";
 
 export const accountApi = {
@@ -6,6 +6,7 @@ export const accountApi = {
   change: (settings: AccountSettings) => request("PATCH", "account", settings),
   setPhoto: (photo: Photo) => request("PUT", "account/photo", photo),
   removePhoto: () => request("DELETE", "account/photo"),
+  joining: () => request<Joining>("GET", "account/joining"),
   sessions: () => request<DeviceSession[]>("GET", "account/sessions"),
   revoke: (id: string) => request("DELETE", `account/sessions/${id}`),
   revokeOthers: () => request("DELETE", "account/sessions"),

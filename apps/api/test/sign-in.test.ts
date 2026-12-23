@@ -46,13 +46,27 @@ describe("pictures of people", () => {
     const own = await photoOf(browser, "Pia");
     expect(own.photo).not.toBe(first.photo);
     expect((await colorOf(own.response)).b).toBeGreaterThan(200);
-    expect((await browser.call("GET", "account")).body.account.hasOwnPhoto).toBe(true);
+    expect((await browser.call("GET", "account")).body.account).toMatchObject({
+      hasOwnPhoto: true,
+      hasGooglePhoto: true,
+    });
     // Signing in again does not take it away.
     await browser.signIn(user);
     expect((await photoOf(browser, "Pia")).photo).toBe(own.photo);
 
     await browser.call("DELETE", "account/photo");
     expect((await photoOf(browser, "Pia")).photo).toBe(first.photo);
+  });
+
+  it("says when there is none from Google to go back to", async () => {
+    const browser = new Browser();
+    await browser.signIn(newUser({ name: "Ove" }));
+    const image = (await pictures("#0000ff")).toString("base64");
+    await browser.call("PUT", "account/photo", { image });
+    expect((await browser.call("GET", "account")).body.account).toMatchObject({
+      hasOwnPhoto: true,
+      hasGooglePhoto: false,
+    });
   });
 
   it("refuses what is no picture, and never looks anywhere but at Google", async () => {
@@ -121,6 +135,7 @@ describe("signing in with Google", () => {
         emailAlerts: true,
         language: "en",
         hasOwnPhoto: false,
+        hasGooglePhoto: false,
       },
     });
     const { rows } = await query("select refresh_token from account where email = $1", [

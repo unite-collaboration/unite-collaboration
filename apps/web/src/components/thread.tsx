@@ -1,7 +1,7 @@
 import { displayName } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import {
-  MessagesSquareIcon,
+  MessageCircleIcon,
   MoreHorizontalIcon,
   PaperclipIcon,
   PencilIcon,
@@ -126,7 +126,7 @@ export function Thread({ conversation, start }: ThreadProps) {
                 </MessageScrollerItem>
               ))}
               {messages.length === 0 && (
-                <Nothing icon={MessagesSquareIcon} title={t("Write the first message")}>
+                <Nothing icon={MessageCircleIcon} title={t("Write the first message")}>
                   {t("Only {title} and you can read it.", { title })}
                 </Nothing>
               )}

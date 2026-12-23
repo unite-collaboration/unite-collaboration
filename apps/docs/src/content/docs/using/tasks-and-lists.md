@@ -52,14 +52,14 @@ contacts have a frame and lead to their page.
 
 The _Details_ on the right say what a record belongs to, such as the project of a task: one of each kind.
 
-_Links_ shows everything else around it, and any number of it: what belongs to it, what it is about, and where it comes up. A
+What is in the _Details_ is not repeated in the _Links_. _Links_ shows everything else around it, and any number of it: what belongs to it, what it is about, and where it comes up. A
 daily meeting can be linked to every project, opportunity and task you talked about, and each of those shows the meeting in
 turn. Press _Link something_ to find a record or to make a new one, or mention it with `@` in the text. If what you choose
 could belong here and belongs to nothing yet, it does from then on. The cross only removes the link, not the record.
 
 Wherever another record is mentioned, it is a badge with the icon of its list, in the colour of its status.
 
-At the top of a record, you see who changed it last. While you change it yourself, it says whether everything is saved.
+At the top of a record, you see when it was changed last, and the face of who did. While you change it yourself, it says whether everything is saved.
 
 ## New records
 
