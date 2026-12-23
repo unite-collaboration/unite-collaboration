@@ -1,10 +1,12 @@
 import { useSyncExternalStore } from "react";
 
 /** The day on this device, not in Greenwich. */
-export function today(): string {
-  const now = new Date();
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+export function dayOf(moment: Date | string): string {
+  const at = new Date(moment);
+  return new Date(at.getTime() - at.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 }
+
+export const today = () => dayOf(new Date());
 
 function subscribe(listener: () => void) {
   const timer = setInterval(listener, 60_000);

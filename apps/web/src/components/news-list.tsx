@@ -21,7 +21,7 @@ export function NewsList({ items }: { items: News }) {
   const { done } = useInbox();
   const actors = useActors();
   return (
-    <ul aria-label="Notifications" className="flex flex-col empty:hidden">
+    <ul aria-label="Notifications" className="-mx-3 flex flex-col empty:hidden">
       {items.map(({ id, by, reason, title, href, text, at }) => (
         <li key={id} className="relative">
           <Item size="xs" className="pr-12" render={<a href={href} onClick={() => done([id])} />}>

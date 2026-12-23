@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/message-scroller";
 import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
+import { describeDay, timeOf } from "../fields";
 import { describeSize, describeState } from "../files";
 import { hrefOf } from "../links";
 import { Person } from "../presence";
@@ -41,6 +42,7 @@ import { rememberedActor } from "../session";
 import { type Conversation, useConversationActions } from "../use-conversations";
 import { useRemove } from "../use-remove";
 import { useActors, useList } from "../use-sync";
+import { dayOf, useToday } from "../use-today";
 import { MentionInput } from "./mention-input";
 import { Thumbnail } from "./thumbnail";
 import { WithMentions } from "./with-mentions";
@@ -103,6 +105,7 @@ export function Thread({ conversation }: { conversation: Conversation }) {
             <MessageScrollerContent className="mx-auto w-full max-w-3xl justify-end gap-3 py-2">
               {messages.map((message, index) => (
                 <MessageScrollerItem key={message.id} messageId={message.id}>
+                  <NewDay at={message.createdAt} before={messages[index - 1]?.createdAt} />
                   <MessageRow
                     message={message}
                     before={messages[index - 1]}
@@ -244,6 +247,18 @@ const Quote = ({ children }: { children: ReactNode }) => (
   </span>
 );
 
+/** Said once, above the first message of each day. */
+function NewDay({ at, before }: { at: string; before: string | undefined }) {
+  const today = useToday();
+  const day = dayOf(at);
+  if (before && dayOf(before) === day) return null;
+  return (
+    <p className="flex items-center gap-3 pt-3 pb-4 text-muted-foreground text-xs before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+      {describeDay(day, today)}
+    </p>
+  );
+}
+
 /** Messages of the same person within this time belong together. */
 const PAUSE_MS = 5 * 60_000;
 
@@ -264,6 +279,7 @@ function MessageRow({ message, before, answered, files, onIntent }: MessageRowPr
   const isOwn = createdBy === rememberedActor()?.id;
   const goesOn =
     before?.createdBy === createdBy &&
+    dayOf(before.createdAt) === dayOf(createdAt) &&
     Date.parse(createdAt) - Date.parse(before.createdAt) < PAUSE_MS;
   return (
     <Message align={isOwn ? "end" : "start"}>
@@ -277,7 +293,7 @@ function MessageRow({ message, before, answered, files, onIntent }: MessageRowPr
           <MessageHeader className="gap-2">
             {!isOwn && author && <span>{displayName(author, actors)}</span>}
             <time dateTime={createdAt} className="font-normal">
-              {new Date(createdAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}
+              {timeOf(createdAt)}
             </time>
           </MessageHeader>
         )}

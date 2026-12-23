@@ -27,6 +27,7 @@ import { rememberedActor } from "../session";
 import { type Place, useComments } from "../use-comments";
 import { useRemove } from "../use-remove";
 import { useActors } from "../use-sync";
+import { Ago } from "./ago";
 import { CallStatus } from "./call-status";
 import { MentionInput } from "./mention-input";
 import { WithMentions } from "./with-mentions";
@@ -157,9 +158,6 @@ const Quote = ({ children }: { children: ReactNode }) => (
   </span>
 );
 
-const timeOf = (at: string) =>
-  new Date(at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
-
 interface CommentProps {
   comment: LocalEntity<"comment">;
   onEdit: Actions["edit"];
@@ -177,9 +175,7 @@ function Comment({ comment, onEdit }: CommentProps) {
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <header className="flex flex-wrap items-baseline gap-x-2">
           <span className="font-medium">{author && displayName(author, actors)}</span>
-          <time className="text-muted-foreground text-xs" dateTime={comment.createdAt}>
-            {timeOf(comment.createdAt)}
-          </time>
+          <Ago at={comment.createdAt} className="text-muted-foreground text-xs" />
           {comment.createdBy === rememberedActor()?.id && (
             <CommentMenu comment={comment} onEdit={() => setIsEditing(true)} />
           )}

@@ -43,11 +43,12 @@ import { FieldInput } from "../components/field-input";
 import { Nothing } from "../components/nothing";
 import { Page } from "../components/page";
 import { Thread } from "../components/thread";
-import { fieldOf } from "../fields";
+import { describeDay, fieldOf, timeOf } from "../fields";
 import { Person } from "../presence";
 import { rememberedActor } from "../session";
 import { type Conversation, useConversationActions, useConversations } from "../use-conversations";
 import { useActors } from "../use-sync";
+import { dayOf, useToday } from "../use-today";
 
 /** Conversations on the left, the open one on the right. On a phone, one after the other. */
 export function MessagesPage({ id }: { id?: string | undefined }) {
@@ -110,22 +111,50 @@ function ConversationItem({
   isOpen: boolean;
 }) {
   const me = rememberedActor()?.id;
-  const other = people.find((person) => person.id !== me) ?? people[0];
+  const actors = useActors();
+  const today = useToday();
+  const others = people.filter((person) => person.id !== me);
+  const faces = (others.length ? others : people).slice(0, 2);
+  const author = latest && actors.find((actor) => actor.id === latest.createdBy);
+  const by =
+    author?.id === me
+      ? "You: "
+      : others.length > 1 && author
+        ? `${author.name.split(" ")[0]}: `
+        : "";
+  const at = latest?.createdAt;
   return (
     <Item
       size="xs"
       className={cn(isOpen && "bg-muted")}
       render={<a href={`#/messages/${id}`} aria-current={isOpen ? "page" : undefined} />}
     >
-      {other && (
-        <ItemMedia>
-          <Person actor={other} size="default" />
-        </ItemMedia>
-      )}
+      <ItemMedia className="relative size-8">
+        {faces.map((face, index) => (
+          <span
+            key={face.id}
+            // Two people overlap, from corner to corner.
+            className={cn(
+              "inline-flex",
+              faces.length > 1 && "absolute rounded-full ring-2 ring-background",
+              faces.length > 1 && (index ? "right-0 bottom-0" : "top-0 left-0"),
+            )}
+          >
+            <Person actor={face} size={faces.length > 1 ? "sm" : "default"} />
+          </span>
+        ))}
+      </ItemMedia>
       <ItemContent className="min-w-0">
-        <ItemTitle className={cn(unread === 0 && "font-normal")}>{title}</ItemTitle>
+        <ItemTitle className={cn("w-full", unread === 0 && "font-normal")}>
+          <span className="min-w-0 flex-1 truncate">{title}</span>
+          {at && (
+            <time dateTime={at} className="font-normal text-muted-foreground text-xs">
+              {dayOf(at) === today ? timeOf(at) : describeDay(dayOf(at), today)}
+            </time>
+          )}
+        </ItemTitle>
         <ItemDescription className="line-clamp-1">
-          {latest && (latest.data.body || "Sent a file")}
+          {latest && by + (latest.data.body || "Sent a file")}
         </ItemDescription>
       </ItemContent>
       {unread > 0 && (

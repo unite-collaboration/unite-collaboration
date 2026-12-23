@@ -27,10 +27,12 @@ Die Suche (⌘K) führt zu jedem Ort und jedem Eintrag und legt Neues an.
 
 ## Seiten
 
-- **Today** beantwortet morgens: Was muss ich tun, wen treffe ich, was ist neu? Überfälliges zuerst, abhaken
-  direkt hier.
-- **Inbox** ist fertig, wenn sie leer ist. Öffnen erledigt einen Eintrag.
-- **Messages:** links die Unterhaltungen, rechts die offene. Am Telefon nacheinander. Dateien, Antworten auf
+- **Today** beantwortet morgens: Was muss ich tun, wen treffe ich, was ist neu? Der Tag in einer Zeile,
+  dann Überfälliges zuerst, abhaken direkt hier. Termine stehen Tag für Tag, mit der Uhrzeit vorne.
+- **Inbox** ist fertig, wenn sie leer ist. Öffnen erledigt einen Eintrag. Was von heute ist, steht für
+  sich.
+- **Messages:** links die Unterhaltungen, rechts die offene. Am Telefon nacheinander. Jeder Tag
+  beginnt mit einer Linie. Dateien, Antworten auf
   einzelne Nachrichten, Ändern und Löschen der eigenen.
 - **Tasks:** Board zum Planen, Tabelle zum Abarbeiten. Filter nach Person, Termin und Projekt.
 - **Projects, Opportunities und Proposals:** Board nach Status oder Phase, mit der Summe je Spalte, wo es um

@@ -4,11 +4,19 @@ import { Button } from "@/components/ui/button";
 import { NewsList } from "../components/news-list";
 import { Nothing } from "../components/nothing";
 import { Page } from "../components/page";
+import { Section } from "../components/section";
 import { useInbox } from "../use-inbox";
+import { dayOf, useToday } from "../use-today";
 
 /** What others want from this person. What is dealt with goes away, so that empty means finished. */
 export function InboxPage() {
   const { items, done } = useInbox();
+  const today = useToday();
+  const isNew = ({ at }: (typeof items)[number]) => dayOf(at) === today;
+  const groups = [
+    { title: "Today", news: items.filter(isNew) },
+    { title: "Earlier", news: items.filter((item) => !isNew(item)) },
+  ].filter(({ news }) => news.length > 0);
   return (
     <Page
       title="Inbox"
@@ -27,7 +35,11 @@ export function InboxPage() {
           Here you find out when somebody mentions you, assigns you a task or answers you.
         </Nothing>
       )}
-      <NewsList items={items} />
+      {groups.map(({ title, news }) => (
+        <Section key={title} title={title} note={news.length}>
+          <NewsList items={news} />
+        </Section>
+      ))}
     </Page>
   );
 }

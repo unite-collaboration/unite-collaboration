@@ -145,8 +145,11 @@ const dateOf = (date: Date) =>
     ...(date.getFullYear() !== new Date().getFullYear() && { year: "numeric" }),
   });
 
-const momentOf = (date: Date) =>
-  `${dateOf(date)}, ${date.toLocaleTimeString([], { timeStyle: "short" })}`;
+/** Only the time, for where the day is known. */
+export const timeOf = (moment: Date | string) =>
+  new Date(moment).toLocaleTimeString([], { timeStyle: "short" });
+
+const momentOf = (date: Date) => `${dateOf(date)}, ${timeOf(date)}`;
 
 /** A day the way people say it: "Tomorrow", "Dec 28", "Jan 5, 2027". */
 export function describeDay(day: string, today: string): string {

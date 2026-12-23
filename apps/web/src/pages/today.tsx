@@ -1,7 +1,7 @@
+import { addDays } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { SunIcon } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
 import { CreateButton } from "../components/create-record";
 import { NewsList } from "../components/news-list";
@@ -9,19 +9,21 @@ import { Nothing } from "../components/nothing";
 import { Page } from "../components/page";
 import { Section } from "../components/section";
 import { Value } from "../components/value";
-import { fieldOf } from "../fields";
+import { describeDay, fieldOf, timeOf } from "../fields";
 import { hrefOf, titleOf } from "../links";
 import { Visitors } from "../presence";
 import { rememberedActor } from "../session";
 import { useInbox } from "../use-inbox";
 import { useOverview } from "../use-overview";
+import { dayOf } from "../use-today";
 
 const MAX_NEWS = 5;
 const MAX_MEETINGS = 6;
 
 /** The start: what this person has to do, whom they meet, and what is new. */
 export function TodayPage() {
-  const { today, overdue, due, next, meetings, finish } = useOverview();
+  const overview = useOverview();
+  const { today, overdue, due, next, meetings, finish } = overview;
   const { items } = useInbox();
   const day = new Date(`${today}T00:00:00`).toLocaleDateString("en", {
     weekday: "long",
@@ -41,8 +43,11 @@ export function TodayPage() {
         <CreateButton type="task" preset={{ assigneeId: rememberedActor()?.id, status: "next" }} />
       }
     >
-      <p className="font-semibold text-2xl tracking-tight">{day}</p>
-      <div className="grid flex-1 content-start gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="flex flex-col gap-1">
+        <p className="font-semibold text-2xl tracking-tight">{day}</p>
+        <p className="text-muted-foreground text-sm">{summaryOf(overview)}</p>
+      </div>
+      <div className="grid flex-1 content-start gap-8 lg:gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-6">
           {groups.length === 0 && (
             <Nothing icon={SunIcon} title="Nothing to do">
@@ -53,7 +58,7 @@ export function TodayPage() {
             <Section key={title} title={title} note={tasks.length}>
               <ul className="flex flex-col">
                 {tasks.map((task) => (
-                  <TaskItem key={task.id} task={task} onFinish={finish} />
+                  <TaskItem key={task.id} task={task} isToday={tasks === due} onFinish={finish} />
                 ))}
               </ul>
             </Section>
@@ -64,11 +69,7 @@ export function TodayPage() {
             {meetings.length === 0 && (
               <p className="text-muted-foreground">None in the next seven days.</p>
             )}
-            <ul className="flex flex-col empty:hidden">
-              {meetings.slice(0, MAX_MEETINGS).map((meeting) => (
-                <MeetingItem key={meeting.id} meeting={meeting} />
-              ))}
-            </ul>
+            <Agenda meetings={meetings.slice(0, MAX_MEETINGS)} today={today} />
           </Section>
           <Section title="Inbox" note={items.length || undefined} action={<More href="#/inbox" />}>
             {items.length === 0 && <p className="text-muted-foreground">Nothing new.</p>}
@@ -88,14 +89,17 @@ const More = ({ href }: { href: string }) => (
 
 interface TaskItemProps {
   task: LocalEntity<"task">;
+  /** The day does not have to be said again. */
+  isToday: boolean;
   onFinish: (id: string, done: boolean) => void;
 }
 
-function TaskItem({ task, onFinish }: TaskItemProps) {
+function TaskItem({ task, isToday, onFinish }: TaskItemProps) {
   const isDone = task.data.status === "done";
-  const fields = ["projectId", "dueOn"].flatMap((name) => fieldOf("task", name) ?? []);
+  const names = isToday ? ["projectId"] : ["projectId", "dueOn"];
+  const fields = names.flatMap((name) => fieldOf("task", name) ?? []);
   return (
-    <li className="flex items-center gap-3 border-b last:border-b-0">
+    <li className="-mx-3 flex items-center gap-3 rounded-xl px-3 transition-colors hover:bg-muted/50">
       <Checkbox
         checked={isDone}
         aria-label={`Done: ${titleOf(task)}`}
@@ -103,7 +107,7 @@ function TaskItem({ task, onFinish }: TaskItemProps) {
       />
       <a
         href={hrefOf(task)}
-        className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 rounded-lg py-3 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 rounded-lg py-2.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
         <span
           className={cn(
@@ -124,21 +128,62 @@ function TaskItem({ task, onFinish }: TaskItemProps) {
   );
 }
 
-function MeetingItem({ meeting }: { meeting: LocalEntity<"meeting"> }) {
-  const starts = new Date(meeting.data.startsAt ?? "");
-  return (
-    <li>
-      <Item size="xs" className="-mx-3 w-auto" render={<a href={hrefOf(meeting)} />}>
-        <ItemContent className="min-w-0">
-          <ItemTitle>{titleOf(meeting)}</ItemTitle>
-          <ItemDescription>
-            {starts.toLocaleDateString("en", { weekday: "long", day: "numeric", month: "short" })}
-          </ItemDescription>
-        </ItemContent>
-        <ItemActions className="text-muted-foreground tabular-nums">
-          {starts.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-        </ItemActions>
-      </Item>
-    </li>
-  );
+type Meeting = LocalEntity<"meeting">;
+
+/** They are all within a week, where the weekday says the most. */
+const nameOfDay = (day: string, today: string) =>
+  day <= addDays(today, 1)
+    ? describeDay(day, today)
+    : new Date(`${day}T00:00:00`).toLocaleDateString("en", {
+        weekday: "long",
+        day: "numeric",
+        month: "short",
+      });
+
+/** Day by day, with the time in front, like a page in a calendar. */
+function Agenda({ meetings, today }: { meetings: readonly Meeting[]; today: string }) {
+  const days = new Map<string, Meeting[]>();
+  for (const meeting of meetings) {
+    const day = dayOf(meeting.data.startsAt ?? "");
+    days.set(day, [...(days.get(day) ?? []), meeting]);
+  }
+  return [...days].map(([day, inside]) => (
+    <div key={day} className="flex flex-col gap-1">
+      <h3 className="text-muted-foreground text-xs">{nameOfDay(day, today)}</h3>
+      <ul className="flex flex-col">
+        {inside.map((meeting) => (
+          <li key={meeting.id}>
+            <a
+              href={hrefOf(meeting)}
+              className="-mx-3 flex items-center gap-3 rounded-xl px-3 py-2 outline-none transition-colors hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              <span className="w-18 shrink-0 text-muted-foreground tabular-nums">
+                {timeOf(meeting.data.startsAt ?? "")}
+              </span>
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "w-0.5 self-stretch rounded-full bg-border",
+                  day === today && "bg-primary",
+                )}
+              />
+              <span className="wrap-anywhere min-w-0 flex-1 font-medium">{titleOf(meeting)}</span>
+              <Visitors id={meeting.id} />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ));
+}
+
+/** The day in one line. */
+function summaryOf({ overdue, due, meetings, today }: ReturnType<typeof useOverview>) {
+  const later = meetings.filter(({ data }) => dayOf(data.startsAt ?? "") === today).length;
+  const parts = [
+    overdue.length > 0 && `${overdue.length} overdue`,
+    due.length > 0 && `${due.length} due today`,
+    later > 0 && `${later} ${later === 1 ? "meeting" : "meetings"} today`,
+  ].filter(Boolean);
+  return parts.length ? parts.join(", ") : "Nothing is due today";
 }
