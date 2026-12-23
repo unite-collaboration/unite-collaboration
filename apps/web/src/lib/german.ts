@@ -847,6 +847,9 @@ export const german = {
   User: "Anwendung",
   Violet: "Violett",
   "Waiting for": "Wartet auf",
+  Imported: "Importiert",
+  "Brought here by an import. The history says who did that.":
+    "Durch einen Import hierhergekommen. Im Verlauf steht, von wem.",
   "What applies, and which questions are still open.":
     "Was gilt, und welche Fragen noch offen sind.",
   "What came of it": "Was daraus wurde",

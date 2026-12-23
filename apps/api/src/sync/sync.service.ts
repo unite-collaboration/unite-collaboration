@@ -169,14 +169,15 @@ export class SyncService {
           .select()
           .from(entity)
           .where(and(eq(entity.importId, importId), isNull(entity.deletedAt), isVisibleTo(author)))
+          // Whoever leaves a conversation cannot see the rest of it any more, so people go last.
+          .orderBy(desc(eq(entity.type, "conversation")), asc(eq(entity.type, "participant")))
           .limit(REMOVED_AT_ONCE);
         for (const { id } of rows) {
           // It may have gone together with one before it.
           const [row] = await tx.select().from(entity).where(eq(entity.id, id));
           const data = row && (await readData(tx, row.type, [id])).get(id);
           if (!row || !data || row.deletedAt) continue;
-          await trashTree(tx, id, importId);
-          await this.record(tx, author.id, row, { operation: "delete", data, fields: [] });
+          await this.trash(tx, author.id, row, data, importId);
         }
         return rows.length;
       });
@@ -184,6 +185,19 @@ export class SyncService {
       if (removed) this.changed.next();
       if (removed < REMOVED_AT_ONCE) return count;
     }
+  }
+
+  /** Whoever no longer takes part in a conversation also loses the copy of it. */
+  private async trash(
+    tx: Transaction,
+    actorId: string,
+    row: EntityRow,
+    data: EntityData,
+    importId?: string,
+  ) {
+    await trashTree(tx, row.id, importId);
+    await this.record(tx, actorId, row, { operation: "delete", data, fields: [] });
+    if (isParticipation(row, data)) await conversations.left(tx, data);
   }
 
   /** Gives up content that no file has. See `releaseContent`. */
@@ -426,10 +440,7 @@ export class SyncService {
       if ("kind" in before && before.kind === "mentioned") {
         throw new Rejection("This follows from the text. It goes when the mention there goes");
       }
-      await trashTree(tx, current.id);
-      await this.record(tx, actorId, current, { operation: "delete", data: before, fields: [] });
-      if (isParticipation(current, before)) await conversations.left(tx, before);
-      return;
+      return this.trash(tx, actorId, current, before);
     }
 
     if (current.deletedAt) throw new Rejection("The record was deleted");
@@ -619,7 +630,7 @@ export class SyncService {
     if (audience && origin?.createdById) {
       throw new Rejection("In a conversation, everybody speaks for themselves");
     }
-    await checkOrigin(tx, id, origin);
+    await checkOrigin(tx, id, origin, author);
     const isNew = await insertEntity(tx, actorId, type, id, data, audience, dates, origin);
     if (!isNew) throw new Rejection("A record with this id already exists");
     // Whoever wrote this did not know yet. It is kept, and comes back together with the other one.

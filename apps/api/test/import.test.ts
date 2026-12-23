@@ -47,6 +47,7 @@ describe("members who are not here yet", () => {
       invited.id,
     );
     const [task, , meeting] = await call<Results>("create_many", {
+      importId: "vera-1",
       records: [
         {
           ref: "task",
@@ -200,9 +201,18 @@ describe("an import", () => {
         records: [{ type: "task", data: { title: "x", externalId: "company-1" } }],
       }),
     ).toMatchObject([{ error: expect.stringContaining("company") }]);
-    await expect(call("create_task", { title: "x", createdById: randomUUID() })).rejects.toThrow(
-      "no member",
-    );
+    const task = { title: "x", importId: "x", createdById: randomUUID() };
+    await expect(call("create_task", task)).rejects.toThrow("no member");
+  });
+
+  it("is the only way to say that somebody else made something", async () => {
+    const ben = await workspace.addMember("human", "Ben");
+    const claim = { title: "Said by Ben", createdById: ben.actor.id };
+    await expect(call("create_task", claim)).rejects.toThrow("importId");
+    const imported = await call("create_task", { ...claim, importId: "claims" });
+    expect(imported).toMatchObject({ createdBy: ben.actor.id, importId: "claims" });
+    const own = await call("create_task", { title: "Mine", createdById: anna.actor.id });
+    expect(own.createdBy).toBe(anna.actor.id);
   });
 
   it("can be taken back as a whole, without anything else, and come again", async () => {

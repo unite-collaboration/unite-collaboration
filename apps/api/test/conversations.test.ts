@@ -1,7 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { type EntityDataByType, isUnread, type PullResponse } from "@unite/contracts";
+import {
+  type EntityDataByType,
+  isUnread,
+  type Mutation,
+  type PullResponse,
+} from "@unite/contracts";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ActorsService } from "../src/actors/actors.service.js";
 import { SyncService } from "../src/sync/sync.service.js";
@@ -335,6 +340,37 @@ describe("coming and going", () => {
     expect(b.client.get(participation)).toBeUndefined();
   });
 
+  it("also takes it off the devices of whoever an import had added", async () => {
+    const talk = await secretTalk("fagott");
+    const sync = workspace.app.get(SyncService);
+    const change = {
+      id: randomUUID(),
+      op: "create",
+      type: "participant",
+      entityId: randomUUID(),
+      data: { conversationId: talk.conversationId, actorId: carla.actor.id },
+      origin: { importId: "people" },
+    } as Mutation;
+    expect(await sync.push(anna.actor.id, [change])).toMatchObject([{ status: "applied" }]);
+    await settle();
+    expect(c.client.get(talk.messageId)).toBeDefined();
+    expect(await sync.removeImport(anna.actor, "people")).toBe(1);
+    await settle();
+    expect(await c.contents()).not.toContain("fagott");
+    expect(b.client.get(talk.messageId)).toBeDefined();
+  });
+
+  it("is not named in a text that everybody can read", async () => {
+    const talk = await secretTalk("oboe");
+    const { use, close } = await openMcp(anna.token);
+    const markdown = `See [there](unite:message/${talk.messageId}).`;
+    const { id } = JSON.parse(await use("create_document", { title: "Open", markdown }));
+    const text = await use("get", { id });
+    expect(text).toContain("[there]");
+    expect(text).not.toContain("oboe");
+    await close();
+  });
+
   it("puts up with two people adding the same one", async () => {
     const { conversationId } = await secretTalk("posaune");
     a.goOffline();
@@ -542,6 +578,7 @@ describe("chaos", () => {
             "comment",
             "notification",
             "task",
+            "document",
           ] as const
         ).flatMap((type) => client.list(type).map(({ id, version }) => ({ id, version })));
         expect(seen.sort((x, y) => x.id.localeCompare(y.id))).toEqual(rows);

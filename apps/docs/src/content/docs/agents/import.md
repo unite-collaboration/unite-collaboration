@@ -25,7 +25,7 @@ and everything else is there.
 It sends no email and gives no access: that is decided by [`MEMBERS`](/docs/self-hosting/people/). When they sign in with this address for the
 first time, all of it is theirs.
 
-`createdById` says who wrote something, also a comment.
+`createdById` says who wrote something, also a comment. For somebody else, it needs an `importId`, and the comment is marked as imported.
 
 ## Dates
 

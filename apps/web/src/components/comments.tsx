@@ -177,6 +177,14 @@ function Comment({ comment, onEdit }: CommentProps) {
         <header className="flex flex-wrap items-baseline gap-x-2">
           <span className="font-medium">{author && displayName(author, actors, language)}</span>
           <Ago at={comment.createdAt} className="text-muted-foreground text-xs" />
+          {comment.importId && (
+            <span
+              className="text-muted-foreground text-xs"
+              title={t("Brought here by an import. The history says who did that.")}
+            >
+              {t("Imported")}
+            </span>
+          )}
           {comment.createdBy === rememberedActor()?.id && (
             <CommentMenu comment={comment} onEdit={() => setIsEditing(true)} />
           )}

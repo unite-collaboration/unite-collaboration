@@ -72,7 +72,7 @@ Whatever else is about each other is connected by a reference, a record with fro
 Documents can be inside other documents, as deep as you like: see parentId, and outline for an overview.
 Nothing has to belong to anything: a contact needs no company, a payment no proposal, a document no project.
 To bring in a lot at once, use create_many with an externalId for each record, so that it can be repeated, and with one importId, so that all of it can be taken back with remove_import. update_many connects things in a second pass. For people who are not here yet, there is create_member. To add a file, use create_upload.
-Every create and update takes createdAt and updatedAt, for records that are older than their entry here. Without them it is now. createdById says who really made something. What is created with createdAt, createdById or importId, or changed with updatedAt, puts nothing into inboxes and calls no agent. The history always says when something was done here.
+Every create and update takes createdAt and updatedAt, for records that are older than their entry here. Without them it is now. createdById says who really made something, and needs an importId if that is somebody else. What is created with createdAt, createdById or importId, or changed with updatedAt, puts nothing into inboxes and calls no agent. The history always says when something was done here.
 Amounts of money are in cents, in the currency of the settings (find with type settings). Days are written as 2026-01-31.
 Deleting moves a record to the trash for ${TRASH_DAYS} days, together with what belongs to it, and restoring brings all of it back.
 A payment that comes again and again is one recurring_payment. If one of its dates turns out differently, create a payment for just that date with recurringId and recurringOn.
@@ -255,7 +255,7 @@ export class McpToolsService {
         this.presence.touchAgent(actor, { entityId: id, field: null, activity: "viewing" });
         let text: object = {};
         if (hasBody(entity.type)) {
-          const all = (await this.documents.read(actor, entity.type, id)).filter(
+          const all = (await this.documents.read(entity.type, id)).filter(
             (block) => !part || (block.part ?? "notes") === part,
           );
           const blocks = section ? sectionOf(all, section) : all;

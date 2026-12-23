@@ -120,13 +120,14 @@ export class EntitiesService {
   }
 
   /** Several at once, without those that do not exist or are in the trash. */
-  async several(reader: Actor, ids: string[]): Promise<Entity[]> {
+  /** Only what everybody can see, whoever asks: for what ends up where all can read it. */
+  async severalForAll(ids: string[]): Promise<Entity[]> {
     if (!ids.length) return [];
     return this.db.transaction(async (tx) => {
       const rows = await tx
         .select()
         .from(entity)
-        .where(and(inArray(entity.id, ids), isNull(entity.deletedAt), isVisibleTo(reader)));
+        .where(and(inArray(entity.id, ids), isNull(entity.deletedAt), isNull(entity.audience)));
       return toEntities(tx, rows);
     });
   }

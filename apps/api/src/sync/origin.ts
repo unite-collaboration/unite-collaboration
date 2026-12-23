@@ -1,4 +1,4 @@
-import type { EntityData, EntityDataByType, EntityType, Origin } from "@unite/contracts";
+import type { Actor, EntityData, EntityDataByType, EntityType, Origin } from "@unite/contracts";
 import { and, eq, ne, sql } from "drizzle-orm";
 import type { Transaction } from "../database/database.js";
 import { actor, entity } from "../database/schema.js";
@@ -6,8 +6,13 @@ import type { EntityRow } from "./entity-tables.js";
 import { Rejection } from "./rejection.js";
 
 /** Whether a record can be from where somebody says it is. */
-export async function checkOrigin(tx: Transaction, id: string, origin: Origin = {}) {
-  const { externalId, createdById } = origin;
+export async function checkOrigin(
+  tx: Transaction,
+  id: string,
+  origin: Origin = {},
+  by?: Pick<Actor, "id" | "ownerId">,
+) {
+  const { externalId, createdById, importId } = origin;
   if (externalId) {
     const [taken] = await tx
       .select({ id: entity.id })
@@ -15,7 +20,9 @@ export async function checkOrigin(tx: Transaction, id: string, origin: Origin = 
       .where(and(eq(entity.externalId, externalId), ne(entity.id, id)));
     if (taken) throw new Rejection("Another record has this externalId already");
   }
-  if (createdById) {
+  if (createdById && createdById !== by?.id && createdById !== by?.ownerId) {
+    // Nobody can put words into the mouth of others without it being plain to see.
+    if (!importId) throw new Rejection("createdById of somebody else needs an importId");
     const [author] = await tx.select().from(actor).where(eq(actor.id, createdById));
     if (!author) throw new Rejection("createdById is no member");
   }

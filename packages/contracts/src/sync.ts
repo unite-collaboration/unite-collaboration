@@ -53,7 +53,7 @@ export const originSchema = z.strictObject({
     .uuid()
     .optional()
     .describe(
-      "Member who really made it, if that was not you. The history still says who added it.",
+      "Member who really made it, if that was not you. Needs an importId then. The history still says who added it.",
     ),
   importId: z
     .string()

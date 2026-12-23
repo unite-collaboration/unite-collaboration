@@ -94,7 +94,7 @@ export class DocumentsService {
   ) {}
 
   /** The top-level blocks. Nested ones are part of the Markdown of the block they are in. */
-  async read(reader: Actor, type: TypeWithBody, id: string): Promise<BlockInfo[]> {
+  async read(type: TypeWithBody, id: string): Promise<BlockInfo[]> {
     const doc = await this.load(id);
     const parts = textPartsOf(type);
     const blocks = parts.flatMap((part) => {
@@ -103,10 +103,7 @@ export class DocumentsService {
       const isUnused = parts.length > 1 && all.length === 1 && all.every(isEmpty);
       return isUnused ? [] : all.map((block) => ({ part, block }));
     });
-    const shown = await this.refreshTitles(
-      reader,
-      blocks.map(({ block }) => block),
-    );
+    const shown = await this.refreshTitles(blocks.map(({ block }) => block));
     return blocks.map(({ part, block }, index) => ({
       id: block.id,
       // Of what is stored: somebody renaming a record elsewhere has not changed this text.
@@ -152,7 +149,7 @@ export class DocumentsService {
           ? (change.part ?? "notes")
           : (homes.get(change.blockId) ?? partOf(change.blockId));
       if (change.action !== "append") homes.set(change.blockId, part);
-      const blocks = change.action === "delete" ? [] : await this.parse(actor, change.markdown);
+      const blocks = change.action === "delete" ? [] : await this.parse(change.markdown);
       steps.push(...toSteps(change, blocks, part));
     }
     const edits = steps.map((step) => {
@@ -193,13 +190,13 @@ export class DocumentsService {
       const text = texts[part];
       if (text === undefined) continue;
       const doc = await this.load(documentId);
-      const known = await this.refreshTitles(actor, toBlocks(doc, part));
+      const known = await this.refreshTitles(toBlocks(doc, part));
       const ids = new Map<string, string[]>();
       for (const block of known) {
         const said = printOne(block);
         ids.set(said, [...(ids.get(said) ?? []), block.id]);
       }
-      const blocks = (await this.parse(actor, text)).map((block) => {
+      const blocks = (await this.parse(text)).map((block) => {
         const id = ids.get(printOne(block))?.shift();
         return id ? { ...block, id } : block;
       });
@@ -226,11 +223,12 @@ export class DocumentsService {
   }
 
   /** What is named in a text gets the title it has now, whatever whoever wrote it called it. */
-  private async parse(actor: Actor, text: string): Promise<Block[]> {
-    return this.refreshTitles(actor, fromMarkdown(text));
+  private async parse(text: string): Promise<Block[]> {
+    return this.refreshTitles(fromMarkdown(text));
   }
 
-  private async refreshTitles(reader: Actor, blocks: Block[]): Promise<Block[]> {
+  /** What is private keeps the name it has here: its real one must not get into a text for everybody. */
+  private async refreshTitles(blocks: Block[]): Promise<Block[]> {
     const mentions = mentionsOf(blocks);
     if (!mentions.length) return blocks;
     const titles = new Map<string, { entity: string; title: string }>();
@@ -242,7 +240,7 @@ export class DocumentsService {
     const ids = [
       ...new Set(mentions.map(({ id }) => id).filter((id) => z.uuid().safeParse(id).success)),
     ];
-    for (const { id, type, data } of await this.entities.several(reader, ids)) {
+    for (const { id, type, data } of await this.entities.severalForAll(ids)) {
       titles.set(id, { entity: type, title: describeData(data).title });
     }
     return withTitles(blocks, titles);
