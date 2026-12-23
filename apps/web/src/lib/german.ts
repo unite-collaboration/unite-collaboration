@@ -548,16 +548,36 @@ export const german = {
     "Du meldest dich mit {email} an, und dein Name kommt von dort. Was unite sonst noch darf, entscheidest du. Bisher wird hier noch nichts davon verwendet.",
 
   // Claude
+  "With MCP, your Claude can read and write in unite whenever you ask it to. That is enough to begin with. With a webhook, unite can also wake it.":
+    "Über MCP kann dein Claude in unite lesen und schreiben, wann immer du ihn darum bittest. Das genügt für den Anfang. Mit einem Webhook kann unite ihn außerdem wecken.",
+  "MCP: your Claude works in unite": "MCP: Dein Claude arbeitet in unite",
+  "Webhook: unite wakes your Claude": "Webhook: unite weckt deinen Claude",
+  "Only needed for @claude and for tasks you assign to it. For this, Claude has a scheduled task, which used to be called a routine.":
+    "Nur nötig für @claude und für Aufgaben, die du ihm gibst. Dafür gibt es bei Claude eine geplante Aufgabe („Scheduled task“), früher Routine genannt.",
+  Optional: "Optional",
+  "Create an access token": "Zugangstoken erstellen",
+  "In the advanced settings, unite has to be among the connectors. Set up MCP first.":
+    "In den erweiterten Einstellungen muss unite bei den Connectors dabei sein. Richte dafür zuerst MCP ein.",
+  "Connect it and press Test at the top. Claude then appears as somebody who is here.":
+    "Klick auf Verbinden und dann oben auf Testen. Claude erscheint dann als anwesend.",
+  "Ask Claude what is new in unite. It then appears at the top as somebody who is here.":
+    "Frag Claude, was es in unite Neues gibt. Er erscheint dann oben als anwesend.",
+  "Without a webhook, nothing can wake Claude. It can be added in the settings":
+    "Ohne Webhook kann nichts Claude wecken. Du kannst ihn in den Einstellungen hinzufügen",
+  "The agent was disconnected": "Claude wurde getrennt",
+  "The agent stopped without an answer": "Claude hat ohne Antwort aufgehört",
+  "The agent was started but did not fetch the request. Is unite connected to it?":
+    "Claude wurde gestartet, hat die Anfrage aber nicht abgeholt. Ist unite bei ihm als Connector verbunden?",
+  "Claude could not be reached": "Claude war nicht erreichbar",
+  "The usage limit is reached for now": "Das Nutzungslimit ist vorerst erreicht",
+  "The token of the webhook is not valid": "Der Token des Webhooks ist nicht gültig",
+  "The token may not start this routine": "Der Token darf diese geplante Aufgabe nicht starten",
+  "The routine does not exist": "Die geplante Aufgabe gibt es nicht",
   "You work in unite, a shared workspace, on behalf of the person this scheduled task belongs to.\nThe message that starts you only tells you that there is something to do.\n1. Call get_requests of the unite connector. If it returns nothing, stop.\n2. For each request, read the record it is about with get, and files with read_file.\n3. Do what is asked directly in unite. Do not change anything nobody asked for.\n4. Finish every request with answer_request: say briefly what you did, or what you need to know.":
     "Du arbeitest in unite, einem gemeinsamen Workspace, im Auftrag der Person, der diese geplante Aufgabe gehört.\nDie Nachricht, die dich startet, sagt nur, dass es etwas zu tun gibt.\n1. Ruf get_requests des Connectors unite auf. Kommt nichts zurück, hör auf.\n2. Lies zu jeder Anfrage mit get den Eintrag, um den es geht, und Dateien mit read_file.\n3. Erledige direkt in unite, worum du gebeten wirst. Ändere nichts, worum niemand gebeten hat.\n4. Schließ jede Anfrage mit answer_request ab: Sag kurz, was du gemacht hast oder was du noch wissen musst.",
   "Who can join": "Wer beitreten kann",
   "Whoever signs in with one of these at Google. This is set on the server, as MEMBERS.":
     "Wer sich damit bei Google anmeldet. Festgelegt wird das am Server, als MEMBERS.",
-  "It takes two steps: with the webhook, unite can wake your Claude. With MCP, your Claude can read and write in unite.":
-    "Dafür braucht es zwei Schritte: Über den Webhook kann unite deinen Claude wecken. Über MCP kann dein Claude in unite lesen und schreiben.",
-  "1. Webhook: unite wakes your Claude": "1. Webhook: unite weckt deinen Claude",
-  "For this, Claude has a scheduled task, which used to be called a routine.":
-    "Dafür gibt es bei Claude eine geplante Aufgabe („Scheduled task“), früher Routine genannt.",
   "Open the scheduled tasks of Claude and press “New task”.":
     "Öffne bei Claude die geplanten Aufgaben und klick auf „New task“.",
   "Use this as the prompt:": "Verwende das als Prompt:",
@@ -566,11 +586,8 @@ export const german = {
   "Create the task. Copy its “Fire URL” and the token into the fields below. Claude shows the token only once.":
     "Leg die Aufgabe an. Kopiere ihre „Fire URL“ und den Token in die Felder unten. Claude zeigt den Token nur einmal.",
   "Webhook address (Fire URL)": "Webhook-Adresse (Fire URL)",
-  "2. MCP: your Claude works in unite": "2. MCP: Dein Claude arbeitet in unite",
   "With this address and an access token, Claude reads and writes in unite.":
     "Mit dieser Adresse und einem Zugangstoken liest und schreibt Claude in unite.",
-  "Your access token appears here as soon as the webhook is connected.":
-    "Dein Zugangstoken erscheint hier, sobald der Webhook verbunden ist.",
   "This is your access token": "Das ist dein Zugangstoken",
   "It is shown only now. Whoever has it can act as your Claude.":
     "Er wird nur jetzt gezeigt. Wer ihn hat, kann als dein Claude handeln.",
@@ -580,8 +597,6 @@ export const german = {
     "Bei einem Team- oder Enterprise-Plan kann das nur ein Owner.",
   "Enter the address from above. Add the request header “authorization” with the value from above, including the word Bearer.":
     "Trag die Adresse von oben ein. Füge den Request-Header „authorization“ mit dem Wert von oben hinzu, samt dem Wort Bearer.",
-  "Open your scheduled task again. In the advanced settings, unite has to be among the connectors.":
-    "Öffne deine geplante Aufgabe noch einmal. In den erweiterten Einstellungen muss unite bei den Connectors dabei sein.",
   "Also in Claude Code": "Auch in Claude Code",
   "Run this once in a terminal, and unite is there in all your projects.":
     "Führ das einmal im Terminal aus, und unite ist in allen deinen Projekten da.",
@@ -593,8 +608,6 @@ export const german = {
   "Header Authorization": "Header Authorization",
   "How to set it up": "So richtest du es ein",
   "New access token": "Neuer Zugangstoken",
-  "Press Test. Claude then appears at the top as somebody who is here.":
-    "Klick auf Testen. Claude erscheint dann oben als anwesend.",
   Prompt: "Prompt",
   "Stored. Leave empty to keep it.": "Gespeichert. Leer lassen, um ihn zu behalten.",
   Test: "Testen",

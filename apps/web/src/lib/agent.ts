@@ -13,7 +13,7 @@ export function useOwnAgent() {
 export const agentApi = {
   get: () => request<{ connection: AgentConnection | null }>("GET", "agent"),
   connect: (input: ConnectAgent) => request<AgentConnectionCreated>("PUT", "agent", input),
-  renewToken: () => request<{ token: string }>("POST", "agent/token"),
+  newToken: () => request<{ token: string }>("POST", "agent/token"),
   test: () => request<{ result: string; problem?: string }>("POST", "agent/test"),
   disconnect: () => request("DELETE", "agent"),
   retry: (requestId: string) => request("POST", `agent/requests/${requestId}/retry`),

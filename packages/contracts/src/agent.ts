@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** What a person enters in their profile so that `@claude` reaches their own Claude. */
+/** What a person enters in their profile so that `@claude` wakes their own Claude. */
 export const connectAgentSchema = z.strictObject({
   webhookUrl: z.url({ protocol: /^https?$/ }).max(2_000),
   /** Left out to keep the one that is already stored. */
@@ -10,7 +10,8 @@ export type ConnectAgent = z.infer<typeof connectAgentSchema>;
 
 export interface AgentConnection {
   agentId: string;
-  webhookUrl: string;
+  /** Null as long as the agent only comes by itself, through MCP, and nothing can wake it. */
+  webhookUrl: string | null;
   lastCalledAt: string | null;
   /** Why the last call did not work. */
   problem: string | null;

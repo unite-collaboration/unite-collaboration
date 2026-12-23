@@ -6,7 +6,6 @@ import {
   ForbiddenException,
   Get,
   HttpCode,
-  NotFoundException,
   Param,
   Post,
   Put,
@@ -37,10 +36,8 @@ export class AgentsController {
 
   @Post("token")
   @HttpCode(200)
-  async renewToken(@CurrentActor() actor: Actor) {
-    const token = await this.agents.renewToken(person(actor));
-    if (!token) throw new NotFoundException();
-    return { token };
+  async newToken(@CurrentActor() actor: Actor) {
+    return { token: await this.agents.newToken(person(actor)) };
   }
 
   @Post("test")

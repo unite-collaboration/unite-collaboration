@@ -13,7 +13,7 @@ at the top, in the field it is editing and in the history.
 
 ## Requirements
 
-- A Claude plan that includes [scheduled tasks](https://code.claude.com/docs/en/routines), which used to be called routines. Each call counts
+- For the webhook, a Claude plan that includes [scheduled tasks](https://code.claude.com/docs/en/routines), which used to be called routines. Each call counts
   against your usage.
 - unite must be reachable from the internet over HTTPS, because Claude connects to it.
 
@@ -21,28 +21,34 @@ at the top, in the field it is editing and in the history.
 
 There are two connections, one for each direction. _Settings_, _Your Claude_ has everything you need to copy.
 
-**Webhook: unite wakes your Claude**
+### MCP: your Claude works in unite
 
-1. Open [claude.ai/code/routines](https://claude.ai/code/routines) and press _New task_.
-2. Copy the prompt from the settings of unite into it.
-3. Choose _API_ as the trigger. If Claude asks for a repository, choose any: it is not used.
-4. Create the task. Enter its _Fire URL_ and its token in unite and press _Connect_. Claude shows the token only once.
+This is enough to work in unite from Claude or Claude Code, whenever you ask it to.
 
-**MCP: your Claude works in unite**
-
-1. unite now shows an address and an access token, once.
+1. Press _Create an access token_ in unite. It is shown only once.
 2. Open the [connectors](https://claude.ai/customize/connectors) of Claude, press _Add_ and then _Add custom connector_.
    With a Team or Enterprise plan, only an owner of it can do that.
-3. Enter the address, and the request header `authorization` with `Bearer` and the token.
-4. Open the scheduled task again. In its advanced settings, unite has to be among the connectors.
-5. Press _Test_ in unite. After a minute or two, your Claude appears at the top.
+3. Enter the address from unite, and the request header `authorization` with `Bearer` and the token.
 
-To use unite in Claude Code as well, run this once:
+For Claude Code, run this once instead:
 
 ```bash
 claude mcp add --transport http --scope user unite https://unite.example.org/api/mcp \
   --header "Authorization: Bearer <token>"
 ```
+
+### Webhook: unite wakes your Claude
+
+This is only needed for `@claude` and for tasks you assign to it. It needs the connector from above.
+
+1. Open [claude.ai/code/routines](https://claude.ai/code/routines) and press _New task_.
+2. Copy the prompt from the settings of unite into it.
+3. Choose _API_ as the trigger. If Claude asks for a repository, choose any: it is not used.
+4. In the advanced settings, unite has to be among the connectors.
+5. Create the task. Enter its _Fire URL_ and its token in unite and press _Connect_. Claude shows the token only once.
+6. Press _Test_ in unite. After a minute or two, your Claude appears at the top.
+
+Without a webhook, a comment with `@claude` says that nothing can wake your Claude.
 
 ## What happens with a comment
 

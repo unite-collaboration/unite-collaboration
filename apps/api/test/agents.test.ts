@@ -535,6 +535,38 @@ it("stops everything when it is disconnected, and comes back as the same agent",
   await (await openMcp(connection.token as string)).close();
 });
 
+it("works through MCP without a webhook, and says that nothing can wake it", async () => {
+  const dora = await workspace.addMember("human", "Dora");
+  const device = await Device.start(workspace.url, dora);
+  const newToken = async () =>
+    ((await (await manage(dora, "POST", "/token")).json()) as { token: string }).token;
+  const connectionOf = async () => (await (await manage(dora, "GET")).json()).connection;
+  const first = await newToken();
+  await (await openMcp(first)).close();
+  expect(await connectionOf()).toMatchObject({ webhookUrl: null, problem: null });
+
+  const targetId = await device.client.create("task", { title: "Offer" });
+  const id = await device.client.create("comment", { targetId, body: "@claude help" });
+  const request = () => device.client.get(id)?.request;
+  await vi.waitFor(() => expect(request()?.state).toBe("failed"), slow);
+  expect(request()?.problem).toContain("webhook");
+  expect(await (await manage(dora, "POST", "/test")).json()).toMatchObject({ result: "refused" });
+  expect((await manage(dora, "PUT", "", { webhookUrl })).status).toBe(400);
+
+  // A webhook added later leaves the access as it is, and what was asked before can be asked again.
+  const response = await manage(dora, "PUT", "", { webhookUrl, webhookToken: "secret-5" });
+  expect(((await response.json()) as AgentConnectionCreated).token).toBeUndefined();
+  await (await openMcp(first)).close();
+  await manage(dora, "POST", `/requests/${id}/retry`);
+  await vi.waitFor(() => expect(request()?.state).toBe("called"), slow);
+
+  const second = await newToken();
+  await expect(openMcp(first)).rejects.toThrow();
+  await (await openMcp(second)).close();
+  expect(await connectionOf()).toMatchObject({ webhookUrl });
+  device.crash();
+});
+
 it("goes when its owner goes", async () => {
   const carla = await workspace.addMember("human", "Carla");
   const response = await manage(carla, "PUT", "", { webhookUrl, webhookToken: "secret-4" });

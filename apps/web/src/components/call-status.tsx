@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { agentApi } from "@/lib/agent";
-import { t } from "@/lib/i18n";
+import { t, translate } from "@/lib/i18n";
 import { LinkButton } from "./link-button";
 
 const states: Record<AgentRequest["state"], string> = {
@@ -33,7 +33,7 @@ export function CallStatus({ id, request, own }: CallStatusProps) {
         {hasFailed ? <BotIcon /> : <Spinner aria-hidden="true" />}
         {states[request.state]}
       </Badge>
-      {request.problem}
+      {request.problem && translate(request.problem)}
       {own && request.sessionUrl && !hasFailed && (
         <LinkButton
           variant="link"

@@ -31,6 +31,7 @@ const START_MINUTES = 10;
 /** An agent that has not called any tool for this long is not coming back. */
 const WORK_MINUTES = 30;
 const MAX_ATTEMPTS = 6;
+const NO_WEBHOOK = "Without a webhook, nothing can wake Claude. It can be added in the settings";
 
 type RequestState = AgentRequest["state"];
 const minutesFromNow = (minutes: number) => sql`now() + ${minutes} * interval '1 minute'`;
@@ -70,6 +71,17 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
     const known = await this.findConnection(ownerId);
     const webhookToken = input.webhookToken ?? known?.webhookToken;
     if (!webhookToken) throw new BadRequestException("The token of the webhook is missing");
+    const token = await this.save(ownerId, known, { webhookUrl: input.webhookUrl, webhookToken });
+    const connection = (await this.connection(ownerId)) as AgentConnection;
+    return { ...connection, ...(token && { token }) };
+  }
+
+  /** Returns the access token if the agent had no access before. */
+  private async save(
+    ownerId: string,
+    known: { agentId: string } | undefined,
+    webhook: { webhookUrl: string; webhookToken: string } | Record<string, never>,
+  ) {
     let agentId = known?.agentId ?? (await this.agentOf(ownerId));
     let token: string | undefined;
     if (!agentId) {
@@ -77,19 +89,23 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
       agentId = created.actor.id;
       token = created.token;
     } else if (!known) token = await this.actors.renewToken(agentId);
-    const values = { webhookUrl: input.webhookUrl, webhookToken, problem: null };
+    const values = { ...webhook, problem: null };
     await this.db
       .insert(agentConnection)
       .values({ agentId, ...values })
       .onConflictDoUpdate({ target: agentConnection.agentId, set: values });
     this.sync.announce();
-    const connection = (await this.connection(ownerId)) as AgentConnection;
-    return { ...connection, ...(token && { token }) };
+    return token;
   }
 
-  async renewToken(ownerId: string): Promise<string | undefined> {
+  /** The first one is enough to work through MCP. A webhook can follow, or not. */
+  async newToken(ownerId: string): Promise<string> {
     const known = await this.findConnection(ownerId);
-    return known && this.actors.renewToken(known.agentId);
+    const first = known ? undefined : await this.save(ownerId, known, {});
+    if (first) return first;
+    const agentId = known?.agentId ?? (await this.agentOf(ownerId));
+    if (!agentId) throw new Error("There is no agent to give a token to");
+    return this.actors.renewToken(agentId);
   }
 
   async disconnect(ownerId: string) {
@@ -281,13 +297,18 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
     }
   }
 
-  private async call(connection: typeof agentConnection.$inferSelect, text: string) {
-    const outcome = await callWebhook(connection, text);
+  private async call(
+    { agentId, webhookUrl, webhookToken }: typeof agentConnection.$inferSelect,
+    text: string,
+  ): Promise<Outcome> {
+    // Nothing is wrong with the connection, so this is only said where somebody asked for it.
+    if (!webhookUrl || !webhookToken) return { result: "refused", problem: NO_WEBHOOK };
+    const outcome = await callWebhook({ webhookUrl, webhookToken }, text);
     const problem = outcome.result === "started" ? null : outcome.problem;
     await this.db
       .update(agentConnection)
       .set({ lastCalledAt: new Date(), problem })
-      .where(eq(agentConnection.agentId, connection.agentId));
+      .where(eq(agentConnection.agentId, agentId));
     return outcome;
   }
 

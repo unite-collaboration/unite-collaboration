@@ -958,16 +958,26 @@ export const feedState = pgTable(
 );
 
 /** How to reach a person's agent. */
-export const agentConnection = pgTable("agent_connection", {
-  agentId: uuid("agent_id")
-    .primaryKey()
-    .references(() => actor.id),
-  webhookUrl: text("webhook_url").notNull(),
-  /** Has to be sent along, so it cannot be hashed. All it can do is start the agent. */
-  webhookToken: text("webhook_token").notNull(),
-  lastCalledAt: moment("last_called_at"),
-  problem: text(),
-});
+export const agentConnection = pgTable(
+  "agent_connection",
+  {
+    agentId: uuid("agent_id")
+      .primaryKey()
+      .references(() => actor.id),
+    /** Null for an agent that only comes by itself. */
+    webhookUrl: text("webhook_url"),
+    /** Has to be sent along, so it cannot be hashed. All it can do is start the agent. */
+    webhookToken: text("webhook_token"),
+    lastCalledAt: moment("last_called_at"),
+    problem: text(),
+  },
+  (table) => [
+    check(
+      "agent_connection_webhook",
+      sql`(${table.webhookUrl} is null) = (${table.webhookToken} is null)`,
+    ),
+  ],
+);
 
 export const requestState = pgEnum("request_state", [
   "waiting",

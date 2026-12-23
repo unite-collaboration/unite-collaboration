@@ -34,10 +34,12 @@ export function useAgentConnection() {
         if (problem) throw new Error(translate(problem));
         return t("Claude was started. In a minute or two it should appear at the top.");
       }),
-    renewToken: () =>
+    newToken: () =>
       run(async () => {
-        setToken((await agentApi.renewToken()).token);
-        return t("The old access token no longer works.");
+        setToken((await agentApi.newToken()).token);
+        if (connection) return t("The old access token no longer works.");
+        setConnection((await agentApi.get()).connection);
+        return undefined;
       }),
     disconnect: () =>
       run(async () => {

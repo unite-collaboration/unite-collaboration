@@ -1,4 +1,3 @@
-import type { AgentConnection } from "@unite/contracts";
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -20,7 +19,7 @@ import {
   InputGroupTextarea,
 } from "@/components/ui/input-group";
 import { useAgentConnection } from "@/hooks/use-agent-connection";
-import { t } from "@/lib/i18n";
+import { t, translate } from "@/lib/i18n";
 import { ActionButton, LabeledInput, Message } from "./form";
 import { SettingsCard } from "./settings-card";
 
@@ -29,7 +28,7 @@ const PROMPT = t(
   "You work in unite, a shared workspace, on behalf of the person this scheduled task belongs to.\nThe message that starts you only tells you that there is something to do.\n1. Call get_requests of the unite connector. If it returns nothing, stop.\n2. For each request, read the record it is about with get, and files with read_file.\n3. Do what is asked directly in unite. Do not change anything nobody asked for.\n4. Finish every request with answer_request: say briefly what you did, or what you need to know.",
 );
 
-/** Two connections, one for each direction. Each has its own steps and everything that is needed for them. */
+/** Two connections, one for each direction. The first is enough by itself, the second needs it. */
 export function ClaudeSettings() {
   const { connection, token, busy, message, ...actions } = useAgentConnection();
   return (
@@ -44,15 +43,17 @@ export function ClaudeSettings() {
         {connection === null && (
           <p className="text-sm">
             {t(
-              "It takes two steps: with the webhook, unite can wake your Claude. With MCP, your Claude can read and write in unite.",
+              "With MCP, your Claude can read and write in unite whenever you ask it to. That is enough to begin with. With a webhook, unite can also wake it.",
             )}
           </p>
         )}
         {connection && (
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" disabled={busy} onClick={actions.test}>
-              {t("Test")}
-            </Button>
+            {connection.webhookUrl && (
+              <Button variant="outline" disabled={busy} onClick={actions.test}>
+                {t("Test")}
+              </Button>
+            )}
             <Button variant="destructive" disabled={busy} onClick={actions.disconnect}>
               {t("Disconnect")}
             </Button>
@@ -62,19 +63,23 @@ export function ClaudeSettings() {
           <Alert variant="destructive">
             <TriangleAlertIcon />
             <AlertTitle>{t("The last call did not work")}</AlertTitle>
-            <AlertDescription>{connection.problem}</AlertDescription>
+            <AlertDescription>{translate(connection.problem)}</AlertDescription>
           </Alert>
         )}
         <Message message={message} />
       </SettingsCard>
       {connection !== undefined && (
         <>
-          <WebhookSettings connection={connection} busy={busy} onSave={actions.save} />
           <AccessSettings
             isConnected={connection !== null}
             token={token}
             busy={busy}
-            onRenew={actions.renewToken}
+            onRenew={actions.newToken}
+          />
+          <WebhookSettings
+            url={connection?.webhookUrl ?? undefined}
+            busy={busy}
+            onSave={actions.save}
           />
         </>
       )}
@@ -83,12 +88,13 @@ export function ClaudeSettings() {
 }
 
 interface WebhookSettingsProps {
-  connection: AgentConnection | null;
+  /** Undefined as long as there is none. */
+  url: string | undefined;
   busy: boolean;
   onSave: (url: string, token: string) => unknown;
 }
 
-function WebhookSettings({ connection, busy, onSave }: WebhookSettingsProps) {
+function WebhookSettings({ url, busy, onSave }: WebhookSettingsProps) {
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
@@ -97,10 +103,13 @@ function WebhookSettings({ connection, busy, onSave }: WebhookSettingsProps) {
 
   return (
     <SettingsCard
-      title={t("1. Webhook: unite wakes your Claude")}
-      description={t("For this, Claude has a scheduled task, which used to be called a routine.")}
+      title={t("Webhook: unite wakes your Claude")}
+      description={t(
+        "Only needed for @claude and for tasks you assign to it. For this, Claude has a scheduled task, which used to be called a routine.",
+      )}
+      action={!url && <Badge variant="outline">{t("Optional")}</Badge>}
     >
-      <Steps isOpen={!connection}>
+      <Steps isOpen={!url}>
         <li>
           {t("Open the scheduled tasks of Claude and press “New task”.")}{" "}
           <Outside href="https://claude.ai/code/routines" />
@@ -115,18 +124,24 @@ function WebhookSettings({ connection, busy, onSave }: WebhookSettingsProps) {
           )}
         </li>
         <li>
+          {t("In the advanced settings, unite has to be among the connectors. Set up MCP first.")}
+        </li>
+        <li>
           {t(
             "Create the task. Copy its “Fire URL” and the token into the fields below. Claude shows the token only once.",
           )}
         </li>
+        <li>
+          {t("Connect it and press Test at the top. Claude then appears as somebody who is here.")}
+        </li>
       </Steps>
-      <form onSubmit={save} className="w-full" key={connection?.webhookUrl}>
+      <form onSubmit={save} className="w-full" key={url}>
         <FieldGroup>
           <LabeledInput
             label={t("Webhook address (Fire URL)")}
             name="url"
             type="url"
-            defaultValue={connection?.webhookUrl}
+            defaultValue={url}
             placeholder="https://api.anthropic.com/v1/claude_code/routines/…/fire"
           />
           <LabeledInput
@@ -134,11 +149,11 @@ function WebhookSettings({ connection, busy, onSave }: WebhookSettingsProps) {
             name="token"
             type="password"
             autoComplete="off"
-            required={!connection}
-            placeholder={connection ? t("Stored. Leave empty to keep it.") : "sk-ant-oat01-…"}
+            required={!url}
+            placeholder={url ? t("Stored. Leave empty to keep it.") : "sk-ant-oat01-…"}
           />
           <ActionButton type="submit" busy={busy} className="self-start">
-            {connection ? t("Save") : t("Connect")}
+            {url ? t("Save") : t("Connect")}
           </ActionButton>
         </FieldGroup>
       </form>
@@ -159,13 +174,13 @@ function AccessSettings({ isConnected, token, busy, onRenew }: AccessSettingsPro
   const bearer = `Bearer ${token ?? "…"}`;
   return (
     <SettingsCard
-      title={t("2. MCP: your Claude works in unite")}
+      title={t("MCP: your Claude works in unite")}
       description={t("With this address and an access token, Claude reads and writes in unite.")}
     >
       {!isConnected && (
-        <p className="text-muted-foreground text-sm">
-          {t("Your access token appears here as soon as the webhook is connected.")}
-        </p>
+        <ActionButton busy={busy} onClick={() => void onRenew()}>
+          {t("Create an access token")}
+        </ActionButton>
       )}
       {token && (
         <Alert>
@@ -195,10 +210,9 @@ function AccessSettings({ isConnected, token, busy, onRenew }: AccessSettingsPro
         </li>
         <li>
           {t(
-            "Open your scheduled task again. In the advanced settings, unite has to be among the connectors.",
+            "Ask Claude what is new in unite. It then appears at the top as somebody who is here.",
           )}
         </li>
-        <li>{t("Press Test. Claude then appears at the top as somebody who is here.")}</li>
       </Steps>
       <div className="w-full text-sm">
         <h3 className="font-medium">{t("Also in Claude Code")}</h3>
