@@ -417,10 +417,11 @@ const isStored = async (hash: string) => {
   return Boolean(found);
 };
 const clean = () => workspace.app.get(FilesService).cleaning.wake();
+/** The content goes first, and what is known about it right after that. */
 const isGone = (hash: string) =>
   vi.waitFor(async () => {
     clean();
-    expect(await isStored(hash)).toBe(false);
+    expect(await stateOf(hash)).toEqual({ stored: false, state: undefined });
   }, slow);
 
 describe("trash", () => {
