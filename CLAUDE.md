@@ -113,8 +113,9 @@ marked open there is not decided.
   Light and dark are decided in `public/theme.js` and changed only through `theme.ts`.
 - `apps/apple` is a shell: it shows the page of the server and has no logic of the workspace. Each account has a
   `WKWebsiteDataStore` of its own. Which address stays in the app is decided only in `Route.swift`, and what a
-  link from outside may open only in `DeepLink.swift`: pages, never `/api`. The page never learns which other
-  accounts there are, see `lib/app.ts`. After a change, look at the pictures of all three devices. Texts go into
+  link from outside may open only in `DeepLink.swift`: pages, never `/api`. The overview of
+  accounts is native and apart from the page, which only asks for it (`lib/app.ts`) and never learns which others there are.
+  On a Mac the page goes up to the top of the window: `data-titlebar` in `index.css` makes room for its buttons. After a change, look at the pictures of all three devices. Texts go into
   `Localizable.xcstrings`, with their German.
 - Google refuses to be shown in an app, so that part happens in the browser of the system. The app needs no client of
   its own: `isFromApp` in `google.service.ts` marks the way, and the cookie with the verifier never leaves the app.

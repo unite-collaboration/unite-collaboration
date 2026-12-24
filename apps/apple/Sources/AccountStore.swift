@@ -10,7 +10,8 @@ final class AccountStore {
   var currentId: UUID? {
     didSet { save() }
   }
-  /// Whether the list of accounts is open.
+  /// Somebody wants to see the overview of all accounts. It is apart from the page: a window of its own on a Mac, and
+  /// in place of the page elsewhere.
   var isChoosing = false
 
   /// A link to a server that is not here yet. Somebody has to agree before it is added.
@@ -71,6 +72,7 @@ final class AccountStore {
     isChoosing = false
     guard let account = account(for: link.server) else {
       unknown = link
+      isChoosing = true
       return
     }
     unknown = nil

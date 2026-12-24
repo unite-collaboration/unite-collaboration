@@ -80,17 +80,23 @@ import Testing
     #expect(route("\(start)?allow=true") == .signIn(URL(string: "\(start)?allow=true&app=true")!))
   }
 
-  @Test func opensOnlyGoogleInTheWindowForSigningIn() {
-    let google = "https://accounts.google.com/o/oauth2/v2/auth?state="
-    #expect(route("\(google)app.x") == .askGoogle(URL(string: "\(google)app.x")!))
+  @Test func opensOnlyTheWayBackToThisServerInTheWindowForSigningIn() {
+    let google = "https://accounts.google.com/o/oauth2/v2/auth"
+    let back = "redirect_uri=https%3A%2F%2Funite.example.org%2Fapi%2Fsession%2Fgoogle%2Fcallback"
+    let own = "\(google)?\(back)&state=app.x"
+    #expect(route(own) == .askGoogle(URL(string: own)!))
     for other in [
-      "https://evil.example/?state=app.x", "https://accounts.google.com/Logout?continue=x&state=app.x",
-      "http://localhost:3001/auth?state=app.x"] {
+      "\(google)?\(back)&state=x", "\(google)?state=app.x", "\(own)&\(back)", "\(own)&state=app.y",
+      "\(google)?redirect_uri=https%3A%2F%2Fevil.example%2F&state=app.x",
+      "\(own)&redirect_uri=https%3A%2F%2Fevil.example%2F",
+      "https://accounts.google.com/Logout?\(back)&state=app.x", "https://evil.example/?\(back)&state=app.x",
+      "http://localhost:3001/auth?\(back)&state=app.x",
+    ] {
       #expect(route(other) == .leave(URL(string: other)!))
     }
-    let standIn = URL(string: "http://localhost:3001/auth?state=app.x")!
+    let standIn = URL(
+      string: "http://localhost:3001/auth?redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fsession%2Fgoogle%2Fcallback&state=app.x")!
     #expect(Route(standIn, from: ServerAddress("localhost:3000")!) == .askGoogle(standIn))
-    #expect(route("\(google)x") == .leave(URL(string: "\(google)x")!))
   }
 
   @Test func takesTheAnswerBackToTheServer() {

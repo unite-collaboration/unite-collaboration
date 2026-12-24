@@ -61,15 +61,15 @@ export function NavUser() {
                   {t("Open in the app")}
                 </DropdownMenuItem>
               )}
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
               {isInApp() && (
                 <DropdownMenuItem onClick={showAccounts}>
                   <ArrowLeftRightIcon />
                   {t("Switch account")}
                 </DropdownMenuItem>
               )}
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
               <DropdownMenuItem onClick={() => void signOut.ask()}>
                 <LogOutIcon />
                 {t("Sign out")}

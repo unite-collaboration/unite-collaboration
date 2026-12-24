@@ -8,7 +8,7 @@ import WebKit
 @Observable
 final class Session: NSObject {
   let account: Account
-  let webView: WKWebView
+  let webView: PageView
   /// The page could not be loaded.
   private(set) var isUnreachable = false
   /// Of the bar at the top of the page, so that what is around it looks the same.
@@ -37,7 +37,7 @@ final class Session: NSObject {
     configuration.websiteDataStore = WKWebsiteDataStore(forIdentifier: account.id)
     // After the name of the browser. The list of devices shows it.
     configuration.applicationNameForUserAgent = "unite/1.0"
-    webView = WKWebView(frame: .zero, configuration: configuration)
+    webView = PageView(frame: .zero, configuration: configuration)
     let browser = SystemBrowser()
     askGoogle = { await browser.open($0) }
     super.init()
@@ -45,6 +45,9 @@ final class Session: NSObject {
     webView.navigationDelegate = self
     webView.uiDelegate = self
     webView.allowsBackForwardNavigationGestures = true
+    #if os(macOS)
+      configuration.userContentController.addUserScript(webView.titlebarScript)
+    #endif
     #if DEBUG
       webView.isInspectable = true
     #endif
@@ -141,13 +144,20 @@ final class Session: NSObject {
   }
 }
 
-/// The page may ask for the list of accounts, and learns nothing about it. WebKit would keep the session alive.
+/// The page may ask for the overview of accounts, and learns nothing about it. WebKit would keep the session alive.
 private final class MessageReceiver: NSObject, WKScriptMessageHandler {
   weak var session: Session?
   init(session: Session) { self.session = session }
 
   func userContentController(_: WKUserContentController, didReceive message: WKScriptMessage) {
-    if message.frameInfo.isMainFrame, message.body as? String == "accounts" { session?.onChoose() }
+    guard message.frameInfo.isMainFrame else { return }
+    switch message.body as? String {
+    case "accounts": session?.onChoose()
+    #if os(macOS)
+      case "drag": session?.webView.moveWindow()
+    #endif
+    default: break
+    }
   }
 }
 
@@ -181,6 +191,9 @@ extension Session: WKNavigationDelegate {
   }
 
   func webView(_: WKWebView, didFinish _: WKNavigation!) {
+    #if os(macOS)
+      self.webView.tellTitlebar()
+    #endif
     Task { await readPerson() }
   }
 

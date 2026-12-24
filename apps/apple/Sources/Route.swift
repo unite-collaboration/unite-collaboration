@@ -27,8 +27,12 @@ enum Route: Equatable {
     switch url.scheme?.lowercased() {
     case "about", "blob": self = .stay
     case "https", "http":
-      let isFromApp = query.first { $0.name == "state" }?.value?.hasPrefix("app.") ?? false
-      self = isFromApp && Self.isGoogle(url, for: server) ? .askGoogle(url) : .leave(url)
+      let values = { (name: String) in query.filter { $0.name == name }.map { $0.value ?? "" } }
+      let states = values("state")
+      // Only the way that leads back to this server. Google refuses clients that have not registered its address.
+      let isOurs = states.count == 1 && states[0].hasPrefix("app.")
+        && values("redirect_uri") == [server.page("\(Self.start)/callback").absoluteString]
+      self = isOurs && Self.isGoogle(url, for: server) ? .askGoogle(url) : .leave(url)
     case "mailto", "tel": self = .leave(url)
     default: self = .refuse
     }
@@ -38,7 +42,7 @@ enum Route: Equatable {
   /// stand-in for Google next to it.
   private static func isGoogle(_ url: URL, for server: ServerAddress) -> Bool {
     if server.isOnThisDevice, ServerAddress(url.absoluteString)?.isOnThisDevice == true { return true }
-    // Google has other pages that lead on to anywhere. This one only leads back to addresses the client has registered.
+    // Google has other pages that lead on to anywhere.
     return ServerAddress(url.absoluteString) == ServerAddress("accounts.google.com")
       && url.path(percentEncoded: true) == "/o/oauth2/v2/auth"
   }

@@ -17,7 +17,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Konten"
+            "value": "Accounts"
           }
         }
       }
@@ -27,7 +27,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Konto hinzufügen"
+            "value": "Account hinzufügen"
           }
         }
       }
@@ -38,6 +38,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adresse"
+          }
+        }
+      }
+    },
+    "All accounts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Accounts"
+          }
+        }
+      }
+    },
+    "All accounts…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Accounts …"
+          }
+        }
+      }
+    },
+    "Back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück"
           }
         }
       }
@@ -62,16 +92,6 @@
         }
       }
     },
-    "Done": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fertig"
-          }
-        }
-      }
-    },
     "Enter the address of your server. You get it from whoever runs it.": {
       "localizations": {
         "de": {
@@ -82,12 +102,12 @@
         }
       }
     },
-    "Manage accounts…": {
+    "More about %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Konten verwalten …"
+            "value": "Mehr zu %@"
           }
         }
       }
@@ -122,16 +142,6 @@
         }
       }
     },
-    "Other accounts": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Andere Konten"
-          }
-        }
-      }
-    },
     "Reload": {
       "localizations": {
         "de": {
@@ -157,7 +167,17 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Konto entfernen?"
+            "value": "Diesen Account entfernen?"
+          }
+        }
+      }
+    },
+    "Remove…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernen …"
           }
         }
       }
@@ -218,6 +238,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wo ist dein unite?"
+          }
+        }
+      }
+    },
+    "Your accounts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Accounts"
           }
         }
       }

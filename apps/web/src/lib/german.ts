@@ -664,9 +664,8 @@ export const german = {
   "Sign in to unite": "Bei unite anmelden",
   "Sign in with Google": "Mit Google anmelden",
   "Sign out": "Abmelden",
-  "Switch account": "Konto wechseln",
+  "Switch account": "Account wechseln",
   "Open in the app": "In der App öffnen",
-  "Other accounts": "Andere Konten",
   "Sign out and remove": "Abmelden und entfernen",
   "Sign out?": "Abmelden?",
   "Signing in with Google does not work right now. Try again later.":

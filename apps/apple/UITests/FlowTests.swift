@@ -37,11 +37,28 @@ final class FlowTests: XCTestCase {
     picture("second account")
 
     openAccounts(of: "Jonas")
-    XCTAssert(app.staticTexts["Mira Example"].waitForExistence(timeout: 10))
+    let mira = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mira Example'")).firstMatch
+    XCTAssert(mira.waitForExistence(timeout: 10))
     picture("two accounts")
-    press(app.staticTexts["Mira Example"])
+    press(mira)
     showSidebar(of: "Mira")
     picture("switched back")
+
+    #if os(macOS)
+      let window = app.windows.firstMatch
+      let before = window.frame.origin
+      // Above the search, next to the buttons of the window.
+      let bar = window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 160, dy: 14))
+      bar.click(forDuration: 0.3, thenDragTo: bar.withOffset(CGVector(dx: 40, dy: 30)))
+      picture("moved")
+      XCTAssertNotEqual(window.frame.origin, before, "The top of the page does not move the window")
+    #endif
+
+    // Starts with the account that was open last.
+    app.terminate()
+    app.launch()
+    showSidebar(of: "Mira")
+    picture("started again")
 
     app.open(URL(string: server!.replacing("http:", with: "unite:") + "/documents")!)
     XCTAssert(app.webViews.staticTexts["Documents"].firstMatch.waitForExistence(timeout: 60))

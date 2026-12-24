@@ -1,53 +1,103 @@
 import QuickLook
 import SwiftUI
 
+/// The page of the account that is open.
 struct MainView: View {
-  @Bindable var store: AccountStore
+  let store: AccountStore
+  #if os(macOS)
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismissWindow) private var dismissWindow
+  #endif
 
   var body: some View {
-    Group {
-      if let account = store.current {
-        SessionView(session: store.session(of: account)).id(account.id)
-      } else {
-        AddServerView(link: store.unknown) { add($0, from: store.unknown) }.id(store.unknown?.server)
-      }
-    }
-    .sheet(isPresented: $store.isChoosing) { AccountsView(store: store) }
-    .sheet(isPresented: isAskedForMore) {
-      NavigationStack {
-        AddServerView(link: store.unknown) { add($0, from: store.unknown) }
-          .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { store.unknown = nil } }
-          }
-      }
-      #if os(macOS)
-        .frame(width: 440, height: 420)
-      #endif
-    }
-    .onOpenURL { url in DeepLink(url).map(store.open) }
     #if os(macOS)
-      .frame(minWidth: 480, minHeight: 480)
-      .navigationTitle(store.current?.title ?? "unite")
-      .navigationSubtitle(store.current?.person == nil ? "" : store.current?.server.name ?? "")
-      .toolbar {
-        if store.current != nil {
-          Button("Accounts", systemImage: "person.2") { store.isChoosing = true }
+      Group {
+        if let account = store.current {
+          page(of: account)
+            .ignoresSafeArea()
+            .overlay(alignment: .topLeading) {
+              // Below the buttons of the window.
+              if account.person == nil { back.padding(.leading, 16).padding(.top, 12) }
+            }
+        } else {
+          Color.clear
         }
       }
+      // Any narrower, the page would fold the sidebar away and get below the buttons of the window.
+      .frame(minWidth: 800, minHeight: 480)
+      .navigationTitle(store.current?.title ?? "unite")
+      .onChange(of: store.isChoosing, initial: true) {
+        guard store.isChoosing else { return }
+        store.isChoosing = false
+        openWindow(id: WindowName.accounts)
+      }
+      .onChange(of: store.current == nil, initial: true) {
+        guard store.current == nil else { return }
+        openWindow(id: WindowName.accounts)
+        dismissWindow(id: WindowName.main)
+      }
+      .onOpenURL { url in DeepLink(url).map(store.open) }
+      .task { await store.clean() }
+    #else
+      Group {
+        if let account = store.current, !store.isChoosing {
+          page(of: account)
+            .safeAreaInset(edge: .top, spacing: 0) {
+              if account.person == nil {
+                HStack {
+                  back
+                  Spacer()
+                }
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+              }
+            }
+            .transition(.move(edge: .trailing))
+        } else {
+          AccountsView(store: store) { store.isChoosing = false }
+            .transition(.move(edge: .leading))
+        }
+      }
+      .animation(.snappy, value: store.isChoosing)
+      .onOpenURL { url in DeepLink(url).map(store.open) }
+      .task { await store.clean() }
     #endif
   }
 
-  /// A link leads to a server that is not here. Without any account, the first screen asks already.
-  private var isAskedForMore: Binding<Bool> {
-    Binding { store.unknown != nil && store.current != nil } set: { if !$0 { store.unknown = nil } }
+  private func page(of account: Account) -> some View {
+    SessionView(session: store.session(of: account)).id(account.id)
   }
 
-  private func add(_ server: ServerAddress, from link: DeepLink?) {
-    store.unknown = nil
-    // Not if somebody has typed another address.
-    store.add(server, page: link?.server == server ? link?.page : nil)
+  /// The page itself leads to the overview only after signing in.
+  private var back: some View {
+    Button("All accounts", systemImage: "chevron.backward") { store.isChoosing = true }
   }
 }
+
+#if os(macOS)
+  /// The overview in a window of its own. It closes when somebody has chosen.
+  struct AccountsWindow: View {
+    let store: AccountStore
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismissWindow) private var dismissWindow
+
+    var body: some View {
+      AccountsView(store: store, onOpen: showPage)
+        .frame(width: 460, height: 560)
+        .onOpenURL { url in
+          guard let link = DeepLink(url) else { return }
+          store.open(link)
+          if store.unknown == nil { showPage() } else { store.isChoosing = false }
+        }
+        .onDisappear { store.unknown = nil }
+    }
+
+    private func showPage() {
+      openWindow(id: WindowName.main)
+      dismissWindow(id: WindowName.accounts)
+    }
+  }
+#endif
 
 struct SessionView: View {
   @Bindable var session: Session
@@ -59,9 +109,6 @@ struct SessionView: View {
       .background { (session.barColor ?? .clear).ignoresSafeArea() }
       .overlay { if session.isUnreachable { unreachable } }
       .quickLookPreview($session.preview)
-      #if os(macOS)
-        .toolbarBackground(session.barColor ?? .clear, for: .windowToolbar)
-      #endif
   }
 
   private var unreachable: some View {
@@ -71,7 +118,7 @@ struct SessionView: View {
       Text("\(session.account.server.name) cannot be reached right now.")
     } actions: {
       Button("Try again") { session.open() }.buttonStyle(.borderedProminent)
-      Button("Other accounts") { session.onChoose() }
+      Button("All accounts") { session.onChoose() }
     }
     .background(.background)
   }

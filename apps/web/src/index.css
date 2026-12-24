@@ -155,18 +155,24 @@
 
 /*
  * Installed on a computer, unite goes up to the top of its window, and what is there moves the window. The
- * buttons of the window are on the left on a Mac and on the right elsewhere.
+ * buttons of the window are on the left on a Mac and on the right elsewhere. See `titlebar.js` and `lib/app.ts`.
  */
-@media (display-mode: window-controls-overlay) {
-  :root {
-    --bar: env(titlebar-area-height, 0px);
-    --bar-left: env(titlebar-area-x, 0px);
-    --bar-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
-  }
+:root[data-titlebar="browser"] {
+  --bar: env(titlebar-area-height, 0px);
+  --bar-left: env(titlebar-area-x, 0px);
+  --bar-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+}
+:root[data-titlebar="app"] {
+  --bar: 28px;
+  --bar-left: 80px;
+  --bar-right: 0px;
+}
+:root[data-titlebar] {
   .app-drag,
   [data-slot="sidebar-header"] {
     -webkit-app-region: drag;
     app-region: drag;
+    user-select: none;
   }
   .app-drag :is(a, button, input, [role="button"], [role="group"]),
   [data-slot="sidebar-header"] > * {

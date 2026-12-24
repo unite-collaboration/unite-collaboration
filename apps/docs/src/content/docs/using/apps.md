@@ -19,8 +19,9 @@ The server has to be up to date. If it is too old, the app says so.
 
 ## Several accounts
 
-_Switch account_ in the menu with your name shows all accounts on this device, and adds more: on another server, or as
-somebody else on the same one. On a Mac, they are also in the menu _Accounts_, with a shortcut for each.
+_Switch account_ in the menu with your name opens the overview of all accounts on this device, on a Mac in a window of its own.
+There, you add more: on another server, or as somebody else on the same one. On a Mac, they are also in the menu _Accounts_, with
+a shortcut for each. The app starts with the account you used last.
 
 Accounts share nothing. Each has its own copy of its workspace, and no server learns which others you use.
 

@@ -6,10 +6,8 @@ import { Message } from "@/components/form";
 import { GoogleLogo } from "@/components/google-logo";
 import { LinkButton } from "@/components/link-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { FieldDescription } from "@/components/ui/field";
 import { useAction } from "@/hooks/use-action";
-import { isInApp, showAccounts } from "@/lib/app";
 import { t } from "@/lib/i18n";
 import { comeBack, goToGoogle, rememberedActor, SIGN_IN, wasErased } from "@/lib/session";
 
@@ -61,11 +59,6 @@ export function SignIn({ problem }: { problem?: string | undefined }) {
           <LinkButton variant="link" size="sm" href="/today">
             {t("Back")}
           </LinkButton>
-        )}
-        {isInApp() && (
-          <Button variant="link" size="sm" onClick={showAccounts}>
-            {t("Other accounts")}
-          </Button>
         )}
         <FieldDescription className="text-center">
           {t(

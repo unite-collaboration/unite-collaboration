@@ -10,23 +10,39 @@ struct UniteApp: App {
 
   var body: some Scene {
     #if os(macOS)
-      Window("unite", id: "main") { content }
+      // Starts with the account that was open last. Only without one, the overview comes first.
+      Window("unite", id: WindowName.main) { MainView(store: store) }
+        // The page itself goes up to the top.
+        .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1280, height: 820)
+        .defaultLaunchBehavior(store.current == nil ? .suppressed : .presented)
         .commands { AccountCommands(store: store) }
+      Window("Accounts", id: WindowName.accounts) { AccountsWindow(store: store) }
+        .windowStyle(.hiddenTitleBar)
+        .windowResizability(.contentSize)
+        .windowBackgroundDragBehavior(.enabled)
+        .defaultPosition(.center)
+        .restorationBehavior(.disabled)
+        .defaultLaunchBehavior(store.current == nil ? .presented : .suppressed)
+        .commandsRemoved()
     #else
-      WindowGroup { content }
+      WindowGroup { MainView(store: store) }
         .commands { AccountCommands(store: store) }
     #endif
   }
+}
 
-  private var content: some View {
-    MainView(store: store).task { await store.clean() }
-  }
+enum WindowName {
+  static let main = "main"
+  static let accounts = "accounts"
 }
 
 /// Also on an iPad with a keyboard.
 struct AccountCommands: Commands {
   let store: AccountStore
+  #if os(macOS)
+    @Environment(\.openWindow) private var openWindow
+  #endif
 
   var body: some Commands {
     CommandGroup(after: .toolbar) {
@@ -36,12 +52,24 @@ struct AccountCommands: Commands {
     }
     CommandMenu("Accounts") {
       ForEach(Array(store.accounts.prefix(9).enumerated()), id: \.element.id) { index, account in
-        Button("\(account.title) (\(account.server.name))") { store.currentId = account.id }
-          .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .control)
+        Button("\(account.title) (\(account.server.name))") {
+          store.currentId = account.id
+          #if os(macOS)
+            openWindow(id: WindowName.main)
+          #else
+            store.isChoosing = false
+          #endif
+        }
+        .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .control)
       }
       Divider()
-      Button("Manage accounts…") { store.isChoosing = true }
-        .disabled(store.accounts.isEmpty)
+      Button("All accounts…") {
+        #if os(macOS)
+          openWindow(id: WindowName.accounts)
+        #else
+          store.isChoosing = true
+        #endif
+      }
     }
   }
 }
