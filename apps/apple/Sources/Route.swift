@@ -14,6 +14,8 @@ enum Route: Equatable {
 
   /// Has to be the same as in `packages/contracts/src/account.ts`.
   static let scheme = "unite"
+  /// What the app writes into the log of the system.
+  static let logs = "com.unite-collaboration.app"
   private static let start = "/api/session/google"
   private static let mark = URLQueryItem(name: "app", value: "true")
 

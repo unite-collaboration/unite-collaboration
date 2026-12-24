@@ -18,6 +18,15 @@ status=$?
   echo "--- the end of the log"
   tail -n 60 build/xcodebuild.log
 } >"$results/log.txt"
+# What the app says about itself, for when something fails.
+if [ $status -ne 0 ]; then
+  about='subsystem == "com.unite-collaboration.app" OR (process == "Unite" AND subsystem == "com.apple.AuthenticationServices")'
+  case "$destination" in
+    platform=macOS) read_log=(log) ;;
+    *) read_log=(xcrun simctl spawn booted log) ;;
+  esac
+  "${read_log[@]}" show --last 15m --info --style compact --predicate "$about" 2>&1 | tail -n 150 >"$results/app.txt"
+fi
 if [ -d build/tests.xcresult ]; then
   xcrun xcresulttool export attachments --path build/tests.xcresult --output-path build/attachments >/dev/null
   python3 - build/attachments "$results" <<'PYTHON'

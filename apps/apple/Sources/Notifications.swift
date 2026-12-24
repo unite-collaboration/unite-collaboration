@@ -1,3 +1,4 @@
+import OSLog
 import SwiftUI
 import UserNotifications
 import WebKit
@@ -7,6 +8,7 @@ import WebKit
 @MainActor
 final class Notifications: NSObject {
   static let shared = Notifications()
+  private static let log = Logger(subsystem: Route.logs, category: "notifications")
 
   /// Somebody has clicked on one before anybody listened: the account and the page.
   private var missed: (UUID, String)?
@@ -69,7 +71,11 @@ final class Notifications: NSObject {
     content.threadIdentifier = account.uuidString.lowercased()
     content.userInfo = ["id": id, "account": account.uuidString.lowercased()]
     // More about the same thing replaces what was there.
-    try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
+    do {
+      try await center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
+      // Not what it says: that is nobody else's business.
+      Self.log.info("Shown")
+    } catch { Self.log.error("Not shown: \(error, privacy: .public)") }
   }
 
   /// What was shown says what is in the workspace.

@@ -56,6 +56,8 @@ jobs:
         run: |
           nohup apps/apple/scripts/serve.sh >"$RUNNER_TEMP/server.log" 2>&1 &
           curl --silent --fail --retry 60 --retry-delay 1 --retry-all-errors "$UNITE_SERVER/api/health"
+      # The app signs in through it. When it runs for the first time, it takes a while.
+      - run: open -g -a Safari && sleep 15
       - name: Test on a Mac
         id: mac
         run: apps/apple/scripts/test.sh "platform=macOS" mac

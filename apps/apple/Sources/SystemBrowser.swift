@@ -1,8 +1,10 @@
 import AuthenticationServices
+import OSLog
 
 /// The sign-in window of the system. It shares its cookies with Safari, so most people only have to choose their account.
 @MainActor
 final class SystemBrowser: NSObject, ASWebAuthenticationPresentationContextProviding {
+  private nonisolated static let log = Logger(subsystem: Route.logs, category: "sign-in")
   private var session: ASWebAuthenticationSession?
 
   /// Returns what the page led back with, or nothing if somebody closed it.
@@ -11,13 +13,17 @@ final class SystemBrowser: NSObject, ASWebAuthenticationPresentationContextProvi
     return await withCheckedContinuation { continuation in
       let session = ASWebAuthenticationSession(
         url: url, callback: .customScheme(Route.scheme)
-      ) { @Sendable answer, _ in
+      ) { @Sendable answer, error in
+        if let error { Self.log.notice("Signing in ended: \(error, privacy: .public)") }
         continuation.resume(returning: answer)
       }
       session.presentationContextProvider = self
       self.session = session
       // It then never calls back.
-      if !session.start() { continuation.resume(returning: nil) }
+      if !session.start() {
+        Self.log.notice("The system does not open the page for signing in")
+        continuation.resume(returning: nil)
+      }
     }
   }
 

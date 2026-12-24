@@ -89,7 +89,7 @@ final class FlowTests: XCTestCase {
         assigned.fulfill()
       }
       wait(for: [assigned], timeout: 60)
-      let banner = XCUIApplication(bundleIdentifier: "com.apple.springboard").otherElements
+      let banner = XCUIApplication(bundleIdentifier: "com.apple.springboard").descendants(matching: .any)
         .matching(NSPredicate(format: "label CONTAINS 'assigned you'")).firstMatch
       XCTAssert(banner.waitForExistence(timeout: 30), "No notification")
       picture("notification")
@@ -223,6 +223,8 @@ final class FlowTests: XCTestCase {
     XCTAssert(item.waitForExistence(timeout: 10))
     picture("menu of \(name)")
     press(item)
+    // While the menu is still moving, it may miss that.
+    if !app.buttons["add-account"].waitForExistence(timeout: 10), item.exists { press(item) }
     XCTAssert(app.buttons["add-account"].waitForExistence(timeout: 10))
   }
 
@@ -252,6 +254,9 @@ final class FlowTests: XCTestCase {
       RunLoop.current.run(until: .now + 0.5)
     }
     picture("missing")
+    #if os(macOS)
+      _ = smallWindow()
+    #endif
     XCTFail("Did not find \(what)")
     return find(apps[0]).firstMatch
   }
