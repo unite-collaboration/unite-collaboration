@@ -88,10 +88,10 @@ struct ServerTests {
     await cookies.setCookie(cookie)
     await store.remove(away)
     #expect(store.accounts.isEmpty)
-    #expect(store.unheard.map(\.id) == [away.id])
+    #expect(store.unheard.map(\.account.id) == [away.id])
     #expect(await cookies.allCookies().map(\.name) == ["unite_session"])
     // Also after a restart.
-    #expect(AccountStore(defaults: defaults).unheard.map(\.id) == [away.id])
+    #expect(AccountStore(defaults: defaults).unheard.map(\.account.id) == [away.id])
   }
 
   @Test(.timeLimit(.minutes(6)))

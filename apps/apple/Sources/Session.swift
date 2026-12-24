@@ -121,8 +121,17 @@ final class Session: NSObject {
     request.httpMethod = "DELETE"
     request.allHTTPHeaderFields = HTTPCookie.requestHeaderFields(with: own)
     request.httpShouldHandleCookies = false
-    let answer = try? await URLSession(configuration: .ephemeral).data(for: request).1
-    return (answer as? HTTPURLResponse).map { $0.statusCode < 500 } ?? false
+    let session = URLSession(configuration: .ephemeral, delegate: NoRedirects(), delegateQueue: nil)
+    defer { session.finishTasksAndInvalidate() }
+    let answer = try? await session.data(for: request).1
+    // Anything else may come from something in between, such as the network of a hotel.
+    return (answer as? HTTPURLResponse)?.statusCode == 204
+  }
+
+  private final class NoRedirects: NSObject, URLSessionTaskDelegate {
+    func urlSession(
+      _: URLSession, task _: URLSessionTask, willPerformHTTPRedirection _: HTTPURLResponse, newRequest _: URLRequest
+    ) async -> URLRequest? { nil }
   }
 
   /// The page remembers who is signed in, and forgets it when they sign out.

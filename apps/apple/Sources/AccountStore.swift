@@ -21,15 +21,22 @@ final class AccountStore {
   @ObservationIgnored private var leftovers: [UUID]
   /// Accounts that were removed while their server could not be reached. It hears of it later: until then, it would go on
   /// sending notifications to this device.
-  @ObservationIgnored private(set) var unheard: [Account]
+  @ObservationIgnored private(set) var unheard: [Removed]
   @ObservationIgnored private var sessions: [UUID: Session] = [:]
   @ObservationIgnored private let defaults: UserDefaults
+
+  struct Removed: Codable, Equatable {
+    var account: Account
+    var on: Date
+    /// By then, the server has ended the session by itself.
+    var isOver: Bool { on < .now - 90 * 24 * 60 * 60 }
+  }
 
   private struct Saved: Codable {
     var accounts: [Account] = []
     var currentId: UUID?
     var leftovers: [UUID] = []
-    var unheard: [Account]?
+    var unheard: [Removed]?
   }
   private static let key = "accounts"
 
@@ -122,22 +129,29 @@ final class AccountStore {
     sessions.removeValue(forKey: account.id)?.close()
     accounts.removeAll { $0.id == account.id }
     // First, so that nothing is forgotten if the app ends now.
-    if isHeard { leftovers.append(account.id) } else { unheard.append(account) }
+    if isHeard { leftovers.append(account.id) } else { unheard.append(Removed(account: account, on: .now)) }
     if currentId == account.id { currentId = accounts.first?.id } else { save() }
     if accounts.isEmpty { Notifications.shared.stop() }
-    var types = WKWebsiteDataStore.allWebsiteDataTypes()
-    if !isHeard { types.remove(WKWebsiteDataTypeCookies) }
+    let types = isHeard ? WKWebsiteDataStore.allWebsiteDataTypes() : Self.allButCookies
     await data.removeData(ofTypes: types, modifiedSince: .distantPast)
     if isHeard { await clean() }
+  }
+
+  private static var allButCookies: Set<String> {
+    WKWebsiteDataStore.allWebsiteDataTypes().subtracting([WKWebsiteDataTypeCookies])
   }
 
   /// Deletes what is left of accounts that were removed. WebKit refuses as long as it still uses it, so whatever
   /// remains is tried again at the next start.
   func clean() async {
-    for account in unheard {
-      let cookies = WKWebsiteDataStore(forIdentifier: account.id).httpCookieStore
-      guard await Session.signOut(of: account.server, cookies: cookies) else { continue }
-      unheard.removeAll { $0.id == account.id }
+    for removed in unheard {
+      let account = removed.account
+      let data = WKWebsiteDataStore(forIdentifier: account.id)
+      // Again, in case the app has ended before all of it was gone.
+      await data.removeData(ofTypes: Self.allButCookies, modifiedSince: .distantPast)
+      let isHeard = await Session.signOut(of: account.server, cookies: data.httpCookieStore)
+      guard isHeard || removed.isOver, let index = unheard.firstIndex(of: removed) else { continue }
+      unheard.remove(at: index)
       leftovers.append(account.id)
     }
     for id in leftovers {
