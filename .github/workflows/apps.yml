@@ -26,20 +26,10 @@ concurrency:
 
 jobs:
   test:
-    name: ${{ matrix.name }}
-    # Free for public repositories.
+    name: test
+    # Free for public repositories. All devices on one, because at times there are not enough of them for more.
     runs-on: macos-26
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: iphone
-            destination: platform=iOS Simulator,name=iPhone 17 Pro
-          - name: ipad
-            destination: platform=iOS Simulator,name=iPad Air 11-inch (M4)
-          - name: mac
-            destination: platform=macOS
+    timeout-minutes: 75
     env:
       DATABASE_URL: postgresql://unite:unite@127.0.0.1:5432/unite
       UNITE_SERVER: http://localhost:3000
@@ -66,8 +56,15 @@ jobs:
         run: |
           nohup apps/apple/scripts/serve.sh >"$RUNNER_TEMP/server.log" 2>&1 &
           curl --silent --fail --retry 60 --retry-delay 1 --retry-all-errors "$UNITE_SERVER/api/health"
-      - name: Test
-        run: apps/apple/scripts/test.sh "${{ matrix.destination }}"
+      - name: Test on a Mac
+        id: mac
+        run: apps/apple/scripts/test.sh "platform=macOS" mac
+      - name: Test on an iPhone
+        if: ${{ !cancelled() && steps.mac.conclusion != 'skipped' }}
+        run: apps/apple/scripts/test.sh "platform=iOS Simulator,name=iPhone 17 Pro" iphone
+      - name: Test on an iPad
+        if: ${{ !cancelled() && steps.mac.conclusion != 'skipped' }}
+        run: apps/apple/scripts/test.sh "platform=iOS Simulator,name=iPad Air 11-inch (M4)" ipad
       - name: Keep the log of the server
         if: always()
         run: |
@@ -76,7 +73,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: ${{ matrix.name }}
+          name: results
           path: apps/apple/build/results
           retention-days: 7
 
@@ -93,6 +90,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
+          name: results
           path: results
       - name: Publish
         env:

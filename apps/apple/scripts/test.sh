@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Builds and tests the app: scripts/test.sh "platform=macOS". Needs a Mac with xcodegen, and a server from
-# `scripts/serve.sh` at UNITE_SERVER. Pictures and logs end up in `build/results`.
+# Builds and tests the app: scripts/test.sh "platform=macOS" mac. Needs a Mac with xcodegen, and a server from
+# `scripts/serve.sh` at UNITE_SERVER. Pictures and logs end up in `build/results/mac`.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 destination="${1:-platform=macOS}"
-results="$PWD/build/results"
+results="$PWD/build/results/${2:-mac}"
 rm -rf "$results" build/tests.xcresult
 mkdir -p "$results"
 xcodegen --quiet || exit 1
@@ -13,6 +13,7 @@ xcodebuild test -project Unite.xcodeproj -scheme Unite -destination "$destinatio
   -derivedDataPath build/derived -resultBundlePath build/tests.xcresult >build/xcodebuild.log 2>&1
 status=$?
 {
+  grep -a "^On the screen:" build/xcodebuild.log | tail -n 2
   grep -aE "\.swift:[0-9]+.*(error|warning):|^xcodebuild: error|^✔|^✘|^Test Case|\*\* " build/xcodebuild.log
   echo "--- the end of the log"
   tail -n 60 build/xcodebuild.log

@@ -17,7 +17,8 @@ final class FlowTests: XCTestCase {
     #endif
   }
 
-  func testTwoAccounts() async throws {
+  /// Not `async`: such a test goes on after something has failed.
+  func testTwoAccounts() throws {
     let address = app.textFields["address"]
     XCTAssert(address.waitForExistence(timeout: 30))
     picture("start")
@@ -82,7 +83,12 @@ final class FlowTests: XCTestCase {
       openAccounts(of: "Mira")
       press(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Jonas Example'")).firstMatch)
       showSidebar(of: "Jonas")
-      try await assignTask("Order paper", to: "Mira Example")
+      let assigned = expectation(description: "The task is assigned")
+      Task {
+        do { try await assignTask("Order paper", to: "Mira Example") } catch { XCTFail("\(error)") }
+        assigned.fulfill()
+      }
+      wait(for: [assigned], timeout: 60)
       let banner = XCUIApplication(bundleIdentifier: "com.apple.springboard").otherElements
         .matching(NSPredicate(format: "label CONTAINS 'assigned you'")).firstMatch
       XCTAssert(banner.waitForExistence(timeout: 30), "No notification")
@@ -135,13 +141,7 @@ final class FlowTests: XCTestCase {
     XCTAssert(button.waitForExistence(timeout: 60))
     picture("sign in")
     press(button)
-    // "unite" wants to use "localhost" to sign in. Every system asks from somewhere else.
-    #if os(iOS)
-      let asking = ["com.apple.springboard"]
-    #else
-      let asking = ["com.apple.Safari", "com.apple.AuthenticationServicesCore.AuthenticationServicesAgent"]
-    #endif
-    press(wait(in: [app] + asking.compactMap(other), for: { $0.buttons.matching(labels("Continue", "Fortfahren")) }, "the question of the system"))
+    agree()
     #if os(iOS)
       let places = [app, other("com.apple.SafariViewService")]
     #else
@@ -154,6 +154,48 @@ final class FlowTests: XCTestCase {
     let first = String(name.prefix { $0 != " " })
     showSidebar(of: first)
   }
+
+  /// "unite" wants to use "localhost" to sign in.
+  private func agree() {
+    #if os(iOS)
+      let asking = [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")]
+      press(wait(in: asking, for: { $0.buttons.matching(labels("Continue", "Fortfahren")) }, "the question of the system"))
+    #else
+      // No program that a test can look into asks this, so only its place on the screen is known.
+      let end = Date.now.addingTimeInterval(60)
+      while Date.now < end {
+        RunLoop.current.run(until: .now + 1)
+        guard let question = smallWindow() else { continue }
+        picture("question")
+        let window = app.windows.firstMatch
+        let corner = window.frame.origin
+        // The right one of its two buttons.
+        let button = CGVector(
+          dx: question.minX + question.width * 0.72 - corner.x, dy: question.minY + question.height * 0.875 - corner.y)
+        window.coordinate(withNormalizedOffset: .zero).withOffset(button).click()
+        return
+      }
+      XCTFail("Did not find the question of the system")
+    #endif
+  }
+
+  #if os(macOS)
+    /// What another program shows in front of the app, if it has the size of a question.
+    private func smallWindow() -> CGRect? {
+      let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+      let windows = (all as? [[String: Any]] ?? []).compactMap { info -> (String, CGRect)? in
+        guard let owner = info[kCGWindowOwnerName as String] as? String,
+          let bounds = info[kCGWindowBounds as String] as? NSDictionary,
+          let frame = CGRect(dictionaryRepresentation: bounds)
+        else { return nil }
+        return (owner, frame)
+      }
+      print("On the screen:", windows)
+      return windows.first { owner, frame in
+        owner.lowercased() != "unite" && (200...400).contains(frame.width) && (180...360).contains(frame.height)
+      }?.1
+    }
+  #endif
 
   /// What kind of element a button of a page becomes that opens a menu, every system decides anew.
   private func menu(of name: String) -> XCUIElement {
