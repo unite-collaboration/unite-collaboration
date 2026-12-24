@@ -51,7 +51,7 @@ struct ServerTests {
       "return (await fetch('/api/session')).status", contentWorld: .defaultClient) as? Int
   }
 
-  @Test(.timeLimit(.minutes(3)))
+  @Test(.timeLimit(.minutes(6)))
   func keepsTwoPeopleOnOneServerApart() async throws {
     let mira = try await signIn("Mira")
     let jonas = try await signIn("Jonas")
@@ -78,7 +78,7 @@ struct ServerTests {
     #expect(store.accounts.isEmpty)
   }
 
-  @Test(.timeLimit(.minutes(3)))
+  @Test(.timeLimit(.minutes(6)))
   func followsLinksToTheRightAccount() async throws {
     let link = try #require(DeepLink(URL(string: "unite://localhost:3000/documents")!))
     store.open(link)
@@ -107,7 +107,7 @@ struct ServerTests {
     await store.remove(account)
   }
 
-  @Test(.timeLimit(.minutes(1)))
+  @Test(.timeLimit(.minutes(3)))
   func staysSignedOutIfSomebodyClosesTheWindow() async throws {
     let account = store.add(server)
     let session = store.session(of: account)
@@ -151,7 +151,8 @@ private struct TookTooLong: Error {}
 
 @MainActor
 private func until(_ isTrue: () -> Bool) async throws {
-  for _ in 0..<300 {
+  // Simulators at GitHub are slow at first.
+  for _ in 0..<900 {
     if isTrue() { return }
     try await Task.sleep(for: .milliseconds(100))
   }

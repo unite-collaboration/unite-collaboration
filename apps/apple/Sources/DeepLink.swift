@@ -24,11 +24,12 @@ struct DeepLink: Equatable {
       let server = ServerAddress(scheme == Route.scheme ? String(text.drop { $0 == "/" }) : text)
     else { return nil }
     // Links come from anywhere. They may show a page, but do nothing.
-    // `path` is decoded, so this sees what the server will see. WebKit would resolve dots and turn `\` into `/`.
-    let segments = parts.path.lowercased().split(separator: "/", omittingEmptySubsequences: false)
+    // Decoded, so this sees what the server will see. WebKit would resolve dots and turn `\` into `/`.
+    guard let path = parts.percentEncodedPath.removingPercentEncoding else { return nil }
+    let segments = path.lowercased().split(separator: "/", omittingEmptySubsequences: false)
     guard !["api", ".well-known"].contains(segments.dropFirst().first ?? ""),
       !segments.contains("."), !segments.contains(".."),
-      !parts.path.contains("//"), !parts.path.contains("\\")
+      !path.contains("//"), !path.contains("\\")
     else { return nil }
     parts.scheme = nil
     parts.host = nil

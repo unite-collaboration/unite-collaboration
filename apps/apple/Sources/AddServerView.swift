@@ -51,7 +51,7 @@ struct AddServerView: View {
       .buttonStyle(.borderedProminent)
       .controlSize(.large)
       .disabled(ServerAddress(text) == nil || isChecking)
-      .accessibilityIdentifier("continue")
+      .accessibilityIdentifier("add-server")
     }
     .frame(maxWidth: 360)
     .padding(24)

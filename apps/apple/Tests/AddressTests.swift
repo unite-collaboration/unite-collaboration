@@ -52,6 +52,7 @@ import Testing
     "unite://unite.example.org//evil.example/",
     "unite://unite.example.org/./api/session", "unite://unite.example.org/%2e/api/session",
     "unite://unite.example.org/tasks/%2E%2e/api/session", "unite://unite.example.org/%61pi/session",
+    "unite://unite.example.org/%ff/../api/session", "unite://unite.example.org/api/session/%ff",
     "unite://unite.example.org/%2Fapi/session", "unite://unite.example.org/%5Capi/session", "unite://me@unite.example.org/tasks",
     "http://unite.example.org/tasks", "file:///etc/passwd", "unite:tasks",
   ])
@@ -82,7 +83,9 @@ import Testing
   @Test func opensOnlyGoogleInTheWindowForSigningIn() {
     let google = "https://accounts.google.com/o/oauth2/v2/auth?state="
     #expect(route("\(google)app.x") == .askGoogle(URL(string: "\(google)app.x")!))
-    for other in ["https://evil.example/?state=app.x", "http://localhost:3001/auth?state=app.x"] {
+    for other in [
+      "https://evil.example/?state=app.x", "https://accounts.google.com/Logout?continue=x&state=app.x",
+      "http://localhost:3001/auth?state=app.x"] {
       #expect(route(other) == .leave(URL(string: other)!))
     }
     let standIn = URL(string: "http://localhost:3001/auth?state=app.x")!

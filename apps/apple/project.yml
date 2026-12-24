@@ -28,6 +28,7 @@ targets:
       path: Generated/Info.plist
       properties:
         CFBundleDisplayName: unite
+        CFBundleName: unite
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleLocalizations: [en, de]

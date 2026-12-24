@@ -9,7 +9,8 @@ for ((round = 0; round < minutes * 3; round++)); do
   git fetch --quiet --depth 1 origin app-results 2>/dev/null &&
     [ "$(git log -1 --format=%s FETCH_HEAD)" = "Results of $commit" ] && {
     rm -rf build/results && mkdir -p build/results
-    git archive FETCH_HEAD | tar -x -C build/results
+    # From the top: in a folder, git would look for the same folder there.
+    git -C "$(git rev-parse --show-toplevel)" archive FETCH_HEAD | tar -x -C build/results
     cat build/results/README.md
     ! grep -q "failed" build/results/README.md
     exit

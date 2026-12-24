@@ -38,7 +38,9 @@ enum Route: Equatable {
   /// stand-in for Google next to it.
   private static func isGoogle(_ url: URL, for server: ServerAddress) -> Bool {
     if server.isOnThisDevice, ServerAddress(url.absoluteString)?.isOnThisDevice == true { return true }
+    // Google has other pages that lead on to anywhere. This one only leads back to addresses the client has registered.
     return ServerAddress(url.absoluteString) == ServerAddress("accounts.google.com")
+      && url.path(percentEncoded: true) == "/o/oauth2/v2/auth"
   }
 
   /// Where the page goes with what Google has answered. The cookie that belongs to it is only there.

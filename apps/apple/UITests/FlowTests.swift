@@ -57,7 +57,7 @@ final class FlowTests: XCTestCase {
       field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
     }
     field.typeText(text)
-    press(app.buttons["continue"])
+    press(app.buttons["add-server"])
   }
 
   private func signIn(as name: String) {
@@ -65,11 +65,15 @@ final class FlowTests: XCTestCase {
     XCTAssert(button.waitForExistence(timeout: 60))
     picture("sign in")
     press(button)
+    // "unite" wants to use "localhost" to sign in. Every system asks from somewhere else.
     #if os(iOS)
-      // "unite" wants to use "localhost" to sign in.
-      let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-      let agree = system.buttons["Continue"]
-      if agree.waitForExistence(timeout: 15) { agree.tap() }
+      let asking = ["com.apple.springboard"]
+    #else
+      let asking = ["com.apple.Safari", "com.apple.AuthenticationServicesCore.AuthenticationServicesAgent"]
+    #endif
+    let agree = ([app] + asking.map { XCUIApplication(bundleIdentifier: $0) }).map { $0.buttons["Continue"].firstMatch }
+    press(wait(for: agree, "the question of the system"))
+    #if os(iOS)
       let places = [app, XCUIApplication(bundleIdentifier: "com.apple.SafariViewService")]
     #else
       let places = [XCUIApplication(bundleIdentifier: "com.apple.Safari"), app]
