@@ -276,7 +276,8 @@ final class FlowTests: XCTestCase {
 
   private func press(_ element: XCUIElement) {
     #if os(macOS)
-      element.click()
+      // The place, not the element: for an item of a menu in a page, a test would wait for a menu of the Mac.
+      element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
     #else
       element.tap()
     #endif
