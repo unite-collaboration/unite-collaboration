@@ -299,7 +299,7 @@
 .bn-container .bn-editor a[href^="/"]:not([href^="/api/"]):hover {
   background: var(--muted);
 }
-.bn-container .bn-editor a[href^="/"]:not([href^="/api/"])::before {
+.bn-container .bn-editor a[href^="/"]:not([href^="/api/"], .mention)::before {
   width: 0.75rem;
   height: 0.75rem;
   flex: none;
@@ -446,6 +446,10 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  /* A page never moves sideways as a whole. What is wider, such as a board, scrolls by itself. */
+  #root {
+    overflow-x: clip;
   }
   html {
     @apply font-sans;

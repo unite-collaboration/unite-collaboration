@@ -61,7 +61,7 @@ function Details({ entity }: { entity: LocalEntity }) {
         </LinkButton>
         <RecordMenu entity={entity} />
       </SheetHeader>
-      <RecordMenuArea className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pb-6 sm:px-10">
+      <RecordMenuArea className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overflow-x-hidden px-6 pb-6 sm:px-10">
         <RecordContent entity={entity} draft={draft} onComment={setDraft} />
         <RecordPanel
           entity={entity}

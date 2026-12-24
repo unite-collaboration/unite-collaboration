@@ -11,8 +11,9 @@ final class Session: NSObject {
   let webView: PageView
   /// The page could not be loaded.
   private(set) var isUnreachable = false
-  /// Of the bar at the top of the page, so that what is around it looks the same.
+  /// Of the sidebar and of the page, so that what is around them looks the same.
   private(set) var barColor: Color?
+  private(set) var pageColor: Color?
   /// A file somebody opened.
   var preview: URL? {
     didSet { if preview == nil, let oldValue { Self.forget(oldValue) } }
@@ -55,13 +56,14 @@ final class Session: NSObject {
     #if DEBUG
       webView.isInspectable = true
     #endif
-    webView.publisher(for: \.themeColor).sink { [weak self] color in
-      #if os(macOS)
-        self?.barColor = color.map { Color(nsColor: $0) }
-      #else
+    #if os(iOS)
+      webView.publisher(for: \.themeColor).sink { [weak self] color in
         self?.barColor = color.map { Color(uiColor: $0) }
-      #endif
-    }.store(in: &watching)
+      }.store(in: &watching)
+      webView.publisher(for: \.underPageBackgroundColor).sink { [weak self] color in
+        self?.pageColor = color.map { Color(uiColor: $0) }
+      }.store(in: &watching)
+    #endif
     // The page changes its address without loading again, such as after signing in.
     webView.publisher(for: \.url).sink { [weak self] _ in
       Task { await self?.readPerson() }
@@ -110,15 +112,17 @@ final class Session: NSObject {
   }
 
   /// Ends the session on the server. Works without the page, which may never have been opened.
-  static func signOut(of server: ServerAddress, cookies: WKHTTPCookieStore) async {
+  /// Says whether the server knows it now.
+  static func signOut(of server: ServerAddress, cookies: WKHTTPCookieStore) async -> Bool {
     let host = server.url.host()
     let own = await cookies.allCookies().filter { $0.domain == host }
-    guard !own.isEmpty else { return }
+    guard !own.isEmpty else { return true }
     var request = URLRequest(url: server.page("/api/session"), timeoutInterval: 10)
     request.httpMethod = "DELETE"
     request.allHTTPHeaderFields = HTTPCookie.requestHeaderFields(with: own)
     request.httpShouldHandleCookies = false
-    _ = try? await URLSession(configuration: .ephemeral).data(for: request)
+    let answer = try? await URLSession(configuration: .ephemeral).data(for: request).1
+    return (answer as? HTTPURLResponse).map { $0.statusCode < 500 } ?? false
   }
 
   /// The page remembers who is signed in, and forgets it when they sign out.

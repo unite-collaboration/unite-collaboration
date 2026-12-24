@@ -594,7 +594,9 @@ describe("limits", () => {
   /** The most and the least that the contracts allow in a field, or nothing if it is something else. */
   function extremesOf(name: string, optional: unknown): unknown[] {
     let schema = optional as Known;
-    while (schema.unwrap) schema = schema.unwrap();
+    while (schema.unwrap && schema.def.type !== "array") schema = schema.unwrap();
+    if (schema.def.type === "array")
+      return extremesOf(name, schema.unwrap?.()).map((each) => [each]);
     if (schema.format === "date") return ["1000-01-01", "9999-12-31"];
     if (schema.def.type === "number") return [schema.minValue, schema.maxValue];
     if (schema.def.type !== "string" || name === "position" || !schema.maxLength) return [];

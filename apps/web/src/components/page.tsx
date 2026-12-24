@@ -137,7 +137,9 @@ export function Page(props: PageProps) {
       {panel && (
         // The line goes from the top to the bottom, however long either side is.
         <div className="w-full shrink-0 border-t lg:w-[26rem] lg:border-t-0 lg:border-l">
-          <div className="p-4 lg:sticky lg:top-0 lg:h-svh lg:overflow-y-auto">{panel}</div>
+          <div className="p-4 lg:sticky lg:top-0 lg:h-svh lg:overflow-y-auto lg:overflow-x-hidden">
+            {panel}
+          </div>
         </div>
       )}
     </RecordMenuArea>

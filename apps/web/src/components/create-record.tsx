@@ -209,7 +209,7 @@ function CreateForm(props: CreateFormProps) {
       className="flex min-h-0 flex-1 flex-col"
       noValidate
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pt-1 pb-6">
+      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overflow-x-hidden px-6 pt-1 pb-6">
         {title && (
           <div className="flex flex-col gap-1">
             <Textarea

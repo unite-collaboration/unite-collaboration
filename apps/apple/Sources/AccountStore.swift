@@ -19,6 +19,9 @@ final class AccountStore {
 
   /// Of accounts that were removed, what could not be deleted yet.
   @ObservationIgnored private var leftovers: [UUID]
+  /// Accounts that were removed while their server could not be reached. It hears of it later: until then, it would go on
+  /// sending notifications to this device.
+  @ObservationIgnored private(set) var unheard: [Account]
   @ObservationIgnored private var sessions: [UUID: Session] = [:]
   @ObservationIgnored private let defaults: UserDefaults
 
@@ -26,6 +29,7 @@ final class AccountStore {
     var accounts: [Account] = []
     var currentId: UUID?
     var leftovers: [UUID] = []
+    var unheard: [Account]?
   }
   private static let key = "accounts"
 
@@ -37,6 +41,7 @@ final class AccountStore {
     accounts = saved.accounts
     currentId = saved.currentId ?? saved.accounts.first?.id
     leftovers = saved.leftovers
+    unheard = saved.unheard ?? []
   }
 
   var current: Account? { accounts.first { $0.id == currentId } }
@@ -108,23 +113,33 @@ final class AccountStore {
     return matching.first { $0.id == currentId } ?? matching.first { $0.person != nil } ?? matching.first
   }
 
-  /// Signs out if the server can be reached, and deletes everything of this account from the device in any case.
+  /// Signs out, and deletes everything of this account from the device. If the server cannot be reached, only the cookie
+  /// stays, to sign out with it later.
   func remove(_ account: Account) async {
     let data = WKWebsiteDataStore(forIdentifier: account.id)
     await Notifications.shared.forget(account.id)
-    await Session.signOut(of: account.server, cookies: data.httpCookieStore)
+    let isHeard = await Session.signOut(of: account.server, cookies: data.httpCookieStore)
     sessions.removeValue(forKey: account.id)?.close()
     accounts.removeAll { $0.id == account.id }
     // First, so that nothing is forgotten if the app ends now.
-    leftovers.append(account.id)
+    if isHeard { leftovers.append(account.id) } else { unheard.append(account) }
     if currentId == account.id { currentId = accounts.first?.id } else { save() }
-    await data.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
-    await clean()
+    if accounts.isEmpty { Notifications.shared.stop() }
+    var types = WKWebsiteDataStore.allWebsiteDataTypes()
+    if !isHeard { types.remove(WKWebsiteDataTypeCookies) }
+    await data.removeData(ofTypes: types, modifiedSince: .distantPast)
+    if isHeard { await clean() }
   }
 
   /// Deletes what is left of accounts that were removed. WebKit refuses as long as it still uses it, so whatever
   /// remains is tried again at the next start.
   func clean() async {
+    for account in unheard {
+      let cookies = WKWebsiteDataStore(forIdentifier: account.id).httpCookieStore
+      guard await Session.signOut(of: account.server, cookies: cookies) else { continue }
+      unheard.removeAll { $0.id == account.id }
+      leftovers.append(account.id)
+    }
     for id in leftovers {
       do {
         try await WKWebsiteDataStore.remove(forIdentifier: id)
@@ -144,7 +159,7 @@ final class AccountStore {
   }
 
   private func save() {
-    let saved = Saved(accounts: accounts, currentId: currentId, leftovers: leftovers)
+    let saved = Saved(accounts: accounts, currentId: currentId, leftovers: leftovers, unheard: unheard)
     defaults.set(try? JSONEncoder().encode(saved), forKey: Self.key)
   }
 }

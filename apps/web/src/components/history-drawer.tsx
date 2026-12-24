@@ -20,7 +20,7 @@ export function HistoryDrawer({ id, onClose }: { id: string; onClose: () => void
           <SheetTitle>{t("History")}</SheetTitle>
           <SheetDescription className="truncate">{entity && titleOf(entity)}</SheetDescription>
         </SheetHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 text-sm">
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-6 pb-6 text-sm">
           {entity && <History entity={entity} />}
         </div>
       </SheetContent>

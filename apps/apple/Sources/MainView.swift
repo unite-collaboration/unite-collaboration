@@ -101,12 +101,19 @@ struct MainView: View {
 
 struct SessionView: View {
   @Bindable var session: Session
+  #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var width
+    /// On a phone, the sidebar is out of sight.
+    private var edge: Color { (width == .compact ? session.pageColor : session.barColor) ?? .clear }
+  #else
+    private let edge = Color.clear
+  #endif
 
   var body: some View {
     WebView(webView: session.webView)
       // WebKit moves the page itself when the keyboard opens.
       .ignoresSafeArea(.keyboard)
-      .background { (session.barColor ?? .clear).ignoresSafeArea() }
+      .background { edge.ignoresSafeArea() }
       .overlay { if session.isUnreachable { unreachable } }
       .quickLookPreview($session.preview)
   }

@@ -140,28 +140,23 @@ final class FlowTests: XCTestCase {
     #else
       let asking = ["com.apple.Safari", "com.apple.AuthenticationServicesCore.AuthenticationServicesAgent"]
     #endif
-    let agree = ([app] + asking.map { XCUIApplication(bundleIdentifier: $0) }).map { $0.buttons["Continue"].firstMatch }
-    press(wait(for: agree, "the question of the system"))
+    press(wait(in: [app] + asking.compactMap(other), for: { $0.buttons.matching(identifier: "Continue") }, "the question of the system"))
     #if os(iOS)
-      let places = [app, XCUIApplication(bundleIdentifier: "com.apple.SafariViewService")]
+      let places = [app, other("com.apple.SafariViewService")]
     #else
-      let places = [XCUIApplication(bundleIdentifier: "com.apple.Safari"), app]
+      let places = [other("com.apple.Safari"), app]
     #endif
     let person = NSPredicate(format: "label BEGINSWITH %@", name)
-    let link = wait(for: places.map { $0.links.matching(person).firstMatch }, "\(name) at Google")
+    let link = wait(in: places.compactMap(\.self), for: { $0.links.matching(person) }, "\(name) at Google")
     picture("at Google")
     press(link)
     let first = String(name.prefix { $0 != " " })
     showSidebar(of: first)
   }
 
+  /// What kind of element a button of a page becomes that opens a menu, every system decides anew.
   private func menu(of name: String) -> XCUIElement {
-    let isTheirs = NSPredicate(format: "label CONTAINS %@", name)
-    return app.webViews.descendants(matching: .any)
-      .matching(NSPredicate(format: "elementType IN %@", [
-        XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.popUpButton.rawValue,
-        XCUIElement.ElementType.menuButton.rawValue,
-      ])).matching(isTheirs).firstMatch
+    app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "\(name) Example")).firstMatch
   }
 
   /// On a phone it is closed at first.
@@ -185,15 +180,31 @@ final class FlowTests: XCTestCase {
     XCTAssert(app.buttons["add-account"].waitForExistence(timeout: 10))
   }
 
-  private func wait(for elements: [XCUIElement], _ what: String) -> XCUIElement {
+  /// A program of the system. On a Mac, the test ends if there is none of that name.
+  private func other(_ id: String) -> XCUIApplication? {
+    #if os(macOS)
+      guard NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) != nil else { return nil }
+    #endif
+    return XCUIApplication(bundleIdentifier: id)
+  }
+
+  private func wait(
+    in apps: [XCUIApplication], for find: (XCUIApplication) -> XCUIElementQuery, _ what: String
+  ) -> XCUIElement {
     let end = Date.now.addingTimeInterval(60)
     while Date.now < end {
-      if let found = elements.first(where: \.exists) { return found }
+      for each in apps {
+        #if os(macOS)
+          guard each.state != .notRunning else { continue }
+        #endif
+        let found = find(each).firstMatch
+        if found.exists { return found }
+      }
       RunLoop.current.run(until: .now + 0.5)
     }
     picture("missing")
     XCTFail("Did not find \(what)")
-    return elements[0]
+    return find(apps[0]).firstMatch
   }
 
   private func press(_ element: XCUIElement) {

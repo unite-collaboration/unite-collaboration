@@ -646,8 +646,9 @@ const kinds: Record<string, { icon: string; color: CalloutColor }> = {
   WARNING: { icon: "⚠️", color: "amber" },
   CAUTION: { icon: "🛑", color: "red" },
 };
+// Every character fits only one way, or a long row of emojis would take forever. "ℹ" counts as a letter.
 const CALLOUT = new RegExp(
-  `^\\[!(${Object.keys(kinds).join("|")})\\](?:[ \\t]+((?:[^\\p{L}\\s]|\\p{Extended_Pictographic}){1,32}))?(?:[ \\t]+(${calloutColors.join("|")}))?[ \\t]*(?:\\n|$)`,
+  `^\\[!(${Object.keys(kinds).join("|")})\\](?:[ \\t]+((?:[^\\p{L}\\s]|(?=\\p{L})\\p{Extended_Pictographic}){1,32}))?(?:[ \\t]+(${calloutColors.join("|")}))?[ \\t]*(?:\\n|$)`,
   "iu",
 );
 

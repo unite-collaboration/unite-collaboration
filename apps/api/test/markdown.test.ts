@@ -144,3 +144,9 @@ it("reads headings in toggles also as HTML", () => {
     stable["toggle as heading"],
   );
 });
+
+it("does not take forever for many emojis that are no icon", () => {
+  const started = performance.now();
+  again(`> [!NOTE] ${"😀".repeat(32)}x`);
+  expect(performance.now() - started).toBeLessThan(5_000);
+});

@@ -107,6 +107,16 @@ final class Notifications: NSObject {
     limit.cancel()
   }
 
+  /// Without any account, Apple has nothing to deliver here.
+  func stop() {
+    token = nil
+    #if os(macOS)
+      NSApp?.unregisterForRemoteNotifications()
+    #else
+      UIApplication.shared.unregisterForRemoteNotifications()
+    #endif
+  }
+
   func settle(_ data: Data?) {
     if let data { token = data.map { String(format: "%02x", $0) }.joined() }
     let all = waiting

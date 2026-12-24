@@ -79,6 +79,22 @@ struct ServerTests {
   }
 
   @Test(.timeLimit(.minutes(6)))
+  func signsOutLaterIfTheServerCannotBeReached() async throws {
+    let cookie = HTTPCookie(properties: [
+      .name: "unite_session", .value: "secret", .domain: "localhost", .path: "/", .expires: Date.now + 3600,
+    ])!
+    let away = store.add(ServerAddress("localhost:3999")!)
+    let cookies = WKWebsiteDataStore(forIdentifier: away.id).httpCookieStore
+    await cookies.setCookie(cookie)
+    await store.remove(away)
+    #expect(store.accounts.isEmpty)
+    #expect(store.unheard.map(\.id) == [away.id])
+    #expect(await cookies.allCookies().map(\.name) == ["unite_session"])
+    // Also after a restart.
+    #expect(AccountStore(defaults: defaults).unheard.map(\.id) == [away.id])
+  }
+
+  @Test(.timeLimit(.minutes(6)))
   func followsLinksToTheRightAccount() async throws {
     let link = try #require(DeepLink(URL(string: "unite://localhost:3000/documents")!))
     store.open(link)
@@ -91,9 +107,13 @@ struct ServerTests {
     session.askGoogle = choose("Mira")
     try await until { session.webView.url?.path() == "/documents" && !session.webView.isLoading }
     // The page remembers where somebody was only if they click.
-    let click = "[...document.links].find((link) => link.pathname === '/api/session/google')?.click()"
-    try await until { session.webView.title == "unite" }
-    try await Task.sleep(for: .seconds(1))
+    let click = """
+      for (let tries = 0; tries < 600; tries++) {
+        const link = [...document.links].find((link) => link.pathname === "/api/session/google");
+        if (link) return link.click();
+        await new Promise((done) => setTimeout(done, 100));
+      }
+      """
     _ = try await session.webView.callAsyncJavaScript(click, contentWorld: .page)
     try await until { store.accounts.first?.person == "Mira" }
     try await until { session.webView.url?.path() == "/documents" }
