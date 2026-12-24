@@ -11,6 +11,9 @@ struct UniteApp: App {
 
   init() {
     Session.forgetFiles()
+    #if DEBUG
+      if CommandLine.arguments.contains("--without-accounts") { AccountStore.reset() }
+    #endif
     let store = AccountStore()
     _store = State(initialValue: store)
     Notifications.shared.listen { store.open($1, in: $0) }

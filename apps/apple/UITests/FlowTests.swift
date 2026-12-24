@@ -10,8 +10,11 @@ final class FlowTests: XCTestCase {
   override func setUp() async throws {
     continueAfterFailure = false
     try XCTSkipIf(server == nil, "Needs a server, see scripts/serve.sh")
-    app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_GB"]
+    let language = ["-AppleLanguages", "(en)", "-AppleLocale", "en_GB"]
+    // Without what an earlier try has left behind.
+    app.launchArguments = language + ["--without-accounts"]
     app.launch()
+    app.launchArguments = language
     #if os(macOS)
       app.activate()
     #endif
@@ -38,7 +41,7 @@ final class FlowTests: XCTestCase {
     picture("second account")
 
     openAccounts(of: "Jonas")
-    let mira = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mira Example'")).firstMatch
+    let mira = app.buttons.matching(named("Mira Example", "BEGINSWITH")).firstMatch
     XCTAssert(mira.waitForExistence(timeout: 10))
     picture("two accounts")
     press(mira)
@@ -81,19 +84,20 @@ final class FlowTests: XCTestCase {
       // Something happens to Mira while Jonas uses the app.
       if !menu(of: "Mira").exists { press(app.webViews.buttons["Toggle Sidebar"].firstMatch) }
       openAccounts(of: "Mira")
-      press(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Jonas Example'")).firstMatch)
+      press(app.buttons.matching(named("Jonas Example", "BEGINSWITH")).firstMatch)
       showSidebar(of: "Jonas")
       let assigned = expectation(description: "The task is assigned")
       Task {
         do { try await assignTask("Order paper", to: "Mira Example") } catch { XCTFail("\(error)") }
         assigned.fulfill()
       }
-      wait(for: [assigned], timeout: 60)
       let banner = XCUIApplication(bundleIdentifier: "com.apple.springboard").descendants(matching: .any)
         .matching(NSPredicate(format: "label CONTAINS 'assigned you'")).firstMatch
-      XCTAssert(banner.waitForExistence(timeout: 30), "No notification")
+      // It is there for a few seconds only.
+      XCTAssert(banner.waitForExistence(timeout: 60), "No notification")
       picture("notification")
       banner.tap()
+      wait(for: [assigned], timeout: 60)
       XCTAssert(app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Order paper'")).firstMatch
         .waitForExistence(timeout: 30))
       picture("inbox of Mira")
@@ -147,7 +151,7 @@ final class FlowTests: XCTestCase {
     #else
       let places = [other("com.apple.Safari"), app]
     #endif
-    let person = NSPredicate(format: "label BEGINSWITH %@", name)
+    let person = named(name, "BEGINSWITH")
     let link = wait(in: places.compactMap(\.self), for: { $0.links.matching(person) }, "\(name) at Google")
     picture("at Google")
     press(link)
@@ -194,7 +198,7 @@ final class FlowTests: XCTestCase {
 
   /// What kind of element a button of a page becomes that opens a menu, every system decides anew.
   private func menu(of name: String) -> XCUIElement {
-    app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "\(name) Example")).firstMatch
+    app.webViews.descendants(matching: .any).matching(named("\(name) Example")).firstMatch
   }
 
   /// On a phone it is closed at first.
@@ -212,8 +216,7 @@ final class FlowTests: XCTestCase {
   }
 
   private func openAccounts(of name: String) {
-    let item = app.webViews.descendants(matching: .any).matching(
-      NSPredicate(format: "label == 'Switch account'")).firstMatch
+    let item = app.webViews.descendants(matching: .any).matching(named("Switch account")).firstMatch
     press(menu(of: name), until: item)
     picture("menu of \(name)")
     press(item, until: app.buttons["add-account"])
@@ -226,6 +229,11 @@ final class FlowTests: XCTestCase {
       _ = next.waitForExistence(timeout: 10)
     }
     XCTAssert(next.exists, "Nothing happened after pressing \(element)")
+  }
+
+  /// What an element is called: on a Mac, much of a page has a title instead of a label, and words have a value.
+  private func named(_ name: String, _ how: String = "==") -> NSPredicate {
+    NSPredicate(format: "label \(how) %@ OR title \(how) %@ OR value \(how) %@", name, name, name)
   }
 
   /// The system speaks the language of the device, whatever the app speaks.
@@ -254,6 +262,11 @@ final class FlowTests: XCTestCase {
       RunLoop.current.run(until: .now + 0.5)
     }
     picture("missing")
+    for each in apps where each.state != .notRunning {
+      let tree = XCTAttachment(string: each.debugDescription)
+      tree.name = "98 \(each.label)"
+      add(tree)
+    }
     #if os(macOS)
       _ = smallWindow()
     #endif

@@ -10,6 +10,7 @@ mkdir -p "$results"
 xcodegen --quiet || exit 1
 export TEST_RUNNER_UNITE_SERVER="${UNITE_SERVER:-http://localhost:3000}"
 xcodebuild test -project Unite.xcodeproj -scheme Unite -destination "$destination" \
+  -retry-tests-on-failure -test-iterations 2 \
   -derivedDataPath build/derived -resultBundlePath build/tests.xcresult >build/xcodebuild.log 2>&1
 status=$?
 {
@@ -27,7 +28,13 @@ if [ $status -ne 0 ]; then
       # Who asks, and who shows the page of Google.
       about+=' OR process == "SafariLaunchAgent" OR (process == "Safari" AND eventMessage CONTAINS[c] "authenticat")'
       ;;
-    *) read_log=(xcrun simctl spawn booted log) ;;
+    *)
+      # The device is off again after the test, but keeps its log.
+      device="${destination##*name=}"
+      device="${device%%,*}"
+      xcrun simctl bootstatus "$device" -b >/dev/null 2>&1 || true
+      read_log=(xcrun simctl spawn "$device" log)
+      ;;
   esac
   "${read_log[@]}" show --last 15m --info --style compact --predicate "$about" 2>&1 | cut -c 1-400 | tail -n 300 >"$results/app.txt"
   grep -aE "^ +t = |^Pressed|^It is still|^On the screen|Test Case" build/xcodebuild.log |

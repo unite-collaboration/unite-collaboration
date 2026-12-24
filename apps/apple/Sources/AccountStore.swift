@@ -51,6 +51,11 @@ final class AccountStore {
     unheard = saved.unheard ?? []
   }
 
+  #if DEBUG
+    /// For tests of the whole app, which start as if it was new.
+    static func reset() { UserDefaults.standard.removeObject(forKey: key) }
+  #endif
+
   var current: Account? { accounts.first { $0.id == currentId } }
 
   func session(of account: Account) -> Session {
