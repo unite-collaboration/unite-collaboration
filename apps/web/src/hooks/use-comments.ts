@@ -4,6 +4,14 @@ import { useSync } from "./use-sync";
 /** The place in a document a comment is about. */
 export type Place = Pick<EntityDataByType["comment"], "blockId" | "quote">;
 
+/** A comment that is not written yet: what it will be about, and what it begins with. */
+export interface Draft extends Place {
+  text?: string;
+}
+
+/** For a comment on the whole record. */
+export const NOWHERE: Place = { blockId: null, quote: "" };
+
 /** The comments on a record as threads, oldest first, and what can be done with them. */
 export function useComments(targetId: string) {
   const client = useSync();

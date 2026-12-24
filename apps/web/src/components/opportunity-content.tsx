@@ -13,6 +13,7 @@ import { AddTask } from "./add-task";
 import { LinkButton } from "./link-button";
 import { NextStep } from "./next-step";
 import { Note } from "./note";
+import { Proposals } from "./opportunity-proposals";
 import { Picker } from "./picker";
 import { QuietInput } from "./quiet-input";
 import { RecordIcon } from "./record-badge";
@@ -34,6 +35,7 @@ export function OpportunityContent({ opportunity }: { opportunity: Opportunity }
         placeholder={t("Two or three sentences: where it stands, and what is in the way")}
       />
       <NextTasks opportunity={opportunity} />
+      <Proposals opportunity={opportunity} />
       <People opportunityId={opportunity.id} />
     </>
   );

@@ -12,8 +12,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { useCommentMarks } from "@/hooks/use-comment-marks";
-import type { Place } from "@/hooks/use-comments";
-import { useComments } from "@/hooks/use-comments";
+import { type Draft, NOWHERE, type Place, useComments } from "@/hooks/use-comments";
 import { useList, useSync } from "@/hooks/use-sync";
 import { useRecordsIn } from "@/hooks/use-text-files";
 import { connectAwareness, drawCursor } from "@/lib/awareness";
@@ -23,7 +22,14 @@ import { problemOf, showableUrl } from "@/lib/files";
 import { t } from "@/lib/i18n";
 import { rememberedActor } from "@/lib/session";
 import { timeAt, timeReferences } from "@/lib/time-references";
-import { openLink, pasteRecords, peopleItems, RecordLinkStyle, recordItems } from "./editor-links";
+import {
+  claudeItems,
+  openLink,
+  pasteRecords,
+  peopleItems,
+  RecordLinkStyle,
+  recordItems,
+} from "./editor-links";
 import { EditorMenu } from "./editor-menu";
 import { EditorView, editorSchema, isWordStart } from "./editor-view";
 import { colorOf } from "./presence";
@@ -38,7 +44,7 @@ interface EditorProps {
   /** The place somebody is writing a comment about. */
   draft: Place | undefined;
   /** Somebody wants to comment on a paragraph. */
-  onComment: (draft: Place) => void;
+  onComment: (draft: Draft) => void;
 }
 
 export default function Editor(props: EditorProps) {
@@ -119,7 +125,7 @@ function Surface(props: SurfaceProps) {
   );
 
   // The menu gives the focus back to the text first.
-  const comment = (place: Place) => setTimeout(() => onComment(place));
+  const comment = (draft: Draft) => setTimeout(() => onComment(draft));
 
   function commentOn(blockId: string) {
     const name = (editor.getBlock(blockId)?.props as { name?: string } | undefined)?.name;
@@ -134,6 +140,13 @@ function Surface(props: SurfaceProps) {
     if (words && textOfBlock(block.id).includes(words)) {
       comment({ blockId: block.id, quote: words.slice(0, MAX_QUOTE_LENGTH) });
     } else commentOn(isEmpty && prevBlock ? prevBlock.id : block.id);
+  }
+
+  /** Of what is on this line already, Claude is told. Otherwise, it is about the whole record. */
+  function askClaude(text: string) {
+    const { block } = editor.getTextCursorPosition();
+    const quote = textOfBlock(block.id).slice(0, MAX_QUOTE_LENGTH);
+    comment({ ...(quote ? { blockId: block.id, quote } : NOWHERE), text });
   }
 
   const view = (
@@ -163,6 +176,7 @@ function Surface(props: SurfaceProps) {
         suggestionMenuComponent={EditorMenu}
         shouldOpen={isWordStart}
         getItems={async (query): Promise<DefaultReactSuggestionItem[]> => [
+          ...claudeItems(query, askClaude),
           ...filterSuggestionItems(
             [
               {

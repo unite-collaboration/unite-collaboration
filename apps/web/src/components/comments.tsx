@@ -20,7 +20,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
-import { type Place, useComments } from "@/hooks/use-comments";
+import { type Draft, useComments } from "@/hooks/use-comments";
 import { useRemove } from "@/hooks/use-remove";
 import { useActors } from "@/hooks/use-sync";
 import { useOwnAgent } from "@/lib/agent";
@@ -32,9 +32,6 @@ import { CallStatus } from "./call-status";
 import { MentionInput } from "./mention-input";
 import { Person } from "./presence";
 import { WithMentions } from "./with-mentions";
-
-/** The place in the text a comment will be about, as long as it is not written. */
-export type Draft = Place;
 
 interface CommentsProps {
   targetId: string;
@@ -51,7 +48,9 @@ export function Comments({ targetId, draft, onDraftDone }: CommentsProps) {
   const settled = threads.filter(({ first }) => first.data.resolvedAt);
 
   useEffect(() => {
-    if (draft) input.current?.focus();
+    if (!draft || !input.current) return;
+    if (draft.text !== undefined) input.current.value = draft.text;
+    input.current.focus();
   }, [draft]);
 
   return (
@@ -60,7 +59,7 @@ export function Comments({ targetId, draft, onDraftDone }: CommentsProps) {
         <Thread key={thread.first.id} {...thread} {...actions} />
       ))}
       <div className="flex flex-col gap-2">
-        {draft && (
+        {draft?.blockId && (
           <div className="flex items-start gap-2">
             <Quote>{draft.quote || t("An empty paragraph")}</Quote>
             <Button
@@ -78,7 +77,7 @@ export function Comments({ targetId, draft, onDraftDone }: CommentsProps) {
           label={t("Comment")}
           placeholder={t("Comment, or @ somebody")}
           onSend={(text) => {
-            actions.add(text, draft);
+            actions.add(text, draft && { blockId: draft.blockId, quote: draft.quote });
             onDraftDone();
           }}
           onEscape={onDraftDone}

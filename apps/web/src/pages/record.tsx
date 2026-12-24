@@ -2,13 +2,14 @@ import type { EntityType } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { SearchXIcon } from "lucide-react";
 import { useState } from "react";
-import type { Draft } from "@/components/comments";
 import { LinkButton } from "@/components/link-button";
 import { Nothing } from "@/components/nothing";
 import { type Crumb, Page } from "@/components/page";
+import { QuickComment } from "@/components/quick-comment";
 import { RecordActions, RecordContent } from "@/components/record-content";
 import { RecordMenu } from "@/components/record-menu";
 import { RecordPanel } from "@/components/record-panel";
+import { type Draft, NOWHERE } from "@/hooks/use-comments";
 import { useEntity, useList, useViewing } from "@/hooks/use-sync";
 import { t } from "@/lib/i18n";
 import { hrefOf, sectionOf, titleOf } from "@/lib/links";
@@ -53,6 +54,7 @@ function useListCrumb(type: EntityType): Crumb {
 
 function Existing({ entity, list }: { entity: LocalEntity; list: Crumb }) {
   const [draft, setDraft] = useState<Draft>();
+  const isAtComments = new URLSearchParams(useAddress().query).get("panel") === "comments";
   const parents = [list, ...useDocumentsAround(entity)];
   useViewing(entity);
   return (
@@ -67,6 +69,11 @@ function Existing({ entity, list }: { entity: LocalEntity; list: Crumb }) {
         </>
       }
       panel={<RecordPanel entity={entity} draft={draft} onDraftDone={() => setDraft(undefined)} />}
+      foot={
+        !isAtComments && (
+          <QuickComment targetId={entity.id} onSent={() => setDraft({ ...NOWHERE })} />
+        )
+      }
     >
       <div className="flex min-w-0 flex-1 flex-col gap-8 pb-8 md:pr-8 md:pl-12">
         <RecordContent entity={entity} draft={draft} onComment={setDraft} />

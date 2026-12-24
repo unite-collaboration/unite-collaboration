@@ -14,6 +14,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { type Connection, fieldBetween, type useLinks } from "@/hooks/use-links";
 import { useClient } from "@/hooks/use-sync";
+import { stateOf } from "@/lib/choices";
 import { fieldOf } from "@/lib/fields";
 import { t } from "@/lib/i18n";
 import { hrefOf, hrefOfTime, newNameOf, sectionOf, titleOf } from "@/lib/links";
@@ -21,7 +22,7 @@ import { type PlaceName, places } from "@/lib/navigation";
 import { findRecords } from "@/lib/records";
 import { Chip } from "./chip";
 import { CreateDialog } from "./create-record";
-import { kindOf, RecordIcon } from "./record-badge";
+import { kindOf, RecordIcon, StateName } from "./record-badge";
 import { Value } from "./value";
 
 /** Tells records apart that are called the same, such as a meeting every morning. */
@@ -30,6 +31,9 @@ const facts: Partial<Record<EntityType, string>> = {
   payment: "amount",
   recurring_payment: "amount",
 };
+
+/** What goes through steps says in words where it stands. Of a meeting, the day is worth more. */
+const saysState = (type: EntityType) => type !== "meeting";
 
 const nameOf = (type: EntityType) => places[sectionOf(type) as PlaceName].title;
 
@@ -93,6 +97,8 @@ function Linked({ connection, onUnlink }: LinkedProps) {
           t("at {time}", { time: describeTime(at) })
         ) : fact ? (
           <Value entity={entity} field={fact} />
+        ) : saysState(entity.type) && stateOf(entity) ? (
+          <StateName entity={entity} />
         ) : (
           connection.isMentioned && (
             <AtSignIcon aria-label={t("Named in a text")} className="size-3" />
@@ -208,11 +214,13 @@ function Offered({ entity, onSelect }: { entity: LocalEntity; onSelect: () => vo
     <CommandItem value={entity.id} onSelect={onSelect}>
       <RecordIcon entity={entity} />
       <span className="truncate">{titleOf(entity) || t("Untitled")}</span>
-      {fact && (
-        <span className="ml-auto shrink-0 text-muted-foreground text-xs">
+      <span className="ml-auto shrink-0 text-muted-foreground text-xs empty:hidden">
+        {fact ? (
           <Value entity={entity} field={fact} />
-        </span>
-      )}
+        ) : (
+          saysState(entity.type) && <StateName entity={entity} />
+        )}
+      </span>
     </CommandItem>
   );
 }

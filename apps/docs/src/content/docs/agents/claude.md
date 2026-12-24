@@ -69,6 +69,9 @@ only says that there is something to do. Your Claude fetches the comment through
 In documents, meetings and proposals, type `@` in the text to comment on that paragraph. Claude is then
 told which one it is about.
 
+In the text itself, `@claude` calls nobody. When you type it there, unite offers to turn what you write into a comment. On a phone, a field
+for a comment is always at the bottom of a record.
+
 Below the comment you see how far it has got. If Claude cannot be reached, unite tries again for about
 a quarter of an hour. If your usage limit is reached, it waits as long as Claude asks for. If nothing
 helps, it says why and offers to try again.

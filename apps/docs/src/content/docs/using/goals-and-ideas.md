@@ -15,7 +15,8 @@ Feedback is one thing somebody said about the product: who, from which company, 
 [transcript](/docs/using/meetings/#transcripts), it leads back to the very place. One statement can be about several ideas, or about
 none yet.
 
-The page of a company shows everything it said, and what became of it: the ideas, and the projects and tasks those led to. The page
+The page of a company shows everything it said, and what became of it: the ideas, and the projects and tasks those led to, each
+with how far it is. The page
 of a contact does the same for one person.
 
 ## Ideas

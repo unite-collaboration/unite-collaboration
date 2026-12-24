@@ -21,7 +21,7 @@ import { Picker } from "./picker";
 
 /** Asks for what a change needs before it can be made, wherever in the app somebody makes it. */
 export function Questions({ children }: { children: ReactNode }) {
-  const { change, question, finish, project, closeProject } = useQuestions();
+  const { change, question, finish, next, closeNext } = useQuestions();
   // Stays there while the window fades away.
   const [last, setLast] = useState(question);
   if (question && question !== last) setLast(question);
@@ -35,15 +35,7 @@ export function Questions({ children }: { children: ReactNode }) {
           )}
         </DialogContent>
       </Dialog>
-      {project && (
-        <CreateDialog
-          type="project"
-          preset={project}
-          suggest={{ name: String(project.name) }}
-          open
-          onOpenChange={(open) => !open && closeProject()}
-        />
-      )}
+      {next && <CreateDialog {...next} open onOpenChange={(open) => !open && closeNext()} />}
     </ChangeContext>
   );
 }

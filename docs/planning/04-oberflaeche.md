@@ -73,6 +73,7 @@ Im eigenen Menü gibt es nur das Konto und das Abmelden: Alles andere steht in d
   Kontakt zeigt die Tabelle daneben.
 - **Opportunities** zeigen in Liste und Board den nächsten Schritt: die früheste offene Aufgabe dazu. Fehlt er, fällt das auf.
 - **Ideas** stehen nach der Zahl der verschiedenen Unternehmen, die dahinterstehen.
+- **Payments** nennen darunter die wiederkehrenden, mit Anzahl und Summe: Wer zusammenzählt, darf sie nicht übersehen.
 - **Files** erkennt man am Bild, deshalb eine Galerie.
 - **Tabellen am Telefon:** werden zu Listen. Oben Titel und Betrag, darunter, was ausgefüllt ist. Der Kopf
   bleibt zum Sortieren.
@@ -88,10 +89,11 @@ Teilnehmende eines Meetings, nächste Termine einer wiederkehrenden Zahlung) und
 
 - **Meeting:** Teilnehmende, dann vier Reiter: Vorbereitung, Notizen, Ergebnis, Transkript. Vorher ist die Vorbereitung vorne, nach
   dem Nachbereiten das Ergebnis. Unter dem Ergebnis steht von selbst, was daraus wurde. Der Reiter und die Stelle im Transkript stehen in der Adresse.
-- **Opportunity:** Stand, nächster Schritt, wer mitredet. Gewonnen: ein Hinweis, der zum Projekt führt oder es anlegt.
+- **Opportunity:** Stand, nächster Schritt, Angebote, wer mitredet. Gewonnen: ein Hinweis, der zum Projekt führt oder es anlegt.
 - **Company und Contact:** was sie gesagt haben und was daraus wurde.
 - **Idea:** Bedarf, wohin sie führt samt Fortschritt, und alle Aussagen dazu. **Goal:** was dazu beiträgt.
 - **Proposal:** Positionen mit Rhythmus, darunter die Summen: einmalig und je Rhythmus eine eigene, nie zusammengezählt.
+  Versendet: ein Hinweis, solange kein Nachfassen geplant ist. Angenommen: Knöpfe für Verkaufschance, Zahlungen und Projekt, bis alles da ist.
 
 Entscheidungen haben keine eigene Art: Sie stehen im Ergebnis des Meetings. Als eigene Einträge haben wir sie ausprobiert und
 verworfen.
@@ -107,6 +109,11 @@ Der Verlauf ist hinter den drei Punkten und dem Rechtsklick.
 
 **Ein anderer Eintrag ist überall eine Marke** (`RecordBadge`): Symbol seiner Liste in der Farbe seines Status, dahinter der
 Titel. In Tabellen, auf Karten, in Feldern und im Text.
+
+Wo jemand danach entscheidet, steht der Stand auch als Wort daneben: bei Verknüpftem und bei dem, was aus einer Aussage wurde. Farbe allein
+genügt nicht.
+
+**Am Telefon** ist unten immer ein Feld für einen Kommentar. Im Text ruft `@claude` niemanden, deshalb wird dort angeboten, einen Kommentar daraus zu machen.
 
 **Im Text:** `/` und das Plus fügen Neues ein, auch Dateien. `@` erwähnt einen Eintrag oder eine Person. Die Marke zeigt immer den heutigen Titel, bei Aufgaben auch den Status, und verknüpft beide, solange sie im Text steht. Aufklapper und Hinweise
 (Emoji und sechs Farben) nehmen alles auf, auch einander. Die Punkte neben
