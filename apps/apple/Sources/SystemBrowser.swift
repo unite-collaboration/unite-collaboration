@@ -20,7 +20,9 @@ final class SystemBrowser: NSObject, ASWebAuthenticationPresentationContextProvi
       session.presentationContextProvider = self
       self.session = session
       // It then never calls back.
-      if !session.start() {
+      if session.start() {
+        Self.log.notice("The system asks whether to open the page for signing in")
+      } else {
         Self.log.notice("The system does not open the page for signing in")
         continuation.resume(returning: nil)
       }

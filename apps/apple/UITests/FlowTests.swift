@@ -274,7 +274,8 @@ final class FlowTests: XCTestCase {
   private func wait(
     in apps: [XCUIApplication], for find: (XCUIApplication) -> XCUIElementQuery, _ what: String
   ) -> XCUIElement {
-    let end = Date.now.addingTimeInterval(60)
+    // The first time, a slow machine needs long to open the page for signing in.
+    let end = Date.now.addingTimeInterval(180)
     while Date.now < end {
       for each in apps {
         #if os(macOS)

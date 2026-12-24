@@ -26,11 +26,12 @@ final class Notifications: NSObject {
   }
 
   /// What the page asks, see `apps/web/src/lib/app.ts`.
-  func answer(_ message: [String: Any], for account: UUID) async -> [String: Any] {
+  func answer(_ message: [String: Any], for account: UUID, isLookedAt: Bool) async -> [String: Any] {
     switch message["do"] as? String {
     case "allow":
       _ = try? await center.requestAuthorization(options: [.alert, .sound])
       await register()
+    case "show" where isLookedAt: Self.log.notice("Not shown: somebody is looking")
     case "show":
       if let id = message["id"] as? String, let title = message["title"] as? String {
         await show(id: id, title: title, text: message["text"] as? String ?? "", for: account)
@@ -146,7 +147,7 @@ final class Notifications: NSObject {
 }
 
 extension Notifications: UNUserNotificationCenterDelegate {
-  /// Also while the app is in front: the page has made sure that nobody is looking at it.
+  /// Also while the app is in front: it may be about another account than the one that is open.
   nonisolated func userNotificationCenter(
     _: UNUserNotificationCenter, willPresent _: UNNotification
   ) async -> UNNotificationPresentationOptions {
@@ -203,6 +204,16 @@ final class NotificationReceiver: NSObject, WKScriptMessageHandlerWithReply {
     guard message.frameInfo.isMainFrame, let body = message.body as? [String: Any] else {
       return (nil, "Not for this page")
     }
-    return (await Notifications.shared.answer(body, for: account), nil)
+    let isLookedAt = message.webView.map(isLookedAt) ?? false
+    return (await Notifications.shared.answer(body, for: account, isLookedAt: isLookedAt), nil)
+  }
+
+  /// The page of an account that is not open is in no window.
+  private func isLookedAt(_ page: WKWebView) -> Bool {
+    #if os(macOS)
+      NSApp.isActive && page.window?.isKeyWindow == true
+    #else
+      UIApplication.shared.applicationState == .active && page.window != nil
+    #endif
   }
 }

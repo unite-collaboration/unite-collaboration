@@ -24,6 +24,8 @@ xcodebuild test -project Unite.xcodeproj -scheme Unite -destination "$destinatio
 status=$?
 if [ -n "${listener:-}" ]; then
   kill "$listener" 2>/dev/null || true
+  # Two devices at once are too much for a small machine.
+  xcrun simctl shutdown "$device" >/dev/null 2>&1 || true
   cut -c 1-400 build/app.log | tail -n 300 >"$results/app.txt"
 fi
 {

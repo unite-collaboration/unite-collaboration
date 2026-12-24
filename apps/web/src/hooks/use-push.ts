@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { notifications } from "@/lib/app";
+import { isInApp, notifications } from "@/lib/app";
 import {
   canPush,
   keepPush,
@@ -17,8 +17,18 @@ import { useInbox } from "./use-inbox";
 export function usePush() {
   const [on, setOn] = useState<PushState>();
   const action = useAction();
+  // Pressing the switch also gives the window its focus. What was asked before must not undo what was chosen.
+  const latest = useRef(0);
+  const decide = (state: PushState) => {
+    latest.current++;
+    setOn(state);
+  };
   useEffect(() => {
-    const look = () => void pushState().then(setOn, () => setOn(false));
+    const look = () => {
+      const own = ++latest.current;
+      const answer = (state: PushState) => own === latest.current && setOn(state);
+      void pushState().then(answer, () => answer(false));
+    };
     look();
     // They may come back from the settings of the system.
     addEventListener("focus", look);
@@ -30,9 +40,9 @@ export function usePush() {
     ...action,
     toggle: () =>
       action.run(async () => {
-        if (!on || on === "blocked") return void setOn(await turnPushOn());
+        if (!on || on === "blocked") return decide(await turnPushOn());
         await turnPushOff();
-        setOn(false);
+        decide(false);
       }),
     openSettings: () => void notifications({ do: "settings" }),
   };
@@ -50,7 +60,8 @@ export function useNotifyWhileOpen() {
   useEffect(() => {
     const before = known.current;
     known.current = new Set(items.map(({ id, at }) => `${id} ${at}`));
-    if (!before || document.hasFocus() || !showsWhileOpen()) return;
+    // The app knows better which account somebody is looking at, see `Notifications.swift`.
+    if (!before || (!isInApp() && document.hasFocus()) || !showsWhileOpen()) return;
     for (const { id, at, by, reason, title, text } of items) {
       if (before.has(`${id} ${at}`)) continue;
       void notifyHere({ id, title: `${by?.name ?? ""} ${reason} ${title}`.trim(), text });
