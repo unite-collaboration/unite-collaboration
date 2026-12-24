@@ -1,0 +1,1 @@
+ALTER TYPE "public"."push_kind" ADD VALUE 'apple';

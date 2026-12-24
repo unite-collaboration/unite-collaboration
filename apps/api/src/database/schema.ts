@@ -160,7 +160,7 @@ export const session = pgTable(
   (table) => [index("session_actor").on(table.actorId)],
 );
 
-export const pushKind = pgEnum("push_kind", ["web"]);
+export const pushKind = pgEnum("push_kind", ["web", "apple"]);
 
 /** Where the device of a session can be reached. Gone as soon as the session is. */
 export const pushDevice = pgTable("push_device", {
@@ -170,7 +170,7 @@ export const pushDevice = pgTable("push_device", {
     .unique()
     .references(() => session.id, cascade),
   kind: pushKind().notNull(),
-  /** The address of the browser, or in the future the token of an app. */
+  /** The address of the browser, or what leads to an app, see `AppleChannel`. */
   address: text().notNull().unique(),
   /** What the message is encrypted with, if the kind needs it. */
   keys: jsonb().$type<{ p256dh: string; auth: string }>(),
@@ -648,6 +648,7 @@ export const feedback = pgTable(
     contactId: contactId(),
     meetingId: meetingId(),
     at: integer(),
+    alsoAt: integer("also_at").array().notNull().default([]),
     source: text().notNull(),
     saidOn: day("said_on"),
     important: boolean().notNull(),
@@ -657,6 +658,10 @@ export const feedback = pgTable(
     fits("feedback", [[table.source, SHORT]]),
     areDays("feedback", [table.saidOn]),
     check("feedback_at", sql`${table.at} between 0 and 1000000`),
+    check(
+      "feedback_also_at",
+      sql`0 <= all (${table.alsoAt}) and 1000000 >= all (${table.alsoAt}) and cardinality(${table.alsoAt}) <= 100`,
+    ),
     index("feedback_company").on(table.companyId),
     index("feedback_contact").on(table.contactId),
     index("feedback_meeting").on(table.meetingId),
@@ -675,8 +680,10 @@ export const reference = pgTable(
       .notNull()
       .references(() => entity.id),
     kind: referenceKind().notNull().default("related"),
+    at: integer(),
   },
   (table) => [
+    check("reference_at", sql`${table.at} between 0 and 1000000`),
     check("reference_to_another", sql`${table.fromId} <> ${table.toId}`),
     index("reference_from").on(table.fromId),
     index("reference_to").on(table.toId),

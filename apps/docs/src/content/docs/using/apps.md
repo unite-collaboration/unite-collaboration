@@ -37,6 +37,7 @@ Ordinary links, such as those in emails, open in the browser. Apple lets an app 
 fixed when it was built, and every unite has its own. Inside the app, a link to another of your servers opens in the account you
 have there.
 
-## What does not work yet
+## Notifications
 
-Notifications: use the browser for them.
+Turn them on under _Settings_, _Notifications_, for each account. A click leads to the entry in the inbox of the right account.
+Whether they also come when the app is closed depends on [your server](/docs/self-hosting/people/#notifications).

@@ -80,6 +80,29 @@ final class AccountStore {
     session(of: account).open(link.page)
   }
 
+  /// After a click on a notification.
+  func open(_ page: String, in id: UUID) {
+    guard let account = accounts.first(where: { $0.id == id }) else { return }
+    isChoosing = false
+    currentId = id
+    session(of: account).open(page)
+    #if os(macOS)
+      // Leads back here, and brings the window along if it was closed.
+      NSApp.activate()
+      let link = account.server.page(page).absoluteString.replacing(/^https?/, with: Route.scheme)
+      if !NSApp.windows.contains(where: { $0.isVisible && $0.canBecomeMain }) {
+        URL(string: link).map { _ = NSWorkspace.shared.open($0) }
+      }
+    #endif
+  }
+
+  #if os(macOS)
+    /// A Mac has room for all of them, so everybody hears what is new in every account from the start.
+    func connectAll() {
+      for account in accounts where account.person != nil { _ = session(of: account) }
+    }
+  #endif
+
   func account(for server: ServerAddress) -> Account? {
     let matching = accounts.filter { $0.server == server }
     return matching.first { $0.id == currentId } ?? matching.first { $0.person != nil } ?? matching.first
@@ -88,6 +111,7 @@ final class AccountStore {
   /// Signs out if the server can be reached, and deletes everything of this account from the device in any case.
   func remove(_ account: Account) async {
     let data = WKWebsiteDataStore(forIdentifier: account.id)
+    await Notifications.shared.forget(account.id)
     await Session.signOut(of: account.server, cookies: data.httpCookieStore)
     sessions.removeValue(forKey: account.id)?.close()
     accounts.removeAll { $0.id == account.id }

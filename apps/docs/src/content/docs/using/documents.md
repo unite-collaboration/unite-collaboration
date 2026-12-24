@@ -27,6 +27,9 @@ that leads there and always shows its current title, for a task also its status.
 [linked](/docs/using/tasks-and-lists/#what-belongs-together) for as long as the text says so. Write
 the minutes of a meeting this way, and every project you talked about knows of it.
 
+Or paste the address of a record, such as one from _Copy link_: it becomes the same badge. A right click on a badge opens the record at
+the side, changes its status, and more.
+
 Choose a member instead, and they find it in their inbox.
 
 ## Find your way

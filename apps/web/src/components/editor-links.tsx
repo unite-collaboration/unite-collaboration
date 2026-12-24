@@ -13,7 +13,7 @@ import { sections, titleOf, typeNames } from "@/lib/links";
 import { typeIcons } from "@/lib/navigation";
 import { findRecords } from "@/lib/records";
 import { navigate } from "@/lib/route";
-import { recordIdOf } from "@/lib/text-files";
+import { recordIdOf, recordIdOfAddress } from "@/lib/text-files";
 import { Person } from "./presence";
 import { kindOf, RecordIcon } from "./record-badge";
 
@@ -63,6 +63,38 @@ export function recordItems(
       onItemClick: () => insertMention(editor, entity.type, entity.id, titleOf(entity)),
     }));
 }
+
+/** The address of a record becomes its badge. Everything else, and a link for words that are selected, stays as it is. */
+export const pasteRecords =
+  (client: SyncClient) =>
+  ({
+    event,
+    editor,
+    defaultPasteHandler,
+  }: {
+    event: ClipboardEvent;
+    editor: AnyEditor;
+    defaultPasteHandler: () => boolean | undefined;
+  }) => {
+    const words = (event.clipboardData?.getData("text/plain") ?? "").split(/(\s+)/);
+    const records = words.map((word) => client.get(recordIdOfAddress(word) ?? ""));
+    const isCode = editor.getTextCursorPosition().block.type === "codeBlock";
+    // Several lines are blocks of their own, and those the editor makes itself.
+    const isOneLine = !words.some((word) => word.trim() === "" && word.includes("\n"));
+    if (!records.some(Boolean) || !isOneLine || isCode || editor.getSelectedText()) {
+      return defaultPasteHandler();
+    }
+    const content = words.flatMap((word, index): unknown[] => {
+      const entity = records[index];
+      if (!entity) return word ? [word] : [];
+      const props = { entity: entity.type, id: entity.id, title: titleOf(entity) };
+      return [{ type: "mention", props }];
+    });
+    // Writing goes on after it.
+    if (records.at(-1)) content.push(" ");
+    editor.insertInlineContent(content as never);
+    return true;
+  };
 
 /** Records open right here, everything else in a tab of its own. */
 export function openLink(event: MouseEvent) {

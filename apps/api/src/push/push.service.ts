@@ -7,6 +7,7 @@ import { isOpen } from "../accounts/access.service.js";
 import type { Database } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
 import { pushDevice, pushIdentity, session } from "../database/schema.js";
+import { AppleChannel, appleAddress } from "./apple-channel.js";
 import type { Channel } from "./channel.js";
 import { WebChannel } from "./web-channel.js";
 
@@ -15,7 +16,11 @@ type Kind = PushDevice["kind"];
 /** Reaches the devices of a person, whatever they are. */
 @Injectable()
 export class PushService {
-  private readonly channels: Record<Kind, Channel> = { web: new WebChannel(() => this.identity()) };
+  private readonly apple = new AppleChannel();
+  private readonly channels: Record<Kind, Channel> = {
+    web: new WebChannel(() => this.identity()),
+    apple: this.apple,
+  };
   private known: Promise<{ publicKey: string; privateKey: string }> | undefined;
 
   constructor(@InjectDatabase() private readonly db: Database) {}
@@ -25,22 +30,28 @@ export class PushService {
     return (await this.identity()).publicKey;
   }
 
+  /** Whether the app can be reached when it is closed. */
+  get reachesApps() {
+    return this.apple.enabled;
+  }
+
   async isOn(sessionId: string) {
     return (await this.db.$count(pushDevice, eq(pushDevice.sessionId, sessionId))) > 0;
   }
 
   /** From now on, this device gets messages, and only for whoever is signed in there now. */
-  async add(sessionId: string, { kind, endpoint, keys }: PushDevice) {
-    if (!this.channels[kind].accepts(endpoint)) {
+  async add(sessionId: string, device: PushDevice) {
+    const { kind } = device;
+    const address = kind === "web" ? device.endpoint : appleAddress(device);
+    const keys = kind === "web" ? device.keys : null;
+    if (!this.channels[kind].accepts(address)) {
       throw new BadRequestException("This push service is not known to the server");
     }
     await this.db.transaction(async (tx) => {
       await tx
         .delete(pushDevice)
-        .where(or(eq(pushDevice.sessionId, sessionId), eq(pushDevice.address, endpoint)));
-      await tx
-        .insert(pushDevice)
-        .values({ id: randomUUID(), sessionId, kind, address: endpoint, keys });
+        .where(or(eq(pushDevice.sessionId, sessionId), eq(pushDevice.address, address)));
+      await tx.insert(pushDevice).values({ id: randomUUID(), sessionId, kind, address, keys });
     });
   }
 

@@ -78,7 +78,7 @@ export async function followMentions(
     : [];
   for (const { id: toId } of targets) {
     const referenceId = randomUUID();
-    const data = { fromId: id, toId, kind: "mentioned" as const };
+    const data = { fromId: id, toId, kind: "mentioned" as const, at: null };
     await insertEntity(tx, actorId, "reference", referenceId, data);
     const whole = await trashedWholeOf(tx, { id: referenceId, type: "reference" });
     if (whole) await trashWith(tx, referenceId, whole);

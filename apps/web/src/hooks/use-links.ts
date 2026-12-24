@@ -13,6 +13,8 @@ export interface Connection {
   references: string[];
   /** Whether a text names it. That ends when the text no longer does. */
   isMentioned?: boolean;
+  /** Where in the transcript of the meeting, if one of the two is one. */
+  at?: number | null;
 }
 
 const valueIn = ({ data }: LocalEntity, field: string) =>
@@ -61,6 +63,7 @@ function connectionsOf(client: SyncClient, { id, type }: LocalEntity): Connectio
     if (data.kind === "mentioned") known.isMentioned = true;
     // Two people can make the same one without knowing of each other.
     else known.references.push(reference);
+    known.at ??= data.at;
     found.set(entity.id, known);
   }
   return [...found.values()];
@@ -97,7 +100,7 @@ export function useLinks(entity: LocalEntity) {
     } else refer(other);
   }
 
-  async function unlink({ entity: other, field, references }: Connection) {
+  async function unlink({ entity: other, field, references, at = null }: Connection) {
     const set = (value: string | null) =>
       field && client.update(other.type, other.id, { [field]: value } as never);
     await Promise.all([set(null), ...references.map((each) => client.delete("reference", each))]);
@@ -107,7 +110,8 @@ export function useLinks(entity: LocalEntity) {
         children: t("Undo"),
         onClick: () => {
           void set(id);
-          if (references.length) void client.create("reference", { fromId: id, toId: other.id });
+          if (references.length)
+            void client.create("reference", { fromId: id, toId: other.id, at });
           toast.close(note);
         },
       },

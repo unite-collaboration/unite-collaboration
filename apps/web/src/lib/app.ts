@@ -1,7 +1,24 @@
+import type { PushDevice } from "@unite/contracts";
+
+/** What the system says about notifications of the app. */
+export interface AppNotifications {
+  permission: "granted" | "denied" | "undecided";
+  /** Only if Apple can wake the app up. */
+  device?: Extract<PushDevice, { kind: "apple" }>;
+}
+type AboutNotifications =
+  | { do: "state" | "allow" | "settings" | "forget" }
+  | { do: "show"; id: string; title: string; text: string };
+
 /** What the apps for iOS and macOS put into the page, see `apps/apple/Sources/Session.swift`. */
 interface AppWindow {
   webkit?: {
-    messageHandlers?: { unite?: { postMessage: (message: "accounts" | "drag") => void } };
+    messageHandlers?: {
+      unite?: { postMessage: (message: "accounts" | "drag") => void };
+      uniteNotifications?: {
+        postMessage: (message: AboutNotifications) => Promise<AppNotifications>;
+      };
+    };
   };
 }
 
@@ -20,6 +37,12 @@ export const appLink = () => location.href.replace(/^https?:/, "unite:");
  * somebody uses.
  */
 export const showAccounts = () => app()?.postMessage("accounts");
+
+/** Asks the app to do something about its notifications, and says how things are afterwards. */
+export async function notifications(message: AboutNotifications): Promise<AppNotifications> {
+  const handler = (globalThis as AppWindow).webkit?.messageHandlers?.uniteNotifications;
+  return (await handler?.postMessage(message)) ?? { permission: "denied" };
+}
 
 const TITLE_BAR = 28;
 const PRESSABLE =

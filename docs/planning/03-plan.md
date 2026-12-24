@@ -157,8 +157,11 @@ Was in die Inbox kommt, geht sofort an die Geräte der Person und nach einer Stu
 niemand geöffnet hat, gesammelt in einer. Was zu senden ist, wird zusammen mit dem Inbox-Eintrag gespeichert.
 E-Mails nennen den Titel, nicht den Inhalt. Nachrichten in Unterhaltungen ohne Erwähnung melden sich nicht.
 
-Für die Apps auf iOS und macOS ist der Platz vorbereitet: Ein Gerät hat eine Art (`push_kind`), und jede Art
-einen Kanal (`apps/api/src/push/channel.ts`). Es fehlt noch ein zweiter Kanal zu Apples Servern. Bis dahin funktioniert Push dort im Browser, auf dem iPhone vom Homescreen aus.
+Ein Gerät hat eine Art (`push_kind`), und jede Art
+einen Kanal (`apps/api/src/push/channel.ts`). Browser und die App für iOS und macOS haben je
+einen. Der zu Apple braucht einen Schlüssel aus einem bezahlten Entwicklerkonto. Er gehört zur App, nicht zum Server: Für fremde
+Server bräuchte es einen Dienst dazwischen (offen). Ohne Schlüssel meldet die App, was neu ist, solange sie läuft. Apple kann
+mitlesen und erfährt deshalb nur, wer etwas getan hat, nicht worum es geht.
 
 ## Apps für iOS und macOS
 
@@ -173,7 +176,7 @@ immer zusammen, und jeder Server funktioniert ohne eigene App.
   die gefragt hat: Nur dort liegt das Cookie mit dem Schlüssel dazu (PKCE).
 - **Entwickelt und getestet wird ohne eigenen Mac:** GitHub baut die App auf macOS, geht sie auf iPhone, iPad und Mac wie ein
   Mensch durch und legt Bilder von jedem Schritt in den Branch `app-results`.
-- **Offen:** Push über Apple, Start ohne Verbindung auf dem iPhone, Verteilung (TestFlight, Signatur), Transkription.
+- **Offen:** Schlüssel und Signatur für Push über Apple, Start ohne Verbindung auf dem iPhone, Verteilung (TestFlight, Signatur), Transkription.
 
 ## Agents und Aufgaben
 

@@ -50,6 +50,9 @@ export const boardOf = (type: EntityType) => boards[type];
 /** After everything that has a date. */
 const LAST = "~";
 
+/** The contacts nobody has met for weeks. */
+export const QUIET = "quiet";
+
 const boardAndTable = [
   { id: "", title: t("Board") },
   { id: "table", title: t("Table") },
@@ -97,6 +100,11 @@ const views: { [T in EntityType]?: ViewOf<T>[] } = {
   feedback: [
     { id: "", title: t("Everything") },
     { id: "important", title: t("Important"), shows: ({ important }) => important },
+  ],
+  // Which ones have been quiet follows from the meetings, see `useQuiet`.
+  contact: [
+    { id: "", title: t("Everybody") },
+    { id: QUIET, title: t("Not met for long") },
   ],
   opportunity: [...boardAndTable],
   proposal: [...boardAndTable],

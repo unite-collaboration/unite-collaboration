@@ -15,7 +15,8 @@
     "SMTP_URL",
     "MAIL_FROM",
     "TRUSTED_PROXIES",
-    "PUSH_ORIGINS"
+    "PUSH_ORIGINS",
+    "APPLE_*"
   ],
   "tasks": {
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**"], "env": ["SITE_URL"] },

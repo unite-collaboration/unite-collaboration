@@ -39,7 +39,8 @@ The file itself is not kept.
 ## Repeat it safely
 
 - Give every record an `externalId`: what it is called where it comes from. If `create_many` finds one that is known already, it
-  updates the record instead of making another one. The same call twice is therefore the same as once.
+  leaves that record as it is, and says `skipped`. The same call twice is therefore the same as once. With `onConflict: "update"`, it
+  replaces the fields and texts, and with `"error"`, it writes nothing at all. A file always updates.
 - `"$"` and an `externalId` stands for the id of that record, also in later calls. `update_many` connects in a second pass what did not exist yet
   in the first.
 - `sourceUrl` keeps the address of the original.

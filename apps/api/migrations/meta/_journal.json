@@ -148,6 +148,20 @@
       "when": 1798051926454,
       "tag": "0020_without_decisions",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798090920658,
+      "tag": "0021_fuzzy_speed",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798091440723,
+      "tag": "0022_tricky_lightspeed",
+      "breakpoints": true
     }
   ]
 }

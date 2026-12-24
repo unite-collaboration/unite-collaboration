@@ -647,7 +647,7 @@ const kinds: Record<string, { icon: string; color: CalloutColor }> = {
   CAUTION: { icon: "🛑", color: "red" },
 };
 const CALLOUT = new RegExp(
-  `^\\[!(${Object.keys(kinds).join("|")})\\](?:[ \\t]+([^\\p{L}\\s]{1,32}))?(?:[ \\t]+(${calloutColors.join("|")}))?[ \\t]*(?:\\n|$)`,
+  `^\\[!(${Object.keys(kinds).join("|")})\\](?:[ \\t]+((?:[^\\p{L}\\s]|\\p{Extended_Pictographic}){1,32}))?(?:[ \\t]+(${calloutColors.join("|")}))?[ \\t]*(?:\\n|$)`,
   "iu",
 );
 

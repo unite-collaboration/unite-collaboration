@@ -1,5 +1,13 @@
-import { createECDH, createPublicKey, randomBytes, verify } from "node:crypto";
+import {
+  createECDH,
+  createPublicKey,
+  generateKeyPairSync,
+  randomBytes,
+  randomUUID,
+  verify,
+} from "node:crypto";
 import { createServer, type Server } from "node:http";
+import { createServer as createHttp2Server } from "node:http2";
 import type { AddressInfo } from "node:net";
 import type { PushMessage } from "@unite/contracts";
 import { decrypt } from "http_ece";
@@ -7,6 +15,7 @@ import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { AccountsService } from "../src/accounts/accounts.service.js";
 import { ActorsService } from "../src/actors/actors.service.js";
 import { MailService } from "../src/mail/mail.service.js";
+import { appleKey, appleServers } from "../src/push/apple-channel.js";
 import { SyncService } from "../src/sync/sync.service.js";
 import { startMailbox } from "./mailbox.js";
 import { Device, eventually, type Member, startWorkspace } from "./workspace.js";
@@ -83,6 +92,29 @@ async function assign(title: string) {
   await eventually(() => expect(a.client.pendingCount).toBe(0));
   return id;
 }
+/** Stands in for Apple. */
+const appleKeys = generateKeyPairSync("ec", {
+  namedCurve: "P-256",
+  privateKeyEncoding: { type: "pkcs8", format: "pem" },
+  publicKeyEncoding: { type: "spki", format: "pem" },
+});
+let appleAnswer = { status: 200, reason: "" };
+let atApple: { headers: Record<string, unknown>; body: Record<string, unknown> }[] = [];
+const apple = createHttp2Server((request, response) => {
+  const chunks: Buffer[] = [];
+  request.on("data", (chunk: Buffer) => chunks.push(chunk));
+  request.on("end", () => {
+    atApple.push({ headers: request.headers, body: JSON.parse(Buffer.concat(chunks).toString()) });
+    response.writeHead(appleAnswer.status);
+    response.end(appleAnswer.reason && JSON.stringify({ reason: appleAnswer.reason }));
+  });
+});
+const phoneOf = (account: string, token = "ab".repeat(32)) => ({
+  kind: "apple",
+  token,
+  environment: "development",
+  account,
+});
 const quiet = () => new Promise((done) => setTimeout(done, 400));
 
 beforeAll(async () => {
@@ -102,6 +134,11 @@ beforeAll(async () => {
   await new Promise<void>((done) => service.listen(0, "127.0.0.1", done));
   origin = `http://127.0.0.1:${(service.address() as AddressInfo).port}`;
   process.env.PUSH_ORIGINS = origin;
+  await new Promise<void>((done) => apple.listen(0, "127.0.0.1", done));
+  appleServers.development = `http://127.0.0.1:${(apple.address() as AddressInfo).port}`;
+  process.env.APPLE_PUSH_KEY = appleKeys.privateKey;
+  process.env.APPLE_PUSH_KEY_ID = "KEY1234567";
+  process.env.APPLE_TEAM_ID = "TEAM123456";
   workspace = await startWorkspace();
   anna = await workspace.addMember("human", "Anna");
   ben = await workspace.addMember("human", "Ben");
@@ -115,6 +152,8 @@ beforeEach(async () => {
   await query("delete from push_device");
   await query("update alert set push_at = null, email_at = null");
   received = [];
+  atApple = [];
+  appleAnswer = { status: 200, reason: "" };
   mailbox.clear();
   mailbox.refuse(false);
 });
@@ -125,6 +164,9 @@ afterAll(async () => {
   await workspace.stop();
   await mailbox.stop();
   service.close();
+  apple.close();
+  for (const name of ["KEY", "KEY_ID"]) delete process.env[`APPLE_PUSH_${name}`];
+  delete process.env.APPLE_TEAM_ID;
   delete process.env.PUSH_ORIGINS;
 });
 
@@ -438,4 +480,81 @@ it("sends no emails in the clear over the internet", () => {
   expect(optionsFor("smtps://user:secret@mail.example.org")).toMatchObject({ secure: true });
   expect(optionsFor("smtp://mail:25").requireTLS).toBeUndefined();
   process.env.SMTP_URL = SMTP_URL;
+});
+
+it("reaches the app through Apple, which learns who did something, but not what it is about", async () => {
+  const [first, second] = [randomUUID(), randomUUID()];
+  expect(await (await call(ben, "GET", "push")).json()).toMatchObject({ apple: true, on: false });
+  expect((await call(ben, "PUT", "push", phoneOf(first))).status).toBe(204);
+  // Somebody else on the same phone.
+  expect((await call(anna, "PUT", "push", phoneOf(second))).status).toBe(204);
+  expect(await (await call(ben, "GET", "push")).json()).toMatchObject({ on: true });
+  await assign("Secret plan");
+  await eventually(() => expect(atApple).toHaveLength(1));
+  const [{ headers, body } = { headers: {}, body: {} }] = atApple;
+  expect(body).toEqual({
+    aps: { alert: { title: "Anna assigned you" }, sound: "default", "thread-id": first },
+    id: expect.any(String),
+    account: first,
+  });
+  expect(headers).toMatchObject({
+    ":path": `/3/device/${"ab".repeat(32)}`,
+    "apns-topic": "com.unite-collaboration.app",
+    "apns-push-type": "alert",
+    "apns-collapse-id": body.id,
+  });
+  const [head = "", claims = "", signature = ""] = String(headers.authorization)
+    .replace("bearer ", "")
+    .split(".");
+  const read = (part: string) => JSON.parse(Buffer.from(part, "base64url").toString());
+  expect(read(head)).toEqual({ alg: "ES256", kid: "KEY1234567" });
+  expect(read(claims)).toEqual({ iss: "TEAM123456", iat: expect.any(Number) });
+  const key = { key: createPublicKey(appleKeys.publicKey), dsaEncoding: "ieee-p1363" } as const;
+  const isRight = verify(
+    "sha256",
+    Buffer.from(`${head}.${claims}`),
+    key,
+    Buffer.from(signature, "base64url"),
+  );
+  expect(isRight).toBe(true);
+});
+
+it("forgets an app that is gone, and tries again when Apple is away", async () => {
+  const count = async () => (await query("select from push_device")).rowCount;
+  const silent = vi.spyOn(console, "error").mockImplementation(() => {});
+  await call(ben, "PUT", "push", phoneOf(randomUUID()));
+  appleAnswer = { status: 503, reason: "Shutdown" };
+  await assign("Later");
+  await eventually(() => expect(atApple).toHaveLength(1));
+  await quiet();
+  expect(await count()).toBe(1);
+  appleAnswer = { status: 200, reason: "" };
+  await query("update alert set push_at = now() where push_at is not null");
+  wake();
+  await eventually(() => expect(atApple).toHaveLength(2));
+  for (const answer of [
+    { status: 410, reason: "Unregistered" },
+    { status: 400, reason: "BadDeviceToken" },
+  ]) {
+    await call(ben, "PUT", "push", phoneOf(randomUUID()));
+    appleAnswer = answer;
+    await assign("Gone");
+    await eventually(async () => expect(await count()).toBe(0));
+  }
+  silent.mockRestore();
+});
+
+it("takes no wrong tokens, and no half of a key", async () => {
+  for (const wrong of [{ token: "../../x" }, { account: "x" }, { environment: "other" }]) {
+    const answer = await call(ben, "PUT", "push", { ...phoneOf(randomUUID()), ...wrong });
+    expect(answer.status).toBe(400);
+  }
+  vi.stubEnv("APPLE_TEAM_ID", "");
+  expect(appleKey).toThrow("belong together");
+  vi.stubEnv("APPLE_TEAM_ID", "TEAM123456");
+  vi.stubEnv("APPLE_PUSH_KEY", "nonsense");
+  expect(appleKey).toThrow(".p8");
+  vi.stubEnv("APPLE_PUSH_KEY", appleKeys.privateKey.replaceAll("\n", "\\n"));
+  expect(appleKey()).toBeDefined();
+  vi.unstubAllEnvs();
 });

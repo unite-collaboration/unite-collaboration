@@ -168,9 +168,12 @@ export function RecordMenu({ entity }: { entity: LocalEntity }) {
   );
 }
 
-const isText = (target: Element) =>
-  Boolean(target.closest("input, textarea, [contenteditable=true]")) ||
-  Boolean(getSelection()?.toString());
+function isText(target: Element) {
+  const field = target.closest("input, textarea, [contenteditable]");
+  // Within a text, a badge is a thing of its own. Browsers select it with the click.
+  if (field?.getAttribute("contenteditable") === "false") return false;
+  return field !== null || Boolean(getSelection()?.toString());
+}
 
 interface MenuAreaProps {
   className?: string;

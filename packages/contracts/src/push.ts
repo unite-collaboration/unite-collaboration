@@ -6,8 +6,8 @@ const key = z
   .max(200);
 
 /**
- * Where a device can be reached. Each kind has a channel on the server. Apps for Apple's systems will be
- * another kind, with the token of the device instead of an address.
+ * Where a device can be reached. Each kind has a channel on the server: browsers have an address, and the app for iOS and
+ * macOS has the token of its device.
  */
 export const pushDeviceSchema = z.discriminatedUnion("kind", [
   z.strictObject({
@@ -15,10 +15,27 @@ export const pushDeviceSchema = z.discriminatedUnion("kind", [
     endpoint: z.url({ protocol: /^https?$/ }).max(2_000),
     keys: z.strictObject({ p256dh: key, auth: key }),
   }),
+  z.strictObject({
+    kind: z.literal("apple"),
+    token: z.string().regex(/^[0-9a-f]{64,200}$/),
+    /** Apps that somebody builds to try them out are reached through other servers of Apple. */
+    environment: z.enum(["production", "development"]),
+    /** Which account of the app it is for. There can be several on one device, even on the same server. */
+    account: z.uuid().toLowerCase(),
+  }),
 ]);
 export type PushDevice = z.infer<typeof pushDeviceSchema>;
 
-/** What a device gets. Encrypted on the way, so that the push service cannot read it. */
+/** What `GET /api/push` says about the device that asks. */
+export interface PushStatus {
+  /** What browsers need to subscribe. */
+  publicKey: string;
+  /** Whether the server can reach the app through Apple. */
+  apple: boolean;
+  on: boolean;
+}
+
+/** What a device gets. For browsers it is encrypted, so that the push service cannot read it. Apple gets only the title. */
 export interface PushMessage {
   /** The entry in the inbox. A newer message about it replaces the older one. */
   id: string;

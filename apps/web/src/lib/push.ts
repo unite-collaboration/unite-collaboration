@@ -1,15 +1,18 @@
+import type { PushStatus } from "@unite/contracts";
 import { request } from "./api";
+import { isInApp, notifications } from "./app";
 import { t } from "./i18n";
 import { navigate } from "./route";
 
 const OPEN_KEY = "unite:notify-while-open";
 
 /** On iPhones only after unite was added to the home screen. In development there is no service worker. */
-export const canPush = () => "serviceWorker" in navigator && "PushManager" in window;
+const canSubscribe = () => "serviceWorker" in navigator && "PushManager" in window;
+export const canPush = () => isInApp() || canSubscribe();
 
 const manager = async () =>
   // A worker that is still being installed cannot subscribe yet.
-  canPush() && (await navigator.serviceWorker.getRegistration())
+  !isInApp() && canSubscribe() && (await navigator.serviceWorker.getRegistration())
     ? (await navigator.serviceWorker.ready).pushManager
     : undefined;
 
@@ -24,14 +27,35 @@ const fromBase64Url = (text: string) =>
   );
 
 /**
- * How this device gets notifications: `true` always, `"open"` only while unite is open, because the browser
- * has no service that could wake it up.
+ * How this device gets notifications: `true` always, `"open"` only while unite is open, because nothing could wake it
+ * up. `"blocked"` if the system does not let the app show any.
  */
-export type PushState = boolean | "open";
+export type PushState = boolean | "open" | "blocked";
 
 export async function pushState(): Promise<PushState> {
+  if (isInApp()) return appState();
   if (await (await manager())?.getSubscription()) return true;
   return showsWhileOpen() ? "open" : false;
+}
+
+async function appState(): Promise<PushState> {
+  const { permission } = await notifications({ do: "state" });
+  if (permission !== "granted") return permission === "denied" ? "blocked" : false;
+  if (localStorage.getItem(OPEN_KEY) !== null) return "open";
+  return (await request<PushStatus>("GET", "push")).on;
+}
+
+/** Through Apple if this server can do that, and otherwise as long as the app runs. */
+async function turnAppOn(): Promise<PushState> {
+  const { permission, device } = await notifications({ do: "allow" });
+  if (permission !== "granted") return "blocked";
+  if (device && (await request<PushStatus>("GET", "push")).apple) {
+    await request("PUT", "push", device);
+    localStorage.removeItem(OPEN_KEY);
+    return true;
+  }
+  localStorage.setItem(OPEN_KEY, "true");
+  return "open";
 }
 
 /** Brave turns off the service of Google that delivers messages, until somebody allows it. */
@@ -42,10 +66,12 @@ export const braveHint = () =>
   );
 
 export const showsWhileOpen = () =>
-  localStorage.getItem(OPEN_KEY) !== null && Notification.permission === "granted";
+  localStorage.getItem(OPEN_KEY) !== null &&
+  (isInApp() || ("Notification" in window && Notification.permission === "granted"));
 
 /** Has to follow a click: browsers ask for permission only then. */
 export async function turnPushOn(): Promise<PushState> {
+  if (isInApp()) return turnAppOn();
   if (!canPush()) throw new Error(t("This browser cannot receive notifications here."));
   if ((await Notification.requestPermission()) !== "granted") {
     throw new Error(
@@ -82,6 +108,7 @@ async function subscribe() {
 
 /** For something new in the inbox while unite is open, but not looked at. */
 export async function notifyHere(message: { id: string; title: string; text: string }) {
+  if (isInApp()) return void (await notifications({ do: "show", ...message }));
   const registration = await navigator.serviceWorker.getRegistration();
   const options = { body: message.text, tag: message.id, data: { id: message.id } };
   if (registration) return registration.showNotification(message.title, options);
@@ -101,13 +128,21 @@ export async function turnPushOff() {
 
 /** After signing in again, or if the browser has changed the address, the server has to know. */
 export async function keepPush() {
+  if (isInApp()) return keepApp();
   const subscription = await (await manager())?.getSubscription();
   if (subscription) await send(subscription);
+}
+
+/** Apple changes the token of a device now and then. And the server may have learned to reach apps meanwhile. */
+async function keepApp() {
+  const state = await appState();
+  if (state === true || state === "open") await turnAppOn();
 }
 
 /** Part of removing the copy on this device: what was shown says what is in the workspace. */
 export async function forgetPush() {
   localStorage.removeItem(OPEN_KEY);
+  if (isInApp()) return void (await notifications({ do: "forget" }));
   if (!canPush()) return;
   const registration = await navigator.serviceWorker.getRegistration();
   for (const shown of (await registration?.getNotifications()) ?? []) shown.close();

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { notifications } from "@/lib/app";
 import {
   canPush,
   keepPush,
@@ -17,7 +18,11 @@ export function usePush() {
   const [on, setOn] = useState<PushState>();
   const action = useAction();
   useEffect(() => {
-    void pushState().then(setOn, () => setOn(false));
+    const look = () => void pushState().then(setOn, () => setOn(false));
+    look();
+    // They may come back from the settings of the system.
+    addEventListener("focus", look);
+    return () => removeEventListener("focus", look);
   }, []);
   return {
     possible: canPush(),
@@ -25,10 +30,11 @@ export function usePush() {
     ...action,
     toggle: () =>
       action.run(async () => {
-        if (!on) return void setOn(await turnPushOn());
+        if (!on || on === "blocked") return void setOn(await turnPushOn());
         await turnPushOff();
         setOn(false);
       }),
+    openSettings: () => void notifications({ do: "settings" }),
   };
 }
 
@@ -44,7 +50,7 @@ export function useNotifyWhileOpen() {
   useEffect(() => {
     const before = known.current;
     known.current = new Set(items.map(({ id, at }) => `${id} ${at}`));
-    if (!before || document.hasFocus() || !("Notification" in window) || !showsWhileOpen()) return;
+    if (!before || document.hasFocus() || !showsWhileOpen()) return;
     for (const { id, at, by, reason, title, text } of items) {
       if (before.has(`${id} ${at}`)) continue;
       void notifyHere({ id, title: `${by?.name ?? ""} ${reason} ${title}`.trim(), text });

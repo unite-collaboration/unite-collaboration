@@ -17,8 +17,8 @@ import { titleOf } from "./links";
 /** How a field is shown and edited. Derived from the contracts, so that it is always complete. */
 export type FieldKind =
   | { kind: "text" | "long text" | "number" | "money" | "day" | "moment" | "actor" }
-  /** Something that is so or not, and a place in a recording. */
-  | { kind: "flag" | "time" }
+  /** Something that is so or not, and one or several places in a recording. */
+  | { kind: "flag" | "time" | "times" }
   | { kind: "choice"; options: readonly string[] }
   /** Any number of them. In an input, they are separated by commas. */
   | { kind: "choices"; options: readonly string[] }
@@ -59,6 +59,7 @@ const labels: Record<string, string> = {
   targetOn: "Reach by",
   reviewOn: "Look at again",
   at: "At",
+  alsoAt: "Also at",
   saidOn: "Said on",
   need: "Which need it meets",
   product: "For which product",
@@ -98,6 +99,7 @@ function describeField(type: EntityType, name: string, optional: unknown): Field
   const own = { name, label: labelOf(name), required, ...(none && { none: translate(none) }) };
   if (relation) return { ...own, kind: "link", to: relation.to };
   if (schema.def.type === "enum") return { ...own, kind: "choice", options: schema.options ?? [] };
+  if (name === "alsoAt") return { ...own, kind: "times" };
   if (schema.def.type === "array") {
     return { ...own, kind: "choices", options: schema.def.element?.options ?? [] };
   }
@@ -129,6 +131,8 @@ export const titleFieldOf = (type: EntityType) => fieldsOf(type).find(isTitle);
  */
 export function isUseful({ name }: Pick<Field, "name">, data: EntityData): boolean {
   const values = data as unknown as Record<string, unknown>;
+  // Only after the first place.
+  if (name === "alsoAt") return values.at != null || (values.alsoAt as number[]).length > 0;
   if (values[name]) return true;
   switch (name) {
     // Follows by itself.
@@ -151,7 +155,8 @@ export function isUseful({ name }: Pick<Field, "name">, data: EntityData): boole
 export function isWorthShowing({ name }: Pick<Field, "name">, data: EntityData): boolean {
   const values = data as unknown as Record<string, unknown>;
   if (name === "waitingFor" && values.status !== "waiting") return false;
-  return values[name] != null && values[name] !== "";
+  const value = values[name];
+  return value != null && value !== "" && !(Array.isArray(value) && !value.length);
 }
 
 /** A name that depends on how things are: what a waiting task has is not a deadline. */
@@ -186,6 +191,7 @@ export function toInput({ kind }: Field, value: unknown): string {
   if (kind === "money") return (Number(value) / 100).toFixed(2);
   if (kind === "flag") return value ? "true" : "";
   if (kind === "time") return describeTime(Number(value));
+  if (kind === "times") return describeTimes(value);
   if (kind !== "moment") return String(value);
   const time = new Date(String(value));
   return new Date(time.getTime() - time.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
@@ -194,6 +200,13 @@ export function toInput({ kind }: Field, value: unknown): string {
 /** The value of an input, or undefined if it is not finished or makes no sense. */
 export function fromInput(field: Field, text: string): unknown {
   const { kind, required } = field;
+  if (kind === "times") {
+    const times = text
+      .split(/[,;]/)
+      .filter((each) => each.trim())
+      .map(readTime);
+    return times.includes(undefined) ? undefined : times;
+  }
   if (kind === "choices") return text.split(",").filter(Boolean);
   if (kind === "text" || kind === "long text") return required && !text.trim() ? undefined : text;
   if (kind === "flag") return text === "true";
@@ -208,6 +221,8 @@ export function fromInput(field: Field, text: string): unknown {
   if ((kind === "day" || kind === "moment") && text < "1900") return undefined;
   return kind === "moment" ? new Date(text).toISOString() : text;
 }
+
+const describeTimes = (value: unknown) => (value as number[]).map(describeTime).join(", ");
 
 /** "16:45" is 1005 seconds. */
 function readTime(text: string): number | undefined {
@@ -278,6 +293,8 @@ export function describeValue(
       return percents.has(field.name) ? `${value}%` : Number(value).toLocaleString(locale);
     case "time":
       return describeTime(Number(value));
+    case "times":
+      return describeTimes(value);
     case "flag":
       return value ? field.label : "";
     case "day":

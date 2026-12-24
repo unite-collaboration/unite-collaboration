@@ -1,4 +1,4 @@
-import { type EntityType, subjects } from "@unite/contracts";
+import { describeTime, type EntityType, subjects } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { AtSignIcon, Link2Icon, PlusIcon } from "lucide-react";
 import { useState } from "react";
@@ -16,7 +16,7 @@ import { type Connection, fieldBetween, type useLinks } from "@/hooks/use-links"
 import { useClient } from "@/hooks/use-sync";
 import { fieldOf } from "@/lib/fields";
 import { t } from "@/lib/i18n";
-import { hrefOf, newNameOf, sectionOf, titleOf } from "@/lib/links";
+import { hrefOf, hrefOfTime, newNameOf, sectionOf, titleOf } from "@/lib/links";
 import { type PlaceName, places } from "@/lib/navigation";
 import { findRecords } from "@/lib/records";
 import { Chip } from "./chip";
@@ -80,15 +80,18 @@ function Linked({ connection, onUnlink }: LinkedProps) {
   const { entity } = connection;
   const name = titleOf(entity) || t("Untitled");
   const fact = fieldOf(entity.type, facts[entity.type] ?? "");
+  const { at } = connection;
   return (
     <Chip
       record={entity.id}
       name={name}
       kind={kindOf(entity)}
-      href={hrefOf(entity)}
+      href={entity.type === "meeting" && at != null ? hrefOfTime(entity.id, at) : hrefOf(entity)}
       icon={<RecordIcon entity={entity} />}
       note={
-        fact ? (
+        at != null ? (
+          t("at {time}", { time: describeTime(at) })
+        ) : fact ? (
           <Value entity={entity} field={fact} />
         ) : (
           connection.isMentioned && (

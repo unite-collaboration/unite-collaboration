@@ -46,6 +46,7 @@ import { useLoaded } from "@/hooks/use-loaded";
 import { usePush } from "@/hooks/use-push";
 import { useActors, useList } from "@/hooks/use-sync";
 import { accountApi } from "@/lib/account";
+import { isInApp } from "@/lib/app";
 import { day, nameOf } from "@/lib/devices";
 import { nameOfOption } from "@/lib/fields";
 import { chosenLanguage, setLanguage, t } from "@/lib/i18n";
@@ -246,16 +247,40 @@ function NotificationsSection() {
             )}
             {push.on === "open" && (
               <FieldDescription>
-                {t(
-                  "As long as unite is open on this device. This browser cannot be reached when it is closed.",
-                )}
+                {isInApp()
+                  ? t(
+                      "As long as the app is running. On a Mac, its window can be closed. This server is not set up to wake the app up.",
+                    )
+                  : t(
+                      "As long as unite is open on this device. This browser cannot be reached when it is closed.",
+                    )}
                 {isBrave() && ` ${braveHint()}`}
+              </FieldDescription>
+            )}
+            {push.on === "blocked" && (
+              <>
+                <FieldDescription>
+                  {t("This device does not let unite show notifications.")}
+                </FieldDescription>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="self-start"
+                  onClick={push.openSettings}
+                >
+                  {t("Open the settings of the device")}
+                </Button>
+              </>
+            )}
+            {isInApp() && push.on !== "blocked" && (
+              <FieldDescription>
+                {t("Only for this account. Each has a switch of its own.")}
               </FieldDescription>
             )}
           </FieldContent>
           <Switch
             id="push"
-            checked={Boolean(push.on)}
+            checked={push.on === true || push.on === "open"}
             disabled={!push.possible || push.busy || push.on === undefined}
             onCheckedChange={() => void push.toggle()}
           />

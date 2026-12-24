@@ -2,7 +2,10 @@ import type { EntityType } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import type { ComponentType } from "react";
 import { useClient } from "@/hooks/use-sync";
-import { useStatementsChange } from "@/hooks/use-weight";
+import { useToday } from "@/hooks/use-today";
+import { useMeetingsChange, useStatementsChange } from "@/hooks/use-weight";
+import { lastMet } from "@/lib/contacts";
+import { describeDay } from "@/lib/fields";
 import { t } from "@/lib/i18n";
 import { companiesBehind } from "@/lib/statements";
 import { NextStep } from "./next-step";
@@ -32,6 +35,7 @@ export const extraColumns: Partial<Record<EntityType, ExtraColumn>> = {
     isFirst: true,
     Cell: ({ entity }) => <NextStep id={entity.id} />,
   },
+  contact: { title: t("Last meeting"), width: 9.5, Cell: LastMet },
   idea: {
     title: t("Companies"),
     width: 8,
@@ -46,4 +50,12 @@ function CompaniesBehind({ entity }: { entity: LocalEntity }) {
   const client = useClient();
   useStatementsChange();
   return companiesBehind(client, entity.id).length;
+}
+
+function LastMet({ entity }: { entity: LocalEntity }) {
+  const client = useClient();
+  const today = useToday();
+  useMeetingsChange();
+  const day = lastMet(client, entity.id, today);
+  return day ? describeDay(day, today) : null;
 }

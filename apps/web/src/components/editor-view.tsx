@@ -12,6 +12,7 @@ import {
   getDefaultSlashMenuItems,
   insertOrUpdateBlockForSlashMenu,
   SideMenuExtension,
+  SuggestionMenu,
 } from "@blocknote/core/extensions";
 import {
   BasicTextStyleButton,
@@ -41,6 +42,7 @@ import {
 import { BlockNoteView } from "@blocknote/shadcn";
 import "@blocknote/shadcn/style.css";
 import {
+  AtSignIcon,
   CodeXmlIcon,
   Heading1Icon,
   Heading2Icon,
@@ -129,6 +131,15 @@ export function EditorView({
     input.current.click();
   }
 
+  const mention: DefaultReactSuggestionItem = {
+    title: t("Mention something"),
+    subtext: t("Or type @, or paste its address"),
+    aliases: ["link", "reference", "record", "person", "erwähnen", "verweis", "badge"],
+    icon: <AtSignIcon />,
+    group: t("Text"),
+    onItemClick: () => editor.getExtension(SuggestionMenu)?.openSuggestionMenu("@"),
+  };
+
   const files: DefaultReactSuggestionItem[] = [
     {
       title: t("Picture"),
@@ -181,7 +192,9 @@ export function EditorView({
       <SuggestionMenuController
         triggerCharacter="/"
         suggestionMenuComponent={EditorMenu}
-        getItems={async (query) => filterSuggestionItems([...blockItems(editor), ...files], query)}
+        getItems={async (query) =>
+          filterSuggestionItems([mention, ...blockItems(editor), ...files], query)
+        }
       />
       <Parts value={{ editor, onFile, onComment, tools }}>
         <FormattingToolbarController formattingToolbar={Tools} />

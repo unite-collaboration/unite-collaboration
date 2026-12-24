@@ -27,7 +27,7 @@ the tools.
 | --------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | `create_<type>` | the fields, `markdown`                                  | Creates a record. Most types can come with their text                              |
 | `update_<type>` | `id`, the fields                                        | Changes fields. Those left out stay as they are                                    |
-| `create_many`   | `records`                                               | Up to 50 records of any type. They can point to each other with `ref` and `"$ref"` |
+| `create_many`   | `records`, `onConflict`                                 | Up to 50 records of any type. They can point to each other with `ref` and `"$ref"` |
 | `update_many`   | `records`                                               | Changes up to 50 records, each by its `id` or `externalId`                         |
 | `create_member` | `email`, `name`                                         | Adds somebody who has not signed in yet. Gives no access                           |
 | `remove_import` | `importId`                                              | Puts everything that came in with one import into the trash                        |
@@ -59,6 +59,7 @@ Texts are Markdown, with a few additions. What `get` answers can be written agai
 | What                | How                                                                         |
 | ------------------- | --------------------------------------------------------------------------- |
 | Mention of a record | `[Title](unite:task/<id>)`. Only the id counts: people see today's title    |
+| Mention by its name | `[Title](unite:task/$<externalId>)`, for what came from elsewhere           |
 | Mention of a member | `[Name](unite:member/<id>)`                                                 |
 | Toggle              | `<details>` with a `<summary>`. As a heading: `<summary>## Title</summary>` |
 | Callout             | `> [!NOTE] 💡 blue` and its text in the lines below, each with `>`          |
@@ -78,6 +79,12 @@ A meeting has three texts. `create_meeting` and `create_many` take `preparation`
 | `correct_transcript` | `meetingId`, `utterances`, `speakers`       | Corrects single ones, or a speaker for everything they said. **Final**        |
 
 `get` only says that there is a transcript, and never contains it.
+
+Times are seconds since the beginning of the meeting. If there is a second recording, give `append_transcript` a `shift`: how many seconds after
+the first one it began. Then `[1:11:23]` means only one place. `correct_transcript` takes a `shift` with `fromId` and `by` for one that is
+there already.
+
+Feedback has its place in `at`, and further ones in `alsoAt`. A `reference` between a meeting and anything else, such as an idea, can have one in `at`.
 
 ## History and trash
 

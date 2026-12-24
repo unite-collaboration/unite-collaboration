@@ -36,6 +36,7 @@ const stable: Record<string, string> = {
   "toggle as heading": "<details><summary>## Part *one*</summary>\n\nText\n\n</details>",
   "empty toggle": "<details><summary>Nothing</summary>\n\n</details>",
   callout: "> [!NOTE] 💡 blue\n> First\n>\n> Second\n>\n> * One\n> * Two",
+  "callout with a letter as icon": "> [!NOTE] ℹ️ blue\n> Know this",
   "callout without icon": "> [!NOTE] red\n> Watch out",
   "looks like a list": "<details><summary>1\\. First</summary>\n\n</details>",
   signs: "5 \\* 3 is not \\_this\\_ and # no heading, 1 < 2, \\[!NOTE]",

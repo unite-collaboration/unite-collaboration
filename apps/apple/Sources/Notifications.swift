@@ -1,0 +1,192 @@
+import SwiftUI
+import UserNotifications
+import WebKit
+
+/// Shows what is new, in the way of the system. The page decides what that is while the app runs. When it does not, a server
+/// that is set up for it reaches the device through Apple.
+@MainActor
+final class Notifications: NSObject {
+  static let shared = Notifications()
+
+  /// Somebody has clicked on one before anybody listened: the account and the page.
+  private var missed: (UUID, String)?
+  private var onOpen: ((UUID, String) -> Void)?
+
+  /// What Apple calls this device. Nothing if the app was signed without the right to it.
+  private var token: String?
+  private var waiting: [CheckedContinuation<Void, Never>] = []
+
+  private var center: UNUserNotificationCenter { .current() }
+
+  /// Before the app has started, or a click that has started it gets lost.
+  func start() {
+    center.delegate = self
+  }
+
+  /// What the page asks, see `apps/web/src/lib/app.ts`.
+  func answer(_ message: [String: Any], for account: UUID) async -> [String: Any] {
+    switch message["do"] as? String {
+    case "allow":
+      _ = try? await center.requestAuthorization(options: [.alert, .sound])
+      await register()
+    case "show":
+      if let id = message["id"] as? String, let title = message["title"] as? String {
+        await show(id: id, title: title, text: message["text"] as? String ?? "", for: account)
+      }
+    case "settings": openSettings()
+    case "forget": await forget(account)
+    default: break
+    }
+    return await state(for: account)
+  }
+
+  private func state(for account: UUID) async -> [String: Any] {
+    let permission =
+      switch await center.notificationSettings().authorizationStatus {
+      case .notDetermined: "undecided"
+      case .denied: "denied"
+      default: "granted"
+      }
+    var state: [String: Any] = ["permission": permission]
+    if let token {
+      #if DEBUG
+        let environment = "development"
+      #else
+        let environment = "production"
+      #endif
+      state["device"] = [
+        "kind": "apple", "token": token, "environment": environment, "account": account.uuidString.lowercased(),
+      ]
+    }
+    return state
+  }
+
+  private func show(id: String, title: String, text: String, for account: UUID) async {
+    let content = UNMutableNotificationContent()
+    content.title = title
+    content.body = text
+    content.sound = .default
+    content.threadIdentifier = account.uuidString.lowercased()
+    content.userInfo = ["id": id, "account": account.uuidString.lowercased()]
+    // More about the same thing replaces what was there.
+    try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
+  }
+
+  /// What was shown says what is in the workspace.
+  func forget(_ account: UUID) async {
+    let own = await center.deliveredNotifications()
+      .filter { $0.request.content.threadIdentifier == account.uuidString.lowercased() }
+      .map(\.request.identifier)
+    center.removeDeliveredNotifications(withIdentifiers: own)
+  }
+
+  private func openSettings() {
+    #if os(macOS)
+      let pane = "x-apple.systempreferences:com.apple.Notifications-Settings.extension"
+      URL(string: pane).map { _ = NSWorkspace.shared.open($0) }
+    #else
+      URL(string: UIApplication.openNotificationSettingsURLString).map { UIApplication.shared.open($0) }
+    #endif
+  }
+
+  // MARK: The token
+
+  private func register() async {
+    guard token == nil else { return }
+    #if os(macOS)
+      NSApp.registerForRemoteNotifications()
+    #else
+      UIApplication.shared.registerForRemoteNotifications()
+    #endif
+    // Without a connection, Apple does not answer at all.
+    let limit = Task {
+      try await Task.sleep(for: .seconds(5))
+      settle(nil)
+    }
+    await withCheckedContinuation { waiting.append($0) }
+    limit.cancel()
+  }
+
+  func settle(_ data: Data?) {
+    if let data { token = data.map { String(format: "%02x", $0) }.joined() }
+    let all = waiting
+    waiting = []
+    for each in all { each.resume() }
+  }
+
+  /// Notifications come from outside, so nothing in them is used as an address.
+  private func open(account: String?, id: String?) {
+    guard let account = account.flatMap(UUID.init), let id = id.flatMap(UUID.init) else { return }
+    let page = "/inbox/\(id.uuidString.lowercased())"
+    if let onOpen { onOpen(account, page) } else { missed = (account, page) }
+  }
+
+  /// Somebody clicks on one: which account it is about, and the page.
+  func listen(_ onOpen: @escaping (UUID, String) -> Void) {
+    self.onOpen = onOpen
+    if let (account, page) = missed { onOpen(account, page) }
+    missed = nil
+  }
+}
+
+extension Notifications: UNUserNotificationCenterDelegate {
+  /// Also while the app is in front: the page has made sure that nobody is looking at it.
+  nonisolated func userNotificationCenter(
+    _: UNUserNotificationCenter, willPresent _: UNNotification
+  ) async -> UNNotificationPresentationOptions {
+    [.banner, .list, .sound]
+  }
+
+  nonisolated func userNotificationCenter(
+    _: UNUserNotificationCenter, didReceive response: UNNotificationResponse
+  ) async {
+    let info = response.notification.request.content.userInfo
+    let (account, id) = (info["account"] as? String, info["id"] as? String)
+    await MainActor.run { open(account: account, id: id) }
+  }
+}
+
+/// The system tells only this about the token.
+#if os(macOS)
+  final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationWillFinishLaunching(_: Notification) { Notifications.shared.start() }
+    /// It stays connected without a window, and says what is new.
+    func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool { false }
+    func application(_: NSApplication, didRegisterForRemoteNotificationsWithDeviceToken token: Data) {
+      Notifications.shared.settle(token)
+    }
+    func application(_: NSApplication, didFailToRegisterForRemoteNotificationsWithError _: Error) {
+      Notifications.shared.settle(nil)
+    }
+  }
+#else
+  final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+      _: UIApplication, willFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+      Notifications.shared.start()
+      return true
+    }
+    func application(_: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken token: Data) {
+      Notifications.shared.settle(token)
+    }
+    func application(_: UIApplication, didFailToRegisterForRemoteNotificationsWithError _: Error) {
+      Notifications.shared.settle(nil)
+    }
+  }
+#endif
+
+/// Lets the page of an account ask, and wait for the answer.
+final class NotificationReceiver: NSObject, WKScriptMessageHandlerWithReply {
+  private let account: UUID
+  init(account: UUID) { self.account = account }
+
+  func userContentController(
+    _: WKUserContentController, didReceive message: WKScriptMessage
+  ) async -> (Any?, String?) {
+    guard message.frameInfo.isMainFrame, let body = message.body as? [String: Any] else {
+      return (nil, "Not for this page")
+    }
+    return (await Notifications.shared.answer(body, for: account), nil)
+  }
+}

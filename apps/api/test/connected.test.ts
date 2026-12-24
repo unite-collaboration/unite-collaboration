@@ -396,6 +396,69 @@ describe("meetings", () => {
   });
 });
 
+describe("places in a recording", () => {
+  it("mean one place, also with a second recording", async () => {
+    const { id: meetingId } = await call("create_meeting", { title: "Recorded" });
+    const say = (at: number[], more = {}) =>
+      call<{ note?: string }>("append_transcript", {
+        meetingId,
+        utterances: at.map((each) => ({ at: each, text: `At ${each}` })),
+        ...more,
+      });
+    const read = async () => {
+      const { utterances } = await call<{ utterances: { id: string; at: number }[] }>(
+        "read_transcript",
+        { meetingId },
+      );
+      return utterances;
+    };
+    expect((await say([0, 600])).note).toBeUndefined();
+    expect((await say([0, 5.5], { shift: 700 })).note).toBeUndefined();
+    expect((await say([0, 10])).note).toContain("shift");
+    const all = await read();
+    expect(all.map(({ at }) => at)).toEqual([0, 600, 700, 705.5, 0, 10]);
+    const fromId = all[4]?.id;
+    await expect(
+      call("correct_transcript", { meetingId, shift: { fromId, by: -5 } }),
+    ).rejects.toThrow("Nothing was written");
+    await call("correct_transcript", { meetingId, shift: { fromId, by: 800 } });
+    expect((await read()).map(({ at }) => at)).toEqual([0, 600, 700, 705.5, 800, 810]);
+  });
+
+  it("can be several of a statement, and one of an idea", async () => {
+    const { id: meetingId } = await call("create_meeting", { title: "Recorded" });
+    const { id } = await call("create_feedback", {
+      statement: "Too slow",
+      meetingId,
+      at: 60,
+      alsoAt: [90, 4_283],
+    });
+    expect(await call("get", { id })).toMatchObject({ data: { at: 60, alsoAt: [90, 4_283] } });
+    await expect(call("update_feedback", { id, alsoAt: [-1] })).rejects.toThrow();
+    const idea = await call("create_idea", { title: "Faster" });
+    const link = await call("create_reference", {
+      fromId: idea.id,
+      toId: meetingId,
+      kind: "source",
+      at: 90,
+    });
+    await call("update_reference", { id: link.id, at: 95 });
+    expect(await call("get", { id: link.id })).toMatchObject({ data: { at: 95 } });
+  });
+
+  it("and what came from elsewhere can be named in a text by its name there", async () => {
+    const externalId = `named-${randomUUID()}`;
+    const { id: taskId } = await call("create_task", { title: "Named", externalId });
+    const { id } = await call("create_document", { title: "Text" });
+    await call("edit_text", {
+      id,
+      changes: [{ action: "append", markdown: `See [it](unite:task/$${externalId}).` }],
+    });
+    const { blocks } = await call<{ blocks: { markdown: string }[] }>("get", { id });
+    expect(JSON.stringify(blocks)).toContain(`unite:task/${taskId}`);
+  });
+});
+
 describe("times in a text", () => {
   it("are found alone, beyond an hour, and several at once", () => {
     const text =

@@ -17,7 +17,7 @@ final class FlowTests: XCTestCase {
     #endif
   }
 
-  func testTwoAccounts() throws {
+  func testTwoAccounts() async throws {
     let address = app.textFields["address"]
     XCTAssert(address.waitForExistence(timeout: 30))
     picture("start")
@@ -63,6 +63,58 @@ final class FlowTests: XCTestCase {
     app.open(URL(string: server!.replacing("http:", with: "unite:") + "/documents")!)
     XCTAssert(app.webViews.staticTexts["Documents"].firstMatch.waitForExistence(timeout: 60))
     picture("page of a link")
+
+    app.open(URL(string: server!.replacing("http:", with: "unite:") + "/settings/notifications")!)
+    let toggle = app.webViews.switches.firstMatch
+    XCTAssert(toggle.waitForExistence(timeout: 60))
+    picture("settings")
+    #if os(iOS)
+      press(toggle)
+      let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+      if allow.waitForExistence(timeout: 15) { allow.tap() }
+      let explained = NSPredicate(format: "label CONTAINS 'As long as the app is running'")
+      XCTAssert(app.webViews.staticTexts.matching(explained).firstMatch.waitForExistence(timeout: 20))
+      picture("notifications on")
+
+      // Something happens to Mira while Jonas uses the app.
+      if !menu(of: "Mira").exists { press(app.webViews.buttons["Toggle Sidebar"].firstMatch) }
+      openAccounts(of: "Mira")
+      press(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Jonas Example'")).firstMatch)
+      showSidebar(of: "Jonas")
+      try await assignTask("Order paper", to: "Mira Example")
+      let banner = XCUIApplication(bundleIdentifier: "com.apple.springboard").otherElements
+        .matching(NSPredicate(format: "label CONTAINS 'assigned you'")).firstMatch
+      XCTAssert(banner.waitForExistence(timeout: 30), "No notification")
+      picture("notification")
+      banner.tap()
+      XCTAssert(app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Order paper'")).firstMatch
+        .waitForExistence(timeout: 30))
+      picture("inbox of Mira")
+    #endif
+  }
+
+  /// As a guest who is somewhere else.
+  private func assignTask(_ title: String, to name: String) async throws {
+    let api = URL(string: server!)!.appending(path: "api")
+    let session = URLSession(configuration: .ephemeral)
+    let (_, page) = try await session.data(from: api.appending(path: "session/google"))
+    var choice = URLComponents(url: page.url!, resolvingAgainstBaseURL: false)!
+    choice.path = "/choose"
+    choice.queryItems! += [URLQueryItem(name: "email", value: "guest@gmail.com"), URLQueryItem(name: "name", value: "Guest")]
+    _ = try await session.data(from: choice.url!)
+    let (pulled, _) = try await session.data(from: URL(string: "\(api)/sync/pull?cursor=0")!)
+    let actors = (try JSONSerialization.jsonObject(with: pulled) as? [String: Any])?["actors"] as? [[String: Any]]
+    let person = try XCTUnwrap(actors?.first { $0["name"] as? String == name }?["id"] as? String)
+    var request = URLRequest(url: api.appending(path: "sync/push"))
+    request.httpMethod = "POST"
+    request.setValue("application/json", forHTTPHeaderField: "content-type")
+    let task: [String: Any] = [
+      "id": UUID().uuidString.lowercased(), "op": "create", "type": "task", "entityId": UUID().uuidString.lowercased(),
+      "data": ["title": title, "assigneeId": person],
+    ]
+    request.httpBody = try JSONSerialization.data(withJSONObject: ["mutations": [task]])
+    let (answer, _) = try await session.data(for: request)
+    XCTAssert(String(decoding: answer, as: UTF8.self).contains("applied"), String(decoding: answer, as: UTF8.self))
   }
 
   private func enter(_ text: String) {

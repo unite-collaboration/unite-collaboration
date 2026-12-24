@@ -43,6 +43,10 @@ iPhones and iPads, unite has to be on the home screen first.
 The messages go through the push service of the browser, such as Google, Mozilla or Apple. They are
 encrypted, so the service cannot read them. Emails contain the title of a record, but not what was written.
 
+**The app for iPhone, iPad and Mac** shows what is new as long as it is running. To reach it when it is closed, the server needs
+[a key from Apple](/docs/reference/configuration/#notifications-in-the-app), which belongs to whoever has signed the app. Apple can
+read these messages, so they only say who did what, such as "Anna assigned you", and never what it is about.
+
 ## Name, picture and language
 
 The name and the picture come from Google. Under _Settings_, _Account_, people can choose another picture, and go back

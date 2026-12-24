@@ -131,6 +131,7 @@ const widths: Record<Field["kind"], number> = {
   number: 8.5,
   flag: 7,
   time: 7,
+  times: 10,
   text: 13,
   "long text": 16,
 };

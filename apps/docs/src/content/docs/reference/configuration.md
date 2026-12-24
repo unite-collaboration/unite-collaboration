@@ -43,6 +43,18 @@ as well. Use letters and digits only: it becomes part of an address.
 | `AGENT_CLIENT_ORIGINS`  | `https://claude.ai`         | Whose programs may ask a person for access. Several with commas between them   |
 | `PUSH_ORIGINS`          | none                        | Push services besides those of the known browsers. Several with commas between |
 
+## Notifications in the app
+
+For the app for iPhone, iPad and Mac, see [People](/docs/self-hosting/people/#notifications). All of them come from the
+Apple Developer account that has signed the app.
+
+| Variable            | Default                       | Meaning                                                                        |
+| ------------------- | ----------------------------- | ------------------------------------------------------------------------------ |
+| `APPLE_PUSH_KEY`    | none                          | The content of the `.p8` file, in one line with `\n` in place of each new line |
+| `APPLE_PUSH_KEY_ID` | none                          | The id of this key                                                             |
+| `APPLE_TEAM_ID`     | none                          | The id of the team                                                             |
+| `APPLE_APP_ID`      | `com.unite-collaboration.app` | The bundle id, if you have built the app under another one                     |
+
 ## Search
 
 | Variable       | Default | Meaning                                                                            |

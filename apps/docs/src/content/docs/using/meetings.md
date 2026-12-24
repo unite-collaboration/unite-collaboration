@@ -37,6 +37,7 @@ itself.
   search. _Leave out as private_ does that with one click.
 - **Keep as feedback** turns a line into a [statement](/docs/using/goals-and-ideas/#feedback) that knows its place in the
   transcript.
+- **Several places**: if it came up again, add the times to the statement under _Also at_. Each leads to its place.
 - **Delete the transcript** without deleting the meeting. That is final, so it does not go to the trash.
 
 The search finds what was said, and leads to the meeting and the place. Write a time such as `[16:45]` into one of the texts of the meeting, and

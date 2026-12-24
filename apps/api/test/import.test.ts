@@ -135,7 +135,12 @@ describe("an import", () => {
     const [company, project, task] = first;
     const { version } = await call("get", { id: project?.id });
 
-    const second = await call<Results>("create_many", { importId, records });
+    const skipped = await call<Results>("create_many", { importId, records });
+    expect(skipped.map(({ id, done }) => [id, done])).toEqual(
+      first.map(({ id }) => [id, "skipped"]),
+    );
+    const onConflict = "update";
+    const second = await call<Results>("create_many", { importId, records, onConflict });
     expect(second.map(({ id }) => id)).toEqual(first.map(({ id }) => id));
     expect(second.map(({ done, error }) => error ?? done)).toEqual(records.map(() => "updated"));
     expect(await countOf()).toBe(before);
@@ -154,6 +159,14 @@ describe("an import", () => {
 
     const changed = [{ type: "company", data: { name: "Example GmbH", ...from("company-1") } }];
     await call("create_many", { records: changed });
+    expect(await call("get", { id: company?.id })).toMatchObject({ data: { name: "Example Ltd" } });
+    const refused = call("create_many", {
+      records: [{ type: "task", data: { title: "Not written" } }, ...changed],
+      onConflict: "error",
+    });
+    await expect(refused).rejects.toThrow("company-1");
+    expect(await countOf()).toBe(before);
+    await call("create_many", { records: changed, onConflict });
     expect(await call("get", { id: company?.id })).toMatchObject({
       data: { name: "Example GmbH" },
     });

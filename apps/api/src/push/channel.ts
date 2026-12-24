@@ -6,10 +6,7 @@ export type Delivery = "sent" | "gone" | "failed";
 
 export type Device = Pick<typeof pushDevice.$inferSelect, "id" | "address" | "keys">;
 
-/**
- * One way to reach devices. Browsers have one. Apps for iOS and macOS will have another through Apple's
- * servers: a new kind in `pushDeviceSchema` and `push_kind`, and a class like `WebChannel`.
- */
+/** One way to reach devices: `WebChannel` for browsers, `AppleChannel` for the app. A new one needs a kind in the contracts. */
 export interface Channel {
   /** Whether this server will send to this address at all. */
   accepts(address: string): boolean;

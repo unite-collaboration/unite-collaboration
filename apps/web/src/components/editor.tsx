@@ -23,7 +23,7 @@ import { problemOf, showableUrl } from "@/lib/files";
 import { t } from "@/lib/i18n";
 import { rememberedActor } from "@/lib/session";
 import { timeAt, timeReferences } from "@/lib/time-references";
-import { openLink, peopleItems, RecordLinkStyle, recordItems } from "./editor-links";
+import { openLink, pasteRecords, peopleItems, RecordLinkStyle, recordItems } from "./editor-links";
 import { EditorMenu } from "./editor-menu";
 import { EditorView, editorSchema, isWordStart } from "./editor-view";
 import { colorOf } from "./presence";
@@ -86,6 +86,7 @@ function Surface(props: SurfaceProps) {
       extensions: hasTimes ? [timeReferences] : [],
       dictionary: editorDictionary,
       links: { onClick: openLink },
+      pasteHandler: pasteRecords(client),
       uploadFile: keep,
       resolveFileUrl: (url) => showableUrl(client, url),
       collaboration: {

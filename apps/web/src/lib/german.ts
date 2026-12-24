@@ -533,6 +533,22 @@ export const german = {
   "Your Claude": "Dein Claude",
   "Notifications are blocked. You can allow them in the settings of the browser.":
     "Benachrichtigungen sind blockiert. Du kannst sie in den Einstellungen des Browsers erlauben.",
+  "As long as the app is running. On a Mac, its window can be closed. This server is not set up to wake the app up.":
+    "Solange die App läuft. Auf dem Mac darf ihr Fenster geschlossen sein. Dieser Server ist nicht dafür eingerichtet, die App zu wecken.",
+  "This device does not let unite show notifications.":
+    "Dieses Gerät lässt unite keine Benachrichtigungen anzeigen.",
+  "Also at": "Auch bei",
+  "Or type @, or paste its address": "Oder @ tippen oder die Adresse einfügen",
+  "and at": "und bei",
+  "at {time}": "bei {time}",
+  Everybody: "Alle",
+  "Not met for long": "Lange nicht gesprochen",
+  "Last meeting": "Letztes Meeting",
+  "Whoever you have met is here after six weeks without a meeting.":
+    "Wen du schon getroffen hast, steht hier nach sechs Wochen ohne Meeting.",
+  "Open the settings of the device": "Einstellungen des Geräts öffnen",
+  "Only for this account. Each has a switch of its own.":
+    "Nur für diesen Account. Jeder hat einen eigenen Schalter.",
   "This browser cannot receive notifications here.":
     "Dieser Browser kann hier keine Benachrichtigungen empfangen.",
   "This browser cannot show notifications. On an iPhone or iPad, add unite to the home screen first and open it there.":

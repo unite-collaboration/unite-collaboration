@@ -62,7 +62,7 @@ export class TranscriptToolsService {
       "read_transcript",
       {
         description:
-          "Read what was said in a meeting: all of it in parts, only a time range, or only what contains a word. Times are seconds since the beginning.",
+          "Read what was said in a meeting: all of it in parts, only a time range, or only what contains a word. Times are seconds since the beginning of the meeting, also in a second recording.",
         inputSchema: {
           meetingId,
           from: seconds.optional(),
@@ -108,11 +108,21 @@ export class TranscriptToolsService {
             .describe(
               "How many are there already. If that is not so, nothing is written, so that nothing gets in twice.",
             ),
+          shift: z
+            .number()
+            .min(0)
+            .max(1e6)
+            .default(0)
+            .describe(
+              "Added to every time. For a second recording of the same meeting: how many seconds after the first one it began, so that a time such as [16:45] means only one place.",
+            ),
           ...datesSchema.shape,
           ...originSchema.omit({ createdById: true }).shape,
         },
       },
-      async ({ meetingId, utterances, after, ...rest }) => {
+      async ({ meetingId, utterances: given, after, shift, ...rest }) => {
+        const utterances = given.map((each) => ({ ...each, at: shifted(each.at, shift) }));
+        if (utterances.some(isTooLate)) return failure(TOO_LATE);
         const { dates, origin } = splitFields(rest);
         const meeting = await this.entities.get(actor, meetingId);
         if (meeting?.type !== "meeting" || meeting.deleted) {
@@ -165,7 +175,16 @@ export class TranscriptToolsService {
           }
         }
         await this.documents.say(actor, transcriptId, utterances, dates);
-        return json({ transcriptId, total: known.length + utterances.length });
+        const last = known.reduce((most, { at }) => Math.max(most, at ?? 0), 0);
+        const first = utterances.find(({ at }) => at !== null)?.at ?? last;
+        return json({
+          transcriptId,
+          total: known.length + utterances.length,
+          // People who talk at the same time are no reason to say anything.
+          ...(first < last - 60 && {
+            note: `These times begin at ${first}, but what was there already goes on until ${last}. If this is a second recording, move it with shift in correct_transcript.`,
+          }),
+        });
       },
     );
     server.registerTool(
@@ -197,10 +216,22 @@ export class TranscriptToolsService {
             )
             .max(100)
             .default([]),
+          shift: z
+            .strictObject({
+              fromId: z
+                .string()
+                .min(1)
+                .describe("The first utterance to move, from read_transcript"),
+              by: z.number().min(-1e6).max(1e6).describe("Seconds"),
+            })
+            .optional()
+            .describe(
+              "Moves the time of this utterance and of all after it, for a second recording whose times began at 0 again",
+            ),
         },
         annotations: { destructiveHint: true },
       },
-      async ({ meetingId, utterances, speakers }) => {
+      async ({ meetingId, utterances, speakers, shift }) => {
         const attendees = await this.attendeesOf(actor, meetingId);
         const given = [...utterances, ...speakers].map((each) => each.attendeeId);
         if (given.some((each) => each && !attendees.has(each))) {
@@ -208,18 +239,25 @@ export class TranscriptToolsService {
         }
         const plans: { id: string; changes: UtteranceChange[] }[] = [];
         const missing = new Set(utterances.map((each) => each.id));
+        if (shift) missing.add(shift.fromId);
+        let isMoving = false;
         for (const { id } of await this.transcriptsOf(actor, meetingId)) {
           const changes: UtteranceChange[] = [];
           for (const each of await this.documents.utterances(id)) {
             const { from: _, ...who } = speakers.find(({ from }) => from === each.speaker) ?? {};
             const own = utterances.find((change) => change.id === each.id);
             missing.delete(each.id);
-            if (Object.keys(who).length || own) changes.push({ ...who, ...own, id: each.id });
+            isMoving ||= each.id === shift?.fromId;
+            const at = shift && isMoving ? { at: shifted(each.at, shift.by) } : {};
+            if (Object.keys({ ...who, ...at }).length || own) {
+              changes.push({ ...who, ...at, ...own, id: each.id });
+            }
           }
           if (changes.length) plans.push({ id, changes });
         }
         const [unknown] = missing;
         if (unknown) return failure(`There is no utterance ${unknown}. Nothing was written`);
+        if (plans.some(({ changes }) => changes.some(isTooLate))) return failure(TOO_LATE);
         for (const { id, changes } of plans) await this.documents.correct(actor, id, changes);
         return json({ changed: plans.reduce((sum, { changes }) => sum + changes.length, 0) });
       },
@@ -245,5 +283,12 @@ export class TranscriptToolsService {
     return new Set(all.map(({ id }) => id));
   }
 }
+
+/** Fractions of seconds must not become 12.299999999999999. */
+const shifted = (at: number | null, by: number) =>
+  at === null || by === 0 ? at : Math.round((at + by) * 1_000) / 1_000;
+const isTooLate = ({ at }: { at?: number | null | undefined }) =>
+  at != null && (at < 0 || at > 1e6);
+const TOO_LATE = "This would move a time out of the recording. Nothing was written";
 
 const lengthOf = ({ text, speaker }: Utterance) => text.length + speaker.length + 60;

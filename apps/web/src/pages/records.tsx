@@ -16,11 +16,11 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/in
 import { useSorting } from "@/hooks/use-sorting";
 import { useList } from "@/hooks/use-sync";
 import { useToday } from "@/hooks/use-today";
-import { useWeight } from "@/hooks/use-weight";
+import { useQuiet, useWeight } from "@/hooks/use-weight";
 import { fieldOf } from "@/lib/fields";
 import { t } from "@/lib/i18n";
 import { sectionOf } from "@/lib/links";
-import { arrange, boardOf, filterOf, type ListFilter, viewsOf } from "@/lib/lists";
+import { arrange, boardOf, filterOf, type ListFilter, QUIET, viewsOf } from "@/lib/lists";
 import { type PlaceName, places } from "@/lib/navigation";
 import { setQuery, useAddress } from "@/lib/route";
 import { cn } from "@/lib/utils";
@@ -52,12 +52,13 @@ function useListFilter(): ListFilter {
 
 /** The list of any type. */
 export function RecordsPage({ type }: { type: EntityType }) {
-  const all = useList(type) as readonly LocalEntity[];
+  const everything = useList(type) as readonly LocalEntity[];
   const filter = useListFilter();
   const { view, find } = filter;
   const only = boardOf(type) && !view ? "" : filter.only;
   const today = useToday();
-  const weightOf = useWeight(type);
+  const all = useQuiet(type, view, everything);
+  const weightOf = useWeight(type, view);
   const rows = useMemo(
     () => arrange(type, all, { view, only, find }, today, weightOf),
     [type, all, view, only, find, today, weightOf],
@@ -77,11 +78,11 @@ export function RecordsPage({ type }: { type: EntityType }) {
   return (
     <Page
       title={title}
-      layout={isBoard && all.length > 0 ? "screen" : "wide"}
+      layout={isBoard && everything.length > 0 ? "screen" : "wide"}
       actions={<CreateButton type={type} />}
     >
-      {all.length > 0 && <ListToolbar type={type} filter={filter} isBoard={isBoard} />}
-      {all.length === 0 ? (
+      {everything.length > 0 && <ListToolbar type={type} filter={filter} isBoard={isBoard} />}
+      {everything.length === 0 ? (
         <Nothing
           icon={icon}
           title={t("{things}: nothing yet", { things: title })}
@@ -103,7 +104,9 @@ export function RecordsPage({ type }: { type: EntityType }) {
         />
       ) : (
         <Nothing icon={SearchXIcon} title={t("Nothing here")}>
-          {t("Nothing in this list matches what you are looking for.")}
+          {view === QUIET && !find
+            ? t("Whoever you have met is here after six weeks without a meeting.")
+            : t("Nothing in this list matches what you are looking for.")}
         </Nothing>
       )}
     </Page>

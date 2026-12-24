@@ -11,7 +11,7 @@ import type { Doc } from "yjs";
 import { useSync } from "@/hooks/use-sync";
 import { useRecordsIn } from "@/hooks/use-text-files";
 import { editorDictionary } from "@/lib/editor-language";
-import { openLink, peopleItems, RecordLinkStyle, recordItems } from "./editor-links";
+import { openLink, pasteRecords, peopleItems, RecordLinkStyle, recordItems } from "./editor-links";
 import { EditorMenu } from "./editor-menu";
 import { EditorView, editorSchema, isWordStart } from "./editor-view";
 
@@ -32,6 +32,7 @@ export default function DraftEditor({ doc, part, onFile }: DraftEditorProps) {
       schema: editorSchema,
       dictionary: editorDictionary,
       links: { onClick: openLink },
+      pasteHandler: pasteRecords(client),
       uploadFile: async (file) => onFile(file),
       collaboration: {
         fragment: doc.getXmlFragment(fragmentNameOf(part)),

@@ -2,10 +2,21 @@ import SwiftUI
 
 @main
 struct UniteApp: App {
-  @State private var store = AccountStore()
+  #if os(macOS)
+    @NSApplicationDelegateAdaptor private var delegate: AppDelegate
+  #else
+    @UIApplicationDelegateAdaptor private var delegate: AppDelegate
+  #endif
+  @State private var store: AccountStore
 
   init() {
     Session.forgetFiles()
+    let store = AccountStore()
+    _store = State(initialValue: store)
+    Notifications.shared.listen { store.open($1, in: $0) }
+    #if os(macOS)
+      store.connectAll()
+    #endif
   }
 
   var body: some Scene {

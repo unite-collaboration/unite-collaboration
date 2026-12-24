@@ -23,17 +23,30 @@ export function FeedbackContent({ feedback }: { feedback: LocalEntity<"feedback"
   return (
     <>
       {data.meetingId && hasTranscript && (
-        <LinkButton
-          variant="outline"
-          size="sm"
-          className="self-start"
-          href={hrefOfTime(data.meetingId, data.at)}
-        >
-          <AudioLinesIcon data-icon="inline-start" />
-          {data.at === null
-            ? t("Open the transcript")
-            : t("Read on in the transcript at {time}", { time: describeTime(data.at) })}
-        </LinkButton>
+        <div className="flex flex-wrap items-center gap-2">
+          <LinkButton variant="outline" size="sm" href={hrefOfTime(data.meetingId, data.at)}>
+            <AudioLinesIcon data-icon="inline-start" />
+            {data.at === null
+              ? t("Open the transcript")
+              : t("Read on in the transcript at {time}", { time: describeTime(data.at) })}
+          </LinkButton>
+          {data.alsoAt.length > 0 && (
+            <>
+              <span className="text-muted-foreground text-sm">{t("and at")}</span>
+              {data.alsoAt.map((at) => (
+                <LinkButton
+                  key={at}
+                  variant="outline"
+                  size="sm"
+                  className="tabular-nums"
+                  href={hrefOfTime(data.meetingId ?? "", at)}
+                >
+                  {describeTime(at)}
+                </LinkButton>
+              ))}
+            </>
+          )}
+        </div>
       )}
       <Section title={t("Ideas")} action={<AddRecord type="idea" sourceId={id} />}>
         {ideas.length > 0 ? (

@@ -102,6 +102,8 @@ export function AnyInput({
     }
     case "time":
       return <Input inputMode="numeric" autoComplete="off" placeholder="16:45" {...props} />;
+    case "times":
+      return <Input autoComplete="off" placeholder="16:45, 1:02:03" {...props} />;
     case "long text":
       return (
         <Textarea

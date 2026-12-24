@@ -49,7 +49,7 @@ const first: Partial<Record<EntityType, string[]>> = {
   meeting: ["type", "startsAt", "endsAt", "on", "location"],
   project: ["status", "ownerId", "area"],
   idea: ["need"],
-  feedback: ["companyId", "contactId", "meetingId", "at"],
+  feedback: ["companyId", "contactId", "meetingId", "at", "alsoAt"],
   payment: ["direction", "amount", "dueOn"],
   recurring_payment: ["direction", "amount", "rhythm", "startsOn"],
 };

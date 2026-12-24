@@ -54,13 +54,19 @@ export class ImportToolsService {
       "create_many",
       {
         description:
-          'Create up to 50 records of any type, in order. If there already is one with the same externalId, it is updated instead, so the same call can be repeated. They can point to each other: give one a ref such as "acme", and write "$acme" instead of its id in any record of the same call, also in a mention such as [Acme](unite:company/$acme). "$" and an externalId works in the same way, also for what came in with an earlier call. Answers with the id of each, or why it was refused. The others are written anyway.',
+          'Create up to 50 records of any type, in order. If there already is one with the same externalId, it stays as it is, so the same call can be repeated: see onConflict. They can point to each other: give one a ref such as "acme", and write "$acme" instead of its id in any record of the same call, also in a mention such as [Acme](unite:company/$acme). "$" and an externalId works in the same way, also for what came in with an earlier call. Answers with the id of each, or why it was refused. The others are written anyway.',
         inputSchema: {
           importId: originSchema.shape.importId,
           records: z.array(newRecordSchema).min(1).max(MAX_AT_ONCE),
+          onConflict: z
+            .enum(["skip", "update", "error"])
+            .default("skip")
+            .describe(
+              "What happens if there already is a record with the same externalId. skip leaves it as it is, update replaces its fields and texts with what you give, and error writes nothing at all. One in the trash comes back with what you give.",
+            ),
         },
       },
-      async ({ records, importId }) => {
+      async ({ records, importId, onConflict }) => {
         const names = records.map(({ data }) => nameOf(data));
         const known = await this.entities.byExternalId(actor, names.filter(isText));
         const planned = records.map((record, index) => {
@@ -78,11 +84,30 @@ export class ImportToolsService {
             ids.set(name, entityId);
           }
         }
+        const isThere = ({ before }: (typeof planned)[number]) => before && !before.deletedAt;
+        const taken = planned.filter(isThere).map(({ data }) => nameOf(data));
+        if (onConflict === "error" && taken.length) {
+          return failure(
+            `There already is a record with the externalId ${taken.map((name) => `"${name}"`).join(", ")}. Nothing was written`,
+          );
+        }
         await this.writer.addEarlier(actor, planned, ids);
         const results: object[] = [];
-        for (const { ref, type, data, before, entityId, ...texts } of planned) {
+        for (const each of planned) {
+          const { ref, type, data, before, entityId, ...texts } = each;
           const { externalId } = data;
           const known = { ...(ref && { ref }), ...(isText(externalId) && { externalId }), type };
+          if (onConflict === "skip" && isThere(each)) {
+            results.push({
+              ...known,
+              id: entityId,
+              // Somebody may have called something else the same.
+              ...(before?.type === type
+                ? { done: "skipped" }
+                : { error: `There is a ${before?.type} with this externalId already` }),
+            });
+            continue;
+          }
           const values = { ...withIds(data, ids), ...(importId && { importId }) };
           const result = before
             ? await this.writer.renew(actor, type, before, values, withMentions(texts, ids))

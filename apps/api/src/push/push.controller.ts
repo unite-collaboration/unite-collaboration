@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Put } from "@nestjs/common";
-import { type PushDevice, pushDeviceSchema } from "@unite/contracts";
+import { type PushDevice, type PushStatus, pushDeviceSchema } from "@unite/contracts";
 import { CurrentPerson, type Person } from "../actors/auth.guard.js";
 import { PushService } from "./push.service.js";
 
@@ -9,8 +9,12 @@ export class PushController {
   constructor(private readonly push: PushService) {}
 
   @Get()
-  async get(@CurrentPerson() { sessionId }: Person) {
-    return { publicKey: await this.push.publicKey(), on: await this.push.isOn(sessionId) };
+  async get(@CurrentPerson() { sessionId }: Person): Promise<PushStatus> {
+    return {
+      publicKey: await this.push.publicKey(),
+      apple: this.push.reachesApps,
+      on: await this.push.isOn(sessionId),
+    };
   }
 
   @Put()

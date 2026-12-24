@@ -37,11 +37,15 @@ final class Session: NSObject {
     configuration.websiteDataStore = WKWebsiteDataStore(forIdentifier: account.id)
     // After the name of the browser. The list of devices shows it.
     configuration.applicationNameForUserAgent = "unite/1.0"
+    // Accounts that are not shown stay connected as well.
+    configuration.preferences.inactiveSchedulingPolicy = .none
     webView = PageView(frame: .zero, configuration: configuration)
     let browser = SystemBrowser()
     askGoogle = { await browser.open($0) }
     super.init()
     configuration.userContentController.add(MessageReceiver(session: self), name: "unite")
+    configuration.userContentController.addScriptMessageHandler(
+      NotificationReceiver(account: account.id), contentWorld: .page, name: "uniteNotifications")
     webView.navigationDelegate = self
     webView.uiDelegate = self
     webView.allowsBackForwardNavigationGestures = true

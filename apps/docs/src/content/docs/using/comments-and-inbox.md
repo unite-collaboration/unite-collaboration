@@ -30,4 +30,7 @@ Some browsers have no service that can wake them up. unite then tells you what i
 Brave, that service is only switched off: turn on _Use Google services for push messaging_ under
 `brave://settings/privacy`, start Brave again, and switch the notifications off and on.
 
+In the [app](/docs/using/apps/), each account has its own switch. If your server is not set up to wake the app up, it tells you
+what is new as long as it is running. On a Mac, its window can be closed, and you hear from all your accounts.
+
 Emails contain the title of a record, but never what somebody wrote.

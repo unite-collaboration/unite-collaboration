@@ -186,14 +186,14 @@ export const withIds = (data: Record<string, unknown>, ids: ReadonlyMap<string, 
     }),
   );
 
+export const mentionById = (text: string, ids: ReadonlyMap<string, string>) =>
+  text.replace(/\(unite:([a-z_]{1,30})\/\$([^)\s]{1,500})\)/g, (whole, type, name) =>
+    ids.has(name) ? `(unite:${type}/${ids.get(name)})` : whole,
+  );
+
 export const withMentions = (texts: Texts, ids: ReadonlyMap<string, string>): Texts =>
   Object.fromEntries(
-    Object.entries(texts).map(([part, text]) => [
-      part,
-      text?.replace(/\(unite:([a-z_]{1,30})\/\$([^)\s]{1,500})\)/g, (whole, type, name) =>
-        ids.has(name) ? `(unite:${type}/${ids.get(name)})` : whole,
-      ),
-    ]),
+    Object.entries(texts).map(([part, text]) => [part, text && mentionById(text, ids)]),
   );
 
 /** Without any date, being part of an import is what makes a new text no news. */

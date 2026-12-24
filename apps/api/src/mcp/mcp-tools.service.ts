@@ -53,7 +53,13 @@ import {
   withoutText,
 } from "./answers.js";
 import { ImportToolsService } from "./import-tools.service.js";
-import { meetingTextShape, textShape, textsOf } from "./record-writer.service.js";
+import {
+  meetingTextShape,
+  mentionById,
+  RecordWriter,
+  textShape,
+  textsOf,
+} from "./record-writer.service.js";
 import { TranscriptToolsService } from "./transcript-tools.service.js";
 
 const INSTRUCTIONS = `unite is a shared workspace for tasks, projects, documents, meetings, contacts, companies, opportunities, proposals, payments, goals, ideas, feedback and conversations. People and agents work in it at the same time.
@@ -62,7 +68,7 @@ People see what you are looking at: reading or changing a record moves your focu
 Call who_is_here to see what others are looking at. If someone is editing a field, do not change that field. The body of a document is different: there, everyone can write at the same time.
 Most records have a text that consists of blocks. Read it with get, then use edit_text to change only the blocks you mean to change. For a long one, get with outline shows its headings first.
 In a text, [Title](unite:task/<id>) mentions a record: people see its current title, and the record shows where it is mentioned. [Name](unite:member/<id>) mentions a person, who then hears about it. Only the id counts. <details><summary>Title</summary> with a blank line, any content and </details> is a toggle. A quote that starts with [!NOTE] 💡 blue is a callout, with any emoji and gray, blue, violet, amber, green or red.
-A meeting has three texts: preparation, notes and result. What was said is in its transcript, which only read_transcript shows. Write [16:45] in the result to point to that place in it.
+A meeting has three texts: preparation, notes and result. What was said is in its transcript, which only read_transcript shows. Write [16:45] in the result to point to that place in it. Feedback has such places in at and alsoAt, and a reference between a meeting and anything else, such as an idea, has one in at. If there is a second recording of the same meeting, its times go on after the first one: see shift in append_transcript.
 Records point to each other with fields such as projectId. find with linkedTo returns what points to a record. Attendees of a meeting and line items of a proposal are records of their own.
 Whatever else is about each other is connected by a reference, a record with fromId and toId. A meeting can have any number of them, for example to every project, opportunity and task that was talked about, and each of those shows the meeting too. For what came out of a meeting, such as a task, create a reference from it to the meeting with kind source. References with kind mentioned follow from the text by themselves. Look with find linkedTo before you create one, so that nothing is connected twice. A field such as projectId is for the one thing a record belongs to.
 Documents can be inside other documents, as deep as you like: see parentId, and outline for an overview.
@@ -107,6 +113,7 @@ export class McpToolsService {
     private readonly uploads: UploadsService,
     private readonly imports: ImportToolsService,
     private readonly transcripts: TranscriptToolsService,
+    private readonly writer: RecordWriter,
   ) {}
 
   async serverFor(actor: Actor): Promise<McpServer> {
@@ -582,7 +589,7 @@ export class McpToolsService {
       "edit_text",
       {
         description:
-          "Write in the text of a record, such as the notes of a task or a meeting. People see your cursor and each block as it appears. Changes are applied in order. Answers with the ids and revisions of what you wrote, not with the text.",
+          "Write in the text of a record, such as the notes of a task or a meeting. People see your cursor and each block as it appears. Changes are applied in order. As in create_many, a mention can name an externalId instead of an id: [Acme](unite:company/$acme). Answers with the ids and revisions of what you wrote, not with the text.",
         inputSchema: {
           id,
           changes: z.array(bodyChangeSchema).min(1).max(50),
@@ -596,7 +603,14 @@ export class McpToolsService {
         try {
           const dates = updatedAt ? { updatedAt } : undefined;
           const { type } = entity;
-          const blocks = await this.documents.change(actor, type, documentId, changes, dates);
+          const ids = new Map<string, string>();
+          await this.writer.addEarlier(actor, changes, ids);
+          const named = changes.map((change) =>
+            "markdown" in change
+              ? { ...change, markdown: mentionById(change.markdown, ids) }
+              : change,
+          );
+          const blocks = await this.documents.change(actor, type, documentId, named, dates);
           const now = await this.entities.get(actor, documentId);
           return json({
             id: documentId,

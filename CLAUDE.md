@@ -59,7 +59,8 @@ marked open there is not decided.
   opens only routes with `@ForAgents()`. Which programs may ask is decided only in `agents/clients.ts`. Every change
   needs a test in `grants`.
 - What goes into an inbox is sent by `notifications/alerts.service.ts`. Emails contain titles, never what somebody
-  wrote. A new kind of device is a `Channel` in `apps/api/src/push`.
+  wrote. A new kind of device is a `Channel` in `apps/api/src/push`. Apple can read what it
+  delivers, so it gets only who did what.
 - What the server fills in (`complete`) or keeps consistent (`tidy`) is in `apps/api/src/sync/completion.ts`. What
   a change means is in `combine` in the contracts, used by the server and the devices.
 - Lists people put in order have a `position`: compare with `comparePositions`, never `localeCompare`, and get

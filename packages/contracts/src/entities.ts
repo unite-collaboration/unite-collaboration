@@ -251,17 +251,17 @@ const ideaFields = z.strictObject({
 });
 
 /** What somebody said about the product. Connected with any number of ideas by references, or with none. */
+const place = z.int().min(0).max(1e6);
 const feedbackFields = z.strictObject({
   statement: text(1_000).regex(/\S/, "Must not be empty").describe("What was said"),
   companyId: id.nullable().describe("Who is behind it"),
   contactId: id.nullable().describe("Who said it"),
   meetingId: id.nullable().describe("Where it was said"),
-  at: z
-    .int()
-    .min(0)
-    .max(1e6)
-    .nullable()
-    .describe("Where in the transcript of that meeting, in seconds"),
+  at: place.nullable().describe("Where in the transcript of that meeting, in seconds"),
+  alsoAt: z
+    .array(place)
+    .max(100)
+    .describe("Where else in the same transcript it came up again, in seconds"),
   source: shortText.describe("Where it is from, if not from a meeting"),
   saidOn: day.nullable(),
   important: z.boolean(),
@@ -275,6 +275,9 @@ const referenceFields = z.strictObject({
     ),
   fromId: id.describe("Record that mentions the other one, for example a meeting"),
   toId: id.describe("Record it is about, for example a project that was talked about there"),
+  at: place
+    .nullable()
+    .describe("If one of the two is a meeting: where in its transcript, in seconds"),
 });
 
 const proposalFields = z.strictObject({
@@ -629,6 +632,7 @@ export const entityDefinitions = {
       contactId: null,
       meetingId: null,
       at: null,
+      alsoAt: [],
       source: "",
       saidOn: null,
       important: false,
@@ -636,14 +640,14 @@ export const entityDefinitions = {
   },
   reference: {
     create: referenceFields
-      .partial({ kind: true })
+      .partial({ kind: true, at: true })
       .refine(({ fromId, toId }) => fromId !== toId, { message: "Nothing refers to itself" })
       .refine(({ kind }) => kind !== "mentioned", {
         message: "Mention it in the text, then this follows by itself",
       }),
     // Another record is another entry.
-    update: z.strictObject({}),
-    defaults: { kind: "related" },
+    update: referenceFields.pick({ at: true }).partial(),
+    defaults: { kind: "related", at: null },
   },
   proposal: {
     create: proposalFields.omit({ number: true }).partial().required({ title: true }),
