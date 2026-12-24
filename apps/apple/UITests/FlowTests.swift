@@ -161,35 +161,16 @@ final class FlowTests: XCTestCase {
       let asking = [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")]
       press(wait(in: asking, for: { $0.buttons.matching(labels(["Continue", "Fortfahren"])) }, "the question of the system"))
     #else
-      // Whatever a test does while such a question is open, it would first press "Cancel" by itself.
-      let monitor = addUIInterruptionMonitor(withDescription: "The question of the system") { [labels] question in
-        let button = question.buttons.matching(labels(["Continue", "Fortfahren"])).firstMatch
-        guard button.exists else { return false }
-        button.click()
-        return true
-      }
-      defer { removeUIInterruptionMonitor(monitor) }
+      // Its buttons have no label for tests, only a title. Whatever else a test does while it is open, it would first
+      // press "Cancel" by itself.
+      let isAgreeing = NSPredicate(format: "title IN %@", ["Continue", "Fortfahren"])
+      let asking = other("com.apple.UserNotificationCenter") ?? app
+      let button = asking.buttons.matching(isAgreeing).firstMatch
       let end = Date.now.addingTimeInterval(60)
       while Date.now < end, smallWindow() == nil { RunLoop.current.run(until: .now + 1) }
-      guard let question = smallWindow() else { return XCTFail("Did not find the question of the system") }
       picture("question")
-      // Like somebody's hand, without the test looking at what is open. The right one of its two buttons.
-      let button = CGPoint(x: question.minX + question.width * 0.72, y: question.minY + question.height * 0.875)
-      for type in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
-        CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: button, mouseButton: .left)?
-          .post(tap: .cghidEventTap)
-        Thread.sleep(forTimeInterval: 0.2)
-      }
-      print("Pressed at", Date.now)
-      RunLoop.current.run(until: .now + 3)
-      if smallWindow() == nil { return picture("after the question") }
-      print("It is still there")
-      if let asking = other("com.apple.UserNotificationCenter") {
-        let button = asking.buttons.matching(labels(["Continue", "Fortfahren"])).firstMatch
-        if button.waitForExistence(timeout: 10) { return button.click() }
-      }
-      // Only so that the test notices the question.
-      app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).click()
+      XCTAssert(button.waitForExistence(timeout: 20), "Did not find the question of the system: \(asking.debugDescription)")
+      button.click()
     #endif
   }
 

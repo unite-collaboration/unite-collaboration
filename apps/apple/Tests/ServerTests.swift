@@ -175,7 +175,7 @@ private struct TookTooLong: Error {}
 @MainActor
 private func until(_ isTrue: () -> Bool) async throws {
   // Simulators at GitHub are slow at first.
-  for _ in 0..<900 {
+  for _ in 0..<1_800 {
     if isTrue() { return }
     try await Task.sleep(for: .milliseconds(100))
   }
