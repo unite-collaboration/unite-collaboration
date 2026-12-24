@@ -179,6 +179,10 @@ final class FlowTests: XCTestCase {
     let link = wait(in: places.compactMap(\.self), for: { $0.links.matching(person) }, "\(name) at Google")
     picture("at Google")
     press(link)
+    #if os(iOS)
+      // Right after it has opened, the page may miss that.
+      for _ in 1...2 where !link.waitForNonExistence(timeout: 20) { press(link) }
+    #endif
     let first = String(name.prefix { $0 != " " })
     showSidebar(of: first)
   }

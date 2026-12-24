@@ -73,7 +73,10 @@ import WebKit
     }
     func updateUIView(_: PageFrame, context _: Context) {}
     static func dismantleUIView(_ frame: PageFrame, coordinator _: ()) {
-      for case let page as PageView in frame.subviews { page.keepAwake() }
+      // Afterwards: whatever changes the window makes SwiftUI draw at once, while it is still busy with this.
+      Task {
+        for case let page as PageView in frame.subviews { page.keepAwake() }
+      }
     }
   }
 

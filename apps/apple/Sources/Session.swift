@@ -73,7 +73,8 @@ final class Session: NSObject {
       Task { await self?.readPerson() }
     }.store(in: &watching)
     #if os(iOS)
-      webView.keepAwake()
+      // Only when the store knows this session: changing the window makes SwiftUI draw at once, which would ask for another.
+      Task { if webView.superview == nil { webView.keepAwake() } }
     #endif
     open()
   }
