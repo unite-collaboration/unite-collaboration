@@ -116,6 +116,8 @@ marked open there is not decided.
   `WKWebsiteDataStore` of its own. Which address stays in the app is decided only in `Route.swift`, and what a
   link from outside may open only in `DeepLink.swift`: pages, never `/api`. The overview of
   accounts is native and apart from the page, which only asks for it (`lib/app.ts`) and never learns which others there are.
+  On iOS, a page that is not shown stays in the window behind everything else (`keepAwake`), or the system puts it to sleep
+  and its account hears nothing.
   On a Mac the page goes up to the top of the window: `data-titlebar` in `index.css` makes room for its buttons. After a change, look at the pictures of all three devices. Texts go into
   `Localizable.xcstrings`, with their German.
 - Google refuses to be shown in an app, so that part happens in the browser of the system. The app needs no client of

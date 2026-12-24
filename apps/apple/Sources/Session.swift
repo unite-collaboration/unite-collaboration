@@ -72,6 +72,9 @@ final class Session: NSObject {
     webView.publisher(for: \.url).sink { [weak self] _ in
       Task { await self?.readPerson() }
     }.store(in: &watching)
+    #if os(iOS)
+      webView.keepAwake()
+    #endif
     open()
   }
 
@@ -110,7 +113,11 @@ final class Session: NSObject {
     webView.navigationDelegate = nil
     webView.uiDelegate = nil
     webView.configuration.userContentController.removeAllScriptMessageHandlers()
-    webView.removeFromSuperview()
+    #if os(iOS)
+      webView.close()
+    #else
+      webView.removeFromSuperview()
+    #endif
     webView.loadHTMLString("", baseURL: nil)
     preview = nil
   }
@@ -215,6 +222,8 @@ extension Session: WKNavigationDelegate {
     log.notice("Loaded")
     #if os(macOS)
       self.webView.tellTitlebar()
+    #else
+      self.webView.tellVisibility()
     #endif
     Task { await readPerson() }
   }

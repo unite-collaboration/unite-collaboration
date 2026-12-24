@@ -63,11 +63,69 @@ import WebKit
     }
   }
 #else
-  typealias PageView = WKWebView
-
   struct WebView: UIViewRepresentable {
     let webView: PageView
-    func makeUIView(context _: Context) -> PageView { webView }
-    func updateUIView(_: PageView, context _: Context) {}
+
+    func makeUIView(context _: Context) -> PageFrame {
+      let frame = PageFrame()
+      webView.show(in: frame)
+      return frame
+    }
+    func updateUIView(_: PageFrame, context _: Context) {}
+    static func dismantleUIView(_ frame: PageFrame, coordinator _: ()) {
+      for case let page as PageView in frame.subviews { page.keepAwake() }
+    }
+  }
+
+  /// Where a page is while somebody can see it.
+  final class PageFrame: UIView {}
+
+  /// The system puts a page to sleep that is in no window, and its account would no longer hear what is new. So a page that
+  /// is not shown stays in the window, behind everything else, and is told that nobody sees it.
+  final class PageView: WKWebView {
+    private var isClosed = false
+    var isShown: Bool { superview is PageFrame && window != nil }
+
+    func show(in frame: PageFrame) {
+      place(in: frame)
+      isUserInteractionEnabled = true
+      accessibilityElementsHidden = false
+      tellVisibility()
+    }
+
+    /// Before the app has a window there is nothing to do: the page that is shown comes first.
+    func keepAwake() {
+      let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+      guard !isClosed, let window = window ?? scenes.compactMap(\.keyWindow).first else { return }
+      endEditing(true)
+      place(in: window)
+      isUserInteractionEnabled = false
+      accessibilityElementsHidden = true
+      tellVisibility()
+    }
+
+    func close() {
+      isClosed = true
+      removeFromSuperview()
+    }
+
+    private func place(in view: UIView) {
+      // Without a size, the page would lay out everything anew each time.
+      frame = view.bounds.isEmpty ? frame : view.bounds
+      autoresizingMask = [.flexibleWidth, .flexibleHeight]
+      view.insertSubview(self, at: 0)
+    }
+
+    /// WebKit takes a page for visible as soon as it is in a window. It would mark messages as read that nobody saw.
+    func tellVisibility() {
+      let change =
+        superview is PageFrame
+        ? "delete document.visibilityState; delete document.hidden"
+        : """
+          Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+          Object.defineProperty(document, "hidden", { configurable: true, get: () => true })
+          """
+      evaluateJavaScript("{ \(change); document.dispatchEvent(new Event('visibilitychange')) }")
+    }
   }
 #endif

@@ -208,12 +208,11 @@ final class NotificationReceiver: NSObject, WKScriptMessageHandlerWithReply {
     return (await Notifications.shared.answer(body, for: account, isLookedAt: isLookedAt), nil)
   }
 
-  /// The page of an account that is not open is in no window.
   private func isLookedAt(_ page: WKWebView) -> Bool {
     #if os(macOS)
       NSApp.isActive && page.window?.isKeyWindow == true
     #else
-      UIApplication.shared.applicationState == .active && page.window != nil
+      UIApplication.shared.applicationState == .active && (page as? PageView)?.isShown == true
     #endif
   }
 }
