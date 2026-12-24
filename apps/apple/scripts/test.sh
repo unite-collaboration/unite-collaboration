@@ -9,10 +9,23 @@ rm -rf "$results" build/tests.xcresult
 mkdir -p "$results"
 xcodegen --quiet || exit 1
 export TEST_RUNNER_UNITE_SERVER="${UNITE_SERVER:-http://localhost:3000}"
+# What the app on a device says about itself. Afterwards, the device no longer has it.
+if [ "$destination" != platform=macOS ]; then
+  device="${destination##*name=}"
+  device="${device%%,*}"
+  xcrun simctl bootstatus "$device" -b >/dev/null 2>&1 || true
+  xcrun simctl spawn "$device" log stream --level info --style compact \
+    --predicate 'subsystem == "com.unite-collaboration.app"' >build/app.log 2>&1 &
+  listener=$!
+fi
 xcodebuild test -project Unite.xcodeproj -scheme Unite -destination "$destination" \
   -retry-tests-on-failure -test-iterations 2 \
   -derivedDataPath build/derived -resultBundlePath build/tests.xcresult >build/xcodebuild.log 2>&1
 status=$?
+if [ -n "${listener:-}" ]; then
+  kill "$listener" 2>/dev/null || true
+  cut -c 1-400 build/app.log | tail -n 300 >"$results/app.txt"
+fi
 {
   grep -a "^On the screen:" build/xcodebuild.log | tail -n 2
   grep -aE "\.swift:[0-9]+.*(error|warning):|^xcodebuild: error|^✔|^✘|^Test Case|\*\* " build/xcodebuild.log
@@ -21,22 +34,12 @@ status=$?
 } >"$results/log.txt"
 # What the app says about itself, for when something fails.
 if [ $status -ne 0 ]; then
-  about='subsystem == "com.unite-collaboration.app" OR (process == "Unite" AND subsystem == "com.apple.AuthenticationServices")'
-  case "$destination" in
-    platform=macOS)
-      read_log=(log)
-      # Who asks, and who shows the page of Google.
-      about+=' OR process == "SafariLaunchAgent" OR (process == "Safari" AND eventMessage CONTAINS[c] "authenticat")'
-      ;;
-    *)
-      # The device is off again after the test, but keeps its log.
-      device="${destination##*name=}"
-      device="${device%%,*}"
-      xcrun simctl bootstatus "$device" -b >/dev/null 2>&1 || true
-      read_log=(xcrun simctl spawn "$device" log)
-      ;;
-  esac
-  "${read_log[@]}" show --last 15m --info --style compact --predicate "$about" 2>&1 | cut -c 1-400 | tail -n 300 >"$results/app.txt"
+  if [ "$destination" = platform=macOS ]; then
+    about='subsystem == "com.unite-collaboration.app" OR (process == "Unite" AND subsystem == "com.apple.AuthenticationServices")'
+    # Who asks, and who shows the page of Google.
+    about+=' OR process == "SafariLaunchAgent" OR (process == "Safari" AND eventMessage CONTAINS[c] "authenticat")'
+    log show --last 15m --info --style compact --predicate "$about" 2>&1 | cut -c 1-400 | tail -n 300 >"$results/app.txt"
+  fi
   grep -aE "^ +t = |^Pressed|^It is still|^On the screen|Test Case" build/xcodebuild.log |
     grep -vE "Checking|Capturing|Requesting" >"$results/steps.txt"
 fi

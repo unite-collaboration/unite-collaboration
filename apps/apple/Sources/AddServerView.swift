@@ -39,6 +39,7 @@ struct AddServerView: View {
           #endif
         if let problem {
           Text(problem.text).font(.callout).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("problem")
         }
       }
       Button(action: add) {

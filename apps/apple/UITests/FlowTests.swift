@@ -153,7 +153,15 @@ final class FlowTests: XCTestCase {
       field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
     }
     field.typeText(text)
-    press(app.buttons["add-server"])
+    // On a slow machine, the keyboard is still moving the button away when it is pressed.
+    let button = app.buttons["add-server"]
+    let problem = app.staticTexts["problem"]
+    for _ in 1...3 where button.exists && !problem.exists {
+      press(button)
+      let end = Date.now.addingTimeInterval(20)
+      while Date.now < end, button.exists, !problem.exists { RunLoop.current.run(until: .now + 0.5) }
+    }
+    XCTAssert(problem.exists || !button.exists, "Nothing happened after entering \(text)")
   }
 
   private func signIn(as name: String) {
