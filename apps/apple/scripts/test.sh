@@ -22,10 +22,16 @@ status=$?
 if [ $status -ne 0 ]; then
   about='subsystem == "com.unite-collaboration.app" OR (process == "Unite" AND subsystem == "com.apple.AuthenticationServices")'
   case "$destination" in
-    platform=macOS) read_log=(log) ;;
+    platform=macOS)
+      read_log=(log)
+      # Who asks, and who shows the page of Google.
+      about+=' OR process == "SafariLaunchAgent" OR (process == "Safari" AND eventMessage CONTAINS[c] "authenticat")'
+      ;;
     *) read_log=(xcrun simctl spawn booted log) ;;
   esac
-  "${read_log[@]}" show --last 15m --info --style compact --predicate "$about" 2>&1 | tail -n 150 >"$results/app.txt"
+  "${read_log[@]}" show --last 15m --info --style compact --predicate "$about" 2>&1 | cut -c 1-400 | tail -n 300 >"$results/app.txt"
+  grep -aE "^ +t = |^Pressed|^It is still|^On the screen|Test Case" build/xcodebuild.log |
+    grep -vE "Checking|Capturing|Requesting" >"$results/steps.txt"
 fi
 if [ -d build/tests.xcresult ]; then
   xcrun xcresulttool export attachments --path build/tests.xcresult --output-path build/attachments >/dev/null

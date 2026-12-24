@@ -171,8 +171,19 @@ final class FlowTests: XCTestCase {
       defer { removeUIInterruptionMonitor(monitor) }
       let end = Date.now.addingTimeInterval(60)
       while Date.now < end, smallWindow() == nil { RunLoop.current.run(until: .now + 1) }
-      XCTAssertNotNil(smallWindow(), "Did not find the question of the system")
+      guard let question = smallWindow() else { return XCTFail("Did not find the question of the system") }
       picture("question")
+      // Like somebody's hand, without the test looking at what is open. The right one of its two buttons.
+      let button = CGPoint(x: question.minX + question.width * 0.72, y: question.minY + question.height * 0.875)
+      for type in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
+        CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: button, mouseButton: .left)?
+          .post(tap: .cghidEventTap)
+        Thread.sleep(forTimeInterval: 0.2)
+      }
+      print("Pressed at", Date.now)
+      RunLoop.current.run(until: .now + 3)
+      if smallWindow() == nil { return picture("after the question") }
+      print("It is still there")
       if let asking = other("com.apple.UserNotificationCenter") {
         let button = asking.buttons.matching(labels(["Continue", "Fortfahren"])).firstMatch
         if button.waitForExistence(timeout: 10) { return button.click() }
