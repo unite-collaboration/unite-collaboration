@@ -116,20 +116,41 @@ it("keeps to the end of the month, also after a short one", () => {
 });
 
 it("rounds tax once per rate", () => {
-  const item = { proposalId: "", title: "", description: "", position: "a0", unit: "" };
+  const item = {
+    proposalId: "",
+    title: "",
+    description: "",
+    position: "a0",
+    unit: "",
+    maxQuantity: null,
+    rhythm: null,
+  };
   expect(
     totalOf([
       { ...item, quantity: 1, unitPrice: 33, taxRate: 20 },
       { ...item, quantity: 1, unitPrice: 33, taxRate: 20 },
       { ...item, quantity: 2.5, unitPrice: 101, taxRate: 10 },
     ]),
-  ).toEqual({ discount: 0, net: 319, tax: 38, gross: 357 });
+  ).toEqual({ discount: 0, net: 319, tax: 38, gross: 357, recurring: [] });
   // The discount comes off before the tax, for each rate.
   const items = [
     { ...item, quantity: 1, unitPrice: 10_000, taxRate: 20 },
     { ...item, quantity: 1, unitPrice: 5_005, taxRate: 10 },
   ];
-  expect(totalOf(items, 10)).toEqual({ discount: 1_501, net: 13_504, tax: 2_250, gross: 15_754 });
+  const reduced = { discount: 1_501, net: 13_504, tax: 2_250, gross: 15_754 };
+  expect(totalOf(items, 10)).toEqual({ ...reduced, recurring: [] });
+  // What is paid every month is never mixed with what is paid once.
+  const monthly = {
+    ...item,
+    quantity: 1,
+    unitPrice: 1_000,
+    taxRate: 20,
+    rhythm: "monthly" as const,
+  };
+  expect(totalOf([...items, monthly], 10)).toEqual({
+    ...reduced,
+    recurring: [{ rhythm: "monthly", discount: 100, net: 900, tax: 180, gross: 1_080 }],
+  });
   expect(totalOf(items, 100)).toMatchObject({ net: 0, gross: 0 });
 });
 
