@@ -72,7 +72,7 @@ final class FlowTests: XCTestCase {
     #if os(iOS)
       press(toggle)
       let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons
-        .matching(labels("Allow", "Erlauben")).firstMatch
+        .matching(labels(["Allow", "Erlauben"])).firstMatch
       if allow.waitForExistence(timeout: 60) { allow.tap() }
       let explained = NSPredicate(format: "label CONTAINS 'As long as the app is running'")
       XCTAssert(app.webViews.staticTexts.matching(explained).firstMatch.waitForExistence(timeout: 60))
@@ -159,23 +159,26 @@ final class FlowTests: XCTestCase {
   private func agree() {
     #if os(iOS)
       let asking = [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")]
-      press(wait(in: asking, for: { $0.buttons.matching(labels("Continue", "Fortfahren")) }, "the question of the system"))
+      press(wait(in: asking, for: { $0.buttons.matching(labels(["Continue", "Fortfahren"])) }, "the question of the system"))
     #else
-      // No program that a test can look into asks this, so only its place on the screen is known.
-      let end = Date.now.addingTimeInterval(60)
-      while Date.now < end {
-        RunLoop.current.run(until: .now + 1)
-        guard let question = smallWindow() else { continue }
-        picture("question")
-        let window = app.windows.firstMatch
-        let corner = window.frame.origin
-        // The right one of its two buttons.
-        let button = CGVector(
-          dx: question.minX + question.width * 0.72 - corner.x, dy: question.minY + question.height * 0.875 - corner.y)
-        window.coordinate(withNormalizedOffset: .zero).withOffset(button).click()
-        return
+      // Whatever a test does while such a question is open, it would first press "Cancel" by itself.
+      let monitor = addUIInterruptionMonitor(withDescription: "The question of the system") { [labels] question in
+        let button = question.buttons.matching(labels(["Continue", "Fortfahren"])).firstMatch
+        guard button.exists else { return false }
+        button.click()
+        return true
       }
-      XCTFail("Did not find the question of the system")
+      defer { removeUIInterruptionMonitor(monitor) }
+      let end = Date.now.addingTimeInterval(60)
+      while Date.now < end, smallWindow() == nil { RunLoop.current.run(until: .now + 1) }
+      XCTAssertNotNil(smallWindow(), "Did not find the question of the system")
+      picture("question")
+      if let asking = other("com.apple.UserNotificationCenter") {
+        let button = asking.buttons.matching(labels(["Continue", "Fortfahren"])).firstMatch
+        if button.waitForExistence(timeout: 10) { return button.click() }
+      }
+      // Only so that the test notices the question.
+      app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).click()
     #endif
   }
 
@@ -217,19 +220,24 @@ final class FlowTests: XCTestCase {
   }
 
   private func openAccounts(of name: String) {
-    press(menu(of: name))
     let item = app.webViews.descendants(matching: .any).matching(
       NSPredicate(format: "label == 'Switch account'")).firstMatch
-    XCTAssert(item.waitForExistence(timeout: 10))
+    press(menu(of: name), until: item)
     picture("menu of \(name)")
-    press(item)
-    // While the menu is still moving, it may miss that.
-    if !app.buttons["add-account"].waitForExistence(timeout: 10), item.exists { press(item) }
-    XCTAssert(app.buttons["add-account"].waitForExistence(timeout: 10))
+    press(item, until: app.buttons["add-account"])
+  }
+
+  /// While something is still moving, it may miss that it was pressed.
+  private func press(_ element: XCUIElement, until next: XCUIElement) {
+    for _ in 1...3 where !next.exists {
+      if element.exists { press(element) }
+      _ = next.waitForExistence(timeout: 10)
+    }
+    XCTAssert(next.exists, "Nothing happened after pressing \(element)")
   }
 
   /// The system speaks the language of the device, whatever the app speaks.
-  private func labels(_ any: String...) -> NSPredicate { NSPredicate(format: "label IN %@", any) }
+  private func labels(_ any: [String]) -> NSPredicate { NSPredicate(format: "label IN %@", any) }
 
   /// A program of the system. On a Mac, the test ends if there is none of that name.
   private func other(_ id: String) -> XCUIApplication? {
