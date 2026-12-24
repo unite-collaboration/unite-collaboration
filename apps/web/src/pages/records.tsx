@@ -11,6 +11,7 @@ import { Page } from "@/components/page";
 import { RecentDocuments } from "@/components/recent-documents";
 import { RecordBoard } from "@/components/record-board";
 import { RecordTable } from "@/components/record-table";
+import { RecurringNote } from "@/components/recurring-note";
 import { Toolbar, Views } from "@/components/toolbar";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { useSorting } from "@/hooks/use-sorting";
@@ -109,6 +110,7 @@ export function RecordsPage({ type }: { type: EntityType }) {
             : t("Nothing in this list matches what you are looking for.")}
         </Nothing>
       )}
+      {type === "payment" && !view && !find && <RecurringNote only={filter.only} />}
     </Page>
   );
 }

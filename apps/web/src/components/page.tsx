@@ -44,6 +44,8 @@ interface PageProps {
   bar?: { title: string; content: ReactNode };
   /** On the right, for what is worth knowing about it. */
   panel?: ReactNode;
+  /** At the bottom of the screen, wherever somebody is on the page. Only where the panel is below. */
+  foot?: ReactNode;
   /** The record it is about, if it is about one. */
   entity?: LocalEntity;
   /** Something else people can be at together, such as a conversation. */
@@ -53,7 +55,17 @@ interface PageProps {
 
 /** The frame of every page: where you are, what you can do, and what it is about. */
 export function Page(props: PageProps) {
-  const { title, parents = [], actions, layout = "wide", bar, panel, entity, children } = props;
+  const {
+    title,
+    parents = [],
+    actions,
+    layout = "wide",
+    bar,
+    panel,
+    foot,
+    entity,
+    children,
+  } = props;
   const meetingPoint = entity?.id ?? props.meetingPoint;
   const parent = parents.at(-1);
   useEffect(() => {
@@ -142,6 +154,7 @@ export function Page(props: PageProps) {
           </div>
         </div>
       )}
+      {foot && <div className="sticky bottom-0 z-10 mt-auto lg:hidden">{foot}</div>}
     </RecordMenuArea>
   );
 }

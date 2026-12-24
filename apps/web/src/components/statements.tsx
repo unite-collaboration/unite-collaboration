@@ -3,7 +3,7 @@ import { useClient, useList } from "@/hooks/use-sync";
 import { t } from "@/lib/i18n";
 import { companyBehind, ideasFrom, outcomesOf } from "@/lib/statements";
 import { AddRecord } from "./add-record";
-import { RecordBadge } from "./record-badge";
+import { RecordBadge, StateName } from "./record-badge";
 import { RecordRow } from "./record-rows";
 import { Section } from "./section";
 import { TableFrame } from "./table-frame";
@@ -51,18 +51,35 @@ export function WhatTheySaid({ entity: { id, type } }: { entity: LocalEntity }) 
 
 const dateOf = ({ data, createdAt }: LocalEntity<"feedback">) => data.saidOn ?? createdAt;
 
-/** The ideas it led to, and the projects and tasks those led to. */
+/**
+ * The ideas it led to, and the projects and tasks those led to. Each says how far it is: whoever reads this to
+ * a customer must not promise what is still open.
+ */
 function WhatBecame({ feedbackId }: { feedbackId: string }) {
   const client = useClient();
   const ideas = ideasFrom(client, feedbackId);
-  const found = ideas.flatMap((idea) => [idea as LocalEntity, ...outcomesOf(client, idea.id)]);
-  if (!found.length) return null;
+  const outcomes = [...new Set(ideas.flatMap((idea) => outcomesOf(client, idea.id)))];
+  if (!ideas.length) return null;
   return (
-    <span className="flex flex-wrap items-center gap-1.5 pl-6 text-muted-foreground text-xs">
-      {t("Became of it")}
-      {[...new Set(found)].map((each) => (
-        <RecordBadge key={each.id} entity={each} />
-      ))}
+    <span className="flex flex-col gap-1.5 pl-6 text-muted-foreground text-xs">
+      <Known
+        title={ideas.length > 1 ? t("There are ideas about it:") : t("There is an idea about it:")}
+        entities={ideas as LocalEntity[]}
+      />
+      {outcomes.length > 0 && <Known title={t("This led to:")} entities={outcomes} />}
     </span>
   );
 }
+
+const Known = ({ title, entities }: { title: string; entities: readonly LocalEntity[] }) => (
+  <span className="flex flex-wrap items-center gap-1.5">
+    {title}
+    {entities.map((each) => (
+      <span key={each.id} className="flex min-w-0 max-w-full items-center gap-1.5">
+        <RecordBadge entity={each} />
+        <span aria-hidden="true">·</span>
+        <StateName entity={each} />
+      </span>
+    ))}
+  </span>
+);

@@ -2,15 +2,15 @@ import type { TextPartName, TypeWithBody } from "@unite/contracts";
 import type { Body, LocalEntity } from "@unite/sync";
 import { lazy, Suspense } from "react";
 import { useBody } from "@/hooks/use-body";
-import type { Place } from "@/hooks/use-comments";
+import type { Draft } from "@/hooks/use-comments";
 
 const Editor = lazy(() => import("./editor"));
 
 export interface TextProps {
   entity: LocalEntity;
   /** The place somebody is writing a comment about. */
-  draft?: Place | undefined;
-  onComment: (draft: Place) => void;
+  draft?: Draft | undefined;
+  onComment: (draft: Draft) => void;
 }
 
 /** The text of an entity. */

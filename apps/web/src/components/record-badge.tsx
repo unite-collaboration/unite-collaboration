@@ -50,6 +50,18 @@ export function kindOf(entity: LocalEntity) {
   return state ? `${name}: ${nameOfOption(state.option)}` : name;
 }
 
+/** How far a record is, in words, for where people decide by it. Not everybody can read the colour of an icon. */
+export function StateName({ entity, className }: RecordProps) {
+  const state = stateOf(entity);
+  // What a company is does not change while people work on it.
+  if (!state || state.field === "kind") return null;
+  return (
+    <span className={cn("shrink-0", textTones[state.tone], className)}>
+      {nameOfOption(state.option)}
+    </span>
+  );
+}
+
 /** Another record, wherever one is mentioned. */
 export const RecordBadge = ({ entity, className }: RecordProps) => (
   <Badge

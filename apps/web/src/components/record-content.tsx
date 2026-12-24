@@ -2,13 +2,13 @@ import { hasBody } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { CheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import type { Draft } from "@/hooks/use-comments";
 import { useClient } from "@/hooks/use-sync";
 import { today } from "@/hooks/use-today";
 import { useOwnAgent } from "@/lib/agent";
 import { t } from "@/lib/i18n";
 import { BodyEditor } from "./body-editor";
 import { CallStatus } from "./call-status";
-import type { Draft } from "./comments";
 import { FeedbackContent } from "./feedback-content";
 import { FileActions, FileContent } from "./file-content";
 import { GoalContent } from "./goal-content";
@@ -17,6 +17,7 @@ import { LineItems } from "./line-items";
 import { MeetingContent } from "./meeting-content";
 import { OpportunityContent } from "./opportunity-content";
 import { ProjectTasks } from "./project-tasks";
+import { ProposalStep } from "./proposal-step";
 import { LongField, TitleField } from "./record-fields";
 import { RecurringDates } from "./recurring-dates";
 import { WhatTheySaid } from "./statements";
@@ -73,7 +74,12 @@ function Content({ entity, draft, onComment }: RecordContentProps) {
       {type === "feedback" && <FeedbackContent feedback={entity as LocalEntity<"feedback">} />}
       {type === "goal" && <GoalContent entity={entity} />}
       {(type === "company" || type === "contact") && <WhatTheySaid entity={entity} />}
-      {type === "proposal" && <LineItems proposalId={id} />}
+      {type === "proposal" && (
+        <>
+          <ProposalStep proposal={entity as LocalEntity<"proposal">} />
+          <LineItems proposalId={id} />
+        </>
+      )}
       {type === "recurring_payment" && (
         <RecurringDates entity={entity as LocalEntity<"recurring_payment">} />
       )}

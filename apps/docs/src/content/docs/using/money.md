@@ -20,8 +20,16 @@ description: From an opportunity to a proposal, to money in the bank, to what is
 - **Where it stands** is a short text that is overwritten each time. The history keeps what it said before.
 - **Who has a say** lists the people at the customer: who speaks for you (`champion`), who signs (`decider`), who is
   against it (`blocker`) and who will work with it (`user`). One person can be several of these.
+- **Proposals** are listed on the page of an opportunity, and _New proposal_ makes one that knows the company and the contact.
 - **Won?** unite offers to start the project, with the company, the contact and the person responsible. From then on, each
   leads to the other.
+
+## After a proposal was sent
+
+- **Sent:** unite offers to plan a follow-up. That is a task that waits for an answer and is under _Today_ a week later, or on the last
+  day the proposal is valid. It is the next step of the opportunity, too. As long as nobody has planned one, the page of the proposal says so.
+- **Accepted:** the page of the proposal offers what usually comes next: to mark the opportunity as won, to plan the payment, and to start the
+  project. Everything known is filled in and can be changed first. What is charged again and again becomes a recurring payment.
 
 ## Good to know
 
@@ -38,7 +46,8 @@ description: From an opportunity to a proposal, to money in the bank, to what is
   still without a payment.
 - **Recurring payments** are one record for all their dates. If one date turns out differently, add a payment
   for that date only, with the pencil next to it. The forecast then counts it instead, and an amount of 0 skips
-  the date. _Paid as planned_ settles the next one.
+  the date. _Paid as planned_ settles the next one. They have a list of their own, and below the payments, unite says how many
+  there are and what they add up to.
 
 ## How the forecast is calculated
 

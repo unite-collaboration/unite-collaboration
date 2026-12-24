@@ -3,14 +3,14 @@ import type { LocalEntity } from "@unite/sync";
 import { useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useComments } from "@/hooks/use-comments";
+import { type Draft, useComments } from "@/hooks/use-comments";
 import { canBeLinked, useLinks } from "@/hooks/use-links";
 import { useList } from "@/hooks/use-sync";
 import { t } from "@/lib/i18n";
 import { nameWithin } from "@/lib/links";
 import { setQuery, showPanelBeside, useAddress } from "@/lib/route";
 import { Attachments } from "./attachments";
-import { Comments, type Draft } from "./comments";
+import { Comments } from "./comments";
 import { Links } from "./links";
 import { RecordFields } from "./record-fields";
 

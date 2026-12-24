@@ -59,6 +59,14 @@ export function MeetingOutcome({ meeting: { id, data } }: { meeting: LocalEntity
           preset={{ meetingId: id, companyId: data.companyId, saidOn: dayOfMeeting(data) }}
         />
         <AddRecord type="idea" label={t("Idea")} sourceId={id} />
+        {!data.opportunityId && (
+          <AddRecord
+            type="opportunity"
+            label={t("Opportunity")}
+            preset={{ companyId: data.companyId }}
+            sourceId={id}
+          />
+        )}
       </div>
     </Section>
   );

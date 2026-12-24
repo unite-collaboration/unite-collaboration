@@ -8,13 +8,14 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { type Draft, NOWHERE } from "@/hooks/use-comments";
 import { useEntity, useViewing } from "@/hooks/use-sync";
 import { t } from "@/lib/i18n";
 import { hrefOf, titleOf, typeNames } from "@/lib/links";
 import { closeBeside, useAddress } from "@/lib/route";
-import type { Draft } from "./comments";
 import { LinkButton } from "./link-button";
 import { Visitors } from "./presence";
+import { QuickComment } from "./quick-comment";
 import { RecordActions, RecordContent } from "./record-content";
 import { RecordMenu, RecordMenuArea } from "./record-menu";
 import { RecordPanel } from "./record-panel";
@@ -38,6 +39,7 @@ export function RecordDrawer() {
 
 function Details({ entity }: { entity: LocalEntity }) {
   const [draft, setDraft] = useState<Draft>();
+  const { besidePanel } = useAddress();
   useViewing(entity);
   return (
     <>
@@ -71,6 +73,11 @@ function Details({ entity }: { entity: LocalEntity }) {
           className="border-t pt-5"
         />
       </RecordMenuArea>
+      {besidePanel !== "comments" && (
+        <div className="lg:hidden">
+          <QuickComment targetId={entity.id} onSent={() => setDraft({ ...NOWHERE })} />
+        </div>
+      )}
     </>
   );
 }

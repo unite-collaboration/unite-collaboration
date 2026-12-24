@@ -6,6 +6,7 @@ import {
 } from "@blocknote/react";
 import { type Actor, canBeMentioned, displayName, MEMBER } from "@unite/contracts";
 import type { SyncClient } from "@unite/sync";
+import { BotIcon } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { stateOf } from "@/lib/choices";
 import { language, t } from "@/lib/i18n";
@@ -25,6 +26,28 @@ type AnyEditor = BlockNoteEditor<any, any, any>;
 function insertMention(editor: AnyEditor, entity: string, id: string, title: string) {
   const mention = { type: "mention", props: { entity, id, title } };
   editor.insertInlineContent([mention, " "] as never);
+}
+
+/**
+ * In a text, nobody calls Claude: it comes only for a comment. Whoever tries gets one, with everything they have
+ * written after the @ so far.
+ */
+export function claudeItems(
+  query: string,
+  onAsk: (text: string) => void,
+): DefaultReactSuggestionItem[] {
+  const [name = "", ...request] = query.trimStart().split(/\s+/);
+  const isMeant =
+    request.length > 0 ? /^claude\W?$/i.test(name) : "claude".startsWith(name.toLowerCase());
+  if (!isMeant) return [];
+  return [
+    {
+      title: t("Ask Claude in a comment"),
+      subtext: t("Claude does not read along in the text."),
+      icon: <BotIcon />,
+      onItemClick: () => onAsk(`@claude ${request.join(" ")}`),
+    },
+  ];
 }
 
 /** Members to name in a text. They hear of it. */
