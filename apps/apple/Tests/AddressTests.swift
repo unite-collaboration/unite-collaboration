@@ -49,7 +49,10 @@ import Testing
   @Test(arguments: [
     "unite://google?state=app.x&code=1", "unite://unite.example.org/api/session/google",
     "unite://unite.example.org/API/session", "unite://unite.example.org/tasks/../api/session",
-    "unite://unite.example.org//evil.example/", "unite://me@unite.example.org/tasks",
+    "unite://unite.example.org//evil.example/",
+    "unite://unite.example.org/./api/session", "unite://unite.example.org/%2e/api/session",
+    "unite://unite.example.org/tasks/%2E%2e/api/session", "unite://unite.example.org/%61pi/session",
+    "unite://unite.example.org/%2Fapi/session", "unite://unite.example.org/%5Capi/session", "unite://me@unite.example.org/tasks",
     "http://unite.example.org/tasks", "file:///etc/passwd", "unite:tasks",
   ])
   func onlyShowsPages(link: String) {
@@ -79,6 +82,11 @@ import Testing
   @Test func opensOnlyGoogleInTheWindowForSigningIn() {
     let google = "https://accounts.google.com/o/oauth2/v2/auth?state="
     #expect(route("\(google)app.x") == .askGoogle(URL(string: "\(google)app.x")!))
+    for other in ["https://evil.example/?state=app.x", "http://localhost:3001/auth?state=app.x"] {
+      #expect(route(other) == .leave(URL(string: other)!))
+    }
+    let standIn = URL(string: "http://localhost:3001/auth?state=app.x")!
+    #expect(Route(standIn, from: ServerAddress("localhost:3000")!) == .askGoogle(standIn))
     #expect(route("\(google)x") == .leave(URL(string: "\(google)x")!))
   }
 

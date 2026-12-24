@@ -28,10 +28,17 @@ enum Route: Equatable {
     case "about", "blob": self = .stay
     case "https", "http":
       let isFromApp = query.first { $0.name == "state" }?.value?.hasPrefix("app.") ?? false
-      self = isFromApp ? .askGoogle(url) : .leave(url)
+      self = isFromApp && Self.isGoogle(url, for: server) ? .askGoogle(url) : .leave(url)
     case "mailto", "tel": self = .leave(url)
     default: self = .refuse
     }
+  }
+
+  /// The window for signing in looks like it can be trusted, so nothing else may appear there. A server in development has a
+  /// stand-in for Google next to it.
+  private static func isGoogle(_ url: URL, for server: ServerAddress) -> Bool {
+    if server.isOnThisDevice, ServerAddress(url.absoluteString)?.isOnThisDevice == true { return true }
+    return ServerAddress(url.absoluteString) == ServerAddress("accounts.google.com")
   }
 
   /// Where the page goes with what Google has answered. The cookie that belongs to it is only there.

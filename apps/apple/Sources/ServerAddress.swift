@@ -10,6 +10,10 @@ struct ServerAddress: Codable, Hashable, Sendable {
     return (url.host() ?? url.absoluteString) + port
   }
 
+  /// Only for development.
+  var isOnThisDevice: Bool { Self.here.contains(url.host() ?? "") }
+  private static let here = ["localhost", "127.0.0.1"]
+
   /// Takes what somebody types or pastes, also a link to a page. Everything but a server on this device has to be encrypted.
   init?(_ text: String) {
     let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -18,7 +22,7 @@ struct ServerAddress: Codable, Hashable, Sendable {
       let parts = URLComponents(string: isComplete ? text : "https://\(text)"),
       let host = parts.host?.lowercased(), !host.isEmpty, parts.user == nil
     else { return nil }
-    let isHere = ["localhost", "127.0.0.1"].contains(host)
+    let isHere = Self.here.contains(host)
     // A name such as "example" is still being typed.
     guard isHere || host.contains(".") else { return nil }
     let scheme = isComplete ? parts.scheme?.lowercased() : isHere ? "http" : "https"
