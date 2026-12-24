@@ -113,6 +113,8 @@ struct SessionView: View {
     WebView(webView: session.webView)
       // WebKit moves the page itself when the keyboard opens.
       .ignoresSafeArea(.keyboard)
+      // The page itself keeps clear of the bar of the system there.
+      .ignoresSafeArea(.container, edges: .bottom)
       .background { edge.ignoresSafeArea() }
       .overlay { if session.isUnreachable { unreachable } }
       .quickLookPreview($session.preview)

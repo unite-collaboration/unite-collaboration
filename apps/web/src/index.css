@@ -147,6 +147,11 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* In the app and on the home screen, the page goes down to the edge of a phone, where the system has its own bar. */
+[data-slot="sidebar-footer"] {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
 /* A drawer comes on top of the page without hiding it: people still see where they were. */
 [data-slot="sheet-overlay"] {
   background: rgb(0 0 0 / 0.25);

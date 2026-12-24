@@ -126,7 +126,7 @@ export function Page(props: PageProps) {
         <Notices />
         <div
           className={cn(
-            "flex w-full flex-1 flex-col gap-6 p-4 pt-2",
+            "flex w-full flex-1 flex-col gap-6 p-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]",
             layout === "narrow" && "mx-auto max-w-3xl",
             layout === "screen" && "min-h-0",
           )}

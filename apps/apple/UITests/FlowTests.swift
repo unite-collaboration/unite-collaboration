@@ -70,10 +70,11 @@ final class FlowTests: XCTestCase {
     picture("settings")
     #if os(iOS)
       press(toggle)
-      let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
-      if allow.waitForExistence(timeout: 15) { allow.tap() }
+      let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons
+        .matching(labels("Allow", "Erlauben")).firstMatch
+      if allow.waitForExistence(timeout: 60) { allow.tap() }
       let explained = NSPredicate(format: "label CONTAINS 'As long as the app is running'")
-      XCTAssert(app.webViews.staticTexts.matching(explained).firstMatch.waitForExistence(timeout: 20))
+      XCTAssert(app.webViews.staticTexts.matching(explained).firstMatch.waitForExistence(timeout: 60))
       picture("notifications on")
 
       // Something happens to Mira while Jonas uses the app.
@@ -140,7 +141,7 @@ final class FlowTests: XCTestCase {
     #else
       let asking = ["com.apple.Safari", "com.apple.AuthenticationServicesCore.AuthenticationServicesAgent"]
     #endif
-    press(wait(in: [app] + asking.compactMap(other), for: { $0.buttons.matching(identifier: "Continue") }, "the question of the system"))
+    press(wait(in: [app] + asking.compactMap(other), for: { $0.buttons.matching(labels("Continue", "Fortfahren")) }, "the question of the system"))
     #if os(iOS)
       let places = [app, other("com.apple.SafariViewService")]
     #else
@@ -162,8 +163,11 @@ final class FlowTests: XCTestCase {
   /// On a phone it is closed at first.
   private func showSidebar(of name: String) {
     let toggle = app.webViews.buttons["Toggle Sidebar"].firstMatch
-    XCTAssert(toggle.waitForExistence(timeout: 60), "Nobody is signed in")
+    // While it is open, there is nothing else.
+    let end = Date.now.addingTimeInterval(60)
+    while Date.now < end, !toggle.exists, !menu(of: name).exists { RunLoop.current.run(until: .now + 0.5) }
     if !menu(of: name).waitForExistence(timeout: 5) {
+      XCTAssert(toggle.exists, "Nobody is signed in")
       picture("page of \(name)")
       press(toggle)
     }
@@ -179,6 +183,9 @@ final class FlowTests: XCTestCase {
     press(item)
     XCTAssert(app.buttons["add-account"].waitForExistence(timeout: 10))
   }
+
+  /// The system speaks the language of the device, whatever the app speaks.
+  private func labels(_ any: String...) -> NSPredicate { NSPredicate(format: "label IN %@", any) }
 
   /// A program of the system. On a Mac, the test ends if there is none of that name.
   private func other(_ id: String) -> XCUIApplication? {

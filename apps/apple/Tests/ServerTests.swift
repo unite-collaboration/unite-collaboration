@@ -84,7 +84,9 @@ struct ServerTests {
       .name: "unite_session", .value: "secret", .domain: "localhost", .path: "/", .expires: Date.now + 3600,
     ])!
     let away = store.add(ServerAddress("localhost:3999")!)
-    let cookies = WKWebsiteDataStore(forIdentifier: away.id).httpCookieStore
+    // Kept, or WebKit forgets what it has not written yet.
+    let data = WKWebsiteDataStore(forIdentifier: away.id)
+    let cookies = data.httpCookieStore
     await cookies.setCookie(cookie)
     await store.remove(away)
     #expect(store.accounts.isEmpty)
@@ -92,6 +94,7 @@ struct ServerTests {
     #expect(await cookies.allCookies().map(\.name) == ["unite_session"])
     // Also after a restart.
     #expect(AccountStore(defaults: defaults).unheard.map(\.account.id) == [away.id])
+    withExtendedLifetime(data) {}
   }
 
   @Test(.timeLimit(.minutes(6)))

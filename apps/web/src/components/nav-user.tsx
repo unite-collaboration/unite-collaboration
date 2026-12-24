@@ -27,7 +27,7 @@ import { Person } from "./presence";
 import { SignOutDialog, useSignOut } from "./sign-out-dialog";
 
 export function NavUser() {
-  const { isMobile } = useSidebar();
+  const { isMobile, setOpenMobile } = useSidebar();
   const remembered = rememberedActor();
   const user = useActors().find(({ id }) => id === remembered?.id) ?? remembered;
   const signOut = useSignOut();
@@ -65,7 +65,13 @@ export function NavUser() {
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               {isInApp() && (
-                <DropdownMenuItem onClick={showAccounts}>
+                <DropdownMenuItem
+                  onClick={() => {
+                    // Whoever comes back wants to see the page.
+                    setOpenMobile(false);
+                    showAccounts();
+                  }}
+                >
                   <ArrowLeftRightIcon />
                   {t("Switch account")}
                 </DropdownMenuItem>

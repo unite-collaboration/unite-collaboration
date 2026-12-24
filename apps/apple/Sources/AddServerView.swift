@@ -38,7 +38,7 @@ struct AddServerView: View {
             .submitLabel(.continue)
           #endif
         if let problem {
-          Text(problem.text).font(.callout).foregroundStyle(.red)
+          Text(problem.text).font(.callout).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
         }
       }
       Button(action: add) {
