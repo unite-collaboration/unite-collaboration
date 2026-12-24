@@ -35,6 +35,9 @@ before people sign in, allows at most 100 of them, and as long as the app is in 
 allowed. To get rid of that, Google has to verify the app, because reading emails is a restricted permission.
 :::
 
+The [apps for iPhone, iPad and Mac](/docs/using/apps/) need nothing else at Google: they sign in through your server, with
+the same client and the same redirect URI.
+
 ## Decide who can join
 
 `MEMBERS` in `deploy/.env` contains domains, single addresses or both:

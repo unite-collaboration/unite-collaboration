@@ -25,6 +25,7 @@ unite is one server process, a Postgres database and an S3 bucket. There is no q
 | `packages/sync`      | The client without any looks: copy, queue, presence. Knows nothing about React      |
 | `apps/api`           | The server, with NestJS on Fastify. Also delivers the app                           |
 | `apps/web`           | The app, with React, Vite, Tailwind and shadcn                                      |
+| `apps/apple`         | The app for iOS and macOS: a shell in Swift around `apps/web`                       |
 | `apps/website`       | The website, with Astro and parts of the app                                        |
 | `apps/docs`          | This documentation, with Starlight                                                  |
 

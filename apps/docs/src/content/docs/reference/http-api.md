@@ -82,4 +82,5 @@ shown to those who may see the record. If it closes with 4401, the token is not 
 
 ## Is it running?
 
-`GET /api/health` needs no token. It answers `{"status":"ok"}` if unite reaches its database.
+`GET /api/health` needs no token. Its `status` is `ok` if unite reaches its database. The apps for iOS and macOS also
+read who answers there (`name`), whether they can sign in (`apps`), and where the server wants to be opened (`address`).

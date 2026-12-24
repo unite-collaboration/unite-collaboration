@@ -158,13 +158,22 @@ niemand geöffnet hat, gesammelt in einer. Was zu senden ist, wird zusammen mit 
 E-Mails nennen den Titel, nicht den Inhalt. Nachrichten in Unterhaltungen ohne Erwähnung melden sich nicht.
 
 Für die Apps auf iOS und macOS ist der Platz vorbereitet: Ein Gerät hat eine Art (`push_kind`), und jede Art
-einen Kanal (`apps/api/src/push/channel.ts`). Es fehlen dann ein zweiter Kanal zu Apples Servern und eine
-Anmeldung für Apps. Bis dahin funktioniert Push dort im Browser, auf dem iPhone vom Homescreen aus.
+einen Kanal (`apps/api/src/push/channel.ts`). Es fehlt noch ein zweiter Kanal zu Apples Servern. Bis dahin funktioniert Push dort im Browser, auf dem iPhone vom Homescreen aus.
 
-Zum Anmelden öffnet die App Apples Anmeldefenster (`ASWebAuthenticationSession`), weil Google eingebettete WebViews
-ablehnt. Es fehlt noch,
-wie die Sitzung danach sicher in die App kommt: mit einem kurz gültigen Code, der nur einmal gilt. Vor dem
-Bau auf echten Geräten ausprobieren.
+## Apps für iOS und macOS
+
+Eine Hülle in Swift (`apps/apple`), darin die Web-App, die der jeweilige Server ausliefert. App und Server passen so
+immer zusammen, und jeder Server funktioniert ohne eigene App.
+
+- **Mehrere Server und Konten:** Jedes Konto hat einen eigenen Speicher in WebKit, mit eigenen Cookies und eigener
+  Kopie des Workspace, auch zweimal auf demselben Server. Geöffnete Konten bleiben gleichzeitig verbunden.
+- **Google mit beliebigen Domains:** Jeder Server hat ohnehin seinen eigenen Client bei Google, und der genügt. Zum Anmelden
+  öffnet die App Apples Anmeldefenster (`ASWebAuthenticationSession`), weil Google eingebettete WebViews ablehnt. Google
+  führt wie immer zum Server zurück, und der gibt die Antwort mit `unite://` an die App weiter. Einlösen kann sie nur die App,
+  die gefragt hat: Nur dort liegt das Cookie mit dem Schlüssel dazu (PKCE).
+- **Entwickelt und getestet wird ohne eigenen Mac:** GitHub baut die App auf macOS, geht sie auf iPhone, iPad und Mac wie ein
+  Mensch durch und legt Bilder von jedem Schritt in den Branch `app-results`.
+- **Offen:** Push über Apple, Start ohne Verbindung auf dem iPhone, Verteilung (TestFlight, Signatur), Transkription.
 
 ## Agents und Aufgaben
 

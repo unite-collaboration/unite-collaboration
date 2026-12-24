@@ -9,7 +9,7 @@ import {
   Req,
   Res,
 } from "@nestjs/common";
-import { type Actor, type SignInProblem, signInPages } from "@unite/contracts";
+import { type Actor, appScheme, type SignInProblem, signInPages } from "@unite/contracts";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { CurrentActor, Public } from "../actors/auth.guard.js";
@@ -17,7 +17,13 @@ import { FORGET_CACHE, readCookie, readToken, SESSION_COOKIE } from "../actors/c
 import { pageUrl, publicUrl } from "../public-url.js";
 import { AccessService } from "./access.service.js";
 import { AccountsService } from "./accounts.service.js";
-import { GoogleService, type Question, questionSchema, SignInError } from "./google.service.js";
+import {
+  GoogleService,
+  isFromApp,
+  type Question,
+  questionSchema,
+  SignInError,
+} from "./google.service.js";
 import { Limiter } from "./limiter.js";
 import { hashSecret } from "./secrets.js";
 import { visitorOf } from "./visitor.js";
@@ -52,12 +58,22 @@ function readQuestion(request: FastifyRequest): Question {
   }
 }
 
-const startSchema = z.object({ allow: z.literal("true").optional() });
+const inApp = z.literal("true").optional().catch(undefined);
+const startSchema = z.object({ allow: z.literal("true").optional(), app: inApp });
 const callbackSchema = z.object({
   state: z.string().optional().catch(undefined),
   code: z.string().optional().catch(undefined),
   error: z.string().optional().catch(undefined),
+  /** Set by the app once it has the answer. */
+  app: inApp,
 });
+type Answer = z.infer<typeof callbackSchema>;
+
+/** Gives the answer of Google to the app that asked. The browser of the system cannot do anything with it. */
+function handOver({ state = "", code, error }: Answer) {
+  const answer = new URLSearchParams({ state, ...(code && { code }), ...(error && { error }) });
+  return `${appScheme}://google?${answer}`;
+}
 
 /** Everything that gives a device its cookie, or takes it away. */
 @Controller("session")
@@ -79,7 +95,7 @@ export class SessionController {
   @Get("google")
   @Redirect()
   async start(
-    @Query({ schema: startSchema }) { allow }: z.infer<typeof startSchema>,
+    @Query({ schema: startSchema }) { allow, app }: z.infer<typeof startSchema>,
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
@@ -90,6 +106,7 @@ export class SessionController {
     const { url, question } = this.google.ask(
       {
         insisted: actorId !== undefined,
+        forApp: app !== undefined,
         ...(actorId && { actorId }),
         ...(token && { previousHash: hashSecret(token) }),
       },
@@ -104,11 +121,12 @@ export class SessionController {
   @Get("google/callback")
   @Redirect()
   async finish(
-    @Query({ schema: callbackSchema }) answer: z.infer<typeof callbackSchema>,
+    @Query({ schema: callbackSchema }) answer: Answer,
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     reply.header("cache-control", "no-store");
+    if (!answer.app && isFromApp(answer.state)) return { url: handOver(answer), statusCode: 302 };
     try {
       const { url, cookies } = await this.signIn(answer, request);
       reply.header("set-cookie", cookies);
@@ -119,10 +137,7 @@ export class SessionController {
     }
   }
 
-  private async signIn(
-    { state, code, error }: z.infer<typeof callbackSchema>,
-    request: FastifyRequest,
-  ) {
+  private async signIn({ state, code, error }: Answer, request: FastifyRequest) {
     const { place, userAgent } = visitorOf(request);
     this.limiter.take("signInFrom", place);
     const question = readQuestion(request);
@@ -138,7 +153,7 @@ export class SessionController {
     }
     // They agreed once before, and Google gives lasting access only when they do so again.
     const again = this.google.ask(
-      { insisted: true, previousHash: hashSecret(token) },
+      { insisted: true, forApp: isFromApp(state), previousHash: hashSecret(token) },
       person.email,
     );
     return { url: again.url, cookies: [session, questionCookie(request, again.question)] };

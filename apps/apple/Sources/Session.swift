@@ -1,0 +1,276 @@
+import Combine
+import Observation
+import SwiftUI
+import WebKit
+
+/// The page of one account, with cookies and a copy of the workspace that no other account sees.
+@MainActor
+@Observable
+final class Session: NSObject {
+  let account: Account
+  let webView: WKWebView
+  /// The page could not be loaded.
+  private(set) var isUnreachable = false
+  /// Of the bar at the top of the page, so that what is around it looks the same.
+  private(set) var barColor: Color?
+  /// A file somebody opened.
+  var preview: URL? {
+    didSet { if preview == nil, let oldValue { Self.forget(oldValue) } }
+  }
+
+  @ObservationIgnored var onPerson: (String?) -> Void = { _ in }
+  @ObservationIgnored var onChoose: () -> Void = {}
+  /// Whether another account shows this address. Otherwise it is for the browser.
+  @ObservationIgnored var onLeave: (URL) -> Bool = { _ in false }
+  /// Where Google is asked. Tests put something in its place.
+  @ObservationIgnored var askGoogle: (URL) async -> URL?
+  @ObservationIgnored private var watching: Set<AnyCancellable> = []
+  @ObservationIgnored private var downloads: [ObjectIdentifier: URL] = [:]
+  @ObservationIgnored private var triedCopy = false
+  /// A page somebody wants to see, until it is there.
+  @ObservationIgnored private var wanted: URL?
+  @ObservationIgnored private var isSignedIn = false
+
+  init(account: Account) {
+    self.account = account
+    let configuration = WKWebViewConfiguration()
+    configuration.websiteDataStore = WKWebsiteDataStore(forIdentifier: account.id)
+    // After the name of the browser. The list of devices shows it.
+    configuration.applicationNameForUserAgent = "unite/1.0"
+    webView = WKWebView(frame: .zero, configuration: configuration)
+    let browser = SystemBrowser()
+    askGoogle = { await browser.open($0) }
+    super.init()
+    configuration.userContentController.add(MessageReceiver(session: self), name: "unite")
+    webView.navigationDelegate = self
+    webView.uiDelegate = self
+    webView.allowsBackForwardNavigationGestures = true
+    #if DEBUG
+      webView.isInspectable = true
+    #endif
+    webView.publisher(for: \.themeColor).sink { [weak self] color in
+      #if os(macOS)
+        self?.barColor = color.map { Color(nsColor: $0) }
+      #else
+        self?.barColor = color.map { Color(uiColor: $0) }
+      #endif
+    }.store(in: &watching)
+    // The page changes its address without loading again, such as after signing in.
+    webView.publisher(for: \.url).sink { [weak self] _ in
+      Task { await self?.readPerson() }
+    }.store(in: &watching)
+    open()
+  }
+
+  func open() {
+    isUnreachable = false
+    triedCopy = false
+    webView.load(URLRequest(url: wanted ?? account.server.page("/")))
+  }
+
+  /// Goes to a page of the app. If it is open already, nothing is loaded again, so that nobody loses what they are writing.
+  func open(_ page: String) {
+    guard let url = URL(string: page, relativeTo: account.server.url)?.absoluteURL,
+      account.server.contains(url)
+    else { return }
+    wanted = url
+    guard !webView.isLoading, !isUnreachable, account.person != nil || isSignedIn else { return open() }
+    Task {
+      // The same as going back and forth, see `lib/route.ts`.
+      let script = "history.pushState(null, '', page); dispatchEvent(new PopStateEvent('popstate'))"
+      do {
+        _ = try await webView.callAsyncJavaScript(
+          script, arguments: ["page": page], contentWorld: .defaultClient)
+        wanted = nil
+      } catch { open() }
+    }
+  }
+
+  func reload() {
+    if isUnreachable || webView.url == nil { open() } else { webView.reload() }
+  }
+
+  /// Before its data is deleted.
+  func close() {
+    watching = []
+    webView.stopLoading()
+    webView.navigationDelegate = nil
+    webView.uiDelegate = nil
+    webView.configuration.userContentController.removeAllScriptMessageHandlers()
+    webView.removeFromSuperview()
+    webView.loadHTMLString("", baseURL: nil)
+    preview = nil
+  }
+
+  /// Ends the session on the server. Works without the page, which may never have been opened.
+  static func signOut(of server: ServerAddress, cookies: WKHTTPCookieStore) async {
+    let host = server.url.host()
+    let own = await cookies.allCookies().filter { $0.domain == host }
+    guard !own.isEmpty else { return }
+    var request = URLRequest(url: server.page("/api/session"), timeoutInterval: 10)
+    request.httpMethod = "DELETE"
+    request.allHTTPHeaderFields = HTTPCookie.requestHeaderFields(with: own)
+    request.httpShouldHandleCookies = false
+    _ = try? await URLSession(configuration: .ephemeral).data(for: request)
+  }
+
+  /// The page remembers who is signed in, and forgets it when they sign out.
+  private func readPerson() async {
+    guard let url = webView.url, account.server.contains(url) else { return }
+    let script = "return JSON.parse(localStorage.getItem('unite:actor') ?? 'null')?.name ?? null"
+    guard
+      let found = try? await webView.callAsyncJavaScript(script, contentWorld: .defaultClient)
+    else { return }
+    isSignedIn = found is String
+    onPerson(found as? String)
+  }
+
+  private func signIn(_ url: URL) async {
+    guard let answer = await askGoogle(url), let next = Route.finish(answer, on: account.server)
+    else { return }
+    webView.load(URLRequest(url: next))
+  }
+
+  private func leave(to url: URL) {
+    if onLeave(url) { return }
+    #if os(macOS)
+      NSWorkspace.shared.open(url)
+    #else
+      UIApplication.shared.open(url)
+    #endif
+  }
+}
+
+/// The page may ask for the list of accounts, and learns nothing about it. WebKit would keep the session alive.
+private final class MessageReceiver: NSObject, WKScriptMessageHandler {
+  weak var session: Session?
+  init(session: Session) { self.session = session }
+
+  func userContentController(_: WKUserContentController, didReceive message: WKScriptMessage) {
+    if message.frameInfo.isMainFrame, message.body as? String == "accounts" { session?.onChoose() }
+  }
+}
+
+extension Session: WKNavigationDelegate {
+  func webView(
+    _ webView: WKWebView, decidePolicyFor action: WKNavigationAction
+  ) async -> WKNavigationActionPolicy {
+    if action.shouldPerformDownload { return .download }
+    // A new window is decided on below, and what is embedded in a page by the policy of the server.
+    guard let url = action.request.url, action.targetFrame?.isMainFrame == true else { return .allow }
+    switch Route(url, from: account.server) {
+    case .stay: return .allow
+    case .signIn(let start): webView.load(URLRequest(url: start))
+    case .askGoogle(let page): Task { await signIn(page) }
+    case .leave(let page): leave(to: page)
+    case .refuse: break
+    }
+    return .cancel
+  }
+
+  func webView(
+    _: WKWebView, decidePolicyFor response: WKNavigationResponse
+  ) async -> WKNavigationResponsePolicy {
+    response.canShowMIMEType ? .allow : .download
+  }
+
+  func webView(_: WKWebView, didCommit _: WKNavigation!) {
+    isUnreachable = false
+    triedCopy = false
+    wanted = nil
+  }
+
+  func webView(_: WKWebView, didFinish _: WKNavigation!) {
+    Task { await readPerson() }
+  }
+
+  func webView(_ webView: WKWebView, didFailProvisionalNavigation _: WKNavigation!, withError error: Error) {
+    let (domain, code) = ((error as NSError).domain, (error as NSError).code)
+    // Stopped on purpose, such as the way to Google.
+    if domain == "WebKitErrorDomain", code == 102 { return }
+    // It also says so if there is no copy in the cache.
+    if domain == NSURLErrorDomain, code == NSURLErrorCancelled, !triedCopy { return }
+    if triedCopy {
+      isUnreachable = true
+      return
+    }
+    // Usually the service worker of the page answers. Where WebKit gives apps none, there may be a copy in the cache.
+    triedCopy = true
+    let page = wanted ?? webView.url ?? account.server.page("/")
+    webView.load(URLRequest(url: page, cachePolicy: .returnCacheDataDontLoad))
+  }
+
+  /// The system ends pages that were in the background for long.
+  func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+    webView.reload()
+  }
+
+  func webView(_: WKWebView, navigationAction _: WKNavigationAction, didBecome download: WKDownload) {
+    download.delegate = self
+  }
+
+  func webView(_: WKWebView, navigationResponse _: WKNavigationResponse, didBecome download: WKDownload) {
+    download.delegate = self
+  }
+}
+
+extension Session: WKUIDelegate {
+  /// Links that ask for a new window: files of the server are shown here, everything else in the browser.
+  func webView(
+    _ webView: WKWebView, createWebViewWith _: WKWebViewConfiguration,
+    for action: WKNavigationAction, windowFeatures _: WKWindowFeatures
+  ) -> WKWebView? {
+    guard let url = action.request.url else { return nil }
+    switch Route(url, from: account.server) {
+    case .stay where url.path().hasPrefix("/api/"):
+      Task { await webView.startDownload(using: action.request).delegate = self }
+    case .stay: webView.load(action.request)
+    case .leave(let page): leave(to: page)
+    case .signIn, .askGoogle, .refuse: break
+    }
+    return nil
+  }
+
+  #if os(macOS)
+    func webView(
+      _: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame _: WKFrameInfo
+    ) async -> [URL]? {
+      let panel = NSOpenPanel()
+      panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+      panel.canChooseDirectories = parameters.allowsDirectories
+      return await panel.begin() == .OK ? panel.urls : nil
+    }
+  #endif
+}
+
+extension Session: WKDownloadDelegate {
+  private static let folder = FileManager.default.temporaryDirectory.appending(path: "files")
+
+  /// Files are only there while somebody looks at them. Who wants to keep one saves it from there.
+  static func forgetFiles() {
+    try? FileManager.default.removeItem(at: folder)
+  }
+
+  private static func forget(_ file: URL) {
+    try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
+  }
+
+  func download(
+    _ download: WKDownload, decideDestinationUsing _: URLResponse, suggestedFilename name: String
+  ) async -> URL? {
+    // One folder for each, so that the file keeps its name.
+    let folder = Self.folder.appending(path: UUID().uuidString)
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let file = folder.appending(path: (name as NSString).lastPathComponent)
+    downloads[ObjectIdentifier(download)] = file
+    return file
+  }
+
+  func downloadDidFinish(_ download: WKDownload) {
+    preview = downloads.removeValue(forKey: ObjectIdentifier(download))
+  }
+
+  func download(_ download: WKDownload, didFailWithError _: Error, resumeData _: Data?) {
+    if let file = downloads.removeValue(forKey: ObjectIdentifier(download)) { Self.forget(file) }
+  }
+}

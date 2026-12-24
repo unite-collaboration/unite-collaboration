@@ -26,17 +26,17 @@ Open http://localhost:3000 and sign in with Google. How to
 
 ## Repository
 
-| Path                     | What it is                                   |
-| ------------------------ | -------------------------------------------- |
-| `apps/api`               | Backend: NestJS on Fastify                   |
-| `apps/web`               | Client: React, Vite, Tailwind                |
-| `apps/website`           | Public website: Astro, with parts of the app |
-| `apps/docs`              | Documentation: Astro Starlight               |
-| `apps/macos`, `apps/ios` | Native shells, planned for phase 2           |
-| `packages/contracts`     | Zod schemas shared by backend and client     |
-| `packages/sync`          | Offline-first client: local copy and queue   |
-| `deploy`                 | Compose file for self-hosting                |
-| `docs/planning`          | Research, stack evaluation, plan             |
+| Path                 | What it is                                   |
+| -------------------- | -------------------------------------------- |
+| `apps/api`           | Backend: NestJS on Fastify                   |
+| `apps/web`           | Client: React, Vite, Tailwind                |
+| `apps/website`       | Public website: Astro, with parts of the app |
+| `apps/docs`          | Documentation: Astro Starlight               |
+| `apps/apple`         | The app for iOS and macOS, a shell in Swift  |
+| `packages/contracts` | Zod schemas shared by backend and client     |
+| `packages/sync`      | Offline-first client: local copy and queue   |
+| `deploy`             | Compose file for self-hosting                |
+| `docs/planning`      | Research, stack evaluation, plan             |
 
 ## Development
 

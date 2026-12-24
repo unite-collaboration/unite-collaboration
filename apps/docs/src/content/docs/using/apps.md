@@ -1,0 +1,41 @@
+---
+
+title: iPhone, iPad and Mac
+description: One app for all your servers and accounts.
+---
+
+The app shows the same unite as the browser. What it adds: several servers and accounts next to each other.
+
+:::note
+The app is new and not in the App Store yet. To try it, [build it yourself](/docs/development/apps/).
+:::
+
+## Add a server
+
+Enter the address of your server, such as `unite.example.org`, and sign in with Google. The app opens the sign-in window of
+the system for that, where you may be signed in to Google already.
+
+The server has to be up to date. If it is too old, the app says so.
+
+## Several accounts
+
+_Switch account_ in the menu with your name shows all accounts on this device, and adds more: on another server, or as
+somebody else on the same one. On a Mac, they are also in the menu _Accounts_, with a shortcut for each.
+
+Accounts share nothing. Each has its own copy of its workspace, and no server learns which others you use.
+
+**Removing an account** signs you out and deletes its copy from the device, also changes that were not sent yet.
+
+## Links into the app
+
+_Open in the app_ in the menu with your name takes you from the browser to the same page in the app. You can also write such
+a link yourself: put `unite` in place of `https`, as in `unite://unite.example.org/tasks`. If the server is not in the app
+yet, the app asks before it adds it.
+
+Ordinary links, such as those in emails, open in the browser. Apple lets an app take them over only for addresses that were
+fixed when it was built, and every unite has its own. Inside the app, a link to another of your servers opens in the account you
+have there.
+
+## What does not work yet
+
+Notifications: use the browser for them.

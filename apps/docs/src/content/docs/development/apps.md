@@ -1,0 +1,43 @@
+---
+
+title: Apps for Apple devices
+description: How the app for iOS and macOS works, and how to change it without a Mac.
+---
+
+`apps/apple` is a shell in Swift. It shows the page that the server delivers, so app and server always fit
+together.
+
+## Without a Mac
+
+GitHub builds and tests the app with every push that concerns it. A test goes through it like a person, on an iPhone, an
+iPad and a Mac, against a real server with invented people:
+
+```bash
+git push
+apps/apple/scripts/results.sh   # waits, then puts pictures and logs into apps/apple/build/results
+```
+
+It needs only git, because the results are on the branch `app-results`. In a fork, turn on GitHub Actions first.
+
+## With a Mac
+
+You need Xcode 26 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen), which makes the project from `project.yml`.
+
+```bash
+pnpm db:up && pnpm build
+apps/apple/scripts/serve.sh                          # in a window of its own
+apps/apple/scripts/test.sh "platform=macOS"
+xcodegen --spec apps/apple/project.yml && open apps/apple/Unite.xcodeproj
+```
+
+## How signing in works
+
+Google refuses to be shown inside an app, and every server has an address of its own. So the server stays the only one that
+Google knows:
+
+1. The page in the app starts at `/api/session/google?app=true`. The server puts a cookie with a secret into the app.
+2. The app opens Google in the sign-in window of the system.
+3. Google leads back to the server, which sees that an app has asked and hands the answer over with `unite://`.
+4. The page in the app takes the answer to the server, together with the cookie, and is signed in.
+
+Whoever gets hold of the answer cannot do anything with it: the cookie is only in the app that asked.

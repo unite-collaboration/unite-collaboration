@@ -35,6 +35,11 @@ export const questionSchema = z.strictObject({
 });
 export type Question = z.infer<typeof questionSchema>;
 
+/** Marks a state that belongs to an app. No secret contains a dot. */
+const APP_MARK = "app.";
+/** Whether an app has asked, and not a browser. Says nothing about who sends it. */
+export const isFromApp = (state = "") => state.startsWith(APP_MARK);
+
 /** Somebody, as Google knows them. */
 export interface GoogleAccount {
   id: string;
@@ -100,14 +105,22 @@ const claimsSchema = z.object({
   hd: z.string().toLowerCase().optional(),
 });
 
+interface AskedBy {
+  /** The app for iOS or macOS, which needs the answer handed over from the browser of the system. */
+  forApp?: boolean;
+}
+
 /** Talks to Google: OpenID Connect with a code, as described for web servers. */
 @Injectable()
 export class GoogleService {
   /** Where to send the browser, and what it has to keep meanwhile. */
-  ask(about: Pick<Question, "actorId" | "previousHash" | "insisted">, hint?: string) {
+  ask(
+    { forApp, ...about }: Pick<Question, "actorId" | "previousHash" | "insisted"> & AskedBy,
+    hint?: string,
+  ) {
     const question: Question = {
       ...about,
-      state: newSecret(),
+      state: newSecret(forApp ? APP_MARK : ""),
       nonce: newSecret(),
       verifier: newSecret(),
     };

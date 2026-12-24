@@ -1,0 +1,159 @@
+import Foundation
+import Testing
+import WebKit
+
+@testable import Unite
+
+private let address = ProcessInfo.processInfo.environment["UNITE_SERVER"].flatMap(ServerAddress.init)
+
+/// Against a real server with the stand-in for Google: `scripts/serve.sh`.
+@MainActor
+@Suite(.serialized, .enabled(if: address != nil))
+struct ServerTests {
+  let server = address!
+  let defaults: UserDefaults
+  let store: AccountStore
+
+  init() {
+    let name = "test-\(UUID())"
+    defaults = UserDefaults(suiteName: name)!
+    store = AccountStore(defaults: defaults)
+  }
+
+  /// Chooses a person like in the window of the system, without showing it.
+  private func choose(_ name: String) -> (URL) async -> URL? {
+    { page in
+      var parts = URLComponents(url: page, resolvingAgainstBaseURL: false)!
+      parts.path = "/choose"
+      parts.queryItems! += [
+        URLQueryItem(name: "email", value: "\(name.lowercased())@example.org"),
+        URLQueryItem(name: "name", value: name),
+      ]
+      let stopper = Stopper()
+      let session = URLSession(configuration: .ephemeral, delegate: stopper, delegateQueue: nil)
+      _ = try? await session.data(from: parts.url!)
+      return stopper.end
+    }
+  }
+
+  private func signIn(_ name: String) async throws -> Account {
+    let account = store.add(try await server.check())
+    let session = store.session(of: account)
+    session.askGoogle = choose(name)
+    try await until { session.webView.url != nil && !session.webView.isLoading }
+    _ = try await session.webView.evaluateJavaScript("location.href = '/api/session/google'; 0")
+    try await until { store.accounts.first { $0.id == account.id }?.person == name }
+    return account
+  }
+
+  private func status(_ account: Account) async throws -> Int? {
+    try await store.session(of: account).webView.callAsyncJavaScript(
+      "return (await fetch('/api/session')).status", contentWorld: .defaultClient) as? Int
+  }
+
+  @Test(.timeLimit(.minutes(3)))
+  func keepsTwoPeopleOnOneServerApart() async throws {
+    let mira = try await signIn("Mira")
+    let jonas = try await signIn("Jonas")
+    #expect(store.current?.id == jonas.id)
+    #expect(try await status(mira) == 200)
+    #expect(store.accounts.map(\.person) == ["Mira", "Jonas"])
+    // At the next start.
+    #expect(AccountStore(defaults: defaults).accounts == store.accounts)
+
+    let cookies = WKWebsiteDataStore(forIdentifier: jonas.id).httpCookieStore
+    let old = await cookies.allCookies().filter { $0.name == "unite_session" }
+    #expect(old.count == 1)
+    await store.remove(jonas)
+    #expect(store.current?.id == mira.id)
+    #expect(try await status(mira) == 200)
+    // Neither on the device nor on the server.
+    var request = URLRequest(url: server.page("/api/session"))
+    request.allHTTPHeaderFields = HTTPCookie.requestHeaderFields(with: old)
+    let (_, response) = try await URLSession(configuration: .ephemeral).data(for: request)
+    #expect((response as? HTTPURLResponse)?.statusCode == 401)
+    let left = await WKWebsiteDataStore(forIdentifier: jonas.id).httpCookieStore.allCookies()
+    #expect(left.isEmpty)
+    await store.remove(mira)
+    #expect(store.accounts.isEmpty)
+  }
+
+  @Test(.timeLimit(.minutes(3)))
+  func followsLinksToTheRightAccount() async throws {
+    let link = try #require(DeepLink(URL(string: "unite://localhost:3000/documents")!))
+    store.open(link)
+    // Nothing is added without asking.
+    #expect(store.accounts.isEmpty)
+    #expect(store.unknown == link)
+
+    let account = store.add(server, page: "/documents")
+    let session = store.session(of: account)
+    session.askGoogle = choose("Mira")
+    try await until { session.webView.url?.path() == "/documents" && !session.webView.isLoading }
+    // The page remembers where somebody was only if they click.
+    let click = "[...document.links].find((link) => link.pathname === '/api/session/google')?.click()"
+    try await until { session.webView.title == "unite" }
+    try await Task.sleep(for: .seconds(1))
+    _ = try await session.webView.callAsyncJavaScript(click, contentWorld: .page)
+    try await until { store.accounts.first?.person == "Mira" }
+    try await until { session.webView.url?.path() == "/documents" }
+
+    // Without loading again.
+    _ = try await session.webView.callAsyncJavaScript("window.kept = true", contentWorld: .page)
+    store.open(try #require(DeepLink(URL(string: "unite://localhost:3000/tasks?who=me")!)))
+    try await until { session.webView.url?.path() == "/tasks" }
+    #expect(session.webView.url?.query() == "who=me")
+    #expect(try await session.webView.callAsyncJavaScript("return window.kept", contentWorld: .page) as? Bool == true)
+    await store.remove(account)
+  }
+
+  @Test(.timeLimit(.minutes(1)))
+  func staysSignedOutIfSomebodyClosesTheWindow() async throws {
+    let account = store.add(server)
+    let session = store.session(of: account)
+    var asked = 0
+    session.askGoogle = { _ in
+      asked += 1
+      return nil
+    }
+    try await until { session.webView.url != nil && !session.webView.isLoading }
+    _ = try await session.webView.evaluateJavaScript("location.href = '/api/session/google'; 0")
+    try await until { asked == 1 }
+    #expect(try await status(account) == 401)
+    #expect(!session.isUnreachable)
+    await store.remove(account)
+  }
+}
+
+/// Without a server.
+@MainActor
+@Test(.timeLimit(.minutes(1)))
+func saysWhenAServerCannotBeReached() async throws {
+  let session = Session(account: Account(id: UUID(), server: ServerAddress("localhost:3999")!))
+  try await until { session.isUnreachable }
+  session.close()
+}
+
+/// Follows until the address belongs to an app.
+private final class Stopper: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+  var end: URL?
+  func urlSession(
+    _: URLSession, task _: URLSessionTask, willPerformHTTPRedirection _: HTTPURLResponse,
+    newRequest request: URLRequest
+  ) async -> URLRequest? {
+    guard request.url?.scheme == Route.scheme else { return request }
+    end = request.url
+    return nil
+  }
+}
+
+private struct TookTooLong: Error {}
+
+@MainActor
+private func until(_ isTrue: () -> Bool) async throws {
+  for _ in 0..<300 {
+    if isTrue() { return }
+    try await Task.sleep(for: .milliseconds(100))
+  }
+  throw TookTooLong()
+}

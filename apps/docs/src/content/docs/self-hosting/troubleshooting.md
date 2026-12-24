@@ -10,7 +10,7 @@ Start with the log. It says what is wrong in plain words:
 docker compose -f deploy/compose.yaml logs --tail 100 app
 ```
 
-Whether unite runs and reaches its database is at `/api/health`. The answer should be `{"status":"ok"}`.
+Whether unite runs and reaches its database is at `/api/health`. The answer should say `"status":"ok"`.
 
 ## unite does not start
 

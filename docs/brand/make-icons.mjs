@@ -6,6 +6,7 @@ const sharp = createRequire(new URL("../../apps/api/package.json", import.meta.u
 const here = (path) => new URL(path, import.meta.url).pathname;
 const web = (name) => here(`../../apps/web/public/${name}`);
 const website = (name) => here(`../../apps/website/public/${name}`);
+const apple = (name) => here(`../../apps/apple/Assets.xcassets/${name}`);
 const docs = (name) => here(`../../apps/docs/${name}`);
 
 // Without what is empty around it, so that the middle of the file is the middle of the u.
@@ -73,5 +74,15 @@ const files = {
   [website("favicon.ico")]: ico(small),
   [docs("src/assets/logo.png")]: await scaled(192),
   [docs("public/favicon.ico")]: ico(small),
+  [apple("Mark.imageset/mark.png")]: await scaled(384),
+  // The system cuts the shape on phones, but not on a Mac. Phones refuse an icon that lets something through.
+  [apple("AppIcon.appiconset/ios.png")]: await sharp(await icon(1024, { share: 0.68 }))
+    .flatten({ background: "#130d29" })
+    .png()
+    .toBuffer(),
 };
+for (const size of [16, 32, 64, 128, 256, 512, 1024]) {
+  const shape = { inset: 0.098, radius: 0.225, share: 0.56 };
+  files[apple(`AppIcon.appiconset/mac-${size}.png`)] = await icon(size, shape);
+}
 for (const [path, data] of Object.entries(files)) await writeFile(path, data);

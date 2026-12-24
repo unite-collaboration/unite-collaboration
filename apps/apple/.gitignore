@@ -1,0 +1,4 @@
+# Made by xcodegen from project.yml
+*.xcodeproj/
+Generated/
+build/

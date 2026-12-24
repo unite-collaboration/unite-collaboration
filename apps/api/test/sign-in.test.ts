@@ -4,7 +4,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { startStandIn } from "../dev/google.js";
 import { GoogleService, googleAddresses, googleClient } from "../src/accounts/google.service.js";
 import { Limiter, placeOf } from "../src/accounts/limiter.js";
-import { Browser, google, join, newUser, query, signIn, workspace } from "./accounts.js";
+import {
+  Browser,
+  google,
+  handedOver,
+  join,
+  newUser,
+  query,
+  signIn,
+  workspace,
+} from "./accounts.js";
 import { Device, eventually } from "./workspace.js";
 
 const quietly = async <T>(work: () => Promise<T>) => {
@@ -169,6 +178,43 @@ describe("signing in with Google", () => {
     other.cookies.set("unite_google", "nonsense");
     expect(await other.follow(address)).toBe(expired);
     expect(other.token).toBe("");
+  });
+
+  it("leads back into an app, where only the one that asked can go on", async () => {
+    const app = new Browser();
+    const address = await app.follow("session/google?app=true");
+    // Google knows one address, which is the same for browsers and apps.
+    expect(new URL(address).searchParams.get("redirect_uri")).toBe(
+      "https://unite.example.org/api/session/google/callback",
+    );
+    const system = new Browser();
+    const back = google.agree(address, newUser());
+    expect(await system.follow(back)).toMatch(/^unite:\/\/google\?state=app\.\S+&code=\S+$/);
+    expect(system.setCookies).toEqual([]);
+
+    const answer = await handedOver(back);
+    // Another app that got hold of the answer, or somebody who was sent the link.
+    expect(await new Browser().follow(answer)).toBe("https://unite.example.org/sign-in/expired");
+    expect(await app.follow(answer)).toBe("https://unite.example.org/signed-in");
+    expect(await app.check()).toBe(200);
+    expect(await app.follow(answer)).toBe("https://unite.example.org/sign-in/expired");
+  });
+
+  it("asks again from an app if Google gives no lasting access, and lets people change what they allow", async () => {
+    const user = newUser();
+    google.remember(user);
+    const app = new Browser();
+    expect(await app.signIn(user, { app: true })).toBe("signed-in");
+    expect(await app.signIn(user, { app: true, allow: true })).toBe("signed-in");
+    const other = newUser();
+    expect(await app.signIn(other, { app: true, allow: true })).toBe("sign-in/other-account");
+  });
+
+  it("tells an app that somebody changed their mind", async () => {
+    const app = new Browser();
+    const state = new URL(await app.follow("session/google?app=true")).searchParams.get("state");
+    const back = await handedOver(`session/google/callback?state=${state}&error=access_denied`);
+    expect(await app.follow(back)).toBe("https://unite.example.org/sign-in/cancelled");
   });
 
   it("does not believe an ID token that was made for something else", async () => {

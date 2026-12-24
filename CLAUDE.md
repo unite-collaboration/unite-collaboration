@@ -10,6 +10,8 @@ marked open there is not decided.
 - Tests need Postgres and a stand-in for S3: `pnpm db:up`
 - `pnpm format` applies formatting and safe lint fixes
 - One package only: `pnpm --filter @unite/api test`
+- `git push && apps/apple/scripts/results.sh` builds and tests the app for iOS and macOS at GitHub and fetches pictures of
+  every step into `apps/apple/build/results`. Works without a Mac, also in a cloud session.
 - `pnpm build:site` builds website and docs into `apps/website/dist`
 
 ## Conventions
@@ -109,6 +111,13 @@ marked open there is not decided.
   Its skill is in `.claude/skills/shadcn`. Stay close to its official blocks.
 - Whatever people move by hand goes through `useBoard` or `SortableRows`, so that mouse, touch and keyboard work alike.
   Light and dark are decided in `public/theme.js` and changed only through `theme.ts`.
+- `apps/apple` is a shell: it shows the page of the server and has no logic of the workspace. Each account has a
+  `WKWebsiteDataStore` of its own. Which address stays in the app is decided only in `Route.swift`, and what a
+  link from outside may open only in `DeepLink.swift`: pages, never `/api`. The page never learns which other
+  accounts there are, see `lib/app.ts`. After a change, look at the pictures of all three devices. Texts go into
+  `Localizable.xcstrings`, with their German.
+- Google refuses to be shown in an app, so that part happens in the browser of the system. The app needs no client of
+  its own: `isFromApp` in `google.service.ts` marks the way, and the cookie with the verifier never leaves the app.
 - MIT license: do not copy code from GPL or AGPL projects, and do not use BlockNote's `xl-*` packages.
 - Entities and their fields are fixed on purpose. Do not add custom fields.
 - No TanStack libraries.

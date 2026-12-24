@@ -1,0 +1,124 @@
+import Foundation
+import Observation
+import WebKit
+
+/// Every account on this device. All that were opened stay connected, and one is shown.
+@MainActor
+@Observable
+final class AccountStore {
+  private(set) var accounts: [Account]
+  var currentId: UUID? {
+    didSet { save() }
+  }
+  /// Whether the list of accounts is open.
+  var isChoosing = false
+
+  /// A link to a server that is not here yet. Somebody has to agree before it is added.
+  var unknown: DeepLink?
+
+  /// Of accounts that were removed, what could not be deleted yet.
+  @ObservationIgnored private var leftovers: [UUID]
+  @ObservationIgnored private var sessions: [UUID: Session] = [:]
+  @ObservationIgnored private let defaults: UserDefaults
+
+  private struct Saved: Codable {
+    var accounts: [Account] = []
+    var currentId: UUID?
+    var leftovers: [UUID] = []
+  }
+  private static let key = "accounts"
+
+  init(defaults: UserDefaults = .standard) {
+    self.defaults = defaults
+    let saved =
+      defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) }
+      ?? Saved()
+    accounts = saved.accounts
+    currentId = saved.currentId ?? saved.accounts.first?.id
+    leftovers = saved.leftovers
+  }
+
+  var current: Account? { accounts.first { $0.id == currentId } }
+
+  func session(of account: Account) -> Session {
+    if let session = sessions[account.id] { return session }
+    let session = Session(account: account)
+    session.onPerson = { [weak self] person in self?.rename(account.id, to: person) }
+    session.onChoose = { [weak self] in self?.isChoosing = true }
+    session.onLeave = { [weak self] url in
+      // A link to another server that is here as well.
+      guard let self, let link = DeepLink(url), self.account(for: link.server) != nil else { return false }
+      self.open(link)
+      return true
+    }
+    sessions[account.id] = session
+    return session
+  }
+
+  /// With a page, the way there goes on after signing in.
+  @discardableResult
+  func add(_ server: ServerAddress, page: String? = nil) -> Account {
+    let account = Account(id: UUID(), server: server)
+    accounts.append(account)
+    if let page { session(of: account).open(page) }
+    currentId = account.id
+    return account
+  }
+
+  /// Shows the page of a link in the account it belongs to. If there are several, the one that is open comes first, then
+  /// those where somebody is signed in.
+  func open(_ link: DeepLink) {
+    isChoosing = false
+    guard let account = account(for: link.server) else {
+      unknown = link
+      return
+    }
+    unknown = nil
+    currentId = account.id
+    session(of: account).open(link.page)
+  }
+
+  func account(for server: ServerAddress) -> Account? {
+    let matching = accounts.filter { $0.server == server }
+    return matching.first { $0.id == currentId } ?? matching.first { $0.person != nil } ?? matching.first
+  }
+
+  /// Signs out if the server can be reached, and deletes everything of this account from the device in any case.
+  func remove(_ account: Account) async {
+    let data = WKWebsiteDataStore(forIdentifier: account.id)
+    await Session.signOut(of: account.server, cookies: data.httpCookieStore)
+    sessions.removeValue(forKey: account.id)?.close()
+    accounts.removeAll { $0.id == account.id }
+    // First, so that nothing is forgotten if the app ends now.
+    leftovers.append(account.id)
+    if currentId == account.id { currentId = accounts.first?.id } else { save() }
+    await data.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
+    await clean()
+  }
+
+  /// Deletes what is left of accounts that were removed. WebKit refuses as long as it still uses it, so whatever
+  /// remains is tried again at the next start.
+  func clean() async {
+    for id in leftovers {
+      do {
+        try await WKWebsiteDataStore.remove(forIdentifier: id)
+        leftovers.removeAll { $0 == id }
+      } catch {
+        continue
+      }
+    }
+    save()
+  }
+
+  private func rename(_ id: UUID, to person: String?) {
+    guard let index = accounts.firstIndex(where: { $0.id == id }), accounts[index].person != person
+    else { return }
+    accounts[index].person = person
+    save()
+  }
+
+  private func save() {
+    let saved = Saved(accounts: accounts, currentId: currentId, leftovers: leftovers)
+    defaults.set(try? JSONEncoder().encode(saved), forKey: Self.key)
+  }
+}

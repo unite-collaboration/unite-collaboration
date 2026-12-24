@@ -55,6 +55,12 @@ export type AccountSettings = z.infer<typeof accountSettingsSchema>;
 
 /** Where Google leads back to. After the `#`: `signed-in`, or `sign-in` with one of these. */
 export const signInPages = { done: "signed-in", failed: "sign-in" } as const;
+/**
+ * How the apps for iOS and macOS sign in. Google refuses to be shown inside an app, so that part happens in the browser of
+ * the system. What Google answers is handed over with this scheme, and only the app that asked can use it: it alone
+ * has the cookie with the verifier.
+ */
+export const appScheme = "unite";
 export const signInProblems = [
   /** They said no at Google. */
   "cancelled",

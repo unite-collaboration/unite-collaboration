@@ -46,11 +46,16 @@ export class Browser {
   }
 
   /** From a click to the page where somebody ends up. */
-  async signIn(user: GoogleUser, { allow = false, without = [] as string[] } = {}) {
-    let address = await this.follow(`session/google${allow ? "?allow=true" : ""}`);
+  async signIn(user: GoogleUser, { allow = false, app = false, without = [] as string[] } = {}) {
+    const asked = new URLSearchParams({
+      ...(allow && { allow: "true" }),
+      ...(app && { app: "true" }),
+    });
+    let address = await this.follow(`session/google?${asked}`);
     for (let round = 0; address.startsWith("https://accounts.google.com/"); round++) {
       if (round > 1) throw new Error("Goes round in circles");
-      address = await this.follow(google.agree(address, user, without));
+      const back = google.agree(address, user, without);
+      address = await this.follow(app ? await handedOver(back) : back);
     }
     return address.replace("https://unite.example.org/", "");
   }
@@ -60,6 +65,13 @@ export class Browser {
   get token() {
     return this.cookies.get("unite_session") ?? "";
   }
+}
+
+/** The way back into an app: through the browser of the system, which has none of its cookies. */
+export async function handedOver(back: string) {
+  const address = new URL(await new Browser().follow(back));
+  expect(address.protocol).toBe("unite:");
+  return `session/google/callback${address.search}&app=true`;
 }
 
 beforeAll(async () => {

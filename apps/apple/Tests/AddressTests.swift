@@ -1,0 +1,94 @@
+import Foundation
+import Testing
+
+@testable import Unite
+
+@Suite struct AddressTests {
+  @Test(arguments: [
+    ("unite.example.org", "https://unite.example.org"),
+    ("  https://Unite.Example.org/tasks?who=me ", "https://unite.example.org"),
+    ("https://unite.example.org:443/", "https://unite.example.org"),
+    ("unite.example.org:8443", "https://unite.example.org:8443"),
+    ("localhost:5173", "http://localhost:5173"),
+  ])
+  func takesWhatPeopleType(text: String, address: String) {
+    #expect(ServerAddress(text)?.url.absoluteString == address)
+  }
+
+  @Test(arguments: ["", "unite", "http://unite.example.org", "ftp://a.example", "https://me:secret@a.example", "javascript:alert(1)"])
+  func refusesWhatIsNotSafeOrNoServer(text: String) {
+    #expect(ServerAddress(text) == nil)
+  }
+
+  @Test func asksTheServerWhatItIs() throws {
+    let asked = try #require(ServerAddress("www.example.org"))
+    let read = { (json: String) in
+      Result { () throws(ServerProblem) in try ServerAddress.read(Data(json.utf8), askedAt: asked) }
+    }
+    #expect(
+      try read(#"{"status":"ok","name":"unite","apps":1,"address":"https://unite.example.org"}"#).get().name
+        == "unite.example.org")
+    #expect(try read(#"{"status":"ok","name":"unite","apps":1}"#).get() == asked)
+    #expect(read(#"{"status":"ok"}"#) == .failure(.tooOld))
+    #expect(read("<html>") == .failure(.notUnite))
+  }
+}
+
+@Suite struct DeepLinkTests {
+  @Test(arguments: [
+    ("unite://unite.example.org/tasks/1?who=me", "https://unite.example.org/tasks/1?who=me"),
+    ("unite://unite.example.org", "https://unite.example.org/"),
+    ("unite://unite.example.org:8443/inbox", "https://unite.example.org:8443/inbox"),
+    ("unite://localhost:3000/tasks", "http://localhost:3000/tasks"),
+    ("https://unite.example.org/documents/a%20b", "https://unite.example.org/documents/a%20b"),
+  ])
+  func leadsToAPage(link: String, page: String) {
+    #expect(DeepLink(URL(string: link)!)?.url.absoluteString == page)
+  }
+
+  @Test(arguments: [
+    "unite://google?state=app.x&code=1", "unite://unite.example.org/api/session/google",
+    "unite://unite.example.org/API/session", "unite://unite.example.org/tasks/../api/session",
+    "unite://unite.example.org//evil.example/", "unite://me@unite.example.org/tasks",
+    "http://unite.example.org/tasks", "file:///etc/passwd", "unite:tasks",
+  ])
+  func onlyShowsPages(link: String) {
+    #expect(DeepLink(URL(string: link)!) == nil)
+  }
+}
+
+@Suite struct RouteTests {
+  let server = ServerAddress("unite.example.org")!
+  func route(_ text: String) -> Route { Route(URL(string: text)!, from: server) }
+
+  @Test func staysOnTheServer() {
+    #expect(route("https://unite.example.org/tasks") == .stay)
+    #expect(route("https://unite.example.org/api/session/google/callback?state=app.x&app=true") == .stay)
+    #expect(route("https://unite.example.org/api/session/google?app=true") == .stay)
+    #expect(route("https://unite.example.org.evil.example/") == .leave(URL(string: "https://unite.example.org.evil.example/")!))
+    #expect(route("file:///etc/passwd") == .refuse)
+    #expect(route("unite://google?state=app.x") == .refuse)
+  }
+
+  @Test func saysThatAnAppAsks() {
+    let start = "https://unite.example.org/api/session/google"
+    #expect(route(start) == .signIn(URL(string: "\(start)?app=true")!))
+    #expect(route("\(start)?allow=true") == .signIn(URL(string: "\(start)?allow=true&app=true")!))
+  }
+
+  @Test func opensOnlyGoogleInTheWindowForSigningIn() {
+    let google = "https://accounts.google.com/o/oauth2/v2/auth?state="
+    #expect(route("\(google)app.x") == .askGoogle(URL(string: "\(google)app.x")!))
+    #expect(route("\(google)x") == .leave(URL(string: "\(google)x")!))
+  }
+
+  @Test func takesTheAnswerBackToTheServer() {
+    let answer = URL(string: "unite://google?state=app.x&code=4%2F0a%2Bb&more=1")!
+    let next = Route.finish(answer, on: server)
+    #expect(next?.path() == "/api/session/google/callback")
+    let query = URLComponents(url: next!, resolvingAgainstBaseURL: false)?.queryItems
+    #expect(query?.map(\.name) == ["state", "code", "app"])
+    #expect(query?[1].value == "4/0a+b")
+    #expect(Route.finish(URL(string: "https://evil.example/?code=1")!, on: server) == nil)
+  }
+}

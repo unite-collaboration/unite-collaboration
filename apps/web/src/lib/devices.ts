@@ -6,6 +6,8 @@ export const day = (at: string) => new Date(at).toLocaleDateString(locale, { dat
 export function nameOf({ userAgent }: { userAgent: string }) {
   const find = (names: [string, RegExp][]) => names.find(([, how]) => how.test(userAgent))?.[0];
   const browser = find([
+    // The app for iOS and macOS.
+    ["unite", /unite\//],
     ["Edge", /Edg/],
     ["Firefox", /Firefox|FxiOS/],
     ["Chrome", /Chrome|CriOS/],

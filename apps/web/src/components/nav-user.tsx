@@ -1,4 +1,10 @@
-import { ChevronsUpDownIcon, LogOutIcon, UserIcon } from "lucide-react";
+import {
+  AppWindowIcon,
+  ArrowLeftRightIcon,
+  ChevronsUpDownIcon,
+  LogOutIcon,
+  UserIcon,
+} from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,6 +20,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { useActors } from "@/hooks/use-sync";
+import { appLink, canOpenApp, isInApp, showAccounts } from "@/lib/app";
 import { t } from "@/lib/i18n";
 import { rememberedActor } from "@/lib/session";
 import { Person } from "./presence";
@@ -48,6 +55,18 @@ export function NavUser() {
                 <UserIcon />
                 {t("Account")}
               </DropdownMenuItem>
+              {canOpenApp() && (
+                <DropdownMenuItem onClick={() => location.assign(appLink())}>
+                  <AppWindowIcon />
+                  {t("Open in the app")}
+                </DropdownMenuItem>
+              )}
+              {isInApp() && (
+                <DropdownMenuItem onClick={showAccounts}>
+                  <ArrowLeftRightIcon />
+                  {t("Switch account")}
+                </DropdownMenuItem>
+              )}
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
