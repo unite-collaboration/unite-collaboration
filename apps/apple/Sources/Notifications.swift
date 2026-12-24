@@ -74,7 +74,7 @@ final class Notifications: NSObject {
     do {
       try await center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
       // Not what it says: that is nobody else's business.
-      Self.log.info("Shown")
+      Self.log.notice("Shown")
     } catch { Self.log.error("Not shown: \(error, privacy: .public)") }
   }
 

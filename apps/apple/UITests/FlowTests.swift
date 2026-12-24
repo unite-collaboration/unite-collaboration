@@ -63,12 +63,15 @@ final class FlowTests: XCTestCase {
     app.launch()
     showSidebar(of: "Mira")
     picture("started again")
+    #if os(macOS)
+      XCTAssertGreaterThanOrEqual(app.windows.firstMatch.frame.minX, 0, "The window starts beyond the edge of the screen")
+    #endif
 
-    app.open(URL(string: server!.replacing("http:", with: "unite:") + "/documents")!)
+    follow("/documents")
     XCTAssert(app.webViews.staticTexts["Documents"].firstMatch.waitForExistence(timeout: 60))
     picture("page of a link")
 
-    app.open(URL(string: server!.replacing("http:", with: "unite:") + "/settings/notifications")!)
+    follow("/settings/notifications")
     let toggle = app.webViews.switches.firstMatch
     XCTAssert(toggle.waitForExistence(timeout: 60))
     picture("settings")
@@ -86,6 +89,8 @@ final class FlowTests: XCTestCase {
       openAccounts(of: "Mira")
       press(app.buttons.matching(named("Jonas Example", "BEGINSWITH")).firstMatch)
       showSidebar(of: "Jonas")
+      // Long enough for the system to put the page of Mira to sleep, if it could.
+      RunLoop.current.run(until: .now + 20)
       let assigned = expectation(description: "The task is assigned")
       Task {
         do { try await assignTask("Order paper", to: "Mira Example") } catch { XCTFail("\(error)") }
@@ -126,6 +131,17 @@ final class FlowTests: XCTestCase {
     request.httpBody = try JSONSerialization.data(withJSONObject: ["mutations": [task]])
     let (answer, _) = try await session.data(for: request)
     XCTAssert(String(decoding: answer, as: UTF8.self).contains("applied"), String(decoding: answer, as: UTF8.self))
+  }
+
+  /// Like a click on it in another program.
+  private func follow(_ page: String) {
+    let link = URL(string: server!.replacing("http:", with: "unite:") + page)!
+    #if os(macOS)
+      // `app.open` would start the app once more.
+      XCTAssert(NSWorkspace.shared.open(link))
+    #else
+      app.open(link)
+    #endif
   }
 
   private func enter(_ text: String) {

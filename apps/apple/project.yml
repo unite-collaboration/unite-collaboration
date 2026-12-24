@@ -36,6 +36,8 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
         # Links into the app, see DeepLink.swift.
+        # A link goes to the app that is open.
+        LSMultipleInstancesProhibited: true
         CFBundleURLTypes:
           - CFBundleURLName: com.unite-collaboration.app
             CFBundleTypeRole: Viewer

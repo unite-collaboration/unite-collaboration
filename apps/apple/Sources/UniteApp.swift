@@ -28,7 +28,11 @@ struct UniteApp: App {
       Window("unite", id: WindowName.main) { MainView(store: store) }
         // The page itself goes up to the top.
         .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 1280, height: 820)
+        // On a small screen, a window that is wider would start beyond its edge.
+        .defaultWindowPlacement { _, context in
+          let room = context.defaultDisplay.visibleRect.size
+          return WindowPlacement(size: CGSize(width: min(1280, room.width), height: min(820, room.height)))
+        }
         .defaultLaunchBehavior(store.current == nil ? .suppressed : .presented)
         .commands { AccountCommands(store: store) }
       Window("Accounts", id: WindowName.accounts) { AccountsWindow(store: store) }
