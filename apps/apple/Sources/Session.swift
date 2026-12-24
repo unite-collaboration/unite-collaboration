@@ -1,7 +1,11 @@
 import Combine
+import OSLog
 import Observation
 import SwiftUI
 import WebKit
+
+/// Never an address: it can say who somebody is.
+private let log = Logger(subsystem: Route.logs, category: "page")
 
 /// The page of one account, with cookies and a copy of the workspace that no other account sees.
 @MainActor
@@ -208,6 +212,7 @@ extension Session: WKNavigationDelegate {
   }
 
   func webView(_: WKWebView, didFinish _: WKNavigation!) {
+    log.notice("Loaded")
     #if os(macOS)
       self.webView.tellTitlebar()
     #endif
@@ -216,6 +221,7 @@ extension Session: WKNavigationDelegate {
 
   func webView(_ webView: WKWebView, didFailProvisionalNavigation _: WKNavigation!, withError error: Error) {
     let (domain, code) = ((error as NSError).domain, (error as NSError).code)
+    log.notice("Could not load: \(domain, privacy: .public) \(code)")
     // Stopped on purpose, such as the way to Google.
     if domain == "WebKitErrorDomain", code == 102 { return }
     // It also says so if there is no copy in the cache.
@@ -230,9 +236,11 @@ extension Session: WKNavigationDelegate {
     webView.load(URLRequest(url: page, cachePolicy: .returnCacheDataDontLoad))
   }
 
-  /// The system ends pages that were in the background for long.
-  func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-    webView.reload()
+  /// The system ends pages that were in the background for long, and when there is little memory also one that is still
+  /// loading. That one has nothing yet that could be loaded again.
+  func webViewWebContentProcessDidTerminate(_: WKWebView) {
+    log.notice("The page was ended by the system")
+    reload()
   }
 
   func webView(_: WKWebView, navigationAction _: WKNavigationAction, didBecome download: WKDownload) {
