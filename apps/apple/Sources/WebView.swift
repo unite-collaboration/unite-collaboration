@@ -78,7 +78,13 @@ import WebKit
   }
 
   /// Where a page is while somebody can see it.
-  final class PageFrame: UIView {}
+  final class PageFrame: UIView {
+    /// At first it has no size, so the page cannot simply grow along with it.
+    override func layoutSubviews() {
+      super.layoutSubviews()
+      for page in subviews { page.frame = bounds }
+    }
+  }
 
   /// The system puts a page to sleep that is in no window, and its account would no longer hear what is new. So a page that
   /// is not shown stays in the window, behind everything else, and is told that nobody sees it.
@@ -111,9 +117,10 @@ import WebKit
 
     private func place(in view: UIView) {
       // Without a size, the page would lay out everything anew each time.
-      frame = view.bounds.isEmpty ? frame : view.bounds
-      autoresizingMask = [.flexibleWidth, .flexibleHeight]
+      if !view.bounds.isEmpty { frame = view.bounds }
+      autoresizingMask = view is PageFrame ? [] : [.flexibleWidth, .flexibleHeight]
       view.insertSubview(self, at: 0)
+      view.setNeedsLayout()
     }
 
     /// WebKit takes a page for visible as soon as it is in a window. It would mark messages as read that nobody saw.
