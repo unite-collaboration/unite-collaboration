@@ -1,4 +1,4 @@
-import type { Finances } from "@/hooks/use-outlook";
+import { type Finances, useMonthlyCosts } from "@/hooks/use-outlook";
 import { useMoney } from "@/hooks/use-settings";
 import { nameOfOption } from "@/lib/fields";
 import { t } from "@/lib/i18n";
@@ -11,12 +11,18 @@ export function ExpenseCategories({
   expenses,
 }: Pick<Finances, "categories" | "expenses">) {
   const money = useMoney();
+  const monthly = useMonthlyCosts();
   const most = categories[0]?.amount || 1;
   return (
     <Topic icon={places.expenses.icon} title={t("What it costs")} count={0} href="/expenses">
       {!categories.length && (
         <p className="px-4 py-3 text-muted-foreground">
           {t("Rent, salaries, tools: enter what you pay, once or every month.")}
+        </p>
+      )}
+      {monthly > 0 && (
+        <p className="border-b bg-muted/60 px-4 py-2 text-muted-foreground text-xs">
+          {t("Fixed costs: {amount} every month", { amount: money(monthly, 0) })}
         </p>
       )}
       <ul className="flex flex-col gap-3 p-4 empty:hidden">

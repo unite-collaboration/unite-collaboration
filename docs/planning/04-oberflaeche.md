@@ -103,8 +103,8 @@ Im eigenen Menü gibt es nur das Konto und das Abmelden: Alles andere steht in d
 - **Tabellen am Telefon:** werden zu Listen. Oben Titel und Betrag, darunter, was ausgefüllt ist. Sortiert und gefiltert wird
   dort hinter einem Knopf.
 - **Overview (Finance):** zuerst ein Satz, der die Frage beantwortet („Fixe Einnahmen decken 73 % der Ausgaben“), darunter Einnahmen als Balken in drei
-  Stufen (erhalten, fix, Potenzial schraffiert) über den Ausgaben. Dann vier Zahlen, der Verlauf nach Monaten als Diagramm oder Tabelle, und woraus die Summen bestehen: Potenzial, Fixes, das noch
-  nicht da ist, und Ausgaben nach Kategorie. Alles ohne Umsatzsteuer. Gewonnenes ohne Rechnung oder Plan wird genannt, sonst fehlte es still.
+  Stufen (erhalten, fix, Potenzial schraffiert) über den Ausgaben. Und was übrig bleibt. Mehr steht dort nicht: Vier Kacheln mit denselben Zahlen haben wir ausprobiert und verworfen. Dann der Verlauf nach Monaten als Diagramm oder Tabelle, und woraus die Summen bestehen: Potenzial, Fixes, das noch
+  nicht da ist, und Ausgaben nach Kategorie. Ein Entwurf ist nur fix, wenn er zu etwas Vereinbartem gehört. Alles ohne Umsatzsteuer. Gewonnenes ohne Rechnung oder Plan wird genannt, sonst fehlte es still.
 - **Settings:** eine eigene Leiste mit zwei Gruppen: _Personal_ (nur für mich) und _Workspace_ (für alle).
 - **Trash:** eine Tabelle mit Typ, wer gelöscht hat und wie lange noch Zeit ist.
 

@@ -209,7 +209,7 @@ export class McpToolsService {
       "finances",
       {
         description:
-          "What came in and went out, and what will, month by month: done, fixed (invoices, contracts, regular costs) and possible (open opportunities and proposals, as much as is likely). Without VAT, in cents. overdue should have been paid by now, undated has no day yet, and both count as well.",
+          "What came in and went out, and what will, month by month: done, fixed (invoices, contracts, regular costs) and possible (open opportunities and proposals, as much as is likely, and drafts of invoices nobody has agreed to). Without VAT, in cents. overdue should have been paid by now, undated has no day yet, and both count as well.",
         inputSchema: {
           from: z
             .string()

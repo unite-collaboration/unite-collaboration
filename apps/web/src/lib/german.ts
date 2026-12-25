@@ -1005,8 +1005,6 @@ export const german = {
   "Advance of {percent}% for “{title}”": "Anzahlung von {percent} % für „{title}“",
   "Advance {number}": "Anzahlung {number}",
   "Advance: {title}": "Anzahlung: {title}",
-  "As far as it is likely. {amount} if all of it comes":
-    "So weit es wahrscheinlich ist. {amount}, wenn alles kommt",
   "At least one item, with its price": "Mindestens eine Position mit Preis",
   "Attach bills as PDF or photo. Claude makes an expense of each, with amount, VAT and due date, and puts the file there.":
     "Häng Rechnungen als PDF oder Foto an. Claude macht aus jeder eine Ausgabe mit Betrag, Umsatzsteuer und Fälligkeit und legt die Datei dort ab.",
@@ -1033,7 +1031,6 @@ export const german = {
   Expenses: "Ausgaben",
   "Fixed income covers all expenses: {n}%.": "Fixe Einnahmen decken alle Ausgaben: {n} %.",
   "Fixed income covers {n}% of the expenses.": "Fixe Einnahmen decken {n} % der Ausgaben.",
-  "Fixed income": "Fixe Einnahmen",
   Fixed: "Fix",
   "Fixed, but not here yet": "Fix, aber noch nicht da",
   "Go to the cancellation": "Zur Stornorechnung",
@@ -1087,7 +1084,6 @@ export const german = {
   "Nothing is charged yet.": "Noch ist nichts verrechnet.",
   "Nothing is on its way.": "Nichts ist unterwegs.",
   "Nothing to compare yet": "Noch nichts zu vergleichen",
-  "Open opportunities and proposals would be here": "Hier stünden offene Chancen und Angebote",
   "Open since {day}": "Offen seit {day}",
   "Other income": "Andere Einnahme",
   Overview: "Überblick",
@@ -1120,7 +1116,8 @@ export const german = {
   "To pay": "Zu zahlen",
   "VAT {rate}%": "{rate} % USt.",
   VAT: "USt.",
-  "What is left": "Was übrig bleibt",
+  "What is left for certain": "Bleibt sicher übrig",
+  "What is left with the potential": "Bleibt mit dem Potenzial übrig",
   "What it costs": "Was es kostet",
   "What the potential consists of": "Woraus das Potenzial besteht",
   "Where customers pay to, and how invoices are numbered. {year} becomes the year, and then the numbers start anew each year.":
@@ -1143,6 +1140,8 @@ export const german = {
   Yours: "Eure",
   "no date yet": "noch kein Termin",
   "Fixed costs: {amount} every month": "Fixkosten: {amount} pro Monat",
+  "{amount}, as far as it is likely. {all} if all of it comes":
+    "{amount}, so weit es wahrscheinlich ist. {all}, wenn alles kommt",
   "First time": "Zum ersten Mal",
   "Invoice {number} of {day}": "Rechnung {number} vom {day}",
   "Cancel invoice": "Rechnung stornieren",
@@ -1152,10 +1151,7 @@ export const german = {
   "Keep it": "Behalten",
   "{amount} for {name}. It gets the next number and today’s date, and cannot be changed or deleted after that, only cancelled.":
     "{amount} für {name}. Sie bekommt die nächste Nummer und das heutige Datum. Danach kannst du sie nicht mehr ändern oder löschen, nur stornieren.",
-  "{amount} of it is here already": "{amount} davon sind schon da",
-  "{amount} of it is paid": "{amount} davon sind bezahlt",
   "{amount} should have been here on {day}.": "{amount} hätten am {day} da sein sollen.",
-  "{amount} with the potential": "{amount} mit dem Potenzial",
   "{n} times, from {day}": "{n}-mal, ab {day}",
   "{n}% likely": "{n} % wahrscheinlich",
   "{n}% of {amount}": "{n} % von {amount}",

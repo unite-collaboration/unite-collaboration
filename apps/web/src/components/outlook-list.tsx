@@ -19,12 +19,14 @@ interface OutlookListProps {
   title: string;
   href: string;
   parts: readonly OutlookPart[];
+  /** What it adds up to. */
+  note?: string;
   /** Said as long as there is nothing. */
   empty: string;
 }
 
 /** What a sum consists of, so that nobody has to believe it. */
-export function OutlookList({ parts, empty, ...topic }: OutlookListProps) {
+export function OutlookList({ parts, note, empty, ...topic }: OutlookListProps) {
   const client = useClient();
   const money = useMoney();
   const [isLong, setIsLong] = useState(false);
@@ -32,6 +34,9 @@ export function OutlookList({ parts, empty, ...topic }: OutlookListProps) {
   return (
     <Topic count={parts.length} {...topic}>
       {!parts.length && <p className="px-4 py-3 text-muted-foreground">{empty}</p>}
+      {note && parts.length > 0 && (
+        <p className="border-b bg-muted/60 px-4 py-2 text-muted-foreground text-xs">{note}</p>
+      )}
       <ul className="divide-y empty:hidden">
         {parts.slice(0, isLong ? undefined : MAX).map((part) => {
           const entity = client.get(part.id) as LocalEntity | undefined;

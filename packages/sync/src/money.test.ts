@@ -148,6 +148,22 @@ describe("outlook", () => {
     expect(look({ invoice: paid }).in).toEqual({ done: 2_500, fixed: 0, possible: 0 });
   });
 
+  it("takes a draft for certain only if it is for something that was agreed on", () => {
+    const about = (data: Partial<EntityDataByType["invoice"]>) => ({
+      invoice: rows("invoice", { dueOn: today, ...data }),
+      line_item: rows("line_item", { invoiceId: "invoice 0", unitPrice: 1_000, taxRate: 20 }),
+    });
+    const alone = { done: 0, fixed: 0, possible: 1_000 };
+    expect(look(about({})).in).toEqual(alone);
+    const proposal = (status: "sent" | "accepted") => rows("proposal", { status });
+    expect(look({ ...about({ proposalId: "proposal 0" }), proposal: proposal("sent") }).in).toEqual(
+      alone,
+    );
+    expect(
+      look({ ...about({ proposalId: "proposal 0" }), proposal: proposal("accepted") }).in,
+    ).toEqual({ done: 0, fixed: 1_000, possible: 0 });
+  });
+
   it("weighs opportunities, and counts nothing twice", () => {
     const opportunity = rows(
       "opportunity",

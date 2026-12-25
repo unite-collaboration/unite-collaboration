@@ -64,7 +64,7 @@ Geräten, auch offline:
 | ---------- | ------------------------------------------ | ------------------- | ----------------------------------------- |
 | **part**   | Position im Proposal, Kommentar, Nachricht | geht mit, kommt mit | wird mitgelöscht                          |
 | **member** | Task im Projekt, Dokument im Dokument      | geht mit, kommt mit | wird mitgelöscht, wenn gemeinsam gelöscht |
-| **link**   | Projekt einer Firma, Rechnung zum Proposal  | bleibt              | Feld wird leer                            |
+| **link**   | Projekt einer Firma, Rechnung zum Proposal | bleibt              | Feld wird leer                            |
 
 **Nichts hängt zwingend an einer Firma.** Firmen, Kontakte, Projekte, Tasks, Dokumente, Meetings, Chancen,
 Proposals und Rechnungen stehen für sich. Ihre Verknüpfungen sind echte Spalten mit Fremdschlüssel, damit man

@@ -124,7 +124,15 @@ export function outlook(
 export const dayThatCounts = ({ on, certainty }: OutlookEntry, today: string) =>
   on === null || (certainty !== "done" && on < today) ? today : on;
 
-function entriesOfInvoices({ invoice, line_item }: OutlookData, today: string): OutlookEntry[] {
+/** A draft is worth only as much as what it is for: nobody has agreed to it yet if it stands alone. */
+function isAgreed({ proposalId, incomeId }: Row<"invoice">["data"], data: OutlookData) {
+  const proposal = data.proposal.find(({ id }) => id === proposalId);
+  const income = data.income.find(({ id }) => id === incomeId);
+  return proposal?.data.status === "accepted" || income?.data.probability === 100;
+}
+
+function entriesOfInvoices(all: OutlookData, today: string): OutlookEntry[] {
+  const { invoice, line_item } = all;
   return invoice.flatMap(({ id, data }): OutlookEntry[] => {
     if (data.kind === "cancellation") return [];
     const { net, payable, gross } = amountsOfInvoice({ id, data }, invoice, line_item);
@@ -148,10 +156,8 @@ function entriesOfInvoices({ invoice, line_item }: OutlookData, today: string): 
     const open = withoutTax(payable - receivedOf(data.payments));
     if (open <= 0) return paid;
     const on = data.dueOn ?? addDays(today, data.paymentDays);
-    return [
-      ...paid,
-      { ...common, certainty: "fixed", amount: open, full: open, on, isOverdue: on < today },
-    ];
+    const certainty = data.status === "issued" || isAgreed(data, all) ? "fixed" : "possible";
+    return [...paid, { ...common, certainty, amount: open, full: open, on, isOverdue: on < today }];
   });
 }
 

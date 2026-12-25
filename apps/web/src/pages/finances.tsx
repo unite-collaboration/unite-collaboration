@@ -2,7 +2,6 @@ import { CircleAlertIcon, HourglassIcon, TargetIcon } from "lucide-react";
 import { Coverage } from "@/components/coverage";
 import { CreateButton } from "@/components/create-record";
 import { ExpenseCategories } from "@/components/expense-categories";
-import { FinanceFigures } from "@/components/finance-figures";
 import { LinkButton } from "@/components/link-button";
 import { Note } from "@/components/note";
 import { Nothing } from "@/components/nothing";
@@ -26,6 +25,7 @@ export function FinancesPage() {
   const view = spans.some(({ id }) => id === asked) ? asked : "";
   const finances = useOutlook(view);
   const unplanned = useUnplanned();
+  const money = useMoney();
   return (
     <Page title={places.finances.title}>
       <Toolbar>
@@ -51,7 +51,6 @@ export function FinancesPage() {
       ) : (
         <>
           <Coverage finances={finances} />
-          <FinanceFigures finances={finances} />
           {unplanned.length > 0 && view !== "last" && <Forgotten unplanned={unplanned} />}
           <OutlookMonths months={finances.months} undated={finances.undated} />
           <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -61,6 +60,10 @@ export function FinancesPage() {
                 title={t("What the potential consists of")}
                 href="/opportunities"
                 parts={finances.chances}
+                note={t("{amount}, as far as it is likely. {all} if all of it comes", {
+                  amount: money(finances.in.possible, 0),
+                  all: money(finances.atMost, 0),
+                })}
                 empty={t("No open opportunity or proposal. New ones appear here by themselves.")}
               />
               <ExpenseCategories categories={finances.categories} expenses={finances.expenses} />

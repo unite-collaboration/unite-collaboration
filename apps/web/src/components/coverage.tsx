@@ -15,6 +15,7 @@ export const certaintyFills = {
 export function Coverage({ finances }: { finances: Finances }) {
   const money = useMoney();
   const { in: income, fixed, expenses, covered, coveredAtMost } = finances;
+  const left = fixed - expenses;
   const whole = Math.max(fixed + income.possible, expenses, 1);
   const part = (amount: number) => `${(amount * 100) / whole}%`;
   const parts = [
@@ -22,6 +23,12 @@ export function Coverage({ finances }: { finances: Finances }) {
     { id: "fixed", name: t("Fixed"), amount: income.fixed },
     { id: "possible", name: t("Potential"), amount: income.possible },
   ] as const;
+  const results = [
+    { name: t("What is left for certain"), amount: left },
+    ...(income.possible
+      ? [{ name: t("What is left with the potential"), amount: left + income.possible }]
+      : []),
+  ];
   return (
     <section
       aria-label={t("Income and expenses")}
@@ -54,7 +61,7 @@ export function Coverage({ finances }: { finances: Finances }) {
           />
         </Line>
       </div>
-      <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+      <dl className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
         {parts.map(({ id, name, amount }) => (
           <div key={id} className="flex flex-wrap items-center gap-x-2">
             <dt className="flex items-center gap-2 text-muted-foreground">
@@ -62,6 +69,16 @@ export function Coverage({ finances }: { finances: Finances }) {
               {name}
             </dt>
             <dd className="font-medium tabular-nums">{money(amount, 0)}</dd>
+          </div>
+        ))}
+      </dl>
+      <dl className="flex flex-wrap gap-x-10 gap-y-3 border-t pt-4">
+        {results.map(({ name, amount }) => (
+          <div key={name}>
+            <dt className="text-muted-foreground text-sm">{name}</dt>
+            <dd className={cn("font-semibold text-lg tabular-nums", amount < 0 && "text-tone-red")}>
+              {money(amount, 0)}
+            </dd>
           </div>
         ))}
       </dl>

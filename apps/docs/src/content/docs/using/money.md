@@ -90,12 +90,12 @@ it twice changes nothing.
 The _Overview_ compares income and expenses of this year, the next twelve months, or last year. All of it is without VAT, because that is not yours
 to keep.
 
-| Word          | What it is                                                                                     |
-| ------------- | ---------------------------------------------------------------------------------------------- |
-| **Received**  | Money that has arrived                                                                         |
-| **Fixed**     | Invoices, drafts of them, and planned income that is certain                                   |
-| **Potential** | Open opportunities, proposals nobody has answered, and planned income that is not certain      |
-| **Expenses**  | What was paid and what will have to be, with every date of what comes again                    |
+| Word          | What it is                                                                                                     |
+| ------------- | -------------------------------------------------------------------------------------------------------------- |
+| **Received**  | Money that has arrived                                                                                         |
+| **Fixed**     | Issued invoices, and what was agreed on: planned income that is certain                                        |
+| **Potential** | Open opportunities, proposals nobody has answered, income that is not certain, and drafts nobody has agreed to |
+| **Expenses**  | What was paid and what will have to be, with every date of what comes again                                    |
 
 - **Potential is weighted:** 10,000 € at 25 % count as 2,500 €. What it would be in full is written next to it. An opportunity and its
   proposal count only once.
