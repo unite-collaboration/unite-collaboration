@@ -324,13 +324,13 @@ export const german = {
   Overdue: "Überfällig",
   overdue: "überfällig",
   "Done: {title}": "Erledigt: {title}",
-  "Nothing to do": "Nichts zu tun",
   "Nothing is due today": "Heute ist nichts fällig",
+  "Nothing left for today": "Für heute ist alles erledigt",
+  "Nothing is overdue, and nothing is due.": "Nichts ist überfällig, und nichts ist fällig.",
+  "You finished {n} task today.": "Du hast heute {n} Aufgabe erledigt.",
+  "You finished {n} tasks today.": "Du hast heute {n} Aufgaben erledigt.",
+  "See what comes next": "Ansehen, was als Nächstes kommt",
   "Nothing new": "Nichts Neues",
-  "Nothing new.": "Nichts Neues.",
-  "None in the next seven days.": "Keine in den nächsten sieben Tagen.",
-  "Tasks that are due, or that are on your list of what comes next, appear here.":
-    "Hier erscheinen Aufgaben, die fällig sind oder als Nächstes anstehen.",
   "Here you find out when somebody mentions you, assigns you a task or answers you.":
     "Hier erfährst du, wenn dich jemand erwähnt, dir eine Aufgabe gibt oder dir antwortet.",
   "mentioned you in": "hat dich erwähnt in",
@@ -831,8 +831,8 @@ export const german = {
     "Aufgaben, die du für andere angelegt hast, stehen hier, bis sie erledigt sind.",
   "Nobody has taken it yet": "Hat noch niemand übernommen",
   "I do it": "Mach ich",
-  "Until somebody takes it, everybody sees it under Today from a week before":
-    "Bis es jemand übernimmt, steht es ab einer Woche davor bei allen unter „Heute“",
+  "Until somebody takes it, everybody sees it under Today on that day":
+    "Bis es jemand übernimmt, steht es an diesem Tag bei allen unter „Heute“",
   "Goals to look at again": "Ziele wieder ansehen",
   "Done, again on {day}": "Angesehen, wieder am {day}",
   "You wanted to look at this again on {day}. Is what it says about where it stands still right?":
@@ -899,7 +899,6 @@ export const german = {
   "New goal": "Neues Ziel",
   "New idea": "Neue Idee",
   "Next step": "Nächster Schritt",
-  "Next, without a date": "Als Nächstes, ohne Datum",
   "No next step": "Ohne nächsten Schritt",
   "No transcript yet": "Noch kein Transkript",
   "Nobody who decides yet": "Wer entscheidet, fehlt",

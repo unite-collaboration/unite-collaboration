@@ -71,9 +71,10 @@ Im eigenen Menü gibt es nur das Konto und das Abmelden: Alles andere steht in d
 
 ## Seiten
 
-- **Today** beantwortet morgens: Was muss ich tun, wen treffe ich, was ist neu? Der Tag in einer Zeile,
-  dann drei gerahmte Karten: eigene Aufgaben (überfällig, heute fällig, nächste 7 Tage, als Nächstes ohne Datum), Meetings Tag für Tag mit der Uhrzeit vorne, Inbox.
-  Darunter, für alle: was in den nächsten 7 Tagen fällig ist und noch niemand übernommen hat. Ziele, die wieder anzusehen sind, haben eine eigene Karte, sonst fehlt sie.
+- **Today** beantwortet: Was ist heute noch zu tun? Nur Überfälliges und Heutiges: eigene Aufgaben (überfällig, heute fällig),
+  Meetings, die heute noch kommen, und Ziele, die wieder anzusehen sind. Darunter, für alle: was fällig ist und noch niemand übernommen hat.
+  Was später kommt, steht unter Tasks nach Datum, Neues in der Inbox. Karten ohne Inhalt fehlen. Ist alles weg, ist der Tag geschafft, und die Seite sagt das:
+  wie bei Inbox Zero. Eine neue Aufgabe von hier ist für heute.
   Wer eine Aufgabe zieht, bekommt unten die nächsten 7 Tage und „Ohne Datum“ zum Ablegen.
   Bei „Wartet“ steht, auf wen, und das Datum heißt „Nachhaken“: Sonst hält man sich selbst für am Zug.
 - **Inbox** ist fertig, wenn sie leer ist. Öffnen heißt nur gelesen, erst das Häkchen erledigt einen Eintrag. Erledigtes ist

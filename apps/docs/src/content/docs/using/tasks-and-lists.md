@@ -125,12 +125,13 @@ who is in it. Agents look the same.
 
 ## Your day
 
-_Today_ puts together what matters to you: tasks that are overdue, due today or in the next 7 days, and those that come next without a date (if you wait for somebody, it says for whom, and when to ask again), meetings of the next
-seven days, and what is new in your inbox.
+_Today_ has only what is left for today: your tasks that are overdue or due today, the meetings that are still to come today, and goals
+to look at again. If you wait for somebody, it says for whom. Whatever comes later is under _Tasks_, by date. When the page is empty, you are
+done for the day.
 
 On a phone, pull a task to the left to tick it off. In the inbox, it is the same.
 
-A task that is due within a week and that nobody has taken yet is there for everybody. _I do it_ makes it yours.
+A task that is due and that nobody has taken yet is there for everybody. _I do it_ makes it yours.
 
 Drag a task to put it on another day: as long as you hold it, the next seven days are at the bottom of the screen. On a phone, hold it for a moment
 first. With the keyboard, press Space on it, choose the day with the arrows, and press Space again. A right click on any task also offers
