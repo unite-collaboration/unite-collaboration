@@ -10,6 +10,14 @@ To move in from another tool, connect an agent to both and tell it what goes whe
 project fits into one call. It answers for each record separately: whatever is refused comes with a reason,
 and everything else is there.
 
+## From Notion, for example
+
+1. Connect [unite](/docs/agents/connect/) and Notion to the same Claude. For Notion, that is under _Connectors_ in the settings of Claude.
+2. Tell it what you want: "Bring the projects and tasks from my Notion to unite. Show me first what goes where."
+3. Look at a few records before you let it bring in the rest. All of one run can be [taken back](#repeat-it-safely).
+
+The rest of this page is for the agent, and for everybody who wants to know exactly.
+
 ## All of it in one file
 
 `create_upload` with `purpose: "import"` answers with an address that takes a file. It needs no token, works once, and only for a

@@ -96,6 +96,7 @@ Teilnehmende eines Meetings, nächste Termine einer wiederkehrenden Zahlung) und
   Aufgaben ist sie durchgehend. Dieselbe Leiste steht am Projekt.
 - **Meeting:** Teilnehmende, dann vier Reiter: Vorbereitung, Notizen, Ergebnis, Transkript. Vorher ist die Vorbereitung vorne, nach
   dem Nachbereiten das Ergebnis. Unter dem Ergebnis steht von selbst, was daraus wurde. Der Reiter und die Stelle im Transkript stehen in der Adresse.
+  Ohne Transkript lässt sich dort eine Textdatei (.txt, .vtt, .srt) ablegen. Die Datei selbst wird nicht aufgehoben.
 - **Opportunity:** Stand, nächster Schritt, Angebote, wer mitredet. Gewonnen: ein Hinweis, der zum Projekt führt oder es anlegt.
 - **Company und Contact:** was sie gesagt haben und was daraus wurde.
 - **Idea:** Bedarf, wohin sie führt samt Fortschritt, und alle Aussagen dazu. Ist sie noch offen, obwohl schon etwas daraus wurde, bietet ein Hinweis „Angenommen“ an. **Goal:** was dazu beiträgt.

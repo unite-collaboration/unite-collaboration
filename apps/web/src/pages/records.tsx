@@ -6,6 +6,7 @@ import { CreateButton } from "@/components/create-record";
 import { DocumentRows } from "@/components/document-rows";
 import { DocumentTable } from "@/components/document-table";
 import { ChoiceFilter } from "@/components/filter-select";
+import { ImportHint } from "@/components/import-hint";
 import { Nothing } from "@/components/nothing";
 import { Page } from "@/components/page";
 import { RecentDocuments } from "@/components/recent-documents";
@@ -41,6 +42,9 @@ const purposes: Partial<Record<EntityType, string>> = {
   payment: t("What comes in and goes out once. It becomes part of the forecast."),
   recurring_payment: t("Rent, salaries and subscriptions. They become part of the forecast."),
 };
+
+/** What people usually have in Notion. */
+const movable = new Set<EntityType>(["project", "meeting", "document", "company", "contact"]);
 
 function useListFilter(): ListFilter {
   const params = new URLSearchParams(useAddress().query);
@@ -89,7 +93,12 @@ export function RecordsPage({ type }: { type: EntityType }) {
           title={t("{things}: nothing yet", { things: title })}
           action={<CreateButton type={type} />}
         >
-          {purposes[type]}
+          <p>{purposes[type]}</p>
+          {movable.has(type) && (
+            <p className="mt-2">
+              <ImportHint />
+            </p>
+          )}
         </Nothing>
       ) : isBoard ? (
         <RecordBoard type={type} entities={entities} search={search} />

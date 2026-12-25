@@ -27,6 +27,7 @@ import { badgeTones } from "@/lib/choices";
 import { t, translate } from "@/lib/i18n";
 import { Ago } from "./ago";
 import { ActionButton, LabeledInput, Message } from "./form";
+import { ImportHint } from "./import-hint";
 import { SettingsCard } from "./settings-card";
 import { SetupStep, type StepState } from "./setup-step";
 
@@ -138,6 +139,9 @@ export function ClaudeSettings() {
           </SetupStep>
         </ol>
       )}
+      <p className="text-muted-foreground text-sm">
+        <ImportHint />
+      </p>
       <Message message={message} />
       {connection && (
         <Button

@@ -9,6 +9,7 @@ import {
   usePeopleOptions,
   useProjectOptions,
 } from "@/components/filter-select";
+import { ImportHint } from "@/components/import-hint";
 import { Nothing } from "@/components/nothing";
 import { Page } from "@/components/page";
 import { RecordTable } from "@/components/record-table";
@@ -16,6 +17,7 @@ import { TasksByDate } from "@/components/tasks-by-date";
 import { Toolbar, Views } from "@/components/toolbar";
 import { Button } from "@/components/ui/button";
 import { useSorting } from "@/hooks/use-sorting";
+import { useList } from "@/hooks/use-sync";
 import { searchOf, type TaskView, useTasks, useTaskView } from "@/hooks/use-tasks";
 import { lookOf } from "@/lib/choices";
 import { fieldOf, nameOfOption } from "@/lib/fields";
@@ -26,6 +28,7 @@ export function TasksPage() {
   const { current, filter, search, change } = useTaskView();
   const { tasks, add, place } = useTasks(filter, current.view === "days");
   const listed = tasks.filter(({ data }) => !current.status || data.status === current.status);
+  const hasAny = useList("task").length > 0;
   const { sorted, sorting } = useSorting("task", listed as readonly LocalEntity[]);
   const preset = {
     ...(filter.projectId && { projectId: filter.projectId }),
@@ -59,7 +62,9 @@ export function TasksPage() {
       ) : listed.length ? (
         <RecordTable type="task" entities={sorted} search={search} sorting={sorting} />
       ) : (
-        <Nothing icon={CircleCheckIcon} title={t("Nothing to do here")} />
+        <Nothing icon={CircleCheckIcon} title={t("Nothing to do here")}>
+          {!hasAny && <ImportHint />}
+        </Nothing>
       )}
     </Page>
   );

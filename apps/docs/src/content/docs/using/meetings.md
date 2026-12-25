@@ -28,8 +28,13 @@ connected right away.
 
 ## Transcripts
 
-Claude adds a transcript through the [connector](/docs/reference/mcp-tools/#meetings), from whatever recorded the meeting. unite does not record anything
-itself.
+unite does not record anything itself, but it takes the text that another program made of a recording. There are two ways:
+
+- **Drop the file** under _Transcript_, or click there to choose it: `.vtt`, `.srt`, or a `.txt` with lines such as `Anna: Hello` or
+  `[16:45] Anna: Hello`. A name that is the same as that of an attendee is connected right away. The file itself is not kept.
+- **Claude adds it** through the [connector](/docs/reference/mcp-tools/#meetings), from whatever recorded the meeting.
+
+Then:
 
 - **Who is that?** The names above the transcript are those the recording gave people. Choose who somebody is once, and it applies to
   everything they said.

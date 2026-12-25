@@ -1,7 +1,6 @@
 import { describeTime, MAX_UTTERANCE_LENGTH, type Utterance } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import {
-  AudioLinesIcon,
   MessageSquareQuoteIcon,
   PencilIcon,
   SearchIcon,
@@ -28,8 +27,8 @@ import { pointOutFar, waitFor } from "@/lib/blocks";
 import { n, t } from "@/lib/i18n";
 import { dayOfMeeting } from "@/lib/meetings";
 import { CreateDialog } from "./create-record";
-import { Nothing } from "./nothing";
 import { SpeakerPicker } from "./speaker-picker";
+import { TranscriptDrop } from "./transcript-drop";
 
 interface TranscriptProps {
   meeting: LocalEntity<"meeting">;
@@ -69,11 +68,7 @@ export function Transcript({ meeting, at, asked }: TranscriptProps) {
 
   if (!utterances) return null;
   if (!utterances.length) {
-    return (
-      <Nothing icon={AudioLinesIcon} title={t("No transcript yet")}>
-        {t("Claude can add what was recorded, through the connector.")}
-      </Nothing>
-    );
+    return <TranscriptDrop meetingId={meeting.id} />;
   }
   const words = find.trim().toLowerCase();
   const shown = words
