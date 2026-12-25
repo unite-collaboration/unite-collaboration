@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { NextStep } from "./next-step";
 import { useOutline, Visitors } from "./presence";
 import { RecordTitle } from "./record-badge";
+import { TaskCount } from "./task-progress";
 import { PersonOf, Value } from "./value";
 
 /** Cards per column, until somebody asks for more. */
@@ -256,6 +257,7 @@ const Card = memo(function Card(props: CardProps) {
   const { id, type } = entity;
   const fields = details.split(",").flatMap((name) => fieldOf(type, name) ?? []);
   const known = fields.filter((field) => isWorthShowing(field, entity.data));
+  const hasTasks = type === "task" || type === "project";
   return (
     <Item
       variant="outline"
@@ -280,9 +282,10 @@ const Card = memo(function Card(props: CardProps) {
       {/* On the edge, so that nobody takes it for whose card it is. */}
       <Visitors id={id} className="absolute -top-2 right-3 z-10" />
       {type === "opportunity" && <NextStep id={id} className="basis-full text-xs" />}
-      {known.length > 0 && (
-        <ItemFooter className="min-w-0 items-end text-muted-foreground text-xs">
+      {(known.length > 0 || hasTasks) && (
+        <ItemFooter className="min-w-0 items-end text-muted-foreground text-xs has-[>:only-child:empty]:hidden">
           <span className="flex min-w-0 flex-1 flex-wrap gap-x-3 gap-y-1 *:min-w-0 *:max-w-full">
+            {hasTasks && <TaskCount id={id} />}
             {known.filter(isFact).map((field) => (
               <Value key={field.name} entity={entity} field={field} />
             ))}

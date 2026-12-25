@@ -67,6 +67,8 @@ marked open there is not decided.
   new ones from `positionAfter`.
 - Documents are inside each other (`parentId`). Show them with `outlineOf`, never by following the links
   yourself: a device may see a loop until the server has decided.
+- A subtask is a task with a `parentId`. There is one level, decided in `completion.ts`. It has no project of its own. Lists show it
+  only where its main task is not in sight (`tasksToShow`). How far tasks are is always a `TaskBar` or a `TaskCount`.
 - `delete` puts something in the trash, `erase` removes it for good. Both take the parts along.
 - The database checks what the contracts promise. A new type, or a link to several types, needs a
   `check_types` trigger in its migration (see `0004`), a new type also a `_whole` trigger (see `0007`), and

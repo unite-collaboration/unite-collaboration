@@ -134,7 +134,11 @@ Verlauf, Dateien, Anwesenheit, Benachrichtigungen und Agents fragen alle dort na
 - **Reihenfolge:** Tasks, Dokumente und Positionen haben einen Platz, der sich zwischen zwei andere schieben lässt, ohne
   sie zu ändern. Im Board zählt nur noch diese Reihenfolge; was fällig ist, zeigt der Filter.
 
-Bei Bedarf später: Unteraufgaben und wiederkehrende Tasks.
+- **Unteraufgaben** sind Tasks mit `parentId`. Es gibt nur eine Ebene: Wer eine Unteraufgabe in eine andere legt, landet bei
+  der Hauptaufgabe. Sie werden mit ihr gelöscht und wiederhergestellt und haben kein eigenes Projekt, sondern das der
+  Hauptaufgabe. Ein Projekt zählt nur Hauptaufgaben.
+
+Bei Bedarf später: wiederkehrende Tasks.
 
 ## Anmeldung
 

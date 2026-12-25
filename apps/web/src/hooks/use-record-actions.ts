@@ -64,6 +64,7 @@ const quick: Partial<Record<EntityType, string[]>> = {
 /** What can be added to a record from outside, and by which field it belongs to it. Without one, it came out of it. */
 const additions: Partial<Record<EntityType, { type: EntityType; field?: string }[]>> = {
   project: [{ type: "task", field: "projectId" }],
+  task: [{ type: "task", field: "parentId" }],
   document: [{ type: "document", field: "parentId" }],
   company: [
     { type: "contact", field: "companyId" },
@@ -233,16 +234,19 @@ export function useRecordActions(
             ]
           : []),
       ],
-      (additions[type] ?? []).map((addition) => ({
-        id: `new-${addition.type}`,
-        label: newNameOf(addition.type),
-        icon: typeIcons[addition.type] ?? PlusIcon,
-        run: () =>
-          onNew({
-            type: addition.type,
-            ...(addition.field ? { preset: { [addition.field]: id } } : { sourceId: id }),
-          }),
-      })),
+      // There is only one level of subtasks.
+      ("assigneeId" in entity.data && entity.data.parentId ? [] : (additions[type] ?? [])).map(
+        (addition) => ({
+          id: `new-${addition.type}`,
+          label: type === "task" ? t("New subtask") : newNameOf(addition.type),
+          icon: typeIcons[addition.type] ?? PlusIcon,
+          run: () =>
+            onNew({
+              type: addition.type,
+              ...(addition.field ? { preset: { [addition.field]: id } } : { sourceId: id }),
+            }),
+        }),
+      ),
       [
         ...(type !== "conversation"
           ? [

@@ -8,10 +8,12 @@ interface AddTaskProps {
   onAdd: (title: string) => unknown;
   /** Where the task goes, for those who cannot see it. */
   label?: string;
+  /** Also for everybody else, where the page does not say it. */
+  isLabelShown?: boolean;
 }
 
 /** For writing down one task after the other without leaving the page. */
-export function AddTask({ onAdd, label = t("Add task") }: AddTaskProps) {
+export function AddTask({ onAdd, label = t("Add task"), isLabelShown }: AddTaskProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   function add(event: FormEvent<HTMLFormElement>) {
@@ -32,7 +34,7 @@ export function AddTask({ onAdd, label = t("Add task") }: AddTaskProps) {
         onClick={() => setIsOpen(true)}
       >
         <PlusIcon data-icon="inline-start" />
-        {t("Add task")}
+        {isLabelShown ? label : t("Add task")}
       </Button>
     );
   }

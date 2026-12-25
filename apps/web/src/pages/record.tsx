@@ -55,7 +55,7 @@ function useListCrumb(type: EntityType): Crumb {
 function Existing({ entity, list }: { entity: LocalEntity; list: Crumb }) {
   const [draft, setDraft] = useState<Draft>();
   const isAtComments = new URLSearchParams(useAddress().query).get("panel") === "comments";
-  const parents = [list, ...useDocumentsAround(entity)];
+  const parents = [list, ...useWhole(entity)];
   useViewing(entity);
   return (
     <Page
@@ -82,9 +82,11 @@ function Existing({ entity, list }: { entity: LocalEntity; list: Crumb }) {
   );
 }
 
-/** The documents a document is inside of, from the outside in. */
-function useDocumentsAround({ id, type }: LocalEntity): Crumb[] {
+/** What a record is inside of, from the outside in: the documents around a document, or the main task. */
+function useWhole({ id, type, data }: LocalEntity): Crumb[] {
   const documents = useList("document");
+  const main = useEntity(type === "task" && "parentId" in data ? data.parentId : null, "task");
+  if (main) return [{ title: titleOf(main), href: hrefOf(main) }];
   if (type !== "document") return [];
   return documentsAround(documents, id).map((item) => ({
     title: item.data.title,

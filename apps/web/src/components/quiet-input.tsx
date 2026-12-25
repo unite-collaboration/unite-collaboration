@@ -33,6 +33,7 @@ export function QuietInput({ entity, field, id }: QuietInputProps) {
       <AnyInput
         type={entity.type}
         field={field}
+        exceptId={entity.id}
         quiet
         id={id}
         aria-label={id ? undefined : field.label}

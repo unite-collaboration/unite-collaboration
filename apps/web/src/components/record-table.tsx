@@ -24,6 +24,7 @@ import { FieldInput } from "./field-input";
 import { Live, Mark, Visitors } from "./presence";
 import { RecordTitle } from "./record-badge";
 import { TableFrame } from "./table-frame";
+import { TaskCount } from "./task-progress";
 import { Plain, Value } from "./value";
 
 interface RecordTableProps {
@@ -229,7 +230,11 @@ const Row = memo(function Row(props: RowProps) {
     >
       <TableCell className="whitespace-normal py-1.5 @max-lg:min-w-0 @max-lg:flex-1 @max-lg:px-0 @max-lg:py-1">
         <span
-          className="flex items-center gap-2"
+          className={cn(
+            "flex items-center gap-2",
+            // The name of the main task needs a line of its own if there is not enough room.
+            "parentId" in entity.data && "flex-wrap gap-y-0.5",
+          )}
           style={{ paddingLeft: `${Math.min(depth, 10) * 1.25}rem` }}
         >
           <a href={hrefOf(entity) + search} className="font-medium group-hover/row:underline">
@@ -237,7 +242,9 @@ const Row = memo(function Row(props: RowProps) {
               <RecordTitle entity={entity} />
             </Live>
           </a>
+          {(entity.type === "task" || entity.type === "project") && <TaskCount id={entity.id} />}
           <Visitors id={entity.id} except={columns.split(",")} />
+          <MainTask entity={entity} />
         </span>
       </TableCell>
       {extra?.isFirst && extraCell}
@@ -258,6 +265,17 @@ const Row = memo(function Row(props: RowProps) {
     </TableRow>
   );
 });
+
+/** Where a subtask is listed without the task it is a step of. */
+function MainTask({ entity }: { entity: LocalEntity }) {
+  const field = fieldOf("task", "parentId");
+  if (entity.type !== "task" || !field) return null;
+  return (
+    <span className="min-w-0 truncate text-muted-foreground empty:hidden">
+      <Value entity={entity} field={field} />
+    </span>
+  );
+}
 
 interface CellProps extends Pick<RowProps, "entity" | "onStart" | "onFinish"> {
   field: Field;

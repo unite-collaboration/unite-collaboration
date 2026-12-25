@@ -68,6 +68,8 @@ export const relations: Relations = {
   },
   task: {
     projectId: member("project"),
+    // A subtask can also be taken out and stand alone.
+    parentId: member("task"),
     aboutId: link(
       "company",
       "contact",

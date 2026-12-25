@@ -20,8 +20,12 @@ export function combine<T extends EntityData>(
     (data.readAt ?? "") < before.readAt
   )
     return { ...data, readAt: before.readAt };
-  return data;
+  return withProjectOfMain(data);
 }
+
+/** A subtask is in the project of its main task, so it has none of its own that could say something else. */
+export const withProjectOfMain = <T extends EntityData>(data: T): T =>
+  "assigneeId" in data && data.parentId && data.projectId ? { ...data, projectId: null } : data;
 
 /** Says how far somebody has got. The history would be full of nothing else. */
 export const isQuiet = (type: EntityType, fields: readonly string[]) =>

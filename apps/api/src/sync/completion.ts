@@ -5,8 +5,9 @@ import {
   lastPosition,
   SETTINGS_ID,
   withMentions,
+  withProjectOfMain,
 } from "@unite/contracts";
-import { eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import type { Database, Transaction } from "../database/database.js";
 import {
   actor,
@@ -54,7 +55,9 @@ export async function complete<T extends EntityData>(
 }
 
 type Nested = EntityDataByType["document"];
-const isNested = (data: EntityData): data is Nested => "parentId" in data && "position" in data;
+const isNested = (data: EntityData): data is Nested => "parentId" in data && "icon" in data;
+type Task = EntityDataByType["task"];
+const isTask = (data: EntityData): data is Task => "parentId" in data && "assigneeId" in data;
 
 /** The place after everything else inside a document, or at the top level. */
 async function lastIn(tx: Transaction, parentId: string | null) {
@@ -65,8 +68,43 @@ async function lastIn(tx: Transaction, parentId: string | null) {
   return lastPosition(last?.position ? [last.position] : []);
 }
 
+/** Why something cannot be inside of what its `parentId` says, if it cannot. */
+export async function whyNotInside(tx: Transaction, id: string, data: EntityData) {
+  if (isTask(data)) return whyNoSubtask(tx, id, data);
+  if (await isLoop(tx, id, data))
+    return "A document cannot be inside itself, or inside one that it contains";
+  return undefined;
+}
+
+/** There is one level of subtasks. What is put into a subtask goes to its main task, see `tidy`. */
+async function whyNoSubtask(tx: Transaction, id: string, { parentId }: Task) {
+  if (!parentId) return undefined;
+  const [main] = await tx.select().from(task).where(eq(task.id, parentId));
+  if (parentId === id || main?.parentId === id) return "A task cannot be a subtask of itself";
+  const [inside] = await tx
+    .select({ id: task.id })
+    .from(task)
+    .innerJoin(entity, eq(entity.id, task.id))
+    .where(and(eq(task.parentId, id), isNull(entity.deletedAt)))
+    .limit(1);
+  return inside && "A task that has subtasks cannot be a subtask itself";
+}
+
+/** A subtask that is taken out of its main task stays in the same project, unless somebody chose another one. */
+export async function keepProject<T extends EntityData>(
+  tx: Transaction,
+  data: T,
+  before: EntityData,
+  change: object,
+): Promise<T> {
+  if (!isTask(data) || !isTask(before) || !before.parentId || data.parentId) return data;
+  if ("projectId" in change) return data;
+  const [main] = await tx.select().from(task).where(eq(task.id, before.parentId));
+  return { ...data, projectId: main?.projectId ?? null };
+}
+
 /** Whether a document would end up inside itself. */
-export async function isLoop(tx: Transaction, id: string, data: EntityData): Promise<boolean> {
+async function isLoop(tx: Transaction, id: string, data: EntityData): Promise<boolean> {
   if (!isNested(data) || !data.parentId) return false;
   const { rows } = await tx.execute(sql`
     with recursive above as (
@@ -96,6 +134,10 @@ export async function tidy<T extends EntityData>(
       result = { ...result, parentId: parentId ?? data.parentId, targetId };
     }
     if (data.resolvedAt) throw new Rejection("Only a whole thread can be settled, not an answer");
+  }
+  if (isTask(data) && data.parentId) {
+    const [main] = await tx.select().from(task).where(eq(task.id, data.parentId));
+    result = withProjectOfMain({ ...result, parentId: main?.parentId ?? data.parentId });
   }
   if ("recurringId" in data && data.recurringId && !data.recurringOn) {
     throw new Rejection("recurringOn is missing: which date of the recurring payment is this?");

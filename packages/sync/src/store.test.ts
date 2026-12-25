@@ -20,6 +20,7 @@ function page(cursor: number, title: string): PullResponse {
     data: {
       title,
       status: "inbox",
+      parentId: null,
       projectId: null,
       aboutId: null,
       waitingFor: "",

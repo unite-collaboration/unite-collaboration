@@ -72,6 +72,10 @@ async function checkIntegrity() {
       union select up.id, document.parent_id from up join document on document.id = up.parent_id
     ) select id from up where parent_id = id`);
   expect(loops).toEqual([]);
+  const { rows: crossed } = await workspace.sql.query(`
+    select task.id from task join task main on main.id = task.parent_id
+    where main.parent_id = task.id or task.project_id is not null`);
+  expect(crossed).toEqual([]);
 }
 
 const shown = (device: Device, id: string) => device.client.get(id) !== undefined;
@@ -484,6 +488,100 @@ describe("every relation", () => {
     await expect(
       workspace.sql.query("update attendee set contact_id = $1 where id = $2", [contactId, id]),
     ).rejects.toThrow("attendee_is_somebody");
+  });
+});
+
+describe("subtasks", () => {
+  const make = (title: string, data: object = {}, device = a) =>
+    device.client.create("task", { title, ...data });
+  const dataOf = ({ client }: Device, id: string) => client.get(id)?.data;
+
+  it("go and come back with their main task, and are in its project", async () => {
+    const projectId = await a.client.create("project", { name: "Move" });
+    const other = await a.client.create("project", { name: "Party" });
+    const main = await make("Main", { projectId });
+    const step = await make("Step", { parentId: main, projectId: other });
+    const alone = await make("Alone", { parentId: main });
+    await settle();
+    for (const device of [a, b]) {
+      expect(dataOf(device, step)).toMatchObject({ parentId: main, projectId: null });
+    }
+    // Neither the device nor the server let it say something else than its main task.
+    a.goOffline();
+    await a.client.update("task", step, { projectId: other });
+    expect(dataOf(a, step)).toMatchObject({ projectId: null });
+    a.goOnline();
+    await settle();
+
+    await a.client.delete("task", main);
+    await settle();
+    for (const device of [a, b])
+      for (const id of [main, step]) expect(shown(device, id)).toBe(false);
+    await a.client.restore("task", main, 1);
+    await settle();
+    for (const id of [main, step, alone]) expect(shown(b, id)).toBe(true);
+
+    // Taken out, it stays in the project, unless somebody says otherwise.
+    await a.client.update("task", step, { parentId: null });
+    await settle();
+    expect(dataOf(b, step)).toMatchObject({ parentId: null, projectId });
+    await a.client.update("task", alone, { parentId: null, projectId: other });
+    await a.client.update("task", step, { parentId: main });
+    await settle();
+    expect(dataOf(b, alone)).toMatchObject({ parentId: null, projectId: other });
+
+    await a.client.delete("project", projectId);
+    await settle();
+    expect(shown(b, step)).toBe(false);
+    await a.client.erase("project", projectId);
+    await settle();
+    for (const id of [main, step]) expect(b.client.isDeleted(id)).toBe(false);
+    expect(shown(b, alone)).toBe(true);
+    await checkIntegrity();
+  });
+
+  it("have only one level, also when two people change them offline", async () => {
+    const [one, two, three] = [await make("One"), await make("Two"), await make("Three")];
+    await settle();
+    a.goOffline();
+    b.goOffline();
+    await a.client.update("task", two, { parentId: one });
+    // Goes to the main task of the one it was put into.
+    await b.client.update("task", three, { parentId: two });
+    a.goOnline();
+    await settle(a);
+    b.goOnline();
+    await settle();
+    for (const device of [a, b]) {
+      expect(dataOf(device, two)).toMatchObject({ parentId: one });
+      expect(dataOf(device, three)).toMatchObject({ parentId: one });
+    }
+    const refused = async (id: string, parentId: string, reason: string) => {
+      await a.client.update("task", id, { parentId });
+      await eventually(() => expect(a.client.pendingCount).toBe(0));
+      expect(a.client.rejected).toMatchObject([{ reason: expect.stringContaining(reason) }]);
+      await a.client.dismissRejected(a.client.rejected[0]?.mutation.id ?? "");
+    };
+    const other = await make("Other");
+    await refused(one, other, "has subtasks");
+    await refused(one, two, "of itself");
+    await refused(other, other, "of itself");
+
+    // Going back to an earlier version keeps its place if the old one is no longer possible.
+    await a.client.update("task", other, { parentId: one });
+    await settle();
+    await a.client.update("task", other, { parentId: null, title: "Other, renamed" });
+    const step = await make("Step", { parentId: other });
+    await settle();
+    await a.client.delete("task", other);
+    await a.client.restore("task", other, 1);
+    await settle();
+    expect(dataOf(b, other)).toMatchObject({ parentId: null });
+    expect(dataOf(b, step)).toMatchObject({ parentId: other });
+    await expect(
+      workspace.sql.query("update task set parent_id = id where id = $1", [other]),
+    ).rejects.toThrow("task_inside");
+    await checkIntegrity();
   });
 });
 
@@ -1253,6 +1351,7 @@ describe("chaos", () => {
             await client.create("task", {
               title: `T${step}`,
               projectId,
+              parentId: dice % 2 ? (pick(client.list("task"))?.id ?? null) : null,
               aboutId: companyId,
               assigneeId: ben.actor.id,
             });
@@ -1271,15 +1370,19 @@ describe("chaos", () => {
         } else {
           const task = pick(client.list("task"));
           if (task)
-            await client.update("task", task.id, {
-              projectId: pick(client.list("project"))?.id ?? null,
-            });
+            await client.update(
+              "task",
+              task.id,
+              dice % 2
+                ? { projectId: pick(client.list("project"))?.id ?? null }
+                : { parentId: pick(client.list("task"))?.id ?? null },
+            );
         }
         if (dice % 10 === 0) await new Promise((resolve) => setTimeout(resolve, 10));
       }
       for (const device of all) device.goOnline();
       const allowed =
-        /was deleted|for good|Only what is in the trash|version does not exist|does not exist|inside itself/;
+        /was deleted|for good|Only what is in the trash|version does not exist|does not exist|inside itself|a subtask/;
       await eventually(async () => {
         for (const { client } of all) expect(client.pendingCount).toBe(0);
       }, 20_000);

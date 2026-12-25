@@ -13,6 +13,20 @@ export const canAssignTo = (
   by: Pick<Actor, "id" | "ownerId">,
 ): boolean => !assignee.ownerId || assignee.ownerId === (by.ownerId ?? by.id);
 
+/**
+ * The task each one is a step of, by its id. One whose main task is in the trash stands on its own until that
+ * comes back.
+ */
+export function mainTasksOf<T extends Task>(tasks: readonly T[]): Map<string, T> {
+  const byId = new Map(tasks.map((task) => [task.id, task]));
+  const found = new Map<string, T>();
+  for (const { id, data } of tasks) {
+    const main = data.parentId && data.parentId !== id && byId.get(data.parentId);
+    if (main) found.set(id, main);
+  }
+  return found;
+}
+
 /** Which tasks somebody wants to see. What is left out does not matter. */
 export interface TaskFilter {
   /** `null` for tasks nobody is responsible for. */
@@ -29,13 +43,41 @@ export const isOverdue = ({ dueOn, status }: EntityDataByType["task"], today: st
  * `today` is a day of the person looking. What they finished today stays in sight, but older work that
  * is done is no longer due.
  */
-export function matchesTask({ data }: Task, filter: TaskFilter, today: string): boolean {
+export function matchesTask(
+  { data }: Task,
+  filter: TaskFilter,
+  today: string,
+  /** Of a subtask, which is in the same project. */
+  main?: Task,
+): boolean {
   const { assigneeId, projectId, dueWithin } = filter;
   if (assigneeId !== undefined && data.assigneeId !== assigneeId) return false;
-  if (projectId !== undefined && data.projectId !== projectId) return false;
+  if (projectId !== undefined && (main ?? { data }).data.projectId !== projectId) return false;
   if (dueWithin === undefined) return true;
   if (data.dueOn === null || data.dueOn > addDays(today, dueWithin)) return false;
   return data.closedAt === null || Date.parse(data.closedAt) >= Date.parse(`${today}T00:00:00`);
+}
+
+/**
+ * The tasks somebody wants to see, without the subtasks that are on the card or in the row of a main task that is
+ * there as well. One that is still open is never hidden behind something that is done. With `keepsDated`, all
+ * that have a day stay: it is the day that counts, for example under Today.
+ */
+export function tasksToShow<T extends Task>(
+  tasks: readonly T[],
+  filter: TaskFilter,
+  today: string,
+  keepsDated = false,
+): T[] {
+  const mains = mainTasksOf(tasks);
+  const found = tasks.filter((task) => matchesTask(task, filter, today, mains.get(task.id)));
+  const there = new Set(found.map(({ id }) => id));
+  return found.filter(({ id, data }) => {
+    const main = mains.get(id);
+    if (!main || !there.has(main.id)) return true;
+    if (keepsDated && data.dueOn !== null) return true;
+    return main.data.status === "done" && data.status !== "done";
+  });
 }
 
 /** The next step: what is due first, and of what is not due, what is first in the order people gave it. */

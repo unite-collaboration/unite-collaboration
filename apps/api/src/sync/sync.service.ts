@@ -63,7 +63,7 @@ import {
   toEdits,
   updatesAfter,
 } from "./bodies.js";
-import { complete, isLoop, tidy } from "./completion.js";
+import { complete, keepProject, tidy, whyNotInside } from "./completion.js";
 import * as conversations from "./conversations.js";
 import { datesAfter, datesOfNew, type Moments } from "./dates.js";
 import {
@@ -450,10 +450,10 @@ export class SyncService {
     if (current.type === "message") await conversations.checkAuthor(tx, actorId, current);
     const checked = await checkLinks(tx, author, change.type, change.data as EntityData);
     const combined = combine(change.type, before, checked, isoNow());
-    if (await isLoop(tx, current.id, combined)) {
-      throw new Rejection("A document cannot be inside itself, or inside one that it contains");
-    }
-    const data = await tidy(tx, combined, before);
+    const reason = await whyNotInside(tx, current.id, combined);
+    if (reason) throw new Rejection(reason);
+    const placed = await keepProject(tx, combined, before, change.data);
+    const data = await tidy(tx, placed, before);
     const missing = missingFor(change.type, data, before);
     if (missing) throw new Rejection(missing.message);
     if (!(await isAccepted(tx, current.id, change.type, data, before))) {
@@ -543,7 +543,7 @@ export class SyncService {
     // It may have pointed to something back then that is gone now.
     let old = keepProgress(modernize(current.type, target.data, before), before);
     // What it was inside of back then may be inside it now. Its text matters more than its place.
-    if ("parentId" in before && (await isLoop(tx, current.id, old))) {
+    if ("parentId" in before && (await whyNotInside(tx, current.id, old))) {
       old = { ...old, parentId: before.parentId } as EntityData;
     }
     if (current.type === "task") old = await keepAssignee(tx, author, old, before);

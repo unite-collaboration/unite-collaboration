@@ -1,11 +1,11 @@
 import {
   canAssignTo,
   compareTasks,
-  matchesTask,
   positionAfter,
   type TaskFilter,
   type TaskStatus,
   taskFor,
+  tasksToShow,
 } from "@unite/contracts";
 import { useMemo } from "react";
 import { navigate, useAddress } from "@/lib/route";
@@ -14,8 +14,11 @@ import { useChange } from "./use-change";
 import { useClient, useList } from "./use-sync";
 import { useToday } from "./use-today";
 
-/** The tasks somebody wants to see, in order, and how to add one that belongs there. */
-export function useTasks({ assigneeId, projectId, dueWithin }: TaskFilter) {
+/**
+ * The tasks somebody wants to see, in order, and how to add one that belongs there. A subtask is not listed
+ * next to its main task, except with `keepsDated`, if it has a day.
+ */
+export function useTasks({ assigneeId, projectId, dueWithin }: TaskFilter, keepsDated = false) {
   const client = useClient();
   const change = useChange();
   const all = useList("task");
@@ -25,8 +28,8 @@ export function useTasks({ assigneeId, projectId, dueWithin }: TaskFilter) {
     [assigneeId, projectId, dueWithin],
   );
   const tasks = useMemo(
-    () => all.filter((task) => matchesTask(task, filter, today)).sort(compareTasks),
-    [all, filter, today],
+    () => tasksToShow(all, filter, today, keepsDated).sort(compareTasks),
+    [all, filter, today, keepsDated],
   );
   return {
     tasks,

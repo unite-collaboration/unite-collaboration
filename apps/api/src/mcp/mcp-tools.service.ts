@@ -72,6 +72,7 @@ A meeting has three texts: preparation, notes and result. What was said is in it
 Records point to each other with fields such as projectId. find with linkedTo returns what points to a record. Attendees of a meeting and line items of a proposal are records of their own.
 Whatever else is about each other is connected by a reference, a record with fromId and toId. A meeting can have any number of them, for example to every project, opportunity and task that was talked about, and each of those shows the meeting too. For what came out of a meeting, such as a task, create a reference from it to the meeting with kind source. References with kind mentioned follow from the text by themselves. Look with find linkedTo before you create one, so that nothing is connected twice. A field such as projectId is for the one thing a record belongs to.
 Documents can be inside other documents, as deep as you like: see parentId, and outline for an overview.
+A task can have subtasks, which are tasks with parentId, one level deep. A project counts only its main tasks. Use subtasks for the steps of one task, and a project for more than that.
 Nothing has to belong to anything: a contact needs no company, a payment no proposal, a document no project.
 To bring in a lot at once, use create_many with an externalId for each record, so that it can be repeated, and with one importId, so that all of it can be taken back with remove_import. For more than a few, or for transcripts, send all of it as one file: see create_upload with purpose import. update_many connects things in a second pass. For people who are not here yet, there is create_member. To add a file, use create_upload.
 Every create and update takes createdAt and updatedAt, for records that are older than their entry here. Without them it is now. createdById says who really made something, and needs an importId if that is somebody else. What is created with createdAt, createdById or importId, or changed with updatedAt, puts nothing into inboxes and calls no agent. The history always says when something was done here.
@@ -393,7 +394,7 @@ export class McpToolsService {
         const wholeOf = (entity: Placed) =>
           "proposalId" in entity.data
             ? entity.data.proposalId
-            : "parentId" in entity.data
+            : "icon" in entity.data
               ? entity.data.parentId
               : undefined;
         const moved = all.find((each) => each.id === entityId);

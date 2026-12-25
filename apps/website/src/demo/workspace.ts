@@ -160,6 +160,13 @@ export function makeWorkspace(): { entities: Entity[]; landmarks: Landmarks } {
     assigneeId: robin.id,
     dueOn: day(1),
   });
+  for (const [title, status] of [
+    ["Collect covers we like", "done"],
+    ["Try them with the first title", "next"],
+    ["Print them in their real size", "next"],
+  ] as const) {
+    add("task", { title, status, parentId: discussed, assigneeId: robin.id });
+  }
   const miaAt = add("task", {
     title: "Set the type for the programme",
     status: "next",

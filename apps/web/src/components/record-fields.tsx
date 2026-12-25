@@ -1,10 +1,10 @@
 import type { EntityType, UpdateData } from "@unite/contracts";
-import type { LocalEntity } from "@unite/sync";
+import type { LocalEntity, SyncClient } from "@unite/sync";
 import { ArrowUpRightIcon, SmilePlusIcon } from "lucide-react";
 import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { useClient, useEntity } from "@/hooks/use-sync";
+import { useClient, useEntity, useList } from "@/hooks/use-sync";
 import {
   type Field as AnyField,
   fieldOf,
@@ -16,6 +16,7 @@ import {
 } from "@/lib/fields";
 import { t } from "@/lib/i18n";
 import { hrefOf, titleOf } from "@/lib/links";
+import { tasksInside } from "@/lib/subtasks";
 import { EmojiPicker } from "./emoji-picker";
 import { FieldInput } from "./field-input";
 import { LinkButton } from "./link-button";
@@ -31,10 +32,20 @@ const readField = (entity: LocalEntity, name: string) =>
 const isSettled = (entity: LocalEntity, { name }: AnyField) =>
   entity.type === "file" && name === "targetId" && Boolean(readField(entity, name));
 
+/** What has subtasks cannot become one. */
+const isPossible = (client: SyncClient, { id, type }: LocalEntity, { name }: AnyField) =>
+  type !== "task" || name !== "parentId" || !tasksInside(client, id).length;
+
 /** Everything short there is to say about a record, one below the other. */
 export function RecordFields({ entity }: { entity: LocalEntity }) {
+  const client = useClient();
+  useList("task");
   const fields = fieldsOf(entity.type).filter(
-    (field) => !isTitle(field) && field.kind !== "long text" && isUseful(field, entity.data),
+    (field) =>
+      !isTitle(field) &&
+      field.kind !== "long text" &&
+      isUseful(field, entity.data) &&
+      isPossible(client, entity, field),
   );
   return (
     <div className="@container w-full">
