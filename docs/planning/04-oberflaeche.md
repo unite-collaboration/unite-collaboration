@@ -98,9 +98,10 @@ Teilnehmende eines Meetings, nächste Termine einer wiederkehrenden Zahlung) und
   dem Nachbereiten das Ergebnis. Unter dem Ergebnis steht von selbst, was daraus wurde. Der Reiter und die Stelle im Transkript stehen in der Adresse.
 - **Opportunity:** Stand, nächster Schritt, Angebote, wer mitredet. Gewonnen: ein Hinweis, der zum Projekt führt oder es anlegt.
 - **Company und Contact:** was sie gesagt haben und was daraus wurde.
-- **Idea:** Bedarf, wohin sie führt samt Fortschritt, und alle Aussagen dazu. **Goal:** was dazu beiträgt.
+- **Idea:** Bedarf, wohin sie führt samt Fortschritt, und alle Aussagen dazu. Ist sie noch offen, obwohl schon etwas daraus wurde, bietet ein Hinweis „Angenommen“ an. **Goal:** was dazu beiträgt.
 - **Proposal:** Positionen mit Rhythmus, darunter die Summen: einmalig und je Rhythmus eine eigene, nie zusammengezählt.
-  Versendet: ein Hinweis, solange kein Nachfassen geplant ist. Angenommen: Knöpfe für Verkaufschance, Zahlungen und Projekt, bis alles da ist.
+  Versendet: ein Hinweis, solange kein Nachfassen geplant ist. Angenommen: Knöpfe für Verkaufschance, Zahlungen und Projekt, bis alles da ist, und für jede offene Zahlung „Rechnung schicken“ als Task.
+  Was vor dem Projekt geplant wurde, kommt beim Start mit.
 
 Entscheidungen haben keine eigene Art: Sie stehen im Ergebnis des Meetings. Als eigene Einträge haben wir sie ausprobiert und
 verworfen.

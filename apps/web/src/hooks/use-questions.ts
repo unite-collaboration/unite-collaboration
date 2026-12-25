@@ -5,6 +5,7 @@ import { toast } from "@/components/ui/toast";
 import { t } from "@/lib/i18n";
 import { projectFrom, projectOf } from "@/lib/opportunities";
 import {
+  bringPayments,
   followUp,
   type NextRecord,
   openTasksAbout,
@@ -41,7 +42,12 @@ function offerAfter(client: SyncClient, id: string, data: Record<string, unknown
     return {
       title: t("“{title}” is won", { title: won.data.name }),
       label: t("Start the project"),
-      next: { type: "project", preset: projectFrom(won), suggest: { name: won.data.name } },
+      next: {
+        type: "project",
+        preset: projectFrom(won),
+        suggest: { name: won.data.name },
+        onCreated: (projectId: string) => bringPayments(client, projectId),
+      },
     } satisfies Offer;
   }
   if (entity?.type !== "proposal") return undefined;
@@ -60,7 +66,10 @@ function offerAfter(client: SyncClient, id: string, data: Record<string, unknown
       label: t("Start the project"),
       next: {
         ...projectFromProposal(client, proposal),
-        onCreated: (projectId: string) => void client.update("proposal", id, { projectId }),
+        onCreated: (projectId: string) => {
+          void client.update("proposal", id, { projectId });
+          bringPayments(client, projectId);
+        },
       },
     } satisfies Offer;
   }

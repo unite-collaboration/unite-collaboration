@@ -5,15 +5,19 @@ import { Button } from "@/components/ui/button";
 import { useChange } from "@/hooks/use-change";
 import { useClient, useList } from "@/hooks/use-sync";
 import { useToday } from "@/hooks/use-today";
-import { t } from "@/lib/i18n";
+import { n, t } from "@/lib/i18n";
 import { hrefOf } from "@/lib/links";
 import { isOpen } from "@/lib/opportunities";
 import {
+  bringPayments,
+  DAYS_TO_PAY,
   followUp,
   openTasksAbout,
   opportunityOf,
+  paymentToInvoice,
   projectAfter,
   projectFromProposal,
+  sendInvoice,
 } from "@/lib/proposals";
 import { rememberedActor } from "@/lib/session";
 import { AddRecord } from "./add-record";
@@ -56,17 +60,13 @@ function Sent({ proposal }: ProposalProps) {
   );
 }
 
-/** Usually, people have to be paid for it. That is a guess to begin with, and easy to change. */
-const DAYS_TO_PAY = 30;
-
 /** From here, it goes on with a project and with money. Whatever is there already is not offered again. */
 function Accepted({ proposal }: ProposalProps) {
   const { id, data } = proposal;
   const client = useClient();
   const change = useChange();
   const today = useToday();
-  useList("project");
-  useList("opportunity");
+  for (const each of ["project", "opportunity", "task", "reference"] as const) useList(each);
   const items = useList("line_item").filter((each) => each.data.proposalId === id);
   const payments = useList("payment").filter((each) => each.data.proposalId === id);
   const planned = useList("recurring_payment").filter((each) => each.data.proposalId === id);
@@ -92,6 +92,7 @@ function Accepted({ proposal }: ProposalProps) {
   };
   const isWon = !opportunity || !isOpen(opportunity);
   const isDone = isWon && project && unplanned <= 0 && !open.length;
+  const invoice = paymentToInvoice(client, payments);
 
   return (
     <Note
@@ -136,6 +137,13 @@ function Accepted({ proposal }: ProposalProps) {
               }}
             />
           ))}
+          {invoice && (
+            <AddRecord
+              {...sendInvoice(invoice, rememberedActor()?.id ?? null, today)}
+              label={t("Send the invoice")}
+              isMain={Boolean(isDone)}
+            />
+          )}
           {project ? (
             <LinkButton size="sm" variant="outline" href={hrefOf(project)}>
               {t("Go to the project")}
@@ -146,18 +154,31 @@ function Accepted({ proposal }: ProposalProps) {
               {...projectFromProposal(client, proposal)}
               label={t("Start the project")}
               isMain
-              onCreated={(projectId) => void client.update("proposal", id, { projectId })}
+              onCreated={(projectId) => {
+                void client.update("proposal", id, { projectId });
+                bringPayments(client, projectId);
+              }}
             />
           )}
         </div>
       }
     >
       {isDone
-        ? t("Accepted. Everything is planned.")
+        ? describeDone(payments.length + planned.length)
         : t("Accepted. This is what usually comes next:")}
     </Note>
   );
 }
+
+/** Only what is really there. That somebody has to send an invoice is another matter. */
+const describeDone = (payments: number) =>
+  payments > 0
+    ? n(
+        payments,
+        "Accepted. The project and the payment are set up.",
+        "Accepted. The project and {n} payments are set up.",
+      )
+    : t("Accepted. The project is set up.");
 
 const planLabels = {
   monthly: "Plan the monthly payment",

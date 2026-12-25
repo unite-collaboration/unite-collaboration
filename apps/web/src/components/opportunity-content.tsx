@@ -8,6 +8,7 @@ import { fieldOf } from "@/lib/fields";
 import { t } from "@/lib/i18n";
 import { hrefOf, titleOf } from "@/lib/links";
 import { isOpen, projectFrom, projectOf, tasksAbout } from "@/lib/opportunities";
+import { bringPayments } from "@/lib/proposals";
 import { AddRecord } from "./add-record";
 import { AddTask } from "./add-task";
 import { LinkButton } from "./link-button";
@@ -62,6 +63,7 @@ function Won({ opportunity }: { opportunity: Opportunity }) {
             label={t("Start the project")}
             preset={projectFrom(opportunity)}
             suggest={{ name: opportunity.data.name }}
+            onCreated={(projectId) => bringPayments(client, projectId)}
             isMain
           />
         )

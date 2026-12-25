@@ -25,4 +25,4 @@ An idea says which need it meets. In the list, the one that the most different c
 often each of them said it.
 
 To accept an idea, say what it leads to: a project or a task. How far it is follows from there, so nobody has to
-keep a second status.
+keep a second status. If you make a project or a task from an idea that is still open, its page offers to mark it as accepted.
