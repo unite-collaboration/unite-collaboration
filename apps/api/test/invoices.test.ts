@@ -1,6 +1,7 @@
-import type { EntityDataByType, EntityType } from "@unite/contracts";
+import type { EntityDataByType, EntityType, IssuedInvoice } from "@unite/contracts";
 import { invoiceNumber, SETTINGS_ID } from "@unite/contracts";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
+import { toXml } from "../src/invoices/xml.js";
 import { dayOf } from "../src/sync/invoices.js";
 import { Device, eventually, haveSettled, type Member, startWorkspace } from "./workspace.js";
 
@@ -260,4 +261,43 @@ it("knows what an invoice usually is for a customer", async () => {
   await a.client.update("settings", SETTINGS_ID, { smallBusiness: true });
   expect(await caseOf(german)).toBe("small_business");
   await a.client.update("settings", SETTINGS_ID, { smallBusiness: false });
+});
+
+it("makes a PDF that is an electronic invoice as well, and keeps it", async () => {
+  const { id } = await write({ reference: "PO <7>", servedUntil: "2026-05-31" });
+  const read = async (path = "") => {
+    const headers = { authorization: `Bearer ${anna.token}` };
+    const response = await fetch(`${workspace.url}/api/invoices/${id}/pdf${path}`, { headers });
+    expect(response.status).toBe(200);
+    const place = decodeURIComponent(response.headers.get("content-disposition") ?? "");
+    return { place, bytes: Buffer.from(await response.arrayBuffer()) };
+  };
+  const draft = await read();
+  expect(draft.place).toContain("Rechnung Website.pdf");
+  expect(draft.bytes.includes("factur-x.xml")).toBe(false);
+
+  await a.client.update("invoice", id, { status: "issued" });
+  await settle();
+  const { number } = dataOf("invoice", id);
+  const issued = await read("?download");
+  expect(issued.place).toBe(`attachment; filename*=UTF-8''Rechnung ${number}.pdf`);
+  const text = issued.bytes.toString("latin1");
+  expect(text).toContain("<pdfaid:part>3</pdfaid:part>");
+  expect(text).toContain("factur-x.xml");
+  // Whatever changes later, they get what the customer has.
+  await a.client.update("invoice", id, { status: "paid", sentOn: today });
+  await settle();
+  expect((await read()).bytes.equals(issued.bytes)).toBe(true);
+  const { rows } = await workspace.sql.query("select count(*)::int from invoice_pdf");
+  expect(rows).toEqual([{ count: 1 }]);
+
+  const invoice = dataOf("invoice", id);
+  const xml = toXml({ invoice, content: invoice.issued as IssuedInvoice });
+  expect(xml).toContain("<ram:IssuerAssignedID>PO &#60;7&#62;</ram:IssuerAssignedID>");
+  expect(xml).toContain("<ram:DuePayableAmount>1200.00</ram:DuePayableAmount>");
+  expect(xml).toContain("<ram:CityName>Graz</ram:CityName>");
+  const other = await fetch(`${workspace.url}/api/invoices/${companyId}/pdf`, {
+    headers: { authorization: `Bearer ${anna.token}` },
+  });
+  expect(other.status).toBe(404);
 });
