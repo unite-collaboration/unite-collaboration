@@ -24,11 +24,13 @@ import { Thumbnail } from "./thumbnail";
 
 interface SearchProps {
   open: boolean;
+  /** What is in it to begin with. */
+  words?: string;
   onOpenChange: (open: boolean) => void;
 }
 
 /** Leads everywhere: to a page, to a record, or to something new. */
-export function Search({ open, onOpenChange }: SearchProps) {
+export function Search({ open, words = "", onOpenChange }: SearchProps) {
   const [creating, setCreating] = useState<EntityType>();
   return (
     <>
@@ -39,7 +41,7 @@ export function Search({ open, onOpenChange }: SearchProps) {
         description={t("Search in everything, go to a page or make something new.")}
         className="top-4 sm:top-24 sm:max-w-3xl"
       >
-        <Results onDone={() => onOpenChange(false)} onCreate={setCreating} />
+        <Results words={words} onDone={() => onOpenChange(false)} onCreate={setCreating} />
       </CommandDialog>
       {creating && (
         <CreateDialog
@@ -61,12 +63,13 @@ const tiles =
   "**:[[cmdk-group-items]]:grid **:[[cmdk-group-items]]:grid-cols-2 sm:**:[[cmdk-group-items]]:grid-cols-3 [&_[cmdk-item]>svg:last-child]:hidden";
 
 interface ResultsProps {
+  words: string;
   onDone: () => void;
   onCreate: (type: EntityType) => void;
 }
 
-function Results({ onDone, onCreate }: ResultsProps) {
-  const [text, setText] = useState("");
+function Results({ words: start, onDone, onCreate }: ResultsProps) {
+  const [text, setText] = useState(start);
   const { query, matches, related, offline } = useSearch(text);
   const keys = useGridKeys(text !== "");
   const words = query.toLowerCase();

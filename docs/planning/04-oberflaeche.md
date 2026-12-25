@@ -94,11 +94,12 @@ Teilnehmende eines Meetings, nächste Termine einer wiederkehrenden Zahlung) und
 
 - **Task:** Unteraufgaben zum Abhaken und Umordnen. Die Leiste darüber hat ein Stück je Aufgabe, Erledigtes ist grün; ab 31
   Aufgaben ist sie durchgehend. Dieselbe Leiste steht am Projekt.
-- **Meeting:** Teilnehmende, dann vier Reiter: Vorbereitung, Notizen, Ergebnis, Transkript. Vorher ist die Vorbereitung vorne, nach
-  dem Nachbereiten das Ergebnis. Unter dem Ergebnis steht von selbst, was daraus wurde. Der Reiter und die Stelle im Transkript stehen in der Adresse.
+- **Meeting:** Teilnehmende, dann vier Reiter: Vorbereitung, Notizen, Ergebnis, Transkript. Vorher ist die Vorbereitung vorne, ab dem
+  Beginn sind es die Notizen, nach dem Auswerten das Ergebnis. Ist es vorbei und nicht ausgewertet, heißt es überall „Geführt“ (`stepOfMeeting`),
+  und ein ruhiger Hinweis führt zu den Aufgaben. Eine Warnung ist er bewusst nicht. Unter dem Ergebnis steht von selbst, was daraus wurde. Der Reiter und die Stelle im Transkript stehen in der Adresse.
   Ohne Transkript lässt sich dort eine Textdatei (.txt, .vtt, .srt) ablegen. Die Datei selbst wird nicht aufgehoben.
 - **Opportunity:** Stand, nächster Schritt, Angebote, wer mitredet. Gewonnen: ein Hinweis, der zum Projekt führt oder es anlegt.
-- **Company und Contact:** was sie gesagt haben und was daraus wurde.
+- **Company und Contact:** was sie gesagt haben und was daraus wurde. „Telefonat notieren“ am Kontakt legt ein Meeting an: Dafür gibt es keine eigene Art.
 - **Idea:** Bedarf, wohin sie führt samt Fortschritt, und alle Aussagen dazu. Ist sie noch offen, obwohl schon etwas daraus wurde, bietet ein Hinweis „Angenommen“ an. **Goal:** was dazu beiträgt.
 - **Proposal:** Positionen mit Rhythmus, darunter die Summen: einmalig und je Rhythmus eine eigene, nie zusammengezählt.
   Versendet: ein Hinweis, solange kein Nachfassen geplant ist. Angenommen: Knöpfe für Verkaufschance, Zahlungen und Projekt, bis alles da ist, und für jede offene Zahlung „Rechnung schicken“ als Task.

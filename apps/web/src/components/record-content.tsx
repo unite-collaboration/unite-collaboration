@@ -1,8 +1,9 @@
 import { hasBody } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
-import { CheckIcon } from "lucide-react";
+import { CheckIcon, PhoneIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Draft } from "@/hooks/use-comments";
+import { useNoteCall } from "@/hooks/use-note-call";
 import { useClient } from "@/hooks/use-sync";
 import { today } from "@/hooks/use-today";
 import { useOwnAgent } from "@/lib/agent";
@@ -48,6 +49,7 @@ export function RecordActions({ entity }: { entity: LocalEntity }) {
   if (entity.type === "file") return <FileActions file={entity as LocalEntity<"file">} />;
   if (entity.type === "payment")
     return <SettlePayment payment={entity as LocalEntity<"payment">} />;
+  if (entity.type === "contact") return <NoteCall contact={entity as LocalEntity<"contact">} />;
   return null;
 }
 
@@ -98,6 +100,24 @@ function TaskCall({ entity: { id, request } }: { entity: LocalEntity }) {
   const ownAgent = useOwnAgent();
   if (!request) return null;
   return <CallStatus id={id} request={request} own={ownAgent?.id === request.agentId} />;
+}
+
+function NoteCall({ contact }: { contact: LocalEntity<"contact"> }) {
+  const { noteCall, isBusy } = useNoteCall(contact);
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      aria-label={t("Note a call")}
+      disabled={isBusy}
+      onClick={() => void noteCall()}
+    >
+      <PhoneIcon data-icon="inline-start" />
+      {/* On a phone, the title of the page needs the room. */}
+      <span className="max-sm:hidden">{t("Note a call")}</span>
+      <span className="sm:hidden">{t("Call")}</span>
+    </Button>
+  );
 }
 
 function SettlePayment({ payment: { id, data } }: { payment: LocalEntity<"payment"> }) {

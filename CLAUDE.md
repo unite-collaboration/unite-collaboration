@@ -40,7 +40,8 @@ marked open there is not decided.
   whole file `mcp/import-file.service.ts`. It tells nobody and calls no agent.
   An invited member gets no access by that: `MEMBERS` alone decides.
 - What follows from other records is worked out and has no field: the next step of an opportunity (`lib/opportunities.ts`), what came of
-  a meeting, who is behind an idea (`lib/statements.ts`), when a task is to be done (`timeOfTask`).
+  a meeting, who is behind an idea (`lib/statements.ts`), when a task is to be done (`timeOfTask`),
+  that a meeting was held (`stepOfMeeting`), when somebody was last met (`lib/contacts.ts`).
 - How entities depend on each other when something is deleted is decided only in
   `packages/contracts/src/relations.ts`. A new field with an id needs an entry there and a matching foreign
   key. Nothing may ever be impossible to delete because something else points to it. Only a `part` may require

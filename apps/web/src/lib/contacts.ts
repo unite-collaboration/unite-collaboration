@@ -1,38 +1,47 @@
-import { addDays } from "@unite/contracts";
+import { addDays, hasBegun, type Moment } from "@unite/contracts";
 import type { LocalEntity, SyncClient } from "@unite/sync";
-import { dayOfMeeting } from "./meetings";
+import { dayOfMeeting, startOfMeeting } from "./meetings";
 import { rememberLast } from "./remember";
 
 /** After that many days without a meeting, somebody may wonder how a person is doing. */
 const QUIET_DAYS = 42;
 
-/** On which days people from outside met with somebody from here, by the contact. */
-const daysByContact = rememberLast(
-  (attendees: readonly LocalEntity<"attendee">[], meetings: readonly LocalEntity<"meeting">[]) => {
-    const days = new Map(meetings.map(({ id, data }) => [id, dayOfMeeting(data)]));
-    const found = new Map<string, string[]>();
+type Meeting = LocalEntity<"meeting">;
+
+/** The meetings of people from outside with somebody from here, by the contact, the earliest first. */
+const meetingsByContact = rememberLast(
+  (attendees: readonly LocalEntity<"attendee">[], meetings: readonly Meeting[]) => {
+    const known = new Map(meetings.map((meeting) => [meeting.id, meeting]));
+    const found = new Map<string, Meeting[]>();
     for (const { data } of attendees) {
-      const day = days.get(data.meetingId);
-      if (!data.contactId || !day) continue;
-      found.set(data.contactId, [...(found.get(data.contactId) ?? []), day]);
+      const meeting = known.get(data.meetingId);
+      if (!data.contactId || !meeting || !startOfMeeting(meeting.data)) continue;
+      found.set(data.contactId, [...(found.get(data.contactId) ?? []), meeting]);
+    }
+    for (const each of found.values()) {
+      each.sort((a, b) => startOf(a).localeCompare(startOf(b)));
     }
     return found;
   },
 );
+const startOf = ({ data }: Meeting) => startOfMeeting(data) ?? "";
 
-const daysOf = (client: SyncClient, contactId: string) =>
-  daysByContact(client.list("attendee"), client.list("meeting")).get(contactId) ?? [];
+const meetingsOf = (client: SyncClient, contactId: string) =>
+  meetingsByContact(client.list("attendee"), client.list("meeting")).get(contactId) ?? [];
 
-/** The day of the last meeting with a contact. */
-export const lastMet = (client: SyncClient, contactId: string, today: string) =>
-  daysOf(client, contactId)
-    .filter((day) => day <= today)
-    .toSorted()
-    .at(-1);
+/** The day of the last meeting with a contact. One this afternoon does not count this morning. */
+export function lastMet(client: SyncClient, contactId: string, moment: Moment) {
+  const last = meetingsOf(client, contactId).findLast(({ data }) => hasBegun(data, moment));
+  return last && (dayOfMeeting(last.data) ?? undefined);
+}
 
-/** There were meetings with them, but none for weeks, and none is planned. */
-export function isQuiet(client: SyncClient, contactId: string, today: string) {
-  const last = lastMet(client, contactId, today);
-  const isPlanned = daysOf(client, contactId).some((day) => day > today);
-  return last !== undefined && last < addDays(today, -QUIET_DAYS) && !isPlanned;
+/** The next meeting with a contact that is planned. */
+export const nextMeeting = (client: SyncClient, contactId: string, moment: Moment) =>
+  meetingsOf(client, contactId).find(({ data }) => !hasBegun(data, moment));
+
+/** Nobody met them for weeks, or ever, and nothing is planned. */
+export function isQuiet(client: SyncClient, contactId: string, moment: Moment) {
+  if (nextMeeting(client, contactId, moment)) return false;
+  const last = lastMet(client, contactId, moment);
+  return !last || last < addDays(moment.today, -QUIET_DAYS);
 }

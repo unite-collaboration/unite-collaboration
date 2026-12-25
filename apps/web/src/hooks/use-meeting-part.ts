@@ -2,6 +2,7 @@ import type { LocalEntity } from "@unite/sync";
 import { useState } from "react";
 import { type MeetingPart, meetingParts, partFor } from "@/lib/meetings";
 import { isPageOf, setQuery, useAddress } from "@/lib/route";
+import { now } from "./use-today";
 
 const isPart = (part: string | null): part is MeetingPart =>
   meetingParts.includes(part as MeetingPart);
@@ -18,7 +19,10 @@ export function useMeetingPart({ id, data }: LocalEntity<"meeting">) {
   const time = params.get("at");
   const [beside, setBeside] = useState<{ part?: MeetingPart; at?: number }>({});
   const [count, setCount] = useState(0);
-  const part = (isPage ? (isPart(asked) ? asked : undefined) : beside.part) ?? partFor(data);
+  // Nothing moves away from somebody who still writes the agenda when the meeting starts.
+  const [opened] = useState(now);
+  const part =
+    (isPage ? (isPart(asked) ? asked : undefined) : beside.part) ?? partFor(data, opened);
   const at = isPage ? (time === null ? undefined : Number(time)) : beside.at;
 
   function open(next: MeetingPart, seconds?: number) {

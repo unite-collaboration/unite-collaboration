@@ -1,4 +1,4 @@
-import type { EntityDataByType, TextPartName } from "@unite/contracts";
+import { type EntityDataByType, hasBegun, type Moment, type TextPartName } from "@unite/contracts";
 import { dayOf } from "@/hooks/use-today";
 import { t } from "./i18n";
 
@@ -23,6 +23,8 @@ export const partNames: Record<MeetingPart, string> = {
   transcript: t("Transcript"),
 };
 
-/** Before a meeting, people look at what it will be about, and afterwards at what came out of it. */
-export const partFor = ({ status }: Meeting): TextPartName =>
-  status === "debriefed" ? "result" : "preparation";
+/** Before a meeting, people look at what it will be about, then they write, and at the end it is what came out of it. */
+export function partFor(meeting: Meeting, moment: Moment): TextPartName {
+  if (meeting.status === "debriefed") return "result";
+  return hasBegun(meeting, moment) ? "notes" : "preparation";
+}

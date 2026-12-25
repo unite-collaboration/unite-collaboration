@@ -12,6 +12,7 @@ import { useKeepPush, useNotifyWhileOpen } from "@/hooks/use-push";
 import { useSync } from "@/hooks/use-sync";
 import { sections } from "@/lib/links";
 import { useAddress } from "@/lib/route";
+import { onSearchWanted } from "@/lib/search";
 import { FilesPage } from "@/pages/files";
 import { InboxPage, OpenNews } from "@/pages/inbox";
 import { LiquidityPage } from "@/pages/liquidity";
@@ -39,15 +40,17 @@ export function Shell() {
 }
 
 function Frame() {
-  const [isSearching, setIsSearching] = useState(false);
+  const [search, setSearch] = useState({ open: false, words: "" });
   useNotifyWhileOpen();
   useWhereabouts();
+
+  useEffect(() => onSearchWanted((words) => setSearch({ open: true, words })), []);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey)) return;
       event.preventDefault();
-      setIsSearching(true);
+      setSearch({ open: true, words: "" });
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
@@ -56,12 +59,16 @@ function Frame() {
   return (
     <Questions>
       <SidebarProvider defaultOpen={!document.cookie.includes("sidebar_state=false")}>
-        <AppSidebar onSearch={() => setIsSearching(true)} />
+        <AppSidebar onSearch={() => setSearch({ open: true, words: "" })} />
         <SidebarInset className="min-w-0">
           <CurrentPage />
         </SidebarInset>
         <RecordDrawer />
-        <Search open={isSearching} onOpenChange={setIsSearching} />
+        <Search
+          open={search.open}
+          words={search.words}
+          onOpenChange={(open) => setSearch((current) => ({ ...current, open }))}
+        />
       </SidebarProvider>
     </Questions>
   );

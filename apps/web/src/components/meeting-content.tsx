@@ -10,6 +10,7 @@ import { partOfBlock } from "@/lib/text-files";
 import { Attendees } from "./attendees";
 import { OpenText, type TextProps } from "./body-editor";
 import { MeetingOutcome } from "./meeting-outcome";
+import { MeetingStep } from "./meeting-step";
 import { Transcript } from "./transcript";
 
 interface MeetingContentProps extends TextProps {
@@ -36,13 +37,14 @@ export function MeetingContent({ entity, ...text }: MeetingContentProps) {
     <>
       <Attendees meetingId={id} />
       <Tabs value={part} onValueChange={(next) => open(next as MeetingPart)} className="gap-6">
-        <TabsList className="w-full max-w-xl">
+        <TabsList className="w-full max-w-xl max-sm:*:px-1">
           {meetingParts.map((each) => (
             <TabsTrigger key={each} value={each}>
               {partNames[each]}
             </TabsTrigger>
           ))}
         </TabsList>
+        <MeetingStep meeting={entity} part={part} onOpen={open} />
         <TabsContent value={part} className="flex flex-col gap-8 text-base">
           {part === "transcript" ? (
             <Transcript meeting={entity} at={at} asked={asked} />

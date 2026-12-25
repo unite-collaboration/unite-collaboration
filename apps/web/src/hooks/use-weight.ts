@@ -5,7 +5,7 @@ import { isQuiet, lastMet } from "@/lib/contacts";
 import { QUIET } from "@/lib/lists";
 import { companiesBehind } from "@/lib/statements";
 import { useClient, useList } from "./use-sync";
-import { useToday } from "./use-today";
+import { useNow } from "./use-today";
 
 /** Draws something anew whenever anything changes that says which company wants which idea. */
 export function useStatementsChange() {
@@ -22,10 +22,14 @@ export function useWeight(
 ): ((entity: LocalEntity) => number) | undefined {
   const client = useClient();
   useStatementsChange();
-  const today = useToday();
+  const moment = useNow();
   if (type === "idea") return ({ id }) => companiesBehind(client, id).length;
   if (type !== "contact" || view !== QUIET) return undefined;
-  return ({ id }) => -Date.parse(lastMet(client, id, today) ?? today);
+  // Whoever nobody has ever met comes after those who might be missing somebody.
+  return ({ id }) => {
+    const last = lastMet(client, id, moment);
+    return last ? -Date.parse(last) : Number.NEGATIVE_INFINITY;
+  };
 }
 
 /** Draws something anew whenever somebody meets a contact. */
@@ -41,10 +45,10 @@ export function useQuiet(
 ): readonly LocalEntity[] {
   const client = useClient();
   const [attendees, meetings] = useMeetingsChange();
-  const today = useToday();
+  const moment = useNow();
   const isAsked = type === "contact" && view === QUIET;
   return useMemo(
-    () => (isAsked ? all.filter(({ id }) => isQuiet(client, id, today)) : all),
-    [isAsked, all, client, today, attendees, meetings],
+    () => (isAsked ? all.filter(({ id }) => isQuiet(client, id, moment)) : all),
+    [isAsked, all, client, moment, attendees, meetings],
   );
 }
