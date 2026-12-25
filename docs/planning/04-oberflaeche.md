@@ -174,16 +174,16 @@ Deutsch oder Englisch, von sich aus wie der Browser, umstellbar in den Settings.
 
 ## Am Telefon
 
-Unten sind vier Tabs: **Heute, Nachrichten, Dokumente, Mehr**. „Mehr“ ist eine Seite mit der Suche und allem Übrigen, in den Gruppen der
-Seitenleiste. Oben rechts stehen auf jedem Tab der Eingang und das eigene Gesicht mit dem Menü des Accounts. Ein eigener Tab dafür
-nähme den Platz von etwas, das man öfter braucht.
+Unten sind vier Tabs: **Profil, Heute, Nachrichten, Mehr**. „Profil“ trägt das eigene Gesicht und in Rot, wie viel im Eingang neu ist. Dort
+sind der Eingang, die persönlichen Einstellungen und der Account. „Mehr“ ist eine Seite mit der Suche und allem Übrigen, in den Gruppen der
+Seitenleiste. Oben rechts bleibt Platz für das, was man auf der Seite tun kann; Eingang und Profil dort hatten wir ausprobiert und verworfen.
 
 - Auf allem anderen steht oben links ein Pfeil. Er führt dorthin, woher jemand kam, sonst zur Liste.
 - Ein Eintrag und ein Gespräch haben den ganzen Bildschirm, denn dort ist unten etwas zum Schreiben. Tabs gibt es dann keine.
 - Was über der Seite schwebt, ist aus Glas (`glass` in `index.css`). Die Kopfzeile hat keine Kante, der Inhalt läuft unter ihr aus, auch unter
   der Statusleiste des Systems.
 - In der App für iOS zeichnet das System die Tabs, im Browser die Seite, an derselben Stelle. Was darin steht, sagt immer die Seite.
-- Ein iPad ist breit genug für die Seitenleiste.
+- Ab der Breite eines Tablets gibt es die Seitenleiste, einklappbar wie am Rechner.
 
 ## Fenster als App
 

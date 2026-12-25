@@ -20,6 +20,7 @@ import { LiquidityPage } from "@/pages/liquidity";
 import { LoadingPage } from "@/pages/loading";
 import { MessagesPage } from "@/pages/messages";
 import { MorePage } from "@/pages/more";
+import { ProfilePage } from "@/pages/profile";
 import { RecordPage } from "@/pages/record";
 import { RecordsPage } from "@/pages/records";
 import { SettingsPage } from "@/pages/settings";
@@ -92,9 +93,8 @@ function CurrentPage() {
       return <TrashPage />;
     case "settings":
       return <SettingsPage section={id} />;
-    // Where the settings used to be. Emails that were sent still lead there.
     case "profile":
-      return <SettingsPage />;
+      return <ProfilePage />;
   }
   const type = section && section in sections && sections[section as keyof typeof sections];
   if (!type) return <TodayPage />;

@@ -95,6 +95,9 @@ const groups: { title: string; note: string; sections: SettingsSection[] }[] = [
   },
 ];
 
+/** Also on the page about oneself on a phone. */
+export const personalSettings = groups[0]?.sections ?? [];
+
 export function SettingsPage({ section }: { section?: string | undefined }) {
   const all = groups.flatMap((group) => group.sections.map((each) => ({ ...each, group })));
   const open = all.find(({ id }) => id === section) ?? all[0];

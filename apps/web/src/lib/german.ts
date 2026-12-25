@@ -740,6 +740,7 @@ export const german = {
   "Sign in with Google": "Mit Google anmelden",
   "Sign out": "Abmelden",
   More: "Mehr",
+  Profile: "Profil",
   "Another server or account": "Anderer Server oder Account",
   "Switch account": "Account wechseln",
   "Open in the app": "In der App öffnen",

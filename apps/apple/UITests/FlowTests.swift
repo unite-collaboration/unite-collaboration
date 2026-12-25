@@ -74,7 +74,7 @@ final class FlowTests: XCTestCase {
     #if os(iOS)
       // Only a phone has tabs, and they are those of the system.
       if isPhone {
-        for tab in ["Today", "Messages", "Documents", "More"] {
+        for tab in ["Profile", "Today", "Messages", "More"] {
           press(app.tabBars.buttons[tab])
           XCTAssert(app.webViews.staticTexts[tab].firstMatch.waitForExistence(timeout: 20), "\(tab) did not open")
           picture("tab \(tab)")
@@ -96,7 +96,7 @@ final class FlowTests: XCTestCase {
       picture("notifications on")
 
       // Something happens to Mira while Jonas uses the app.
-      if isPhone { press(app.tabBars.buttons["Today"]) }
+      if isPhone { press(app.tabBars.buttons["Profile"]) }
       openAccounts(of: "Mira")
       press(app.buttons.matching(named("Jonas Example", "BEGINSWITH")).firstMatch)
       waitForPage(of: "Jonas")
@@ -253,8 +253,15 @@ final class FlowTests: XCTestCase {
     app.webViews.descendants(matching: .any).matching(named("\(name) Example")).firstMatch
   }
 
-  /// The account is in the sidebar, and on a phone at the top right.
+  /// The account is in the sidebar, and on a phone behind the first tab.
   private func waitForPage(of name: String) {
+    #if os(iOS)
+      if isPhone {
+        let profile = app.tabBars.buttons["Profile"]
+        XCTAssert(profile.waitForExistence(timeout: 60), "Nobody is signed in")
+        press(profile)
+      }
+    #endif
     XCTAssert(menu(of: name).waitForExistence(timeout: 60), "\(name) is not signed in")
   }
 
@@ -264,7 +271,10 @@ final class FlowTests: XCTestCase {
 
   private func openAccounts(of name: String) {
     let item = app.webViews.descendants(matching: .any).matching(named("Switch account")).firstMatch
-    press(menu(of: name), until: item)
+    #if os(iOS)
+      if isPhone { press(app.tabBars.buttons["Profile"], until: item) }
+    #endif
+    if !item.exists { press(menu(of: name), until: item) }
     picture("menu of \(name)")
     press(item, until: app.buttons["add-account"])
   }

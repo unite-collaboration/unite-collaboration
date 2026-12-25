@@ -16,7 +16,7 @@ import { useSearch } from "@/hooks/use-search";
 import { useClient } from "@/hooks/use-sync";
 import { t } from "@/lib/i18n";
 import { hrefOfPlace, newNameOf, sections, typeNames } from "@/lib/links";
-import { type PlaceName, places, typeIcons } from "@/lib/navigation";
+import { onlyOnPhones, type PlaceName, places, typeIcons } from "@/lib/navigation";
 import { navigate } from "@/lib/route";
 import { CreateDialog } from "./create-record";
 import { Nothing } from "./nothing";
@@ -55,7 +55,7 @@ export function Search({ open, words = "", onOpenChange }: SearchProps) {
 }
 
 const pages = (Object.entries(places) as [PlaceName, (typeof places)[PlaceName]][]).filter(
-  ([name]) => name !== "more",
+  ([name]) => !onlyOnPhones.includes(name),
 );
 /** Files are added, not written. */
 const creatable = Object.values(sections).filter((type) => type !== "file");

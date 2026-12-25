@@ -22,7 +22,6 @@ import { isTab, places, tabOf } from "@/lib/navigation";
 import { goBack, useAddress } from "@/lib/route";
 import { cn } from "@/lib/utils";
 import { LinkButton } from "./link-button";
-import { OwnCorner } from "./own-corner";
 import { Circles } from "./presence";
 import { RecordMenuArea } from "./record-menu";
 import { SavingState } from "./saving-state";
@@ -163,7 +162,6 @@ export function Page(props: PageProps) {
               {actions}
             </div>
           )}
-          {isTop && <OwnCorner />}
         </header>
         <Notices />
         <div

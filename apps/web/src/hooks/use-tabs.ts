@@ -52,7 +52,8 @@ export function useTabs() {
     symbol,
     title: places[place].title,
     icon: places[place].icon,
-    count: news[place] ?? 0,
+    // What is new for oneself is in the inbox.
+    count: news[place === "profile" ? "inbox" : place] ?? 0,
   }));
 
   // As text, so that nothing is told twice.

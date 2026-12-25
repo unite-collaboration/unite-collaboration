@@ -1,10 +1,13 @@
+import { useOwnActor } from "@/hooks/use-own-actor";
 import { openTab, useTabs } from "@/hooks/use-tabs";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { NewCount } from "./new-count";
+import { Person } from "./presence";
 
 /** In place of the sidebar on a phone. `index.css` keeps the end of every page clear of it. */
 export function TabBar() {
+  const user = useOwnActor();
   const { tabs, current, route, isShown } = useTabs();
   if (!isShown) return null;
   return (
@@ -30,12 +33,16 @@ export function TabBar() {
                   openTab(place, route);
                 }}
               >
-                <Icon className="size-5.5" strokeWidth={isCurrent ? 2.25 : 1.75} />
+                {place === "profile" && user ? (
+                  <Person actor={user} />
+                ) : (
+                  <Icon className="size-5.5" strokeWidth={isCurrent ? 2.25 : 1.75} />
+                )}
                 <span className="max-w-full truncate px-1">{title}</span>
                 {count > 0 && (
                   <NewCount
                     count={count}
-                    className="absolute top-0.5 left-[calc(50%+0.375rem)] h-4.5"
+                    className="absolute top-0.5 left-[calc(50%+0.625rem)] h-4.5"
                   />
                 )}
               </a>

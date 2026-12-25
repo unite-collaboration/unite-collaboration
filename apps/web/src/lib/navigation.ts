@@ -24,6 +24,7 @@ import {
   SunIcon,
   TargetIcon,
   Trash2Icon,
+  UserRoundIcon,
 } from "lucide-react";
 import { t } from "./i18n";
 
@@ -57,7 +58,8 @@ export const places = {
   "recurring-payments": { title: t("Recurring payments"), icon: RepeatIcon },
   trash: { title: t("Trash"), icon: Trash2Icon },
   settings: { title: t("Settings"), icon: SettingsIcon },
-  /** Only on a phone, with everything that has no tab. */
+  /** The other two are only on a phone: what is about oneself, and everything that has no tab. */
+  profile: { title: t("Profile"), icon: UserRoundIcon },
   more: { title: t("More"), icon: EllipsisIcon },
 } as const satisfies Record<string, Place>;
 
@@ -78,14 +80,16 @@ export const secondary: PlaceName[] = ["trash", "settings"];
 
 /** On a phone, at the bottom instead of the sidebar. `symbol` is what the app for iOS shows, by its name in SF Symbols. */
 export const tabs: { place: PlaceName; symbol: string }[] = [
+  { place: "profile", symbol: "person.crop.circle" },
   { place: "today", symbol: "sun.max" },
   { place: "messages", symbol: "bubble.left.and.bubble.right" },
-  { place: "documents", symbol: "doc.text" },
   { place: "more", symbol: "ellipsis" },
 ];
 export const isTab = (section = "today") => tabs.some(({ place }) => place === section);
 
-/** The inbox is at the top right of every tab. */
+export const onlyOnPhones: PlaceName[] = ["profile", "more"];
+
+/** The inbox is on the page about oneself. */
 const hasOwnWay = (place: PlaceName) => place === "inbox" || isTab(place);
 
 /** What is behind the last tab. */
@@ -95,7 +99,7 @@ export const restOfTabs = [...navigation, { label: undefined, places: secondary 
 
 /** Which tab a page belongs to. */
 export const tabOf = (section = "today"): PlaceName => {
-  if (section === "inbox") return "today";
+  if (section === "inbox") return "profile";
   return isTab(section) ? (section as PlaceName) : "more";
 };
 

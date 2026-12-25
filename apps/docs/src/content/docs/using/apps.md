@@ -6,8 +6,9 @@ description: One app for all your servers and accounts.
 
 The app shows the same unite as the browser. What it adds: several servers and accounts next to each other.
 
-On an iPhone, _Today_, _Messages_ and _Documents_ are at the bottom, and _More_ has everything else, including the search. Your inbox
-and your account are at the top right. In the browser of any phone it is the same. An iPad and a Mac have the sidebar.
+On an iPhone, _Profile_, _Today_, _Messages_ and _More_ are at the bottom. _Profile_ has your inbox, with the number of what is new, your
+settings and your account, and _More_ everything else, including the search. In the browser of any phone it is the same. An iPad and a
+Mac have the sidebar.
 
 :::note
 The app is new and not in the App Store yet. To try it, [build it yourself](/docs/development/apps/).
@@ -22,7 +23,7 @@ The server has to be up to date. If it is too old, the app says so.
 
 ## Several accounts
 
-_Switch account_ in the menu of your account opens the overview of all accounts on this device, on a Mac in a window of its own.
+_Switch account_ in the menu with your name, on an iPhone under _Profile_, opens the overview of all accounts on this device, on a Mac in a window of its own.
 There, you add more: on another server, or as somebody else on the same one. Before you have signed in, _Another server or account_
 leads there. On a Mac, they are also in the menu _Accounts_, with
 a shortcut for each. The app starts with the account you used last.
