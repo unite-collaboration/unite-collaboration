@@ -62,7 +62,8 @@ export function TabBar() {
                   {count > 0 && (
                     <NewCount
                       count={count}
-                      className="absolute top-0.5 left-[calc(50%+0.5rem)] h-4.5"
+                      // As large as on every phone, or it would cover the next tab.
+                      className="absolute top-0.5 left-[calc(50%+8px)] h-[18px] min-w-[18px] px-[5px] text-[11px]"
                     />
                   )}
                   {named === place && <Name>{title}</Name>}

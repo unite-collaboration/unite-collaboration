@@ -151,7 +151,9 @@ export function Page(props: PageProps) {
                   <BreadcrumbPage
                     className={cn(
                       "transition-[font-size] max-md:font-semibold max-md:text-base",
-                      isTop && !isScrolled && "max-md:text-3xl max-md:tracking-tight",
+                      isTop &&
+                        !isScrolled &&
+                        "max-md:text-[min(1.875rem,9vw)] max-md:tracking-tight",
                     )}
                   >
                     {title}
