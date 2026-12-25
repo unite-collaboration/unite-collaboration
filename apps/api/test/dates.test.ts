@@ -48,7 +48,7 @@ it("keeps the dates of every type, when creating and when changing", async () =>
   const conversation = await call("create_conversation", {});
   const opportunity = await call("create_opportunity", { name: "Old" });
   const contact = await call("create_contact", { name: "Old" });
-  const money = { title: "Old", direction: "in", amount: 1 };
+  const money = { title: "Old", amount: 1 };
   const fields: Record<string, object> = {
     company: { name: "A" },
     contact: { name: "A" },
@@ -66,9 +66,9 @@ it("keeps the dates of every type, when creating and when changing", async () =>
     reference: { fromId: meeting.id, toId: project.id },
     proposal: { title: "A", markdown: "Some text" },
     line_item: { proposalId: proposal.id, title: "A" },
-    recurring_payment: { ...money, rhythm: "monthly", startsOn: "2021-01-01" },
-    payment: { ...money, dueOn: "2021-01-01" },
-    balance: { amount: 1, on: "2021-01-01" },
+    income: { ...money, dueOn: "2021-01-01" },
+    expense: { ...money, rhythm: "monthly", dueOn: "2021-01-01" },
+    invoice: { title: "Invoice" },
     conversation: {},
     participant: { conversationId: conversation.id, actorId: ben.actor.id },
     message: { conversationId: conversation.id, body: "A" },

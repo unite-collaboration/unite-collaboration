@@ -18,8 +18,10 @@ const columns: Partial<Record<EntityType, string[]>> = {
   contact: ["companyId", "role", "email", "phone"],
   opportunity: ["stage", "companyId", "ownerId", "closesOn", "probability", "amount"],
   proposal: ["status", "companyId", "sentOn", "validUntil"],
-  payment: ["direction", "category", "dueOn", "paidOn", "amount"],
-  recurring_payment: ["direction", "category", "rhythm", "startsOn", "amount"],
+  // Money has lists of its own, see `MoneyList`. This is for wherever else it comes up.
+  invoice: ["status", "companyId", "dueOn"],
+  income: ["category", "dueOn", "paidOn", "amount"],
+  expense: ["category", "dueOn", "paidOn", "amount"],
 };
 export const columnsOf = (type: EntityType) => columns[type] ?? [];
 
@@ -108,10 +110,6 @@ const views: { [T in EntityType]?: ViewOf<T>[] } = {
   ],
   opportunity: [...boardAndTable],
   proposal: [...boardAndTable],
-  payment: [
-    { id: "", title: t("Unpaid"), shows: ({ paidOn }) => !paidOn },
-    { id: "paid", title: t("Paid"), shows: ({ paidOn }) => !!paidOn },
-  ],
 };
 export const viewsOf = (type: EntityType) => (views[type] ?? []) as View[];
 
@@ -124,8 +122,6 @@ const filters: Partial<Record<EntityType, string>> = {
   project: "status",
   opportunity: "stage",
   proposal: "status",
-  payment: "direction",
-  recurring_payment: "direction",
 };
 export const filterOf = (type: EntityType) => filters[type];
 
@@ -158,7 +154,6 @@ const orders: Partial<Record<EntityType, Compare>> = {
     by<"opportunity">(({ data }) => data.closesOn ?? LAST),
   ),
   proposal: byStep("proposal", (a, b) => numberOf(b) - numberOf(a)),
-  payment: by<"payment">(({ data }) => data.paidOn ?? data.dueOn),
 };
 const numberOf = ({ data }: LocalEntity) =>
   (data as EntityDataByType["proposal"]).number ?? Number.MAX_SAFE_INTEGER;
@@ -167,7 +162,7 @@ const dateOfFeedback = ({ data, createdAt }: LocalEntity) =>
   (data as EntityDataByType["feedback"]).saidOn ?? createdAt;
 
 /** What is over is looked at from the end. */
-const reversed = new Set(["past", "paid"]);
+const reversed = new Set(["past"]);
 
 /** What a list says about a record. Of a meeting without a time, it is at least the day. */
 export const readField = ({ data }: LocalEntity, { name }: Pick<Field, "name">) => {

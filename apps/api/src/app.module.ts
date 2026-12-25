@@ -22,6 +22,8 @@ import { FilesService } from "./files/files.service.js";
 import { StorageService } from "./files/storage.service.js";
 import { UploadsService } from "./files/uploads.service.js";
 import { HealthController } from "./health.controller.js";
+import { InvoicesController } from "./invoices/invoices.controller.js";
+import { InvoicesService } from "./invoices/invoices.service.js";
 import { LiveGateway } from "./live/live.gateway.js";
 import { PresenceService } from "./live/presence.service.js";
 import { MailService } from "./mail/mail.service.js";
@@ -55,6 +57,7 @@ import { SyncService } from "./sync/sync.service.js";
     InboxController,
     SyncController,
     FilesController,
+    InvoicesController,
     SearchController,
     AgentsController,
     OAuthController,
@@ -78,6 +81,7 @@ import { SyncService } from "./sync/sync.service.js";
     FormerNotesService,
     StorageService,
     FilesService,
+    InvoicesService,
     UploadsService,
     ModelService,
     SearchIndexService,

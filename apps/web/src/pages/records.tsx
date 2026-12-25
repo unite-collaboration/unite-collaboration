@@ -13,7 +13,6 @@ import { Page } from "@/components/page";
 import { RecentDocuments } from "@/components/recent-documents";
 import { RecordBoard } from "@/components/record-board";
 import { RecordTable } from "@/components/record-table";
-import { RecurringNote } from "@/components/recurring-note";
 import { Toolbar, Views } from "@/components/toolbar";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
@@ -41,8 +40,6 @@ const purposes: Partial<Record<EntityType, string>> = {
   contact: t("The people behind the companies, or on their own."),
   opportunity: t("What could become a contract, from the first talk to the decision."),
   proposal: t("What you offer and for how much, with a number of its own."),
-  payment: t("What comes in and goes out once. It becomes part of the forecast."),
-  recurring_payment: t("Rent, salaries and subscriptions. They become part of the forecast."),
 };
 
 /** What people usually have in Notion. */
@@ -148,7 +145,6 @@ export function RecordsPage({ type }: { type: EntityType }) {
             : t("Nothing in this list matches what you are looking for.")}
         </Nothing>
       )}
-      {type === "payment" && !view && !find && <RecurringNote only={filter.only} />}
     </Page>
   );
 }

@@ -14,6 +14,7 @@ import {
   labelFor,
   titleFieldOf,
 } from "@/lib/fields";
+import { isLocked } from "@/lib/finances";
 import { t } from "@/lib/i18n";
 import { hrefOf, titleOf } from "@/lib/links";
 import { tasksInside } from "@/lib/subtasks";
@@ -24,6 +25,7 @@ import { LongLine } from "./long-line";
 import { Mark } from "./presence";
 import { QuietInput } from "./quiet-input";
 import { emojiOf, RecordBadge } from "./record-badge";
+import { Value } from "./value";
 
 const readField = (entity: LocalEntity, name: string) =>
   (entity.data as unknown as Record<string, unknown>)[name];
@@ -36,13 +38,14 @@ const isSettled = (entity: LocalEntity, { name }: AnyField) =>
 const isPossible = (client: SyncClient, { id, type }: LocalEntity, { name }: AnyField) =>
   type !== "task" || name !== "parentId" || !tasksInside(client, id).length;
 
-/** Everything short there is to say about a record, one below the other. */
-export function RecordFields({ entity }: { entity: LocalEntity }) {
+/** Everything short there is to say about a record, one below the other. With `names`, only some of it. */
+export function RecordFields({ entity, names }: { entity: LocalEntity; names?: string[] }) {
   const client = useClient();
   useList("task");
   const fields = fieldsOf(entity.type).filter(
     (field) =>
       !isTitle(field) &&
+      (!names || names.includes(field.name)) &&
       field.kind !== "long text" &&
       isUseful(field, entity.data) &&
       isPossible(client, entity, field),
@@ -61,6 +64,16 @@ export function RecordFields({ entity }: { entity: LocalEntity }) {
 function Property({ entity, field }: { entity: LocalEntity; field: AnyField }) {
   const id = useId();
   const target = useEntity(isSettled(entity, field) ? String(readField(entity, field.name)) : "");
+  if (isLocked(entity, field.name)) {
+    return (
+      <div className="flex min-h-9 items-center gap-3 text-sm">
+        <span className="w-34 @md:w-44 shrink-0 text-muted-foreground">{field.label}</span>
+        <span className="wrap-anywhere min-w-0 px-2">
+          <Value entity={entity} field={field} empty="–" />
+        </span>
+      </div>
+    );
+  }
   if (target) {
     return (
       <div className="flex min-h-9 items-center gap-3 text-sm">
@@ -127,6 +140,13 @@ function addressOf({ name }: AnyField, value: unknown) {
 export function TitleField({ entity }: { entity: LocalEntity }) {
   const field = titleFieldOf(entity.type);
   if (!field) return null;
+  if (isLocked(entity, field.name)) {
+    return (
+      <h1 className="wrap-anywhere py-1 font-semibold text-2xl tracking-tight">
+        {titleOf(entity)}
+      </h1>
+    );
+  }
   return (
     <div className="flex items-start gap-1.5">
       <IconField entity={entity} />

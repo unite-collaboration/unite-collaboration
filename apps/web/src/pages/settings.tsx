@@ -1,4 +1,5 @@
 import type { Account, Language } from "@unite/contracts";
+import type { LocalEntity } from "@unite/sync";
 import {
   BellIcon,
   BotIcon,
@@ -91,7 +92,12 @@ const groups: { title: string; note: string; sections: SettingsSection[] }[] = [
     note: t("For everyone"),
     sections: [
       { id: "people", title: t("Members"), icon: UsersIcon, content: PeopleSection },
-      { id: "workspace", title: t("Finance"), icon: CoinsIcon, content: WorkspaceSection },
+      {
+        id: "workspace",
+        title: t("Company and invoices"),
+        icon: CoinsIcon,
+        content: WorkspaceSection,
+      },
     ],
   },
 ];
@@ -438,14 +444,40 @@ function PeopleSection() {
   );
 }
 
+const companyFields =
+  "companyName companyAddress companyCountry vatId taxNumber registerNumber registerCourt invoiceEmail phone website";
+const invoiceFields =
+  "iban bic paymentDays invoicePrefix nextInvoiceNumber invoiceFooter smallBusiness";
+const otherFields = "currency taxRate nextProposalNumber";
+
 function WorkspaceSection() {
   const [settings] = useList("settings");
-  return (
-    <SettingsCard
-      title={t("Finance")}
-      description={t("This applies to everyone, and to what is new.")}
-    >
-      {settings && <RecordFields entity={settings} />}
+  if (!settings) return null;
+  const cards = [
+    {
+      title: t("Your company"),
+      description: t(
+        "This is on every invoice. The law wants the name, the address and the VAT number.",
+      ),
+      names: companyFields,
+    },
+    {
+      title: t("Invoices"),
+      description: t(
+        "Where customers pay to, and how invoices are numbered. {year} becomes the year, and then the numbers start anew each year.",
+        { year: "{year}" },
+      ),
+      names: invoiceFields,
+    },
+    {
+      title: t("Finance"),
+      description: t("This applies to everyone, and to what is new."),
+      names: otherFields,
+    },
+  ];
+  return cards.map(({ title, description, names }) => (
+    <SettingsCard key={title} title={title} description={description}>
+      <RecordFields entity={settings as LocalEntity} names={names.split(" ")} />
     </SettingsCard>
-  );
+  ));
 }

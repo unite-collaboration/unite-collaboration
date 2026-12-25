@@ -1,25 +1,40 @@
-import { addDays, billingOf, totalOf } from "@unite/contracts";
+import { totalOf } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
-import { ArrowRightIcon, CircleAlertIcon, CircleCheckIcon, TrophyIcon } from "lucide-react";
+import {
+  ArrowRightIcon,
+  ChevronDownIcon,
+  CircleAlertIcon,
+  CircleCheckIcon,
+  PlusIcon,
+  TrophyIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useBilling } from "@/hooks/use-billing";
 import { useChange } from "@/hooks/use-change";
 import { useMoney } from "@/hooks/use-settings";
 import { useClient, useList } from "@/hooks/use-sync";
 import { useToday } from "@/hooks/use-today";
-import { n, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { hrefOf } from "@/lib/links";
 import { isOpen } from "@/lib/opportunities";
 import {
+  advanceForProposal,
+  billedTo,
   bringPayments,
-  DAYS_TO_PAY,
   followUp,
+  invoiceForProposal,
   openTasksAbout,
   opportunityOf,
-  paymentToInvoice,
   projectAfter,
   projectFromProposal,
-  sendInvoice,
 } from "@/lib/proposals";
+import { navigate } from "@/lib/route";
 import { rememberedActor } from "@/lib/session";
 import { AddRecord } from "./add-record";
 import { LinkButton } from "./link-button";
@@ -70,8 +85,8 @@ function Accepted({ proposal }: ProposalProps) {
   const today = useToday();
   for (const each of ["project", "opportunity", "task", "reference"] as const) useList(each);
   const items = useList("line_item").filter((each) => each.data.proposalId === id);
-  const payments = useList("payment").filter((each) => each.data.proposalId === id);
-  const planned = useList("recurring_payment").filter((each) => each.data.proposalId === id);
+  const planned = useList("income").filter((each) => each.data.proposalId === id);
+  const invoices = useList("invoice").filter((each) => each.data.proposalId === id);
 
   const opportunity = opportunityOf(client, proposal);
   const project = projectAfter(client, proposal);
@@ -79,26 +94,18 @@ function Accepted({ proposal }: ProposalProps) {
     items.map((each) => each.data),
     data.discount,
   );
-  const { unplanned } = billingOf(
-    gross,
-    payments.map((each) => each.data),
-  );
+  const { unplanned } = useBilling(id, gross);
   const open = recurring.filter(
     ({ rhythm, gross }) => gross > 0 && !planned.some((each) => each.data.rhythm === rhythm),
   );
-  const about = {
-    proposalId: id,
-    companyId: data.companyId ?? opportunity?.data.companyId ?? null,
-    contactId: data.contactId ?? opportunity?.data.contactId ?? null,
-    projectId: project?.id ?? null,
-  };
+  const about = billedTo(client, proposal);
+  const show = (invoiceId: string) => navigate(hrefOf({ type: "invoice", id: invoiceId }));
   const isWon = !opportunity || !isOpen(opportunity);
   const isDone = isWon && project && unplanned <= 0 && !open.length;
   const expected = opportunity?.data.amount;
   /** With or without tax, both are right. What comes again and again is not in it. */
   const isOutdated = opportunity && gross > 0 && expected !== gross && expected !== net;
   const round = (cents: number) => money(cents, cents % 100 ? 2 : 0);
-  const invoice = paymentToInvoice(client, payments);
 
   return (
     <Note
@@ -124,40 +131,39 @@ function Accepted({ proposal }: ProposalProps) {
               {t("Set the opportunity to {amount}", { amount: round(gross) })}
             </Button>
           )}
-          {unplanned > 0 && (
-            <AddRecord
-              type="payment"
-              label={t("Plan the payment")}
-              preset={about}
-              suggest={{
-                title: data.title,
-                direction: "in",
-                amount: (unplanned / 100).toFixed(2),
-                dueOn: addDays(today, DAYS_TO_PAY),
-              }}
-            />
-          )}
-          {open.map(({ rhythm, gross }) => (
+          {open.map(({ rhythm, gross, tax }) => (
             <AddRecord
               key={rhythm}
-              type="recurring_payment"
+              type="income"
               label={t(planLabels[rhythm])}
               preset={about}
               suggest={{
                 title: data.title,
-                direction: "in",
                 amount: (gross / 100).toFixed(2),
+                tax: (tax / 100).toFixed(2),
                 rhythm,
-                startsOn: today,
+                dueOn: today,
               }}
             />
           ))}
-          {invoice && (
-            <AddRecord
-              {...sendInvoice(invoice, rememberedActor()?.id ?? null, today)}
-              label={t("Send the invoice")}
-              isMain={Boolean(isDone)}
-            />
+          {unplanned > 0 && (
+            <>
+              {!invoices.length && (
+                <AdvanceMenu
+                  onChoose={(percent) =>
+                    void advanceForProposal(client, proposal, percent).then(show)
+                  }
+                />
+              )}
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void invoiceForProposal(client, proposal).then(show)}
+              >
+                <PlusIcon data-icon="inline-start" />
+                {t("Write invoice")}
+              </Button>
+            </>
           )}
           {project ? (
             <LinkButton size="sm" variant="outline" href={hrefOf(project)}>
@@ -179,7 +185,7 @@ function Accepted({ proposal }: ProposalProps) {
       }
     >
       {isDone
-        ? describeDone(payments.length + planned.length)
+        ? describeDone(invoices.length + planned.length)
         : t("Accepted. This is what usually comes next:")}
       {isOutdated && expected
         ? ` ${t("The opportunity still says {amount}.", { amount: round(expected) })}`
@@ -189,14 +195,31 @@ function Accepted({ proposal }: ProposalProps) {
 }
 
 /** Only what is really there. That somebody has to send an invoice is another matter. */
-const describeDone = (payments: number) =>
-  payments > 0
-    ? n(
-        payments,
-        "Accepted. The project and the payment are set up.",
-        "Accepted. The project and {n} payments are set up.",
-      )
+const describeDone = (planned: number) =>
+  planned > 0
+    ? t("Accepted. The project is set up, and all of it is charged or planned.")
     : t("Accepted. The project is set up.");
+
+/** The parts that are usual. Any other can be typed in the invoice. */
+const usualAdvances = [30, 50];
+
+function AdvanceMenu({ onChoose }: { onChoose: (percent: number) => void }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button size="sm" variant="outline" />}>
+        {t("Charge in advance")}
+        <ChevronDownIcon data-icon="inline-end" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {usualAdvances.map((percent) => (
+          <DropdownMenuItem key={percent} onClick={() => onChoose(percent)}>
+            {t("{percent}% of it", { percent })}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 const planLabels = {
   monthly: "Plan the monthly payment",

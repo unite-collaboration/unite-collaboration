@@ -24,7 +24,21 @@ import {
   type VersionChanges,
   withClosing,
 } from "@unite/contracts";
-import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  lt,
+  lte,
+  ne,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 import { Subject } from "rxjs";
 import { encodeStateAsUpdate } from "yjs";
 import { ZodError, z } from "zod";
@@ -42,6 +56,8 @@ import {
   entityVersion,
   erased,
   feedState,
+  invoice,
+  lineItem,
   mutation,
   notification,
   withdrawn,
@@ -79,6 +95,7 @@ import { type EntityRow, readData, toEntities, updateData } from "./entity-table
 import { lockFeed, nextSeq } from "./feed.js";
 import { addChange, compareVersions, joins, type VersionRow } from "./history.js";
 import { insertEntity } from "./insert.js";
+import { checkInvoiceCanGo, checkLineItem, isIssued, settleInvoice } from "./invoices.js";
 import { followMentions, mentionsIn } from "./mentions.js";
 import { checkOrigin, isAccepted, originChanges } from "./origin.js";
 import { Rejection } from "./rejection.js";
@@ -94,6 +111,8 @@ const BAD_DATA = /^2[23]/;
 @Injectable()
 export class SyncService {
   private readonly changed = new Subject<void>();
+  /** Batches that are being applied right now, one mutation after the other. */
+  private readonly running = new Set<Promise<unknown>>();
   /** Emits after every committed batch of changes. */
   readonly changes = this.changed.asObservable();
 
@@ -104,6 +123,21 @@ export class SyncService {
 
   /** The only way anything is written, whether it comes from a browser or an agent. */
   async push(actorId: string, mutations: { id: string }[]): Promise<MutationResult[]> {
+    const batch = this.applyAll(actorId, mutations);
+    this.running.add(batch);
+    try {
+      return await batch;
+    } finally {
+      this.running.delete(batch);
+    }
+  }
+
+  /** Waits until everything that is being sent at this moment is there, whether it was accepted or not. */
+  async whole() {
+    await Promise.allSettled(this.running);
+  }
+
+  private async applyAll(actorId: string, mutations: { id: string }[]) {
     const results: MutationResult[] = [];
     const author = await this.actors.find(actorId);
     if (!author) throw new Error(`There is no actor ${actorId}`);
@@ -168,7 +202,16 @@ export class SyncService {
         const rows = await tx
           .select()
           .from(entity)
-          .where(and(eq(entity.importId, importId), isNull(entity.deletedAt), isVisibleTo(author)))
+          .where(
+            and(
+              eq(entity.importId, importId),
+              isNull(entity.deletedAt),
+              isVisibleTo(author),
+              // What was issued since has to be kept.
+              notInArray(entity.id, issuedInvoices(tx)),
+              notInArray(entity.id, issuedItems(tx)),
+            ),
+          )
           // Whoever leaves a conversation cannot see the rest of it any more, so people go last.
           .orderBy(desc(eq(entity.type, "conversation")), asc(eq(entity.type, "participant")))
           .limit(REMOVED_AT_ONCE);
@@ -195,6 +238,8 @@ export class SyncService {
     data: EntityData,
     importId?: string,
   ) {
+    checkInvoiceCanGo(row.type, data);
+    await checkLineItem(tx, row.type, data);
     await trashTree(tx, row.id, importId);
     await this.record(tx, actorId, row, { operation: "delete", data, fields: [] });
     if (isParticipation(row, data)) await conversations.left(tx, data);
@@ -453,7 +498,18 @@ export class SyncService {
     const reason = await whyNotInside(tx, current.id, combined);
     if (reason) throw new Rejection(reason);
     const placed = await keepProject(tx, combined, before, change.data);
-    const data = await tidy(tx, placed, before);
+    let data = await tidy(tx, placed, before);
+    if (change.type === "invoice") {
+      data = await settleInvoice(
+        tx,
+        author,
+        current.id,
+        data as Invoice,
+        before as Invoice,
+        change.data,
+      );
+    }
+    await checkLineItem(tx, change.type, data);
     const missing = missingFor(change.type, data, before);
     if (missing) throw new Rejection(missing.message);
     if (!(await isAccepted(tx, current.id, change.type, data, before))) {
@@ -539,6 +595,8 @@ export class SyncService {
       .from(entityVersion)
       .where(and(eq(entityVersion.entityId, current.id), eq(entityVersion.version, version)));
     if (!target) throw new Rejection("This version does not exist");
+    if (isIssued(current.type, before) && version !== current.version)
+      throw new Rejection("An issued invoice stays as it is");
 
     // It may have pointed to something back then that is gone now.
     let old = keepProgress(modernize(current.type, target.data, before), before);
@@ -550,6 +608,7 @@ export class SyncService {
     const then = await checkLinks(tx, author, current.type, old);
     const data = await tidy(tx, withClosing(current.type, then, isoNow()), before);
     await this.checkAudience(tx, current, data);
+    await checkLineItem(tx, current.type, data);
     const fields = changedFields(before, data);
     if (current.type === "message" && fields.length) {
       await conversations.checkAuthor(tx, actorId, current);
@@ -618,6 +677,7 @@ export class SyncService {
     // What comes from elsewhere is not news: an import must not fill every inbox or wake every agent.
     const isNews = !change.dates?.createdAt && !origin?.createdById && !origin?.importId;
     const isOld = !isNews && type === "task" && "closedAt" in data && data.closedAt !== null;
+    await checkLineItem(tx, type, data);
     const missing = isOld ? undefined : missingFor(type, data);
     if (missing) throw new Rejection(missing.message);
     if (isNews && !(await isAccepted(tx, id, type, data))) {
@@ -715,6 +775,7 @@ interface Change {
   origin?: Omit<Origin, "createdById">;
 }
 
+type Invoice = EntityDataByType["invoice"];
 type Participation = EntityDataByType["participant"];
 const isParticipation = ({ type }: EntityRow, _data: EntityData): _data is Participation =>
   type === "participant";
@@ -747,5 +808,13 @@ function databaseErrorOf(error: unknown): string | undefined {
   const cause = error instanceof Error ? error.cause : undefined;
   return cause instanceof Error && "code" in cause ? String(cause.code) : undefined;
 }
+
+const issuedInvoices = (tx: Transaction) =>
+  tx.select({ id: invoice.id }).from(invoice).where(ne(invoice.status, "draft"));
+const issuedItems = (tx: Transaction) =>
+  tx
+    .select({ id: lineItem.id })
+    .from(lineItem)
+    .where(inArray(lineItem.invoiceId, issuedInvoices(tx)));
 
 const isoNow = () => new Date().toISOString();

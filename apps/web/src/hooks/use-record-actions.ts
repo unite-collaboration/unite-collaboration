@@ -1,6 +1,7 @@
 import { type Actor, addDays, canAssignTo, displayName, type EntityType } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import {
+  BanIcon,
   CalendarClockIcon,
   CheckIcon,
   CircleDotIcon,
@@ -19,6 +20,7 @@ import {
 import { toast } from "@/components/ui/toast";
 import { canOpenWindows, isInApp } from "@/lib/app";
 import { describeDay, type Field, fieldOf, nameOfOption } from "@/lib/fields";
+import { canBeCancelled, canBePaid, type Invoice, isInvoice, markAsPaid } from "@/lib/finances";
 import { language, t } from "@/lib/i18n";
 import { hrefOf, nameWithin, newNameOf, sectionOf, titleOf } from "@/lib/links";
 import { typeIcons } from "@/lib/navigation";
@@ -105,12 +107,13 @@ const icons: Partial<Record<Field["kind"], LucideIcon>> = {
 /**
  * What can be done with a record, in groups. The menu on its page and the one that opens with a right click
  * offer the same. `onNew` opens the drawer for something that belongs to it, `onHistory` that with its
- * earlier versions, and `onDay` asks for any day.
+ * earlier versions, `onDay` asks for any day, and `onCancel` whether an invoice should really be taken back.
  */
 export function useRecordActions(
   onNew: (record: NewRecord) => void,
   onHistory: (entity: LocalEntity) => void,
   onDay: (day: { entity: LocalEntity; field: Field }) => void,
+  onCancel: (invoice: Invoice) => void,
 ) {
   const client = useClient();
   const remove = useRemove();
@@ -209,7 +212,7 @@ export function useRecordActions(
       ];
     }
     const href = hrefOf(entity);
-    const isUnpaid = type === "payment" && !(entity.data as { paidOn: string | null }).paidOn;
+    const isUnpaid = canBePaid(entity);
     return [
       isOpen
         ? []
@@ -242,7 +245,7 @@ export function useRecordActions(
                 id: "paid",
                 label: t("Mark as paid"),
                 icon: CheckIcon,
-                run: () => client.update("payment", id, { paidOn: today() }),
+                run: () => markAsPaid(client, entity),
               },
             ]
           : []),
@@ -302,7 +305,19 @@ export function useRecordActions(
           run: () => copy(new URL(href, location.href).href, t("Link copied")),
         },
       ],
-      [removal],
+      canBeCancelled(entity)
+        ? [
+            {
+              id: "cancel",
+              label: t("Cancel invoice"),
+              icon: BanIcon,
+              isDestructive: true,
+              run: () => onCancel(entity),
+            },
+          ]
+        : isInvoice(entity) && entity.data.status !== "draft"
+          ? []
+          : [removal],
     ];
   };
 }

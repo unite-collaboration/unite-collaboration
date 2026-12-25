@@ -22,10 +22,10 @@ unite is in early development. It works, and we would still keep [backups](/docs
 | **Meetings**  | Who comes, notes, and what follows from it                                 |
 | **Messages**  | [Private conversations](/docs/using/conversations/)                        |
 | **Customers** | Companies, contacts, opportunities and proposals                           |
-| **Finance**   | [Payments and how much will be in the bank](/docs/using/money/)            |
+| **Finance**   | [Invoices, income, expenses, and whether it is enough](/docs/using/money/) |
 | **Files**     | [Files](/docs/using/files-and-search/), searchable by what is in them      |
 
-All of it is connected: a task can be about a proposal, a proposal belongs to an opportunity, and a payment to a proposal.
+All of it is connected: a task can be about a proposal, a proposal belongs to an opportunity, and an invoice to a proposal.
 
 ## What makes it different
 

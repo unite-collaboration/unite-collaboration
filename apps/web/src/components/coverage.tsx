@@ -1,0 +1,128 @@
+import type { ReactNode } from "react";
+import type { Finances } from "@/hooks/use-outlook";
+import { useMoney } from "@/hooks/use-settings";
+import { t } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+
+/** How sure money is looks the same everywhere: full, half, and striped. */
+export const certaintyFills = {
+  done: "bg-tone-green",
+  fixed: "bg-tone-green/50",
+  possible: "striped text-tone-green/70",
+} as const;
+
+/** The one question of the page: is what comes in enough for what goes out? */
+export function Coverage({ finances }: { finances: Finances }) {
+  const money = useMoney();
+  const { in: income, fixed, expenses, covered, coveredAtMost } = finances;
+  const left = fixed - expenses;
+  const whole = Math.max(fixed + income.possible, expenses, 1);
+  const part = (amount: number) => `${(amount * 100) / whole}%`;
+  const parts = [
+    { id: "done", name: t("Received"), amount: income.done },
+    { id: "fixed", name: t("Fixed"), amount: income.fixed },
+    { id: "possible", name: t("Potential"), amount: income.possible },
+  ] as const;
+  const results = [
+    { name: t("What is left for certain"), amount: left },
+    ...(income.possible
+      ? [{ name: t("What is left with the potential"), amount: left + income.possible }]
+      : []),
+  ];
+  return (
+    <section
+      aria-label={t("Income and expenses")}
+      className="flex flex-col gap-6 rounded-2xl border bg-card p-5 sm:p-6"
+    >
+      <h2 className="max-w-3xl text-balance font-semibold text-xl tracking-tight sm:text-2xl">
+        <Sentence {...{ fixed, expenses, covered, coveredAtMost }} />
+      </h2>
+      <div className="flex flex-col gap-2">
+        <Line label={t("Income")} amount={money(fixed + income.possible, 0)}>
+          <div className="flex h-9 gap-0.5 overflow-hidden rounded-lg">
+            {parts.map(
+              ({ id, name, amount }) =>
+                amount > 0 && (
+                  <div
+                    key={id}
+                    title={`${name}: ${money(amount, 0)}`}
+                    className={cn("min-w-1", certaintyFills[id])}
+                    style={{ width: part(amount) }}
+                  />
+                ),
+            )}
+          </div>
+        </Line>
+        <Line label={t("Expenses")} amount={money(expenses, 0)}>
+          <div
+            title={`${t("Expenses")}: ${money(expenses, 0)}`}
+            className="h-9 min-w-1 rounded-lg bg-muted-foreground/55"
+            style={{ width: part(expenses) }}
+          />
+        </Line>
+      </div>
+      <dl className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+        {parts.map(({ id, name, amount }) => (
+          <div key={id} className="flex flex-wrap items-center gap-x-2">
+            <dt className="flex items-center gap-2 text-muted-foreground">
+              <span aria-hidden="true" className={cn("size-3 rounded-sm", certaintyFills[id])} />
+              {name}
+            </dt>
+            <dd className="font-medium tabular-nums">{money(amount, 0)}</dd>
+          </div>
+        ))}
+      </dl>
+      <dl className="flex flex-wrap gap-x-10 gap-y-3 border-t pt-4">
+        {results.map(({ name, amount }) => (
+          <div key={name}>
+            <dt className="text-muted-foreground text-sm">{name}</dt>
+            <dd className={cn("font-semibold text-lg tabular-nums", amount < 0 && "text-tone-red")}>
+              {money(amount, 0)}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+const Line = ({
+  label,
+  amount,
+  children,
+}: {
+  label: string;
+  amount: string;
+  children: ReactNode;
+}) => (
+  <div className="flex flex-col gap-1">
+    <p className="flex flex-wrap justify-between gap-x-4 text-sm">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="font-medium tabular-nums">{amount}</span>
+    </p>
+    {children}
+  </div>
+);
+
+function Sentence({
+  fixed,
+  expenses,
+  covered,
+  coveredAtMost,
+}: Pick<Finances, "fixed" | "expenses" | "covered" | "coveredAtMost">) {
+  if (!expenses) return t("No expenses yet. Enter them to see whether the income is enough.");
+  if (!fixed && !coveredAtMost) return t("Nothing covers the expenses yet.");
+  const first =
+    covered >= 100
+      ? t("Fixed income covers all expenses: {n}%.", { n: covered })
+      : t("Fixed income covers {n}% of the expenses.", { n: covered });
+  if (coveredAtMost === covered) return first;
+  return (
+    <>
+      {first}{" "}
+      <span className="text-muted-foreground">
+        {t("With the potential, it is {n}%.", { n: coveredAtMost })}
+      </span>
+    </>
+  );
+}

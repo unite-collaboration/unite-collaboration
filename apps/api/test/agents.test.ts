@@ -224,6 +224,21 @@ it("calls once for comments made offline, and not again when they are sent twice
   expect(calls).toHaveLength(1);
 });
 
+it("calls once for several comments, also if something else happens in between", async () => {
+  screen.goOffline();
+  const targetId = await screen.client.create("task", { title: "In a tunnel" });
+  const ids = [];
+  for (const text of ["one", "two", "three", "four", "five"]) {
+    ids.push(await screen.client.create("comment", { targetId, body: `@claude ${text}` }));
+  }
+  const sync = workspace.app.get(SyncService);
+  const others = setInterval(() => sync.announce(), 1);
+  screen.goOnline();
+  for (const id of ids) await reaches(id, "called");
+  clearInterval(others);
+  expect(calls).toHaveLength(1);
+});
+
 it("waits as long as the provider asks for", async () => {
   answer = { status: 429, headers: { "retry-after": "1200" } };
   const { id } = await mention();

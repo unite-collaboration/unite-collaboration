@@ -1,7 +1,5 @@
-import { useForecast } from "@/hooks/use-forecast";
 import { useMoney } from "@/hooks/use-settings";
 import { useList } from "@/hooks/use-sync";
-import { shortDay } from "@/lib/fields";
 import { Stage } from "../stage";
 
 /** A number from the workspace as a headline. It follows what somebody changes next to it. */
@@ -23,25 +21,8 @@ function Worth() {
   return <Headline value={money(sum, 0)} note={`in ${open.length} open deals`} />;
 }
 
-function Lowest() {
-  const money = useMoney();
-  const { lowest } = useForecast(13);
-  return (
-    <Headline
-      value={money(lowest.balance, 0)}
-      note={`is the lowest point, in the week from ${shortDay(lowest.from)}`}
-    />
-  );
-}
-
 export const WorthPiece = () => (
   <Stage>
     <Worth />
-  </Stage>
-);
-
-export const LowestPiece = () => (
-  <Stage>
-    <Lowest />
   </Stage>
 );

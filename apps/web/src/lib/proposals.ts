@@ -1,4 +1,11 @@
-import { addDays, type EntityType } from "@unite/contracts";
+import {
+  addDays,
+  billingOf,
+  type CreateData,
+  comparePositions,
+  type EntityType,
+  totalOfInvoice,
+} from "@unite/contracts";
 import type { LocalEntity, SyncClient } from "@unite/sync";
 import { t } from "./i18n";
 import { titleOf } from "./links";
@@ -69,7 +76,7 @@ export function projectFromProposal(client: SyncClient, proposal: Proposal): Nex
 }
 
 /**
- * What was planned before there was a project belongs to it as well: the payments of the proposals it comes
+ * What was planned before there was a project belongs to it as well: the invoices and incomes of the proposals it comes
  * from. Those that have a project already keep it.
  */
 export function bringPayments(client: SyncClient, projectId: string) {
@@ -85,7 +92,7 @@ export function bringPayments(client: SyncClient, projectId: string) {
       )
       .map(({ id }) => id),
   );
-  for (const type of ["payment", "recurring_payment"] as const) {
+  for (const type of ["invoice", "income"] as const) {
     for (const { id, data } of client.list(type)) {
       if (data.projectId || !data.proposalId || !from.has(data.proposalId)) continue;
       void client.update(type, id, { projectId });
@@ -96,31 +103,133 @@ export function bringPayments(client: SyncClient, projectId: string) {
 /** Usually, people have to be paid for it. That is a guess to begin with, and easy to change. */
 export const DAYS_TO_PAY = 30;
 
-/** The first payment that is still to come and that nobody has a task for, such as sending the invoice. */
-export const paymentToInvoice = (client: SyncClient, payments: readonly LocalEntity<"payment">[]) =>
-  payments
-    .filter(({ id, data }) => {
-      const isOpen = data.direction === "in" && !data.paidOn && data.amount > 0;
-      return isOpen && !tasksAbout(client, id).length;
-    })
-    .toSorted((a, b) => a.data.dueOn.localeCompare(b.data.dueOn))[0];
+/** What an invoice begins with. Everything else follows from who gets it. */
+interface NewInvoice {
+  data: CreateData<"invoice">;
+  items: Omit<CreateData<"line_item">, "invoiceId" | "proposalId">[];
+}
 
-/** Nobody pays without an invoice. It goes out early enough for the day the money is planned for. */
-export function sendInvoice(
-  { id, data }: LocalEntity<"payment">,
-  assigneeId: string | null,
-  today: string,
-): NextRecord {
-  const early = addDays(data.dueOn, -DAYS_TO_PAY);
+/** Makes it together with its items, and says which one it is. */
+export async function writeInvoice(client: SyncClient, { data, items }: NewInvoice) {
+  const known = Object.entries(data).filter(([, value]) => value !== null);
+  const id = await client.create("invoice", Object.fromEntries(known) as CreateData<"invoice">);
+  for (const item of items) await client.create("line_item", { ...item, invoiceId: id });
+  return id;
+}
+
+/** Whom it is for, and which project it belongs to. */
+export function billedTo(client: SyncClient, proposal: Proposal) {
+  const { companyId, contactId } = proposal.data;
+  const opportunity = opportunityOf(client, proposal);
   return {
-    type: "task",
-    preset: {
-      aboutId: id,
-      projectId: data.projectId,
-      status: "next",
-      assigneeId,
-      dueOn: early > today ? early : today,
-    },
-    suggest: { title: t("Send the invoice for “{title}”", { title: data.title }) },
+    proposalId: proposal.id,
+    companyId: companyId ?? opportunity?.data.companyId ?? null,
+    contactId: contactId ?? opportunity?.data.contactId ?? null,
+    projectId: projectAfter(client, proposal)?.id ?? null,
   };
+}
+
+const itemsOf = (client: SyncClient, { id }: Proposal) =>
+  client
+    .list("line_item")
+    .filter(({ data }) => data.proposalId === id && !data.rhythm)
+    .toSorted(comparePositions)
+    .map(({ data }) => data);
+
+/** All that was offered once. What was charged in advance is deducted. */
+export async function invoiceForProposal(client: SyncClient, proposal: Proposal) {
+  const rest = restOf(client, proposal);
+  if (rest) return rest;
+  const { title, discount } = proposal.data;
+  const id = await writeInvoice(client, {
+    data: { ...billedTo(client, proposal), title, discount },
+    items: itemsOf(client, proposal).map(
+      ({ title, description, quantity, unit, unitPrice, taxRate }) => ({
+        title,
+        description,
+        quantity,
+        unit,
+        unitPrice,
+        taxRate,
+      }),
+    ),
+  });
+  for (const advance of client.list("invoice")) {
+    const { proposalId, kind, status, finalId } = advance.data;
+    if (proposalId !== proposal.id || kind !== "advance") continue;
+    // Who threw away the draft of a final invoice starts again.
+    if (finalId && client.get(finalId)) continue;
+    if (status === "cancelled") continue;
+    await client.update("invoice", advance.id, { finalId: id });
+  }
+  return id;
+}
+
+/** If a part of it was paid or charged in another way than in advance, only what is left is charged. */
+function restOf(client: SyncClient, proposal: Proposal) {
+  const data = {
+    income: client.list("income"),
+    invoice: client.list("invoice").filter(({ data }) => data.kind !== "advance"),
+    line_item: client.list("line_item"),
+  };
+  const other = billingOf(proposal.id, 0, data);
+  if (!other.paid && !other.planned) return undefined;
+  const items = itemsOf(client, proposal);
+  const { taxes, gross } = totalOfInvoice(items, { ...proposal.data, taxCase: "standard" });
+  const { unplanned } = billingOf(proposal.id, gross, { ...data, invoice: client.list("invoice") });
+  const { title } = proposal.data;
+  return writeInvoice(client, {
+    data: { ...billedTo(client, proposal), title: t("Rest: {title}", { title }) },
+    items: taxes.map(({ rate, net }) => ({
+      title: t("What is left of “{title}”", { title }),
+      quantity: 1,
+      unitPrice: Math.round((net * unplanned) / gross),
+      taxRate: rate,
+    })),
+  });
+}
+
+/** A part of it before anything is done, with the same tax as the whole. */
+export function advanceForProposal(client: SyncClient, proposal: Proposal, percent: number) {
+  const items = itemsOf(client, proposal);
+  const { taxes } = totalOfInvoice(items, { ...proposal.data, taxCase: "standard" });
+  return writeInvoice(client, {
+    data: {
+      ...billedTo(client, proposal),
+      title: t("Advance: {title}", { title: proposal.data.title }),
+      kind: "advance",
+    },
+    items: taxes.map(({ rate, net }) => ({
+      title: t("Advance of {percent}% for “{title}”", { percent, title: proposal.data.title }),
+      quantity: 1,
+      unitPrice: Math.round((net * percent) / 100),
+      taxRate: rate,
+    })),
+  });
+}
+
+/** For what was planned: all of it, or one date of what comes again and again. */
+export function invoiceForIncome(client: SyncClient, income: LocalEntity<"income">, on?: string) {
+  const { title, amount, tax, companyId, contactId, projectId, proposalId } = income.data;
+  const net = amount - tax;
+  return writeInvoice(client, {
+    data: {
+      title,
+      companyId,
+      contactId,
+      projectId,
+      proposalId,
+      incomeId: income.id,
+      incomeOn: on ?? null,
+      servedFrom: on ?? null,
+    },
+    items: [
+      {
+        title,
+        quantity: 1,
+        unitPrice: net,
+        taxRate: net ? Math.round((tax * 1000) / net) / 10 : 0,
+      },
+    ],
+  });
 }

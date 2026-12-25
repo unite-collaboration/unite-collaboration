@@ -125,18 +125,18 @@ docker compose -f deploy/compose.yaml up -d --build --wait`;
   <Row id="finance" tone="emerald">
     <Grid>
       <Cell class="lg:col-span-8">
-        <Title label="Finance">Know whether the money lasts</Title>
+        <Title label="Finance">Know whether the money is enough</Title>
       </Cell>
       <Cell pattern="lines" class="lg:col-span-4" />
       <Cell class="flex flex-col lg:col-span-7">
-        <Piece piece="lowest" label="Lowest point of the forecast" class="h-36 px-5 pt-6 sm:h-44 sm:px-8 sm:pt-8" />
-        <Piece piece="liquidity" label="Liquidity forecast" class="h-[25rem] [--chart-1:var(--tone)] [--primary:var(--tone)]" />
+        <Piece piece="coverage" label="Income next to expenses" class="min-h-[21rem]" />
+        <Piece piece="months" label="Income and expenses of each month" class="min-h-[18rem]" />
       </Cell>
       <Cell class="flex flex-col lg:col-span-5">
-        <Note title="Move a payment">
-          Change a date or an amount, and watch the curve and the number.
+        <Note title="From the invoice to the money">
+          Mark one as paid, and watch the bar and the month.
         </Note>
-        <Piece piece="payments" label="Open payments" class="mt-auto h-[24rem]" />
+        <Piece piece="income" label="Income that is outstanding" class="mt-auto h-[24rem]" />
       </Cell>
     </Grid>
   </Row>

@@ -6,6 +6,7 @@ import {
   type EntityData,
   type EntityType,
   entityDefinitions,
+  isIban,
   moneyFields,
   type Relation,
   relations,
@@ -13,6 +14,12 @@ import {
 import type { SyncClient } from "@unite/sync";
 import { language, locale, translate } from "./i18n";
 import { titleOf } from "./links";
+
+/** Where customers of a European company usually are. */
+const countries =
+  "AT DE CH LI IT AU BE BG CA CY CZ DK EE ES FI FR GB GR HR HU IE IL IN IS JP LT LU LV MT NL NO NZ PL PT RO RS SE SG SI SK TR UA AE US ZA".split(
+    " ",
+  );
 
 /** How a field is shown and edited. Derived from the contracts, so that it is always complete. */
 export type FieldKind =
@@ -48,6 +55,28 @@ const labels: Record<string, string> = {
   startsAt: "Starts",
   endsOn: "Ends",
   recurringId: "Date of",
+  tax: "VAT in it",
+  rhythm: "Comes again",
+  billedOn: "Date of the bill",
+  reference: "Reference",
+  servedFrom: "Done on",
+  servedUntil: "Done until",
+  taxCase: "VAT",
+  paymentDays: "Days to pay",
+  finalId: "Deducted in",
+  cancelsId: "Cancels",
+  incomeId: "Planned as",
+  companyAddress: "Address",
+  companyCountry: "Country",
+  registerNumber: "Company register number",
+  registerCourt: "Register court",
+  iban: "IBAN",
+  bic: "BIC",
+  invoiceEmail: "Email for questions",
+  smallBusiness: "Small business without VAT",
+  invoicePrefix: "In front of the number",
+  nextInvoiceNumber: "Next number",
+  invoiceFooter: "Below every invoice",
   recurringOn: "Instead of",
   endsAt: "Ends",
   on: "Day",
@@ -73,10 +102,22 @@ const labelsOfType: Record<string, string> = {
   "task.parentId": "Main task",
   "project.goalId": "Contributes to",
   "idea.goalId": "Contributes to",
+  "income.amount": "Amount with VAT",
+  "expense.amount": "Amount with VAT",
+  "expense.reference": "Number of the bill",
+  "invoice.reference": "Reference of the customer",
+  "invoice.text": "Text above the items",
+  "settings.companyName": "Company",
+  "settings.vatId": "Own VAT number",
+  "line_item.rhythm": "Rhythm",
 };
 
 /** Where nothing says something as well. */
-const noneOf: Record<string, string> = { "line_item.rhythm": "Once" };
+const noneOf: Record<string, string> = {
+  "line_item.rhythm": "Once",
+  "income.rhythm": "Once",
+  "expense.rhythm": "Once",
+};
 
 /** "settledUntil" becomes "Settled until", and "companyId" becomes "Company". */
 export function labelOf(field: string) {
@@ -107,6 +148,7 @@ function describeField(type: EntityType, name: string, optional: unknown): Field
   const label = special ? translate(special) : labelOf(name);
   const own = { name, label, required, ...(none && { none: translate(none) }) };
   if (relation) return { ...own, kind: "link", to: relation.to };
+  if (name.toLowerCase().endsWith("country")) return { ...own, kind: "choice", options: countries };
   if (schema.def.type === "enum") return { ...own, kind: "choice", options: schema.options ?? [] };
   if (name === "alsoAt") return { ...own, kind: "times" };
   if (schema.def.type === "array") {
@@ -144,6 +186,17 @@ export function isUseful({ name }: Pick<Field, "name">, data: EntityData): boole
   if (name === "alsoAt") return values.at != null || (values.alsoAt as number[]).length > 0;
   if (values[name]) return true;
   switch (name) {
+    // What comes again and again is settled date by date.
+    case "paidOn":
+      return !values.rhythm;
+    case "endsOn":
+    case "settledUntil":
+      return Boolean(values.rhythm);
+    case "recurringId":
+    case "recurringOn":
+      return false;
+    case "servedUntil":
+      return Boolean(values.servedFrom);
     // A subtask is in the project of its main task.
     case "projectId":
       return !("assigneeId" in values && values.parentId);
@@ -152,6 +205,12 @@ export function isUseful({ name }: Pick<Field, "name">, data: EntityData): boole
       return false;
     case "waitingFor":
       return values.status === "waiting";
+    // What has to be paid is rarely uncertain.
+    case "probability":
+      return !("billedOn" in values) || values.probability !== 100;
+    // Nobody can send what has no number yet.
+    case "sentOn":
+      return !("payments" in values) || values.status !== "draft";
     case "lostReason":
       return values.stage === "lost";
     case "on":
@@ -172,10 +231,11 @@ export function isWorthShowing({ name }: Pick<Field, "name">, data: EntityData):
 }
 
 /** A name that depends on how things are: what a waiting task has is not a deadline. */
-export const labelFor = ({ name, label }: Field, data: EntityData) =>
-  name === "dueOn" && "waitingFor" in data && data.status === "waiting"
-    ? translate("Ask again")
-    : label;
+export function labelFor({ name, label }: Field, data: EntityData) {
+  if (name !== "dueOn") return label;
+  if ("waitingFor" in data && data.status === "waiting") return translate("Ask again");
+  return "rhythm" in data && data.rhythm ? translate("First time") : label;
+}
 
 /** Whether a day needs its name next to it, where there is no column: only of a task or a project, everybody knows. */
 export const needsLabel = (field: Field, data: EntityData) =>
@@ -183,10 +243,17 @@ export const needsLabel = (field: Field, data: EntityData) =>
 
 /** Follow from what people do elsewhere: they drag something, or write a name. */
 const internal = ["position", "mentions", "icon"];
+/** Changed only by what people do with an invoice, see `InvoiceStep`. */
+const ofInvoice = "kind number status incomeId incomeOn finalId cancelsId issuedOn issued payments";
+const internalOf: Partial<Record<EntityType, string[]>> = { invoice: ofInvoice.split(" ") };
 const known = new Map<EntityType, Field[]>();
 
 /** The fields of a type that can be edited, in the order of the contracts. */
-export function fieldsOf(type: EntityType): Field[] {
+export const fieldsOf = (type: EntityType): Field[] =>
+  shownOf(type).filter(({ name }) => !internalOf[type]?.includes(name));
+
+/** Everything people see of a type, also what only follows from what they do. */
+function shownOf(type: EntityType): Field[] {
   let fields = known.get(type);
   if (!fields) {
     const shape: Record<string, unknown> = entityDefinitions[type].update.shape;
@@ -199,7 +266,7 @@ export function fieldsOf(type: EntityType): Field[] {
 }
 
 export const fieldOf = (type: EntityType, name: string) =>
-  fieldsOf(type).find((field) => field.name === name);
+  shownOf(type).find((field) => field.name === name);
 
 /** What is in the input for a value. */
 export function toInput({ kind }: Field, value: unknown): string {
@@ -215,7 +282,7 @@ export function toInput({ kind }: Field, value: unknown): string {
 
 /** The value of an input, or undefined if it is not finished or makes no sense. */
 export function fromInput(field: Field, text: string): unknown {
-  const { kind, required } = field;
+  const { kind, name, required } = field;
   if (kind === "times") {
     const times = text
       .split(/[,;]/)
@@ -223,6 +290,7 @@ export function fromInput(field: Field, text: string): unknown {
       .map(readTime);
     return times.includes(undefined) ? undefined : times;
   }
+  if (name === "iban" && text.trim()) return isIban(text) ? text : undefined;
   if (kind === "choices") return text.split(",").filter(Boolean);
   if (kind === "text" || kind === "long text") return required && !text.trim() ? undefined : text;
   if (kind === "flag") return text === "true";
@@ -289,11 +357,26 @@ export function describeDay(day: string, today: string): string {
 }
 
 /** Words that mean something else on a button. */
-const optionNames: Record<string, string> = { open: "Not decided yet" };
+const optionNames: Record<string, string> = {
+  open: "Not decided yet",
+  vat: "VAT",
+  standard: "With VAT",
+  reverse_charge: "Reverse charge",
+  intra_community: "Goods to another EU country",
+  export: "Goods outside the EU",
+  outside: "Services outside the EU",
+  small_business: "Small business without VAT",
+  de: "German",
+  en: "English",
+};
 
-/** "in" becomes "In". */
+const regions = new Intl.DisplayNames(language, { type: "region" });
+
+/** "lead" becomes "Lead", and "AT" becomes "Austria". */
 export const nameOfOption = (option: string) =>
-  translate(optionNames[option] ?? option.charAt(0).toUpperCase() + option.slice(1));
+  /^[A-Z]{2}$/.test(option)
+    ? (regions.of(option) ?? option)
+    : translate(optionNames[option] ?? option.charAt(0).toUpperCase() + option.slice(1));
 
 /** Numbers that are a part of something. */
 const percents = new Set(["probability", "discount", "taxRate"]);

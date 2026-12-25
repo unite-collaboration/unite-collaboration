@@ -111,14 +111,9 @@ const minimal: { [T in EntityType]?: object } = {
   document: { title: "Document" },
   meeting: { title: "Meeting" },
   proposal: { title: "Proposal" },
-  recurring_payment: {
-    title: "Rent",
-    direction: "out",
-    amount: 1,
-    rhythm: "monthly",
-    startsOn: "2026-01-01",
-  },
-  payment: { title: "Payment", direction: "in", amount: 1, dueOn: "2026-01-01" },
+  income: { title: "Grant", amount: 1, dueOn: "2026-01-01" },
+  expense: { title: "Rent", amount: 1, dueOn: "2026-01-01" },
+  invoice: { title: "Invoice" },
   line_item: { title: "Item" },
   file: { name: "File", size: 1, mimeType: "text/plain" },
   comment: { body: "Comment" },
@@ -137,7 +132,9 @@ const pairs = allRelations
   .filter(
     ({ type, wholeType }) => minimal[wholeType] && (minimal[type] || needsBoth.includes(type)),
   )
-  .filter(({ type, field }) => type !== "comment" || field === "targetId");
+  .filter(({ type, field }) => type !== "comment" || field === "targetId")
+  // Only the server makes an invoice that cancels another one.
+  .filter(({ field }) => field !== "cancelsId");
 
 /**
  * They all follow one of three rules, so some of each are enough every day. `entities.test.ts` has a short
@@ -150,7 +147,7 @@ const usual = [
   "document.parentId",
   "attendee.contactId",
   "reference.toId",
-].concat("payment.recurringId", "file.targetId", "comment.targetId");
+].concat("expense.recurringId", "file.targetId", "comment.targetId");
 const chosen = process.env.ALL_RELATIONS
   ? pairs
   : pairs.filter(
@@ -185,9 +182,9 @@ it.each(groups)(
           const hash = Buffer.from(`${item}${randomUUID()}`).toString("hex").slice(0, 64);
           const others: Record<string, object> = {
             file: { hash },
-            line_item: { proposalId: whole },
             attendee: field === "meetingId" ? { name: "Somebody" } : {},
-            payment: field === "recurringId" ? { recurringOn: "2026-02-01" } : {},
+            [field === "recurringId" ? type : ""]: { recurringOn: "2026-02-01" },
+            invoice: field === "finalId" ? { kind: "advance" } : {},
           };
           const wholeData = { ...minimal[wholeType], ...(wholeType === "file" && { hash }) };
           const itemData = { ...minimal[type], ...others[type], [field]: whole };

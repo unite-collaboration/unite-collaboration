@@ -39,7 +39,9 @@ import {
 import { type NewRecord, type RecordAction, useRecordActions } from "@/hooks/use-record-actions";
 import { useClient } from "@/hooks/use-sync";
 import { feelPress } from "@/lib/app";
+import type { Invoice } from "@/lib/finances";
 import { t } from "@/lib/i18n";
+import { CancelInvoice } from "./cancel-invoice";
 import { ChoiceIcon } from "./choice";
 import { CreateDialog } from "./create-record";
 import { DayDialog, type DayToChoose } from "./day-dialog";
@@ -152,14 +154,16 @@ function useActions() {
   const [adding, setAdding] = useState<NewRecord>();
   const [past, setPast] = useState<LocalEntity>();
   const [day, setDay] = useState<DayToChoose>();
+  const [wrong, setWrong] = useState<Invoice>();
   return {
-    actionsOf: useRecordActions(setAdding, setPast, setDay),
+    actionsOf: useRecordActions(setAdding, setPast, setDay, setWrong),
     drawers: (
       <>
         {adding && (
           <CreateDialog {...adding} open onOpenChange={(open) => !open && setAdding(undefined)} />
         )}
         {day && <DayDialog {...day} onClose={() => setDay(undefined)} />}
+        {wrong && <CancelInvoice invoice={wrong} onClose={() => setWrong(undefined)} />}
         {past && <HistoryDrawer id={past.id} onClose={() => setPast(undefined)} />}
       </>
     ),

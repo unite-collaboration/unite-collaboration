@@ -167,6 +167,15 @@
   margin-bottom: var(--bottom);
 }
 
+/* What is not sure yet: the same lines wherever money is shown, in the colour of the text. */
+@utility striped {
+  background: repeating-linear-gradient(
+    135deg,
+    currentColor 0 2px,
+    color-mix(in oklab, currentColor 18%, transparent) 2px 6px
+  );
+}
+
 /* What floats above a page: light comes through, with the colours of what is below. */
 @utility glass {
   border: 0;

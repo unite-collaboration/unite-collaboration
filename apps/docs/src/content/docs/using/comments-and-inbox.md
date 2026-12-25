@@ -4,7 +4,7 @@ title: Comments and inbox
 description: Mention people, hear about what concerns you, and choose how.
 ---
 
-Every record can be discussed where it is: tasks, projects, documents, meetings, companies, payments and
+Every record can be discussed where it is: tasks, projects, documents, meetings, companies, invoices and
 files. A comment can be answered, and a thread can be marked as resolved.
 
 ## Mention people

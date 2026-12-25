@@ -1,7 +1,7 @@
 ---
 
-title: Proposals, payments and liquidity
-description: From an opportunity to a proposal, to money in the bank, to what is left in ten weeks.
+title: Proposals, invoices and finance
+description: From an opportunity to a proposal, to an invoice that holds up, to whether the income is enough.
 ---
 
 ## From lead to payment
@@ -10,8 +10,8 @@ description: From an opportunity to a proposal, to money in the bank, to what is
    probability. To lose one, say why.
 2. A **proposal** has line items with a quantity, a price and a tax rate, and a text. unite adds them up.
    What you charge again and again has a rhythm, such as `monthly`.
-3. **Payments** say when money comes in or goes out, and whether it already has.
-4. The **forecast** shows how much will be in the bank.
+3. An **invoice** charges it, as a PDF with an electronic invoice inside.
+4. The **overview** shows whether what comes in is enough for what goes out.
 
 ## Opportunities
 
@@ -23,17 +23,16 @@ description: From an opportunity to a proposal, to money in the bank, to what is
 - **Proposals** are listed on the page of an opportunity, and _New proposal_ makes one that knows the company and the contact.
 - **Won?** unite offers to start the project, with the company, the contact and the person responsible. From then on, each
   leads to the other.
-- **The page of a company or a contact** begins with what is going on: projects, open opportunities, proposals, and payments that have not
-  arrived yet. The latest comment and what they said last are there, too, so that one look is enough before a call.
+- **The page of a company or a contact** begins with what is going on: projects, open opportunities, proposals, and what has not been
+  paid yet. The latest comment and what they said last are there, too, so that one look is enough before a call.
 
 ## After a proposal was sent
 
 - **Sent:** unite offers to plan a follow-up. That is a task that waits for an answer and is under _Today_ a week later, or on the last
   day the proposal is valid. It is the next step of the opportunity, too. As long as nobody has planned one, the page of the proposal says so.
-- **Accepted:** the page of the proposal offers what usually comes next: to mark the opportunity as won, to plan the payment, and to start the
-  project. Everything known is filled in and can be changed first. What is charged again and again becomes a recurring payment.
-  Payments you planned before there was a project become part of it. For each payment that is still to come, the page offers a task to
-  send the invoice. If the opportunity still says another amount than the proposal, one click corrects it.
+- **Accepted:** the page of the proposal offers what usually comes next: to mark the opportunity as won, to charge a part in advance, to write the invoice,
+  and to start the project. What is charged again and again becomes a regular income. Whatever you charged before there was a project
+  becomes part of it. If the opportunity still says another amount than the proposal, one click corrects it.
 
 ## Good to know
 
@@ -45,26 +44,64 @@ description: From an opportunity to a proposal, to money in the bank, to what is
   because nobody knows for how long it goes on.
 - **At most** is for what is charged by what is really used: 50 € per interview, 60 expected, at most 100. The total
   counts what is expected. You find it behind the button at the end of a line item.
-- **Payments** need no proposal. Money such as a grant is a payment with the category `funding`. If an amount
-  is paid in parts, each part is a payment of its own. Agents see how much of a proposal is paid, planned and
-  still without a payment.
-- **Recurring payments** are one record for all their dates. If one date turns out differently, add a payment
-  for that date only, with the pencil next to it. The forecast then counts it instead, and an amount of 0 skips
-  the date. _Paid as planned_ settles the next one. They have a list of their own, and below the payments, unite says how many
-  there are and what they add up to.
 
-## How the forecast is calculated
+## Income and expenses
 
-_Liquidity_ shows the balance at the end of each week, 13 weeks ahead, and marks the lowest one. Open a week to see
-the payments it is made of.
+_Income_ and _Expenses_ are one list each, with the same views: what is outstanding, what is done, and what is regular.
 
-- It starts with the newest bank balance you entered, and adds what was paid since that day.
-- What is overdue counts as if it came in the first week. That week is open from the start and says since when it is overdue.
-  Next to the lowest balance is what it would be without the overdue money that you are waiting for.
-- Every amount is weighted with its probability: 1,000 € at 50 % count as 500 €. Where that makes a difference, _Coming in_ and
-  _Going out_ also say what it would be in full.
-- Recurring payments count on each of their dates. A payment for one of these dates takes its place.
+- **Income** is every invoice, and what comes in without one, such as a grant or a contract that pays every month.
+- **Expenses** are what you pay. Attach the bill to it. That is all there is to it: one record and one file.
+- **Once or again and again** is a choice when you add it, _Comes again_, and not another kind of record. If one date turns out
+  differently, change only that date with the pencil next to it. An amount of 0 skips it. _Paid as planned_ settles the next one.
+- **How likely** an income is can be part of it. A grant at 50 % is potential and not fixed.
+- **With Claude** you do not have to type. _Read bills_ makes a task for your Claude with the files you attach: it enters an expense for each,
+  with amount, VAT and due date.
 
-Enter the real balance now and then. Everything before that day no longer matters.
+## Invoices
 
-All amounts have one currency, which is in the settings.
+An invoice starts as a draft: from a proposal, from a planned income, or empty. As long as something is missing that has to be on it, its page
+says what, and you can fill it in right there. unite looks for what Austrian law asks for (§ 11 UStG):
+
+- name and address of both sides, your VAT number, and that of the customer where it is needed,
+- what was done and when, with quantity, price, tax rate and tax,
+- a note if there is no VAT, such as reverse charge or a small business.
+
+**Issue invoice** gives it the next number and today's date. From then on it cannot be changed or deleted, and unite keeps it for seven years after the one
+it is from. Numbers have no gaps, because only the server gives them. If something was wrong, _Cancel invoice_ in the menu makes a second one that takes it back.
+
+- **The PDF** can be read by people and programs: the electronic invoice (EN 16931, known as ZUGFeRD or Factur-X) is inside the file. You send it
+  yourself and mark it as sent.
+- **In advance:** charge 30 or 50 % of a proposal before you begin. The final invoice deducts it, with its tax.
+- **In parts:** enter each payment as it arrives. When all of it is there, the invoice is paid.
+- **Overdue** invoices are at the top of the list, and offer to write a reminder.
+- **Your company, bank account and numbers** are in the settings, under _Company and invoices_. `{year}-` in front of the number starts anew each year.
+
+Customers in another country of the EU usually get an invoice with reverse charge, and unite suggests that. Whoever knows better can choose
+otherwise. unite helps you to get it right, but it is no tax adviser: let yours have a look at the first invoice.
+
+## Match the bank statement
+
+Export the statement from your bank as CAMT.053, MT940 or CSV and choose _Match bank statement_ under _Income_. That makes a task for your Claude, with
+the file. Claude marks as paid what it can match for certain, by number, amount and name. For everything else it makes a task for you. Doing
+it twice changes nothing.
+
+## Is it enough?
+
+The _Overview_ compares income and expenses of this year, the next twelve months, or last year. All of it is without VAT, because that is not yours
+to keep.
+
+| Word          | What it is                                                                                                     |
+| ------------- | -------------------------------------------------------------------------------------------------------------- |
+| **Received**  | Money that has arrived                                                                                         |
+| **Fixed**     | Issued invoices, and what was agreed on: planned income that is certain                                        |
+| **Potential** | Open opportunities, proposals nobody has answered, income that is not certain, and drafts nobody has agreed to |
+| **Expenses**  | What was paid and what will have to be, with every date of what comes again                                    |
+
+- **Over time**, three lines show expenses, fixed income, and income with the potential: per month, added up, or as a table. Added up, you see from
+  when on it is no longer enough: where the expenses cross the income.
+- **Potential is weighted:** 10,000 € at 25 % count as 2,500 €. What it would be in full is written next to it. An opportunity and its
+  proposal count only once.
+- **What has no day yet** counts in the sums but in no month, and the page says how much that is.
+- **What was won and is neither charged nor planned** would be missing. The page names it.
+
+There is no bank balance to keep up to date. All amounts have one currency, which is in the settings.

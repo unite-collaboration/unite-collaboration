@@ -1,13 +1,17 @@
 import {
   type Actor,
   addDays,
+  buyerOf,
   type CreateData,
+  contentOfInvoice,
   type Entity,
   type EntityData,
+  type EntityDataByType,
   type EntityType,
   entityDefinitions,
   lastPosition,
   SETTINGS_ID,
+  settingsDefaults,
   withClosing,
 } from "@unite/contracts";
 import { today } from "@/hooks/use-today";
@@ -86,7 +90,16 @@ export function makeWorkspace(): { entities: Entity[]; landmarks: Landmarks } {
     return id;
   }
 
-  add("settings", { currency: "EUR", taxRate: 20, nextProposalNumber: 27 });
+  const own: EntityDataByType["settings"] = {
+    ...settingsDefaults,
+    nextProposalNumber: 27,
+    nextInvoiceNumber: 34,
+    companyName: "Studio Example",
+    companyAddress: "Sample Street 1\n1010 Vienna",
+    vatId: "ATU12345678",
+    iban: "AT61 1904 3002 3457 3201",
+  };
+  add("settings", own);
 
   const theatre = add("company", { name: "Lumen Theatre", kind: "customer" });
   const press = add("company", { name: "Paper Boat Press", kind: "customer" });
@@ -397,31 +410,81 @@ export function makeWorkspace(): { entities: Entity[]; landmarks: Landmarks } {
   inform("commented", discussed, mia, 5);
   inform("assigned", covers, jonas, 26);
 
-  add("balance", { on: day(-2), amount: 3_860_000 });
-  const monthly = (title: string, euros: number, starts: number, category: string) =>
-    add("recurring_payment", {
-      title,
-      direction: "out",
-      amount: euros * 100,
-      rhythm: "monthly",
-      startsOn: day(starts),
-      category: category as "rent",
-    });
-  monthly("Salaries", 14_200, 8, "personnel");
-  monthly("Studio rent", 1_950, 10, "rent");
-  monthly("Software", 340, 15, "software");
-  const payment = (
+  const expense = (
     title: string,
-    direction: "in" | "out",
     euros: number,
     due: number,
-    companyId: string | null = null,
-  ) => add("payment", { title, direction, amount: euros * 100, dueOn: day(due), companyId });
-  payment("Cover series, first half", "in", 9_600, 13, press);
-  payment("Programme, first half", "in", 12_800, 27, theatre);
-  payment("Printer", "out", 4_300, 34);
-  payment("Online shop, final payment", "in", 24_000, 58, bikes);
-  payment("Income tax", "out", 5_200, 45);
+    category: string,
+    isMonthly = false,
+  ) =>
+    add("expense", {
+      title,
+      amount: euros * 100,
+      dueOn: day(due),
+      category: category as "rent",
+      ...(isMonthly && { rhythm: "monthly" }),
+    });
+  expense("Salaries", 14_200, 8, "personnel", true);
+  expense("Studio rent", 1_950, 10, "rent", true);
+  expense("Software", 340, 15, "software", true);
+  expense("Printer", 4_300, 34, "equipment");
+  expense("Income tax", 5_200, 45, "taxes");
+
+  const planned = (
+    title: string,
+    euros: number,
+    due: number,
+    companyId: string,
+    isMonthly = false,
+  ) =>
+    add("income", {
+      title,
+      amount: euros * 120,
+      tax: euros * 20,
+      dueOn: day(due),
+      companyId,
+      category: "services",
+      ...(isMonthly && { rhythm: "monthly" }),
+    });
+  planned("Online shop, final payment", 24_000, 58, bikes);
+  planned("Care for the online shop", 9_500, 20, bikes, true);
+
+  /** Issued already, with what the customer has. */
+  const invoice = (
+    title: string,
+    number: number,
+    euros: number,
+    ago: number,
+    companyId: string,
+  ) => {
+    const company = entities.find(({ id }) => id === companyId)
+      ?.data as EntityDataByType["company"];
+    const item = { ...entityDefinitions.line_item.defaults, title, unitPrice: euros * 100 };
+    const data: EntityDataByType["invoice"] = {
+      ...entityDefinitions.invoice.defaults,
+      title,
+      companyId,
+      servedFrom: day(-ago - 7),
+    };
+    const issued = contentOfInvoice({
+      invoice: data,
+      items: [{ ...item, invoiceId: "", position: "a0", taxRate: 20 }],
+      settings: own,
+      buyer: buyerOf({ ...company, address: "Sample Street 2\n1010 Vienna" }, undefined),
+      advances: [],
+    });
+    add("invoice", {
+      ...data,
+      number: String(number),
+      status: "issued",
+      issuedOn: day(-ago),
+      sentOn: day(-ago),
+      dueOn: day(14 - ago),
+      issued,
+    } as CreateData<"invoice">);
+  };
+  invoice("Cover series, first half", 32, 9_600, 17, press);
+  invoice("Programme, first half", 33, 12_800, 4, theatre);
 
   return { entities, landmarks: { proposal, discussed, conversation, miaAt, claudeAt } };
 }

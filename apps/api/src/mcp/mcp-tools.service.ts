@@ -4,7 +4,9 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { Injectable } from "@nestjs/common";
 import {
   type Actor,
+  advancesFor,
   billingOf,
+  buyerOf,
   datesSchema,
   type Entity,
   type EntityData,
@@ -14,18 +16,25 @@ import {
   entityTypes,
   type Focus,
   focusSchema,
-  forecast,
+  gapsOf,
   hasBody,
   hashSchema,
   laterOriginSchema,
   linksOf,
   MAX_FILE_BYTES,
   type Mutation,
+  type OutlookEntry,
+  openOf,
   originSchema,
   outlineOf,
+  outlook,
   positionAfter,
+  receivedOf,
+  SETTINGS_ID,
+  settingsDefaults,
   TRASH_DAYS,
   totalOf,
+  totalOfInvoice,
 } from "@unite/contracts";
 import { z } from "zod";
 import { ActorsService } from "../actors/actors.service.js";
@@ -42,6 +51,7 @@ import { PresenceService } from "../live/presence.service.js";
 import { publicUrl } from "../public-url.js";
 import { SearchService } from "../search/search.service.js";
 import { EntitiesService, LIMIT } from "../sync/entities.service.js";
+import { dayOf } from "../sync/invoices.js";
 import { SyncService } from "../sync/sync.service.js";
 import {
   cutPage,
@@ -65,25 +75,28 @@ import { TranscriptToolsService } from "./transcript-tools.service.js";
 
 /** Built when it is needed, because the address of this unite is in it. */
 const instructions =
-  () => `unite is a shared workspace for tasks, projects, documents, meetings, contacts, companies, opportunities, proposals, payments, goals, ideas, feedback and conversations. People and agents work in it at the same time.
+  () => `unite is a shared workspace for tasks, projects, documents, meetings, contacts, companies, opportunities, proposals, invoices, income, expenses, goals, ideas, feedback and conversations. People and agents work in it at the same time.
 You are a member with your own name. Everything you change appears at once on everyone's screen and is kept in the history under your name.
 People see what you are looking at: reading or changing a record moves your focus there. Call focus to point at something, or before working on a record for longer.
 Call who_is_here to see what others are looking at. If someone is editing a field, do not change that field. The body of a document is different: there, everyone can write at the same time.
 Most records have a text that consists of blocks. Read it with get, then use edit_text to change only the blocks you mean to change. For a long one, get with outline shows its headings first.
 In a text, [Title](unite:task/<id>) mentions a record: people see its current title, and the record shows where it is mentioned. [Name](unite:member/<id>) mentions a person, who then hears about it. Only the id counts. <details><summary>Title</summary> with a blank line, any content and </details> is a toggle. A quote that starts with [!NOTE] 💡 blue is a callout, with any emoji and gray, blue, violet, amber, green or red.
 A meeting has three texts: preparation, notes and result. What was said is in its transcript, which only read_transcript shows. Write [16:45] in the result to point to that place in it. Feedback has such places in at and alsoAt, and a reference between a meeting and anything else, such as an idea, has one in at. If there is a second recording of the same meeting, its times go on after the first one: see shift in append_transcript.
-Records point to each other with fields such as projectId. find with linkedTo returns what points to a record. Attendees of a meeting and line items of a proposal are records of their own.
-A record has the address ${publicUrl().origin}/<list>/<id>, without a # in it. The list is tasks, projects, documents, meetings, companies, contacts, opportunities, proposals, goals, ideas, feedback, payments, recurring-payments or files. Give people this link when you tell them about a record outside of unite.
+Records point to each other with fields such as projectId. find with linkedTo returns what points to a record. Attendees of a meeting and line items of a proposal or an invoice are records of their own.
+A record has the address ${publicUrl().origin}/<list>/<id>, without a # in it. The list is tasks, projects, documents, meetings, companies, contacts, opportunities, proposals, invoices, income, expenses, goals, ideas, feedback or files. Give people this link when you tell them about a record outside of unite.
 Whatever else is about each other is connected by a reference, a record with fromId and toId. A meeting can have any number of them, for example to every project, opportunity and task that was talked about, and each of those shows the meeting too. For what came out of a meeting, such as a task, create a reference from it to the meeting with kind source. References with kind mentioned follow from the text by themselves. Look with find linkedTo before you create one, so that nothing is connected twice. A field such as projectId is for the one thing a record belongs to.
 Documents can be inside other documents, as deep as you like: see parentId, and outline for an overview.
 A task can have subtasks, which are tasks with parentId, one level deep. A project counts only its main tasks. Use subtasks for the steps of one task, and a project for more than that.
-Nothing has to belong to anything: a contact needs no company, a payment no proposal, a document no project.
+Nothing has to belong to anything: a contact needs no company, an invoice no proposal, a document no project.
 To bring in a lot at once, use create_many with an externalId for each record, so that it can be repeated, and with one importId, so that all of it can be taken back with remove_import. For more than a few, or for transcripts, send all of it as one file: see create_upload with purpose import. update_many connects things in a second pass. For people who are not here yet, there is create_member. To add a file, use create_upload.
 Every create and update takes createdAt and updatedAt, for records that are older than their entry here. Without them it is now. createdById says who really made something, and needs an importId if that is somebody else. What is created with createdAt, createdById or importId, or changed with updatedAt, puts nothing into inboxes and calls no agent. The history always says when something was done here.
 Amounts of money are in cents, in the currency of the settings (find with type settings). Days are written as 2026-01-31.
 Deleting moves a record to the trash for ${TRASH_DAYS} days, together with what belongs to it, and restoring brings all of it back.
-A payment that comes again and again is one recurring_payment. If one of its dates turns out differently, create a payment for just that date with recurringId and recurringOn.
-If an amount is paid in parts, each part is a payment. get shows for a proposal what is paid, planned and still without a payment.
+Money that comes in is an income, money that goes out an expense, both including tax, with the VAT in it as tax. What comes again and again is one record with a rhythm. If one of its dates turns out differently, or has a bill of its own, create another one for just that date with recurringId and recurringOn. Payments of VAT to the tax office have the category vat, because they are no cost.
+A bill or a receipt is an expense with that file attached: read it with read_file, look with find whether it is there already, create the expense, and set targetId of the file to it. Say in a comment what you could not read, and never guess an amount.
+What customers owe is an invoice with line items. An income is for money without an invoice, or for what is planned until there is one: then the invoice names it as incomeId. Write an invoice as a draft, and get says under missing what the law still wants on it. Setting its status to issued gives it a number and cannot be undone, so do that only if somebody asks for exactly that. A mistake in an issued invoice is corrected by setting its status to cancelled and writing a new one.
+To compare an export from the bank (CSV, CAMT.053 or MT940) with what is open, read it with read_file. For money that came in, look for the number of the invoice, then for the amount and the name. If it is certain, add it to payments of the invoice and set its status to paid once nothing is open. For money that went out, set paidOn of the expense, or settledUntil if it has a rhythm. Leave alone what is there already with the same day and amount. Whatever is not certain changes nothing: create one task for each, with what you have found, and assign it to the person you work for.
+finances shows what came in and went out, what is certain and what is only possible. get shows for a proposal what is paid, planned and not charged yet.
 Tasks, documents and line items have an order that people choose. Change it with move.
 To tell somebody about something, write @ and their name in a comment. It then appears in their inbox. Answer a comment with parentId. When what a thread is about is done, set resolvedAt of its first comment.
 Conversations are private: only their participants see them. You see those of the person you work for. Never repeat elsewhere what is said there unless they ask you to.
@@ -151,13 +164,13 @@ export class McpToolsService {
         inputSchema: {
           type: z.enum(readableTypes),
           text: z.string().optional().describe("Part of the title, name, notes or description"),
-          status: z.string().optional().describe("Status, stage, kind, direction or category"),
+          status: z.string().optional().describe("Status, stage, kind or category"),
           linkedTo: id.optional().describe("Only what points to this record"),
           responsibleId: id.optional().describe("Actor it is assigned to"),
           dueUntil: z.iso
             .date()
             .optional()
-            .describe("Tasks, projects or payments due on this day or earlier"),
+            .describe("Tasks, projects, invoices, income or expenses due on this day or earlier"),
           externalId: z.string().optional().describe("What it is called where it came from"),
           importId: z.string().optional().describe("Only what came in with this import"),
           offset: z.int().nonnegative().optional().describe("How many to skip, to read on"),
@@ -193,41 +206,55 @@ export class McpToolsService {
       },
     );
     server.registerTool(
-      "forecast",
+      "finances",
       {
         description:
-          "How the bank balance will develop, week by week, from the newest balance and all payments, also recurring ones. In cents. What is overdue counts in the first week and is listed there, because nobody knows when it comes.",
-        inputSchema: { weeks: z.int().min(1).max(104).default(13) },
+          "What came in and went out, and what will, month by month: done, fixed (invoices, contracts, regular costs) and possible (open opportunities and proposals, as much as is likely, and drafts of invoices nobody has agreed to). Without VAT, in cents. overdue should have been paid by now, undated has no day yet, and both count as well.",
+        inputSchema: {
+          from: z
+            .string()
+            .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+            .optional()
+            .describe("First month, such as 2026-01. This one, if left out."),
+          months: z.int().min(1).max(36).default(12),
+        },
         annotations: { readOnlyHint: true },
       },
-      async ({ weeks }) => {
-        const [balances, payments, recurring] = await Promise.all([
-          this.entities.all(actor, "balance") as Promise<Entity<"balance">[]>,
-          this.entities.all(actor, "payment") as Promise<Entity<"payment">[]>,
-          this.entities.all(actor, "recurring_payment") as Promise<Entity<"recurring_payment">[]>,
+      async ({ from, months }) => {
+        const all = <T extends EntityType>(type: T) =>
+          this.entities.all(actor, type) as Promise<Entity<T>[]>;
+        const [income, expense, invoice, line_item, proposal, opportunity] = await Promise.all([
+          all("income"),
+          all("expense"),
+          all("invoice"),
+          all("line_item"),
+          all("proposal"),
+          all("opportunity"),
         ]);
-        const today = new Date().toISOString().slice(0, 10);
-        const result = forecast(
-          balances.map(({ data }) => data),
-          payments,
-          recurring,
+        const today = dayOf(new Date());
+        const result = outlook(
+          { income, expense, invoice, line_item, proposal, opportunity },
+          `${from ?? today.slice(0, 7)}-01`,
+          months,
           today,
-          weeks,
         );
-        return json(
-          result.map(({ items, ...week }) => {
-            const overdue = items
-              .filter(({ isOverdue }) => isOverdue)
-              .map(({ id, title, direction, amount, on }) => ({
-                id,
-                title,
-                direction,
-                amount,
-                on,
-              }));
-            return { ...week, ...(overdue.length > 0 && { overdue }) };
-          }),
-        );
+        const short = (entries: OutlookEntry[]) =>
+          entries.map(({ id, type, title, direction, amount, probability, on }) => ({
+            id,
+            type,
+            title,
+            direction,
+            amount,
+            ...(probability < 100 && { probability }),
+            ...(on && { on }),
+          }));
+        return json({
+          in: result.in,
+          out: result.out,
+          months: result.months,
+          overdue: short(result.entries.filter(({ isOverdue }) => isOverdue)),
+          undated: short(result.entries.filter(({ on }) => on === null)),
+        });
       },
     );
     server.registerTool(
@@ -397,7 +424,7 @@ export class McpToolsService {
       "move",
       {
         description:
-          "Put a task, a document, or a line item of a proposal right after another one, or at the top. A document moves to where the other one is. To put it inside another one, set its parentId.",
+          "Put a task, a document, or a line item right after another one, or at the top. A document moves to where the other one is. To put it inside another one, set its parentId.",
         inputSchema: {
           type: z.enum(["task", "document", "line_item"]),
           id,
@@ -408,8 +435,8 @@ export class McpToolsService {
         type Placed = Entity<"task" | "document" | "line_item">;
         const all = (await this.entities.all(actor, type)) as Placed[];
         const wholeOf = (entity: Placed) =>
-          "proposalId" in entity.data
-            ? entity.data.proposalId
+          "maxQuantity" in entity.data
+            ? (entity.data.proposalId ?? entity.data.invoiceId)
             : "icon" in entity.data
               ? entity.data.parentId
               : undefined;
@@ -720,22 +747,48 @@ export class McpToolsService {
     return entity ? json(withoutText(entity)) : failure("The record does not exist");
   }
 
-  /** What a proposal is worth, and how much of it has been paid. */
+  /** What a proposal or an invoice adds up to, and how much of it has been paid. */
   private async moneyOf(actor: Actor, { id, type, data }: Entity) {
-    if (type !== "proposal") return {};
-    const linked = <T extends EntityType>(other: T) =>
-      this.entities.linkedTo(actor, other, id) as Promise<Entity<T>[]>;
-    const [items, payments] = await Promise.all([linked("line_item"), linked("payment")]);
-    const { discount } = data as EntityDataByType["proposal"];
-    const total = totalOf(
-      items.map((item) => item.data),
-      discount,
-    );
-    const billing = billingOf(
-      total.gross,
-      payments.map((payment) => payment.data),
-    );
-    return { money: { ...total, ...billing } };
+    const linked = <T extends EntityType>(other: T, to = id) =>
+      this.entities.linkedTo(actor, other, to) as Promise<Entity<T>[]>;
+    if (type === "proposal") {
+      const { discount } = data as EntityDataByType["proposal"];
+      const items = await linked("line_item");
+      const total = totalOf(
+        items.map((item) => item.data),
+        discount,
+      );
+      const [income, invoice] = await Promise.all([linked("income"), linked("invoice")]);
+      const charged = await Promise.all(invoice.map((each) => linked("line_item", each.id)));
+      const billing = billingOf(id, total.gross, { income, invoice, line_item: charged.flat() });
+      return { money: { ...total, ...billing } };
+    }
+    if (type !== "invoice") return {};
+    const invoice = data as EntityDataByType["invoice"];
+    if (invoice.issued) {
+      const pdf = `${publicUrl().origin}/api/invoices/${id}/pdf`;
+      return { open: openOf(invoice), received: receivedOf(invoice.payments), pdf };
+    }
+    const read = async <T extends EntityType>(to: string | null) =>
+      to ? ((await this.entities.get(actor, to)) as Entity<T> | undefined)?.data : undefined;
+    const [items, advances, settings, company, contact] = await Promise.all([
+      linked("line_item"),
+      linked("invoice"),
+      read<"settings">(SETTINGS_ID),
+      read<"company">(invoice.companyId),
+      read<"contact">(invoice.contactId),
+    ]);
+    const parts = {
+      invoice,
+      items: items.map((item) => item.data),
+      settings: settings ?? settingsDefaults,
+      buyer: buyerOf(company, contact),
+      advances: advancesFor(id, advances),
+    };
+    return {
+      money: totalOfInvoice(parts.items, invoice, parts.advances),
+      missing: gapsOf(parts).map(({ message }) => message),
+    };
   }
 
   /** Who was there, and whether there is a transcript. */

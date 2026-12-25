@@ -1,9 +1,7 @@
 import { type EntityDataByType, type EntityType, stepOfMeeting } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import {
-  ArrowDownLeftIcon,
   ArrowRightCircleIcon,
-  ArrowUpRightIcon,
   BoxIcon,
   CircleCheckIcon,
   CircleDashedIcon,
@@ -68,6 +66,10 @@ const looks: Record<string, Record<string, Look>> = {
     sent: { tone: "blue", icon: SendIcon },
     accepted: { tone: "green", icon: CircleCheckIcon },
     declined: { tone: "red", icon: CircleXIcon },
+    // Invoices
+    issued: { tone: "blue", icon: SendIcon },
+    paid: { tone: "green", icon: CircleCheckIcon },
+    cancelled: { tone: "red", icon: CircleXIcon },
     // Meetings
     created: { tone: "gray", icon: CircleDashedIcon },
     prepared: { tone: "blue", icon: ClipboardListIcon },
@@ -107,10 +109,6 @@ const looks: Record<string, Record<string, Look>> = {
     communication: { tone: "blue", icon: MegaphoneIcon },
     organisation: { tone: "gray", icon: UsersIcon },
   },
-  direction: {
-    in: { tone: "green", icon: ArrowDownLeftIcon },
-    out: { tone: "gray", icon: ArrowUpRightIcon },
-  },
 };
 
 export const lookOf = (field: string, option: string): Look =>
@@ -122,6 +120,7 @@ const states: Partial<Record<EntityType, string>> = {
   project: "status",
   meeting: "status",
   proposal: "status",
+  invoice: "status",
   opportunity: "stage",
   company: "kind",
   goal: "status",

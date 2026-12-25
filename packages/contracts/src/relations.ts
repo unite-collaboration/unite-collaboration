@@ -46,8 +46,9 @@ export const subjects = [
   "document",
   "meeting",
   "proposal",
-  "recurring_payment",
-  "payment",
+  "invoice",
+  "income",
+  "expense",
   "goal",
   "idea",
   "feedback",
@@ -77,8 +78,9 @@ export const relations: Relations = {
       "proposal",
       "meeting",
       "document",
-      "recurring_payment",
-      "payment",
+      "invoice",
+      "income",
+      "expense",
       "goal",
       "idea",
       "feedback",
@@ -113,22 +115,31 @@ export const relations: Relations = {
     contactId: link("contact"),
     projectId: link("project"),
   },
-  line_item: { proposalId: part("proposal") },
-  recurring_payment: {
+  // What was really paid stays true without the plan.
+  income: {
+    recurringId: link("income"),
     companyId: link("company"),
     contactId: link("contact"),
     projectId: link("project"),
     proposalId: link("proposal"),
   },
-  payment: {
-    // What was really paid stays true without the plan.
-    recurringId: link("recurring_payment"),
+  expense: {
+    recurringId: link("expense"),
+    companyId: link("company"),
+    contactId: link("contact"),
+    projectId: link("project"),
+  },
+  // What is on an issued invoice stays there, whatever is deleted. Only a draft can be deleted itself.
+  invoice: {
     companyId: link("company"),
     contactId: link("contact"),
     projectId: link("project"),
     proposalId: link("proposal"),
+    incomeId: link("income"),
+    finalId: link("invoice"),
+    cancelsId: link("invoice"),
   },
-  balance: {},
+  line_item: { proposalId: part("proposal"), invoiceId: part("invoice") },
   settings: {},
   conversation: {},
   participant: { conversationId: part("conversation") },
@@ -166,7 +177,6 @@ const HIDDEN: readonly EntityType[] = [
   "reference",
   "participant",
   "notification",
-  "balance",
   "settings",
 ];
 export const isSearchable = (type: EntityType) => !HIDDEN.includes(type);
@@ -186,6 +196,7 @@ export function describeData(data: EntityData): { title: string; text: string } 
   const text = ["role", "location", "email", "phone", "address", "website", "vatId"]
     .concat("description", "summary", "trigger", "lostReason", "industry", "region")
     .concat("need", "product", "measuredBy", "source", "waitingFor", "note")
+    .concat("number", "reference")
     .map((field) => values[field])
     .filter((value) => typeof value === "string" && value)
     .join("\n");

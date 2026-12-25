@@ -18,6 +18,14 @@ const lasting: ReadonlySet<EntityType> = new Set([
   "transcript",
 ]);
 
+/** An invoice that is out, or taken back, stays that way. */
+const isFinal = (change: Change) =>
+  change.type === "invoice" &&
+  change.op === "update" &&
+  ["issued", "cancelled"].includes(String(change.after.status)) &&
+  // To take back that it is paid is nothing special.
+  !(change.after.status === "issued" && change.before.status === "paid");
+
 const MAX_STEPS = 50;
 /** What comes this close together was one press of a button. */
 const TOGETHER_MS = 300;
@@ -42,6 +50,12 @@ export class UndoSteps {
 
   note(change: Change, now = Date.now()) {
     if (lasting.has(change.type)) return;
+    if (isFinal(change)) {
+      // What led to it is on paper now.
+      this.done = [];
+      this.undone = [];
+      return;
+    }
     const step = this.done.at(-1);
     const pause = now - this.last;
     this.last = now;

@@ -33,19 +33,21 @@ Everything can be deleted at any time. It goes to the trash for 30 days, and can
 or deleted for good. The trash is a table that shows what kind of record it was, who deleted it, and how long is
 left.
 
-| If you delete  | This goes with it                          | This stays                               |
-| -------------- | ------------------------------------------ | ---------------------------------------- |
-| a project      | its tasks                                  | documents, meetings, proposals, payments |
-| a document     | the documents inside it                    | tasks about it                           |
-| a company      |                                            | contacts, projects and all the rest      |
-| a contact      | their attendance, and their say in deals   | opportunities, proposals                 |
-| a proposal     | its line items                             | payments, tasks about it                 |
-| a meeting      | its attendees and its transcript           | tasks about it, feedback                 |
-| an opportunity | who has a say in it                        | proposals, tasks about it, its project   |
-| a comment      | its answers                                |                                          |
-| a conversation | everything in it                           |                                          |
-| any of these   | comments, notifications and attached files | everything that it is only linked to     |
+| If you delete         | This goes with it                          | This stays                               |
+| --------------------- | ------------------------------------------ | ---------------------------------------- |
+| a project             | its tasks                                  | documents, meetings, proposals, invoices |
+| a document            | the documents inside it                    | tasks about it                           |
+| a company             |                                            | contacts, projects and all the rest      |
+| a contact             | their attendance, and their say in deals   | opportunities, proposals                 |
+| a proposal            | its line items                             | invoices, tasks about it                 |
+| a draft of an invoice | its line items                             | the proposal it is from                  |
+| a meeting             | its attendees and its transcript           | tasks about it, feedback                 |
+| an opportunity        | who has a say in it                        | proposals, tasks about it, its project   |
+| a comment             | its answers                                |                                          |
+| a conversation        | everything in it                           |                                          |
+| any of these          | comments, notifications and attached files | everything that it is only linked to     |
 
+- **An issued invoice** is the only thing that cannot be deleted, because the law wants it to be kept. Seven years after the one it is from, it can.
 - **Restoring** brings back what went along. What had been deleted before stays in the trash.
 - A task, a file or a document can be restored without what it was in. A comment or a line item cannot: what it belongs
   to comes back too.

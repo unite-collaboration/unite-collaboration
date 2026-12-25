@@ -2,6 +2,7 @@ import type { EntityType, UpdateData } from "@unite/contracts";
 import type { LocalEntity, SyncClient } from "@unite/sync";
 import { useCallback, useState } from "react";
 import { toast } from "@/components/ui/toast";
+import { followingFrom } from "@/lib/finances";
 import { t } from "@/lib/i18n";
 import { projectFrom, projectOf } from "@/lib/opportunities";
 import {
@@ -84,7 +85,8 @@ export function useQuestions() {
   const [next, setNext] = useState<Next>();
 
   const save = useCallback(
-    async ({ id, type }: Question["target"], data: Record<string, unknown>) => {
+    async ({ id, type }: Question["target"], given: Record<string, unknown>) => {
+      const data = followingFrom(client, { id, type }, given);
       await client.update(type, id, data as UpdateData<EntityType>);
       const offer = offerAfter(client, id, data);
       if (!offer) return;

@@ -1,11 +1,4 @@
-import {
-  addDays,
-  compareTasks,
-  isOverdue,
-  matchesTask,
-  tasksToShow,
-  timeOfTask,
-} from "@unite/contracts";
+import { compareTasks, isOverdue, matchesTask, tasksToShow } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { useMemo } from "react";
 import { startOfMeeting } from "@/lib/meetings";
@@ -15,10 +8,7 @@ import { useClient, useList } from "./use-sync";
 import { useTasks } from "./use-tasks";
 import { dayOf, useToday } from "./use-today";
 
-const MEETING_DAYS = 7;
-const SOON_DAYS = 7;
-
-/** What this person should know at the start of the day. */
+/** What is left for this person today: what is late, and what is due or takes place today. Nothing else. */
 export function useOverview() {
   const client = useClient();
   const today = useToday();
@@ -32,20 +22,19 @@ export function useOverview() {
     const isDue = (task: LocalEntity<"task">) => matchesTask(task, { dueWithin: 0 }, today);
     const byDay = (a: LocalEntity<"task">, b: LocalEntity<"task">) =>
       (a.data.dueOn ?? "").localeCompare(b.data.dueOn ?? "");
+    const open = tasks.filter((task) => isDue(task) && task.data.status !== "done");
     return {
-      overdue: tasks.filter(({ data }) => isOverdue(data, today)).sort(byDay),
-      due: tasks.filter((task) => isDue(task) && !isOverdue(task.data, today)),
-      soon: tasks
-        .filter(({ data }) => data.status !== "done" && timeOfTask(data, today) === "soon")
-        .sort(byDay),
-      next: tasks.filter(({ data }) => data.status === "next" && data.dueOn === null),
+      overdue: open.filter(({ data }) => isOverdue(data, today)).sort(byDay),
+      due: open.filter(({ data }) => !isOverdue(data, today)),
+      /** Whatever they finished today, also what was not due. */
+      finished: tasks.filter(({ data }) => data.closedAt && dayOf(data.closedAt) === today).length,
     };
   }, [tasks, today]);
 
   /** Would otherwise be under nobody's day, and only be found by chance. */
   const unclaimed = useMemo(
     () =>
-      tasksToShow(all, { assigneeId: null, dueWithin: SOON_DAYS }, today, true)
+      tasksToShow(all, { assigneeId: null, dueWithin: 0 }, today, true)
         .filter(({ data }) => data.status !== "done")
         .toSorted(
           (a, b) => (a.data.dueOn ?? "").localeCompare(b.data.dueOn ?? "") || compareTasks(a, b),
@@ -56,11 +45,10 @@ export function useOverview() {
   const upcoming = useMemo(() => {
     const now = new Date().toISOString();
     const dayBegan = new Date(`${today}T00:00:00`).toISOString();
-    const end = addDays(today, MEETING_DAYS);
     return meetings
       .filter(({ data }) => {
         const start = startOfMeeting(data);
-        if (!start || dayOf(start) > end) return false;
+        if (!start || dayOf(start) > today) return false;
         // Without a time, it may still be to come until the day is over.
         return data.startsAt ? (data.endsAt ?? data.startsAt) >= now : start >= dayBegan;
       })

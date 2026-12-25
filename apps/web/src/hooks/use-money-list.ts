@@ -1,0 +1,152 @@
+import {
+  amountsOfInvoice,
+  datesOf,
+  invoicedIncomes,
+  openOf,
+  paymentRhythms,
+  receivedOf,
+} from "@unite/contracts";
+import { useMemo } from "react";
+import { nameOfOption } from "@/lib/fields";
+import { dayOfMoney, type Invoice, isInvoice, type Movement } from "@/lib/finances";
+import { locale, t } from "@/lib/i18n";
+import { titleOf } from "@/lib/links";
+import { useList } from "./use-sync";
+import { useToday } from "./use-today";
+
+export type MoneyView = "" | "done" | "regular" | "invoices";
+
+export interface MoneyRow {
+  entity: Movement | Invoice;
+  /** With VAT, because that is what is on the account. */
+  amount: number;
+}
+
+export interface MoneyGroup {
+  id: string;
+  title: string;
+  isLate: boolean;
+  rows: MoneyRow[];
+  sum: number;
+}
+
+const monthName = (day: string) =>
+  new Date(`${day}T00:00:00`).toLocaleDateString(locale, { month: "long", year: "numeric" });
+
+/** All that comes in, or all that goes out, in the parts that people look for. */
+export function useMoneyList(
+  type: "income" | "expense",
+  view: MoneyView,
+  { category, find }: { category: string; find: string },
+) {
+  const today = useToday();
+  const movements = useList(type) as readonly Movement[];
+  const everyInvoice = useList("invoice");
+  const invoices = type === "income" ? everyInvoice : NONE;
+  const items = useList("line_item");
+  const groups = useMemo(() => {
+    const invoiced = invoicedIncomes(invoices);
+    const amountOf = (entity: Movement | Invoice) => {
+      if (!isInvoice(entity)) return entity.data.amount;
+      const { data } = entity;
+      if (view === "done") return receivedOf(data.payments);
+      if (view === "" && data.status === "issued") return openOf(data);
+      return amountsOfInvoice(entity, invoices, items).payable;
+    };
+    const isShown = (entity: Movement | Invoice) => {
+      if (isInvoice(entity)) {
+        const { status, kind, payments } = entity.data;
+        if (view === "invoices") return true;
+        if (view === "done") return payments.length > 0 && status !== "cancelled";
+        return (
+          view === "" && kind !== "cancellation" && (status === "draft" || status === "issued")
+        );
+      }
+      const { rhythm, paidOn } = entity.data;
+      if (view === "regular") return rhythm !== null;
+      if (rhythm !== null || view === "invoices") return false;
+      // Its invoice stands for it.
+      if (view === "") return !paidOn && !invoiced.has(entity.id);
+      return paidOn !== null;
+    };
+    const words = find.toLowerCase().split(/\s+/).filter(Boolean);
+    const rows = [...invoices, ...movements]
+      .filter(isShown)
+      .filter((entity) => {
+        if (category && !("category" in entity.data && entity.data.category === category))
+          return false;
+        const number = "number" in entity.data ? (entity.data.number ?? "") : "";
+        const text = `${titleOf(entity)} ${number}`.toLowerCase();
+        return words.every((word) => text.includes(word));
+      })
+      .map((entity) => ({ entity, amount: amountOf(entity), day: dayOf(entity, view) }));
+    const isNewestFirst = view === "done" || view === "invoices";
+    rows.sort((a, b) => (isNewestFirst ? b.day.localeCompare(a.day) : a.day.localeCompare(b.day)));
+
+    const found = new Map<string, MoneyGroup>();
+    for (const { day, ...row } of rows) {
+      const { id, title, isLate = false } = groupOf(row.entity, day, view, today);
+      const group = found.get(id) ?? { id, title, isLate, rows: [], sum: 0 };
+      group.rows.push(row);
+      group.sum += row.amount;
+      found.set(id, group);
+    }
+    const all = [...found.values()];
+    if (view !== "regular") return all;
+    const rank = ({ id }: MoneyGroup) => (paymentRhythms as readonly string[]).indexOf(id);
+    return all.sort((a, b) => rank(a) - rank(b));
+  }, [movements, invoices, items, view, category, find, today]);
+  return { groups, isEmpty: !movements.length && !invoices.length };
+}
+
+const NONE: readonly Invoice[] = [];
+
+/** Of an invoice nobody has issued, the day is only a guess: it stands where it was begun. */
+const dayOf = (entity: Movement | Invoice, view: MoneyView) =>
+  view === "invoices" && isInvoice(entity)
+    ? `${entity.data.issuedOn ?? "9999"} ${entity.data.number ?? ""}`
+    : dayOfMoney(entity);
+
+function groupOf(entity: Movement | Invoice, day: string, view: MoneyView, today: string) {
+  if (view === "regular") {
+    const rhythm = ("rhythm" in entity.data && entity.data.rhythm) || "monthly";
+    const { endsOn } = entity.data as Movement["data"];
+    if (endsOn && endsOn < today) return { id: "over", title: t("Ended") };
+    return { id: rhythm, title: nameOfOption(rhythm) };
+  }
+  if (isInvoice(entity) && entity.data.status === "draft")
+    return { id: "draft", title: t("Drafts") };
+  if (view === "" && day < today) return { id: "late", title: t("Overdue"), isLate: true };
+  const month = day.slice(0, 7);
+  return { id: month, title: monthName(`${month}-01`) };
+}
+
+/** Dates that have an invoice or an entry of their own: that says how it stands with them. */
+export function useReplacedDates(type: "income" | "expense"): ReadonlySet<string> {
+  const movements = useList(type) as readonly Movement[];
+  const invoices = useList("invoice");
+  return useMemo(
+    () =>
+      new Set([
+        ...(type === "income" ? invoicedIncomes(invoices) : []),
+        ...movements.flatMap(({ data }) =>
+          data.recurringId ? [`${data.recurringId} ${data.recurringOn}`] : [],
+        ),
+      ]),
+    [type, movements, invoices],
+  );
+}
+
+/** When something that comes again and again is due next. */
+export function nextDateOf(
+  { id, data }: Movement,
+  replaced: ReadonlySet<string>,
+  today: string,
+): string | undefined {
+  if (!data.rhythm) return undefined;
+  const { dueOn, endsOn, rhythm, settledUntil } = data;
+  const end = `${Number(today.slice(0, 4)) + 2}-12-31`;
+  return datesOf({ startsOn: dueOn, endsOn, rhythm }, end).find(
+    (on) => (!settledUntil || on > settledUntil) && !replaced.has(`${id} ${on}`),
+  );
+}

@@ -2,11 +2,11 @@
 
 # unite collaboration
 
-An open source workspace that brings tasks, documents, meetings, CRM and liquidity planning into one
+An open source workspace that brings tasks, documents, meetings, CRM, invoices and finance into one
 tool, where people and agents work side by side.
 
 > **Status:** early development. The core works: people and agents share tasks, projects, documents,
-> meetings, contacts, opportunities, proposals, payments, private conversations and files, live and offline,
+> meetings, contacts, opportunities, proposals, invoices, expenses, private conversations and files, live and offline,
 > with a history that shows who changed what and a search across all of it. What comes
 > next is in [`docs/planning`](docs/planning) (in German).
 

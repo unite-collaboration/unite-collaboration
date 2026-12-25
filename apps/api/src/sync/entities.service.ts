@@ -55,8 +55,17 @@ export interface KnownEntity {
 
 export const LIMIT = 100;
 const EVERYTHING = 100_000;
-const TEXT_FIELDS = ["title", "name", "statement", "notes", "description", "email", "body"];
-const STATUS_FIELDS = ["status", "stage", "kind", "direction", "category"];
+const TEXT_FIELDS = [
+  "title",
+  "name",
+  "statement",
+  "notes",
+  "description",
+  "email",
+  "number",
+  "body",
+];
+const STATUS_FIELDS = ["status", "stage", "kind", "category"];
 const DUE_FIELDS = ["dueOn"];
 const RESPONSIBLE_FIELDS = ["assigneeId", "ownerId", "actorId"];
 

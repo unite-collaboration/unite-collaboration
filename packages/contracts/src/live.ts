@@ -15,7 +15,7 @@ export const focusSchema = z.strictObject({
 export type Focus = z.infer<typeof focusSchema>;
 
 /**
- * The part of the app somebody has open, by its name in the address, such as `liquidity`. It never says
+ * The part of the app somebody has open, by its name in the address, such as `finances`. It never says
  * which record or conversation: only `focus` does, and only to those who may know.
  */
 export const placeSchema = z.string().regex(/^[a-z-]{1,40}$/);

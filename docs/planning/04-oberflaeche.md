@@ -53,9 +53,9 @@ Papierkorb und Einstellungen stehen fest unten, auch wenn der Rest nicht ganz au
 | (ohne Namen)  | Today, Inbox, Messages                        | Was betrifft mich?                   |
 | **Work**      | Tasks, Projects, Goals, Meetings              | Woran arbeiten wir?                  |
 | **Knowledge** | Documents, Files                              | Was wissen wir?                      |
-| **Product**   | Ideas, Feedback                               | Was sollen wir bauen, und für wen?   |
 | **Customers** | Companies, Contacts, Opportunities, Proposals | Für wen, und was kommt als Nächstes? |
-| **Finance**   | Liquidity, Payments, Recurring payments       | Reicht das Geld?                     |
+| **Finance**   | Overview, Income, Expenses                    | Reicht, was hereinkommt?             |
+| **Product**   | Ideas, Feedback                               | Was sollen wir bauen, und für wen?   |
 | (unten)       | Trash, Settings                               | Selten gebraucht                     |
 
 Trash und Settings stehen unten, wenn Platz ist. Sonst scrollen sie mit, nach allen anderen. Nur die Suche oben und der
@@ -71,9 +71,10 @@ Im eigenen Menü gibt es nur das Konto und das Abmelden: Alles andere steht in d
 
 ## Seiten
 
-- **Today** beantwortet morgens: Was muss ich tun, wen treffe ich, was ist neu? Der Tag in einer Zeile,
-  dann drei gerahmte Karten: eigene Aufgaben (überfällig, heute fällig, nächste 7 Tage, als Nächstes ohne Datum), Meetings Tag für Tag mit der Uhrzeit vorne, Inbox.
-  Darunter, für alle: was in den nächsten 7 Tagen fällig ist und noch niemand übernommen hat. Ziele, die wieder anzusehen sind, haben eine eigene Karte, sonst fehlt sie.
+- **Today** beantwortet: Was ist heute noch zu tun? Nur Überfälliges und Heutiges: eigene Aufgaben (überfällig, heute fällig),
+  Meetings, die heute noch kommen, und Ziele, die wieder anzusehen sind. Darunter, für alle: was fällig ist und noch niemand übernommen hat.
+  Was später kommt, steht unter Tasks nach Datum, Neues in der Inbox. Karten ohne Inhalt fehlen. Ist alles weg, ist der Tag geschafft, und die Seite sagt das:
+  wie bei Inbox Zero. Eine neue Aufgabe von hier ist für heute.
   Wer eine Aufgabe zieht, bekommt unten die nächsten 7 Tage und „Ohne Datum“ zum Ablegen.
   Bei „Wartet“ steht, auf wen, und das Datum heißt „Nachhaken“: Sonst hält man sich selbst für am Zug.
 - **Inbox** ist fertig, wenn sie leer ist. Öffnen heißt nur gelesen, erst das Häkchen erledigt einen Eintrag. Erledigtes ist
@@ -96,20 +97,23 @@ Im eigenen Menü gibt es nur das Konto und das Abmelden: Alles andere steht in d
   Kontakt zeigt die Tabelle daneben.
 - **Opportunities** zeigen in Liste und Board den nächsten Schritt: die früheste offene Aufgabe dazu. Fehlt er, fällt das auf.
 - **Ideas** stehen nach der Zahl der verschiedenen Unternehmen, die dahinterstehen.
-- **Payments** nennen darunter die wiederkehrenden, mit Anzahl und Summe: Wer zusammenzählt, darf sie nicht übersehen.
+- **Income und Expenses:** je eine Liste nach Fälligkeit, Überfälliges zuerst, jede Gruppe mit Summe. Einmaliges und Regelmäßiges unterscheidet ein Reiter, kein
+  Menüpunkt. Rechnungen stehen bei den Einnahmen. Bankexport und Belege gehen von hier als Aufgabe an den eigenen Claude.
 - **Files** erkennt man am Bild, deshalb eine Galerie.
 - **Tabellen am Telefon:** werden zu Listen. Oben Titel und Betrag, darunter, was ausgefüllt ist. Sortiert und gefiltert wird
   dort hinter einem Knopf.
-- **Liquidity:** Kontostand, tiefster Punkt (auch ohne überfällige Einnahmen), Ein- und Ausgänge, dann der Verlauf über 13 Wochen. Ein- und Ausgänge sind nach Wahrscheinlichkeit gewichtet; wo das etwas ausmacht, steht der volle Betrag dabei. Jede Woche klappt auf und nennt ihre Zahlungen; mit Überfälligem ist sie von Anfang an offen. Die
-  schwächste Woche ist markiert.
+- **Overview (Finance):** zuerst ein Satz, der die Frage beantwortet („Fixe Einnahmen decken 73 % der Ausgaben“), darunter Einnahmen als Balken in drei
+  Stufen (erhalten, fix, Potenzial schraffiert) über den Ausgaben. Und was übrig bleibt. Mehr steht dort nicht: Vier Kacheln mit denselben Zahlen haben wir ausprobiert und verworfen. Dann der Verlauf als drei Flächen mit Verlauf wie im Dashboard von shadcn (Ausgaben, fixe Einnahmen, mit Potenzial gestrichelt), pro Monat oder summiert, oder als Tabelle, und woraus die Summen bestehen: Potenzial, Fixes, das noch
+  nicht da ist, und Ausgaben nach Kategorie. Ein Entwurf ist nur fix, wenn er zu etwas Vereinbartem gehört. Alles ohne Umsatzsteuer. Gewonnenes ohne Rechnung oder Plan wird genannt, sonst fehlte es still.
 - **Settings:** eine eigene Leiste mit zwei Gruppen: _Personal_ (nur für mich) und _Workspace_ (für alle).
 - **Trash:** eine Tabelle mit Typ, wer gelöscht hat und wie lange noch Zeit ist.
 
 ## Seite eines Eintrags
 
 Links, worum es geht: Titel, das Wichtigste der Art (Tasks eines Projekts, Positionen eines Proposals,
-Teilnehmende eines Meetings, nächste Termine einer wiederkehrenden Zahlung) und der Text.
+Teilnehmende eines Meetings, nächste Termine einer regelmäßigen Ausgabe) und der Text.
 
+- **Invoice:** oben genau der nächste Schritt: was fehlt (gleich dort ausfüllbar), stellen, herunterladen und verschicken, bezahlt. Nach dem Stellen nur noch lesbar.
 - **Task:** Unteraufgaben zum Abhaken und Umordnen. Die Leiste darüber hat ein Stück je Aufgabe, Erledigtes ist grün; ab 31
   Aufgaben ist sie durchgehend. Dieselbe Leiste steht am Projekt.
 - **Meeting:** Teilnehmende, dann vier Reiter: Vorbereitung, Notizen, Ergebnis, Transkript. Vorher ist die Vorbereitung vorne, ab dem
@@ -121,8 +125,8 @@ Teilnehmende eines Meetings, nächste Termine einer wiederkehrenden Zahlung) und
 - **Company und Contact:** auf einen Blick Projekte mit Stand, offene Verkaufschancen, Angebote und was noch nicht bezahlt ist, höchstens vier je Art. Dann was sie gesagt haben und was daraus wurde. „Telefonat notieren“ am Kontakt legt ein Meeting an: Dafür gibt es keine eigene Art.
 - **Idea:** Bedarf, wohin sie führt samt Fortschritt, und alle Aussagen dazu. Ist sie noch offen, obwohl schon etwas daraus wurde, bietet ein Hinweis „Angenommen“ an. **Goal:** der Stand in eigenen Worten, erledigte Aufgaben der Projekte und die Zeit bis zum Termin, dann was dazu beiträgt. Ob es auf Kurs ist, beurteilt unite nicht.
 - **Proposal:** Weicht der Betrag nach dem Annehmen von der Verkaufschance ab, lässt er sich übernehmen; netto und brutto gelten beide als richtig. Positionen mit Rhythmus, darunter die Summen: einmalig und je Rhythmus eine eigene, nie zusammengezählt.
-  Versendet: ein Hinweis, solange kein Nachfassen geplant ist. Angenommen: Knöpfe für Verkaufschance, Zahlungen und Projekt, bis alles da ist, und für jede offene Zahlung „Rechnung schicken“ als Task.
-  Was vor dem Projekt geplant wurde, kommt beim Start mit.
+  Versendet: ein Hinweis, solange kein Nachfassen geplant ist. Angenommen: Knöpfe für Verkaufschance, Anzahlung, Rechnung, regelmäßige Einnahme und Projekt, bis alles da ist.
+  Was vor dem Projekt verrechnet oder geplant wurde, kommt beim Start mit.
 
 Entscheidungen haben keine eigene Art: Sie stehen im Ergebnis des Meetings. Als eigene Einträge haben wir sie ausprobiert und
 verworfen.
@@ -166,7 +170,7 @@ immer es gehört; kein Mensch bekommt diese Farbe. Nur der Cursor im Text trägt
 
 Früher war das Zeichen ein Fähnchen mit Namen. Das war zu groß, vor allem bei Claude.
 
-- **Seitenleiste:** am Bereich, den jemand offen hat, auch ohne Eintrag, etwa Liquidität. Mehrere werden gezählt.
+- **Seitenleiste:** am Bereich, den jemand offen hat, auch ohne Eintrag, etwa die Finanzen. Mehrere werden gezählt.
   Eingeklappt sitzt der Kreis an der Ecke des Symbols.
 - **Nachrichten:** In der Personenliste hat das Gesicht einen Ring, solange jemand da ist.
 - **Kopfzeile:** nur wer dieselbe Seite offen hat. Wer geht, verschwindet dort und steht am neuen Bereich.

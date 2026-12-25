@@ -22,6 +22,8 @@ interface TaskItemProps {
   /** Names of the fields worth knowing besides the title. */
   fields: readonly string[];
   onFinish: (id: string, done: boolean) => void;
+  /** Where it is out of sight once it is done, so that ticking it off can be taken back. */
+  goesWhenDone?: boolean;
   /** At the end, such as a button. */
   action?: ReactNode;
   /** Set by `PlannedTask`, which can be dragged. */
@@ -109,18 +111,19 @@ function Waiting({ task }: Pick<TaskItemProps, "task">) {
 }
 
 /** A task to tick off, in a list. */
-export function TaskItem({ task, fields, onFinish, action, drag }: TaskItemProps) {
+export function TaskItem({ task, fields, onFinish, action, drag, goesWhenDone }: TaskItemProps) {
   const { onMouseDown, onTouchStart, ...listeners } = drag?.listeners ?? {};
   const client = useClient();
   const title = titleOf(task);
   const isDone = task.data.status === "done";
-  const { handlers, pulled, isEnough } = useSwipe(() => {
+  const finish = () => {
     const { status } = task.data;
     onFinish(task.id, !isDone);
     offerUndo(isDone ? t("Open again: {title}", { title }) : t("Done: {title}", { title }), () => {
       void client.update("task", task.id, { status });
     });
-  });
+  };
+  const { handlers, pulled, isEnough } = useSwipe(finish);
   return (
     <li
       ref={drag?.ref}
@@ -143,7 +146,7 @@ export function TaskItem({ task, fields, onFinish, action, drag }: TaskItemProps
         drag?.isDragging && "opacity-40",
       )}
     >
-      <TaskCheckbox task={task} onFinish={onFinish} />
+      <TaskCheckbox task={task} onFinish={goesWhenDone ? finish : onFinish} />
       <TaskLink task={task} fields={fields} {...(drag && { drag })} />
       {action}
       <SwipeHint icon={isDone ? Undo2Icon : CheckIcon} pulled={pulled} isEnough={isEnough} />

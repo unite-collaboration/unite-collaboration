@@ -1,6 +1,6 @@
 # unite collaboration
 
-Open source workspace: tasks, documents, meetings, CRM, liquidity planning, with agents as
+Open source workspace: tasks, documents, meetings, CRM, invoices and finance, with agents as
 first-class participants. Read `docs/planning/03-plan.md` before proposing architecture; anything
 marked open there is not decided.
 
@@ -44,7 +44,7 @@ marked open there is not decided.
   that a meeting was held (`stepOfMeeting`), when somebody was last met (`lib/contacts.ts`).
 - How entities depend on each other when something is deleted is decided only in
   `packages/contracts/src/relations.ts`. A new field with an id needs an entry there and a matching foreign
-  key. Nothing may ever be impossible to delete because something else points to it. Only a `part` may require
+  key. Nothing may ever be impossible to delete because something else points to it. The one thing that has to stay is an issued invoice, for seven years. Only a `part` may require
   its link: everything else stands on its own, and whatever can belong to a company can belong to a contact.
 - Who can see something is decided only in `apps/api/src/sync/visibility.ts`. Everything that reads or writes
   entities takes a reader and uses `isVisibleTo`, and gets a check in `apps/api/test/conversations.test.ts`.
@@ -62,6 +62,12 @@ marked open there is not decided.
 - What goes into an inbox is sent by `notifications/alerts.service.ts`. Emails contain titles, never what somebody
   wrote. A new kind of device is a `Channel` in `apps/api/src/push`. Apple can read what it
   delivers, so it gets only who did what.
+- Invoices are kept correct only in `apps/api/src/sync/invoices.ts`: numbers without gaps, given by the server when an invoice is issued, and nothing that changes after
+  that. What the law wants on one is decided only in `gapsOf` (`packages/contracts/src/invoicing.ts`), used by the page, the server and agents. The PDF and the
+  electronic invoice inside it (`apps/api/src/invoices`) are made from `issued`, never from the records of today. A change there needs a test in `invoices`
+  and has to pass a validator for EN 16931 and PDF/A-3, such as Mustang.
+- What is received, fixed or only possible is decided only in `outlook` (`packages/contracts/src/outlook.ts`), without VAT and with nothing counted twice. Nobody
+  enters a bank balance. Whether money comes once or again and again is a field (`rhythm`), never another type.
 - What the server fills in (`complete`) or keeps consistent (`tidy`) is in `apps/api/src/sync/completion.ts`. What
   a change means is in `combine` in the contracts, used by the server and the devices.
 - Lists people put in order have a `position`: compare with `comparePositions`, never `localeCompare`, and get
@@ -79,7 +85,7 @@ marked open there is not decided.
 - Old versions in the history are never rewritten. `modernize` makes them fit when they are restored, and
   devices load everything anew by themselves when fields change (`dataShape`).
 - Presence belongs to an entity and a field, and to a `place`: the part of the app somebody has open, such as
-  `liquidity`, which names no record. It looks the same everywhere: `Here`, a small circle with the face or icon and a ring in
+  `finances`, which names no record. It looks the same everywhere: `Here`, a small circle with the face or icon and a ring in
   the colour of the person, orange for every agent. A face without a ring means whose something is. Only a cursor in a text has a
   name on it. Use `Visitors` at a record, `Mark` around an input, `Live` around a value and `Circles` for a place. Every input goes
   through `useField`.
