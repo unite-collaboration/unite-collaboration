@@ -131,12 +131,8 @@ marked open there is not decided.
   `Localizable.xcstrings`, with their German.
 - Google refuses to be shown in an app, so that part happens in the browser of the system. The app needs no client of
   its own: `isFromApp` in `google.service.ts` marks the way, and the cookie with the verifier never leaves the app.
-- One design for all devices, in the style of shadcn and within the guidelines of Apple: no special look for iOS. Sizes for fingers, contrast and
-  the size of text are decided in `index.css`, never at a component. What moves is in `motion.css`: short, only as an answer to somebody, and nothing
-  for whoever wants less motion. `lifts` is for cards that open.
-- `useIsPhone` (tabs, below 48rem) is not `useIsMobile` (the sidebar lies over the page, below 64rem).
-- What slides in is a `Panel`, never a `Sheet` or `Drawer` directly: it comes from below on a phone. Filters of a list are `FilterField`s in a `FilterMenu`.
-  A finger that pulls is `useSwipe`, and what it does has to be possible in another way, too.
+- How everything people see has to look and behave is in `DESIGN.md`, below. It holds for every new screen and every change to one. A decision about
+  the design is written there in the same commit.
 - ⌘Z is in `packages/sync/src/undo.ts` and takes back every change made through the client by itself. What people should not get back that way
   is excluded there. Where something disappears from sight, also call `offerUndo`.
 - What the menus, shortcuts and Siri can do in the app is a `Command` in `Commands.swift` and an `AppCommand` in `lib/app.ts`: the page does it. A button in a
@@ -145,6 +141,10 @@ marked open there is not decided.
 - Entities and their fields are fixed on purpose. Do not add custom fields.
 - No TanStack libraries.
 - Versions used by several packages go into the `catalog` in `pnpm-workspace.yaml`.
+
+## Design
+
+@DESIGN.md
 
 ## Version constraints
 

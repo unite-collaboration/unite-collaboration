@@ -25,7 +25,7 @@ Stand: 25. Dezember 2026.
 
 ## Nach den Richtlinien von Apple, im Stil von shadcn
 
-Ein Aussehen für alle Geräte, keine eigene Gestaltung für iOS. Was die Human Interface Guidelines verlangen, gilt überall:
+Die Regeln zum Bauen stehen in `DESIGN.md`, hier das Warum. Ein Aussehen für alle Geräte, keine eigene Gestaltung für iOS. Was die Human Interface Guidelines verlangen, gilt überall:
 
 - **Finger** treffen auf mindestens 44 Punkte, auch wo etwas kleiner aussieht. Mit der Maus bleibt es dicht.
 - **Schrift** folgt der Größe, die am Gerät eingestellt ist. Wird es eng, bricht um statt abzuschneiden: Bezeichnung über dem Feld.

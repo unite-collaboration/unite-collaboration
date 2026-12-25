@@ -1,0 +1,116 @@
+# Design
+
+How unite looks and behaves, for every new screen and every change to one. One design for all devices, in the style of shadcn and
+within Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines). What belongs on
+which page, and why, is in `docs/planning/04-oberflaeche.md`.
+
+If shadcn and the guidelines contradict each other, first look for a small change to the whole design that suits both. Is there none, ask. Never
+make something look different only on iOS.
+
+## Before you build
+
+1. Look for the same thing elsewhere in unite and use it. The parts are listed below.
+2. Is there none, take the component or block of shadcn (Base UI, preset `bbVJxYW`). Files in `components/ui` stay as they come: a rule for all of
+   them goes into `index.css`, by `data-slot`.
+3. Only then write something of your own, in theme colours and with the parts of shadcn.
+
+## Three widths
+
+| Width             | Where                | What it has                                                                             | Decided by          |
+| ----------------- | -------------------- | --------------------------------------------------------------------------------------- | ------------------- |
+| below 48rem       | phone                | Four tabs at the bottom, no sidebar. Panels come from below                             | `useIsPhone`, `md`  |
+| 48rem up to 64rem | tablet, held upright | The sidebar lies over the page, and goes away after a choice                            | `useIsMobile`, `lg` |
+| from 64rem        | tablet across, Mac   | The sidebar stands beside the page and folds to icons. Details of a record on the right | `lg`                |
+
+- A tablet is used mostly across. Design for that first, then for upright.
+- What depends on the finger asks for `pointer: coarse` or `hasFinger`, never for the width: a tablet is wide and has fingers.
+- Tabs are _Profile_, _Today_, _Messages_ and _Content_. _Profile_ is only the face, with a name for screen readers. No fifth tab: new places go into
+  `navigation.ts` and appear in the sidebar and under _Content_. Tabs stay on a record, and are gone only in a conversation.
+
+## The frame of a page
+
+- Every page is a `Page`: title, way back, `actions` at the top right with the most important one last. On a phone, only the most important action
+  has a word, everything else is behind the three dots.
+- The title of a tab is large and shrinks when somebody scrolls. The title of a record moves up into the header.
+- Pages go from edge to edge. Keep clear of the system with `var(--top)` and `var(--bottom)`. Content runs out below the header, without a line.
+- `glass` is for what floats above the page (tabs, round buttons in the header of a phone), never for content, cards or the sidebar.
+- Back leads to where somebody came from, with filters and place as they were. The address knows filters, view and open tab.
+
+## Which part for what
+
+| For                                    | Use                                                                                            |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| A task of its own over the page        | `Panel`: from the right, on a phone from below. Never `Sheet` or `Drawer` directly             |
+| A new record                           | `CreateDialog`. Only the title is needed. It asks before it throws away what was written       |
+| A short question                       | `AlertDialog`, only for what cannot be taken back. The button names the deed: _Delete account_ |
+| Views and filters above a list         | `Toolbar`, `Views`, and `FilterField` in a `FilterMenu`: one button on a phone                 |
+| A table                                | `RecordTable` or `TableFrame`. On a phone it becomes a list, without a head                    |
+| A board                                | `useBoard`, with `+` in the head of each column                                                |
+| An overview by topic                   | `Topic`, `TopicPart`                                                                           |
+| A list of places or settings           | `MenuList`, `MenuEntry`                                                                        |
+| Another record                         | `RecordBadge` or `Chip`, with the icon of its list in the colour of its status                 |
+| Nothing there yet                      | `Nothing`: what will be here, and a button to make the first                                   |
+| Something was done and is out of sight | `offerUndo`                                                                                    |
+| A finger that pulls a row              | `useSwipe` with `SwipeHint`                                                                    |
+| How much is new                        | `NewCount`, always in the red of `--news`                                                      |
+
+## Sizes and text
+
+- A finger hits at least 44 × 44 px. `index.css` enlarges buttons, triggers and checkboxes around what people see. Anything you build without them needs
+  at least 44 px itself, or an entry there. With a mouse, unite stays dense.
+- Sizes are in `rem`, never in `px`: text follows the size somebody has set on the device. No text below 11 px.
+- When it gets narrow or text gets large, break lines and put labels above their fields. Never cut off an amount, a title in its own header, or a button.
+  Badges and table cells may be cut, because the whole is one click away.
+- Inter for all text, Lucide for all icons, on every device. Only the native tabs of the app use SF Symbols.
+
+## Colour
+
+- Only colours of the theme. Tones (`--tone-…`) belong to a status and come from `lib/choices.ts`: grey not started, blue running, amber waiting, green
+  succeeded, red not. Orange is Claude and nothing else.
+- Text has a contrast of at least 4.5 to 1, in light and dark. Colour never says something alone: there is an icon or a word with it.
+- One filled button per view, for the most important action. Red only for what deletes.
+- Light and dark come from the device, unless somebody has chosen in the settings. More contrast and less transparency are handled in `index.css`.
+
+## Movement
+
+All of it is in `motion.css`. It is subtle and answers somebody:
+
+- What opens comes from where it was opened, and takes at most a quarter of a second. Something bouncy uses `--spring`.
+- Cards that open have `lifts`: up by one pixel under the mouse, and in a little when pressed. Buttons and tabs give way when pressed.
+- A tick springs, a group unfolds, a new number grows into place. Nothing moves by itself, loops or delays what somebody wants to do.
+- Only `opacity`, `translate` and `scale`, except for what unfolds. Everything stands below `prefers-reduced-motion: no-preference`.
+
+## What people can rely on
+
+- **Every deed has more than one way.** A swipe, a shortcut or a right click is never the only one. A finger that rests does what a right click does:
+  give everything that shows a record `data-record`.
+- **Undo instead of asking.** ⌘Z takes back every change to a record. Only what is gone for good asks first.
+- **Moving by hand** works with mouse, finger and keyboard.
+- **The right keyboard** for each field: numbers, addresses, mail, and a fitting return key.
+- **With a finger, texts say what a finger does:** _Choose files_ instead of _Drag files here_, see `hasFinger`.
+- **Without colour, mouse or sight:** every icon button has an `aria-label`, focus is visible, headings and lists are real ones.
+- **On a Mac**, what is done often is in the menus as well, see `Commands.swift`. Do not reuse a shortcut of the system.
+- **Words:** short, in sentence case, and the same for the same thing everywhere. English through `t()`, German in `lib/german.ts`, with _du_.
+
+## Decided, do not change without asking
+
+Inter and Lucide instead of the fonts and icons of the system. A setting for light and dark. An opaque sidebar with a fixed width. No tabs on tablets.
+No text below the face in the tabs. No "More": it is called _Content_. No projects or documents inside the sidebar. New records in a panel, never in a small window.
+
+## Before you are done
+
+Look at it in the running app, with invented data, in light and dark:
+
+| Device          | Size       |
+| --------------- | ---------- |
+| Small phone     | 320 × 693  |
+| Phone           | 402 × 874  |
+| Phone, across   | 874 × 402  |
+| Tablet, upright | 834 × 1210 |
+| Tablet, across  | 1210 × 834 |
+| Mac             | 1280 × 820 |
+
+- Nothing scrolls sideways except boards and tables, and nothing is hidden behind the tabs, the header or the keyboard.
+- Once with large text: set `--system-text` on `<html>` to `30px`, on a device with a finger.
+- Once with the keyboard only, and once with less motion.
+- With a change to `apps/apple`, look at the pictures of all three devices, see `apps/apple/scripts/results.sh`.
