@@ -175,6 +175,7 @@ export function Page(props: PageProps) {
         </header>
         <Notices />
         <div
+          data-slot="page-content"
           className={cn(
             "flex w-full flex-1 flex-col gap-6 p-4 pt-2 pb-[max(1rem,var(--bottom))]",
             layout === "narrow" && "mx-auto max-w-3xl",

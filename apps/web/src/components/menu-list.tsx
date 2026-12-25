@@ -31,7 +31,7 @@ interface MenuEntryProps {
 export function MenuEntry(props: MenuEntryProps) {
   const { icon: Icon, title, href, onClick, isDestructive, children } = props;
   const look = cn(
-    "flex h-12 w-full items-center gap-3 px-4 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:bg-muted active:bg-muted",
+    "group/entry flex h-12 w-full items-center gap-3 px-4 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:bg-muted active:bg-muted",
     isDestructive && "text-destructive",
   );
   const content = (
@@ -39,7 +39,9 @@ export function MenuEntry(props: MenuEntryProps) {
       <Icon className={cn("size-5", !isDestructive && "text-muted-foreground")} />
       <span className="flex-1 truncate">{title}</span>
       {children}
-      {href && <ChevronRightIcon className="size-4 text-muted-foreground" />}
+      {href && (
+        <ChevronRightIcon className="size-4 text-muted-foreground transition-transform motion-safe:group-hover/entry:translate-x-0.5" />
+      )}
     </>
   );
   return (

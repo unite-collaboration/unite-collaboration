@@ -296,7 +296,7 @@ function CreateForm(props: CreateFormProps) {
               key={field.name}
               orientation="horizontal"
               data-invalid={isWrong(field) || undefined}
-              className="*:data-[slot=field-label]:flex-none"
+              className="@max-[16rem]/field-group:flex-col @max-[16rem]/field-group:items-stretch @max-[16rem]/field-group:gap-1 *:data-[slot=field-label]:flex-none"
             >
               <FieldLabel
                 htmlFor={`new-${type}-${field.name}`}

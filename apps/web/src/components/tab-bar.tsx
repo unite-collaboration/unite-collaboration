@@ -34,11 +34,26 @@ export function TabBar() {
                 }}
               >
                 {place === "profile" && user ? (
-                  <Person actor={user} />
+                  // The face alone says whose page it is.
+                  <>
+                    <span
+                      className={cn(
+                        "rounded-full ring-foreground/80 transition-shadow",
+                        isCurrent && "ring-2",
+                      )}
+                    >
+                      <Person actor={user} size="default" />
+                    </span>
+                    <span className="sr-only">{title}</span>
+                  </>
                 ) : (
-                  <Icon className="size-5.5" strokeWidth={isCurrent ? 2.25 : 1.75} />
+                  <>
+                    <Icon className="size-5.5" strokeWidth={isCurrent ? 2.25 : 1.75} />
+                    <span className="max-w-full truncate max-[22rem]:tracking-tighter">
+                      {title}
+                    </span>
+                  </>
                 )}
-                <span className="max-w-full truncate px-1">{title}</span>
                 {count > 0 && (
                   <NewCount
                     count={count}

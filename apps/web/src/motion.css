@@ -1,0 +1,114 @@
+/*
+ * Small movements that answer somebody: something was pressed, can be pressed, or has just opened. They are over before anybody
+ * waits for them, and nothing moves by itself. Whoever wants less motion gets none of it.
+ */
+:root {
+  /* As if on a spring: a little too far, and back. */
+  --spring: linear(0, 0.12 5%, 0.42 14%, 0.78 26%, 0.98 38%, 1.025 48%, 1.02 60%, 1.004 78%, 1);
+}
+
+/* Cards that can be opened come a little closer. */
+@utility lifts {
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      translate 180ms var(--spring),
+      scale 180ms var(--spring),
+      box-shadow 180ms ease-out;
+    @media (hover: hover) {
+      &:hover {
+        translate: 0 -1px;
+        box-shadow: 0 4px 12px -4px rgb(0 0 0 / 0.14);
+      }
+    }
+    &:active {
+      scale: 0.985;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A page that opens. */
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+  [data-slot="page-content"] {
+    animation: page-in 200ms ease-out;
+  }
+
+  /* Whatever opens at a button, or in front of the page, comes from there. */
+  :is(
+    [data-slot="popover-content"],
+    [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"],
+    [data-slot="context-menu-content"],
+    [data-slot="select-content"],
+    [data-slot="combobox-content"],
+    [data-slot="dialog-content"],
+    [data-slot="alert-dialog-content"]
+  )[data-open] {
+    animation-duration: 240ms;
+    animation-timing-function: var(--spring);
+  }
+
+  /* A finger or the mouse is on it. */
+  [data-slot="button"] {
+    transition-duration: 160ms;
+    transition-timing-function: ease-out;
+    &:active:not(:disabled) {
+      scale: 0.97;
+    }
+  }
+  [data-slot="tab-bar"] a {
+    transition:
+      scale 200ms var(--spring),
+      background-color 200ms,
+      color 200ms;
+    &:active {
+      scale: 0.93;
+    }
+  }
+  [data-slot="sidebar-menu-button"] > svg {
+    transition: scale 200ms var(--spring);
+  }
+  @media (hover: hover) {
+    [data-slot="sidebar-menu-button"]:hover > svg {
+      scale: 1.12;
+    }
+  }
+
+  /* The tick, only when somebody makes it. */
+  [data-slot="checkbox-indicator"] {
+    transition: scale 260ms var(--spring);
+    &[data-starting-style] {
+      scale: 0.3;
+    }
+  }
+
+  /* A group unfolds. */
+  [data-slot="collapsible-content"] {
+    height: var(--collapsible-panel-height);
+    overflow: clip;
+    overflow-clip-margin: 4px;
+    transition:
+      height 200ms ease-out,
+      opacity 200ms ease-out;
+    &[data-starting-style],
+    &[data-ending-style] {
+      height: 0;
+      opacity: 0;
+    }
+  }
+
+  /* There is something new. */
+  @keyframes count-in {
+    from {
+      scale: 0.6;
+    }
+  }
+  [data-slot="new-count"] {
+    animation: count-in 300ms var(--spring);
+  }
+}

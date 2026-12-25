@@ -11,6 +11,8 @@ struct Tabs: Decodable, Equatable {
     /// The name of an SF Symbol.
     let symbol: String
     let count: Int
+    /// A picture instead of the symbol and the title, such as somebody's face.
+    var image: String?
   }
   var tabs: [Tab]?
   var current: String?
@@ -65,8 +67,10 @@ struct Tabs: Decodable, Equatable {
           viewControllers = items.map { _ in PlaceController() }
         }
         for (controller, item) in zip(viewControllers ?? [], items) {
-          controller.tabBarItem.title = item.title
-          controller.tabBarItem.image = UIImage(systemName: item.symbol)
+          let face = item.image.flatMap { Data(base64Encoded: $0) }.flatMap { UIImage(data: $0, scale: 3) }
+          controller.tabBarItem.title = face == nil ? item.title : nil
+          controller.tabBarItem.image = face?.withRenderingMode(.alwaysOriginal) ?? UIImage(systemName: item.symbol)
+          controller.tabBarItem.accessibilityLabel = item.title
           controller.tabBarItem.badgeValue =
             item.count > 0 ? (item.count > 99 ? "99+" : String(item.count)) : nil
         }

@@ -6,7 +6,8 @@ import {
   createRelativePositionFromJSON,
   type Doc,
 } from "yjs";
-import { colorOf, nameAtCursor, toneOf } from "@/components/presence";
+import { nameAtCursor, toneOf } from "@/components/presence";
+import { colorOf } from "@/lib/faces";
 
 /** Moving the cursor should not send a message per pixel. */
 const SEND_MS = 80;

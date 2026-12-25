@@ -27,7 +27,7 @@ export function FileCard({ file, isInText, hasTarget }: FileCardProps) {
       <span className="relative">
         <Thumbnail
           file={file}
-          className="aspect-4/3 w-full rounded-2xl ring-1 ring-foreground/10 ring-inset"
+          className="lifts aspect-4/3 w-full rounded-2xl ring-1 ring-foreground/10 ring-inset"
         />
         {isInText && (
           <Badge variant="secondary" className="absolute top-2 left-2">

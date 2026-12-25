@@ -283,7 +283,7 @@ const Card = memo(function Card(props: CardProps) {
     <Item
       variant="outline"
       size="xs"
-      className="relative bg-card [-webkit-touch-callout:none]"
+      className="lifts relative bg-card [-webkit-touch-callout:none]"
       style={useOutline(id)}
       // The browser would drag the address instead of the card.
       render={

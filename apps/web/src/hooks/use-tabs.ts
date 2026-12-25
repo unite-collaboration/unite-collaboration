@@ -3,8 +3,10 @@ import { hasTabsInApp, onTabInApp, tellTabs } from "@/lib/app";
 import { hasTabs, type PlaceName, places, tabOf, tabs } from "@/lib/navigation";
 import { navigate, useAddress, useRoute } from "@/lib/route";
 import { useTheme } from "@/lib/theme";
+import { useFace } from "./use-face";
 import { useIsPhone } from "./use-mobile";
 import { useNews } from "./use-news";
+import { useOwnActor } from "./use-own-actor";
 
 const ON_TOP =
   '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [data-over-tabs]';
@@ -48,6 +50,7 @@ export function useTabs() {
   const news = useNews();
   const theme = useTheme();
   const isCovered = useIsCovered();
+  const face = useFace(useOwnActor(), hasTabsInApp());
   const isShown = isPhone && hasTabs(section, id);
   const current = tabOf(section, id);
   const shown = tabs.map(({ place, symbol }) => ({
@@ -61,7 +64,14 @@ export function useTabs() {
 
   // As text, so that nothing is told twice.
   const state = JSON.stringify({
-    tabs: shown.map(({ place, symbol, title, count }) => ({ place, symbol, title, count })),
+    tabs: shown.map(({ place, symbol, title, count }) => ({
+      place,
+      symbol,
+      title,
+      count,
+      // The face alone says whose page it is.
+      ...(place === "profile" && face && { image: face }),
+    })),
     current,
     isShown,
     isCovered,

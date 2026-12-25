@@ -18,6 +18,7 @@ import { useRecordsIn } from "@/hooks/use-text-files";
 import { connectAwareness, drawCursor } from "@/lib/awareness";
 import { textOfBlock } from "@/lib/blocks";
 import { editorDictionary } from "@/lib/editor-language";
+import { colorOf } from "@/lib/faces";
 import { problemOf, showableUrl } from "@/lib/files";
 import { t } from "@/lib/i18n";
 import { rememberedActor } from "@/lib/session";
@@ -32,7 +33,6 @@ import {
 } from "./editor-links";
 import { EditorMenu } from "./editor-menu";
 import { EditorView, editorSchema, isWordStart } from "./editor-view";
-import { colorOf } from "./presence";
 
 interface EditorProps {
   body: Body;

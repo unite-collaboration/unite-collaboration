@@ -78,7 +78,10 @@ function Property({ entity, field }: { entity: LocalEntity; field: AnyField }) {
     );
   }
   return (
-    <Field orientation="horizontal" className="*:data-[slot=field-label]:flex-none">
+    <Field
+      orientation="horizontal"
+      className="@max-[16rem]/field-group:flex-col @max-[16rem]/field-group:items-stretch @max-[16rem]/field-group:gap-0 *:data-[slot=field-label]:flex-none"
+    >
       <FieldLabel htmlFor={id} className="w-34 @md:w-44 font-normal text-muted-foreground">
         {labelFor(field, entity.data)}
       </FieldLabel>
