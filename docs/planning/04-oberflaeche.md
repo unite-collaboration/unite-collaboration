@@ -17,7 +17,8 @@ Stand: 23. Dezember 2026.
    Seite dahinter bleibt sichtbar. Was in einem Verknüpfungsfeld fehlt, legt man dort an und kehrt zurück.
 9. **Rechtsklick** auf jeden Eintrag, wo immer er steht, bietet das Häufigste an. Dasselbe steht auf seiner Seite hinter
    den drei Punkten.
-   Ein Klick öffnet die Seite. „In der Seitenleiste öffnen“ zeigt denselben Eintrag in einer Schublade über der Liste.
+   Ein Klick öffnet die Seite, irgendwo auf der Zeile oder Karte, nicht nur auf dem Titel. Der Status bleibt für sich
+   anklickbar. „In der Seitenleiste öffnen“ zeigt denselben Eintrag in einer Schublade über der Liste.
    Nichts verlässt sich auf Tabs oder Fenster des Browsers, denn unite soll auch in einer eigenen App laufen.
 10. **Jeder Status hat eine Farbe und ein Symbol,** überall dieselben. Grau: nicht begonnen. Blau: läuft. Bernstein: wartet.
     Grün: gelungen. Rot: nicht. Festgelegt in `choices.ts`.
@@ -131,18 +132,21 @@ Gesicht der Person. Überschriften im Text sind kleiner als der Titel.
 
 ## Wer gerade da ist
 
-Anwesenheit hat genau ein Zeichen: das **Fähnchen**, der Vorname in Weiß auf der Farbe der Person. Es sieht am Cursor im
-Text genauso aus wie an einer Karte. Ein Gesicht heißt immer etwas anderes, etwa wer zuständig ist.
+Anwesenheit hat genau ein Zeichen: einen kleinen **Kreis** mit Foto, Initialen oder Icon und einem **Ring** in der Farbe der Person.
+Der Name erscheint beim Zeigen. Ein Gesicht ohne Ring heißt etwas anderes, etwa wer zuständig ist. Claude ist immer orange, wem auch
+immer es gehört; kein Mensch bekommt diese Farbe. Nur der Cursor im Text trägt einen Namen, weil ein Gesicht dort zu klein wäre.
+
+Früher war das Zeichen ein Fähnchen mit Namen. Das war zu groß, vor allem bei Claude.
 
 - **Seitenleiste:** am Bereich, den jemand offen hat, auch ohne Eintrag, etwa Liquidität. Mehrere werden gezählt.
-  Eingeklappt stehen am Symbol nur die Initialen.
-- **Nachrichten:** In der Personenliste ist der Name selbst das Fähnchen, solange jemand da ist.
+  Eingeklappt sitzt der Kreis an der Ecke des Symbols.
+- **Nachrichten:** In der Personenliste hat das Gesicht einen Ring, solange jemand da ist.
 - **Kopfzeile:** nur wer dieselbe Seite offen hat. Wer geht, verschwindet dort und steht am neuen Bereich.
 - **Eintrag:** in Zeilen hinter dem Titel, auf Karten an der Kante, dazu ein Rahmen in der Farbe. Anklicken, Aufnehmen
   und Verschieben zählt schon. Wer an einer Position schreibt, ist auch am Angebot.
-- **Feld und Tabellenzelle:** Rahmen und Fähnchen an der Oberkante, ohne dass sich etwas verschiebt.
+- **Feld und Tabellenzelle:** Rahmen und Kreis an der Oberkante, ohne dass sich etwas verschiebt.
 
-Ein Stift im Fähnchen heißt: bearbeitet gerade. Ein Tab im Hintergrund zählt nicht als da. Niemand sieht sich selbst, auch
+Ein kleiner Stift am Kreis heißt: bearbeitet gerade. Ein Tab im Hintergrund zählt nicht als da. Niemand sieht sich selbst, auch
 nicht aus einem zweiten Tab.
 
 ## Hell und dunkel
@@ -176,7 +180,7 @@ Mit der Maus, am Telefon nach kurzem Halten, mit der Tastatur über Leertaste un
 weiterhin.
 
 - **Board:** in eine andere Spalte ändert Status oder Phase. Nur bei Tasks zählt auch der Platz in der Spalte,
-  alle anderen ordnen sich nach Datum.
+  alle anderen ordnen sich nach Datum. Ein langsamer Tipp, der nichts bewegt, öffnet die Karte.
 - **Dokumente:** nach oben und unten der Platz, zur Seite die Ebene. Was darin liegt, kommt mit.
 - **Positionen:** die Reihenfolge im Proposal. Wo es eng ist, stehen die Zahlen unter dem Titel.
 

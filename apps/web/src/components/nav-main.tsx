@@ -7,11 +7,12 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { usePeopleByPlace } from "@/hooks/use-presence";
+import { opensLink } from "@/lib/click";
 import { t } from "@/lib/i18n";
 import { navigation, type PlaceName, places } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { NewCount } from "./new-count";
-import { Flags } from "./presence";
+import { Circles } from "./presence";
 
 interface NavMainProps {
   current: PlaceName;
@@ -36,7 +37,8 @@ export function NavMain({ current, news }: NavMainProps) {
               const { title, icon: Icon } = places[name];
               const count = news[name] ?? 0;
               return (
-                <SidebarMenuItem key={name}>
+                // Also a click on whoever is there.
+                <SidebarMenuItem key={name} {...opensLink}>
                   <SidebarMenuButton
                     size="sm"
                     className="text-sm"
@@ -48,19 +50,19 @@ export function NavMain({ current, news }: NavMainProps) {
                     <Icon />
                     <span>{title}</span>
                   </SidebarMenuButton>
-                  <Flags
+                  <Circles
                     present={people.get(name) ?? []}
                     max={1}
                     className={cn(
-                      "pointer-events-none absolute top-2 right-2 group-data-[collapsible=icon]:hidden",
+                      "absolute top-1.75 right-2 cursor-pointer group-data-[collapsible=icon]:hidden",
                       count > 0 && "right-9",
                     )}
                   />
-                  <Flags
+                  <Circles
                     present={people.get(name) ?? []}
                     size="xs"
                     max={1}
-                    className="pointer-events-none absolute -top-0.5 -right-1 hidden gap-px group-data-[collapsible=icon]:inline-flex"
+                    className="absolute -top-0.5 -right-1 hidden cursor-pointer gap-1 group-data-[collapsible=icon]:inline-flex"
                   />
                   {count > 0 && (
                     <>

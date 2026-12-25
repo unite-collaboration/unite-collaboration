@@ -289,7 +289,9 @@
   max-width: 100%;
   align-items: center;
   gap: 0.25rem;
-  padding: 0 0.5rem 0 0.375rem;
+  /* As high as a line, without making it higher. The same as `style` in `components/mention.tsx`. */
+  margin-block: -1px;
+  padding: 1px 0.625rem;
   border: 1px solid var(--border);
   border-radius: 1rem;
   background: color-mix(in oklab, var(--input) 30%, transparent);
@@ -472,8 +474,7 @@
 }
 
 /*
- * Who is where: the name of a person on their colour, the same at a cursor in a text as at a record, a field
- * or a place in the sidebar. See `components/presence.tsx`.
+ * Who is where: their face with a ring in their colour, and at a cursor in a text their name on it. See `components/presence.tsx`.
  */
 :root {
   --person-light: 0%;
@@ -481,7 +482,7 @@
 .dark {
   --person-light: 8%;
 }
-.person-flag {
+.person-here {
   transition: opacity 0.2s ease-out;
   @starting-style {
     opacity: 0;
@@ -499,7 +500,7 @@
   border-radius: 1px;
   background: var(--person);
 }
-.person-cursor-flag {
+.person-cursor-name {
   position: absolute;
   /* Between the lines, so that the words above can still be read. */
   bottom: calc(100% - 4px);

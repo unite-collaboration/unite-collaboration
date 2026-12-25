@@ -10,8 +10,9 @@ import { rememberedActor } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { RecordIcon, RecordTitle } from "./record-badge";
 
+/** As high as a line. What it has more than its letters need is taken from around it, so that no line gets higher. */
 const style =
-  "mention inline-flex max-w-full items-center gap-1 rounded-full border bg-input/30 px-2 align-baseline font-medium text-[0.8125rem] text-foreground! leading-5 no-underline!";
+  "mention -my-px inline-flex max-w-full items-center gap-1 rounded-full border bg-input/30 px-2.5 py-px align-baseline font-medium text-[0.8125rem] text-foreground! leading-5 no-underline!";
 
 /**
  * Somebody or something named in a text. It always says what they are called now, wherever it was written.

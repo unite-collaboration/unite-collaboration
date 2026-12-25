@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/table";
 import type { Sorting } from "@/hooks/use-sorting";
 import { useSteady } from "@/hooks/use-steady";
+import { opensLink } from "@/lib/click";
 import { type Field, fieldOf, titleFieldOf } from "@/lib/fields";
 import { t } from "@/lib/i18n";
 import { hrefOf, titleOf, typeNames } from "@/lib/links";
@@ -38,7 +39,7 @@ interface RecordTableProps {
   sorting?: Sorting;
 }
 
-/** Records of a type. The title opens one. Only its status or stage can be changed right here. */
+/** Records of a type. A click anywhere in a row opens it. Only its status or stage can be changed right here. */
 export function RecordTable({
   type,
   entities,
@@ -223,14 +224,15 @@ const Row = memo(function Row(props: RowProps) {
     // Where columns do not fit, the title and the amount are above everything else there is to say.
     <TableRow
       data-record={entity.id}
-      className="group/row @max-lg:flex @max-lg:flex-wrap @max-lg:items-center @max-lg:gap-x-4 @max-lg:px-3 @max-lg:py-2 @max-lg:before:order-1 @max-lg:before:basis-full"
+      {...opensLink}
+      className="group/row cursor-pointer @max-lg:flex @max-lg:flex-wrap @max-lg:items-center @max-lg:gap-x-4 @max-lg:px-3 @max-lg:py-2 @max-lg:before:order-1 @max-lg:before:basis-full"
     >
       <TableCell className="whitespace-normal py-1.5 @max-lg:min-w-0 @max-lg:flex-1 @max-lg:px-0 @max-lg:py-1">
         <span
           className="flex items-center gap-2"
           style={{ paddingLeft: `${Math.min(depth, 10) * 1.25}rem` }}
         >
-          <a href={hrefOf(entity) + search} className="font-medium hover:underline">
+          <a href={hrefOf(entity) + search} className="font-medium group-hover/row:underline">
             <Live id={entity.id} field={title.name}>
               <RecordTitle entity={entity} />
             </Live>

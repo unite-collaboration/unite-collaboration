@@ -20,7 +20,7 @@ import { useSync } from "@/hooks/use-sync";
 import { t, translate } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { LinkButton } from "./link-button";
-import { Flags } from "./presence";
+import { Circles } from "./presence";
 import { RecordMenuArea } from "./record-menu";
 import { SavingState } from "./saving-state";
 
@@ -172,7 +172,7 @@ function Present({ recordId }: { recordId: string | undefined }) {
   const people = usePeopleHere(recordId);
   return (
     <section aria-label={t("Here right now")} className="flex shrink-0 empty:hidden">
-      <Flags present={people} size="default" max={3} className="max-sm:*:nth-[n+2]:hidden" />
+      <Circles present={people} size="default" max={3} className="max-sm:*:nth-[n+2]:hidden" />
     </section>
   );
 }
