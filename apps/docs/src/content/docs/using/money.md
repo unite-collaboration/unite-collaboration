@@ -30,6 +30,8 @@ description: From an opportunity to a proposal, to money in the bank, to what is
   day the proposal is valid. It is the next step of the opportunity, too. As long as nobody has planned one, the page of the proposal says so.
 - **Accepted:** the page of the proposal offers what usually comes next: to mark the opportunity as won, to plan the payment, and to start the
   project. Everything known is filled in and can be changed first. What is charged again and again becomes a recurring payment.
+  Payments you planned before there was a project become part of it. For each payment that is still to come, the page offers a task to
+  send the invoice.
 
 ## Good to know
 

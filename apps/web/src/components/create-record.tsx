@@ -9,7 +9,7 @@ import { PaperclipIcon, PlusIcon, XIcon } from "lucide-react";
 import { type FormEvent, type KeyboardEvent, lazy, Suspense, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import {
   Sheet,
   SheetClose,
@@ -254,6 +254,11 @@ function CreateForm(props: CreateFormProps) {
                   aria-invalid={isWrong(field)}
                   onChange={({ target }) => change(field.name, target.value)}
                 />
+                {isAskingAgain(field, known) && (
+                  <FieldDescription className="pt-1 text-xs">
+                    {t("It will be under Today on that day")}
+                  </FieldDescription>
+                )}
                 {isChecked && field.name === missing?.field && (
                   <FieldError className="pt-1">
                     {missing.field === "assigneeId"
@@ -309,6 +314,10 @@ function CreateForm(props: CreateFormProps) {
     </form>
   );
 }
+
+/** Nobody would look for it among what waits. */
+const isAskingAgain = ({ name }: AnyField, data: EntityData) =>
+  name === "dueOn" && "waitingFor" in data && data.status === "waiting" && data.dueOn !== null;
 
 const isEmpty = (value: string | undefined) => !value?.trim();
 

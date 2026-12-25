@@ -937,7 +937,17 @@ export const german = {
     "Versendet. Noch ist nicht geplant, wann jemand nachfragt.",
   "“{title}” was sent": "„{title}“ ist versendet",
   "“{title}” was accepted": "„{title}“ ist angenommen",
-  "Accepted. Everything is planned.": "Angenommen. Alles ist geplant.",
+  "Accepted. The project and the payment are set up.":
+    "Angenommen. Projekt und Zahlung sind angelegt.",
+  "Accepted. The project and {n} payments are set up.":
+    "Angenommen. Das Projekt und {n} Zahlungen sind angelegt.",
+  "Accepted. The project is set up.": "Angenommen. Das Projekt ist angelegt.",
+  "Send the invoice": "Rechnung schicken",
+  "Send the invoice for “{title}”": "Rechnung für „{title}“ schicken",
+  "Mark as accepted": "Als angenommen markieren",
+  "Something has come of this idea, but it is still not decided.":
+    "Aus dieser Idee ist schon etwas geworden, sie ist aber noch offen.",
+  "It will be under Today on that day": "Erscheint an diesem Tag unter Heute",
   "Accepted. This is what usually comes next:": "Angenommen. So geht es meistens weiter:",
   "Mark the opportunity as won": "Als gewonnen markieren",
   "Plan the payment": "Zahlung planen",

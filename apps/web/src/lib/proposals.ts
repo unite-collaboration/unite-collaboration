@@ -67,3 +67,60 @@ export function projectFromProposal(client: SyncClient, proposal: Proposal): Nex
     suggest: { name: opportunity?.data.name ?? title },
   };
 }
+
+/**
+ * What was planned before there was a project belongs to it as well: the payments of the proposals it comes
+ * from. Those that have a project already keep it.
+ */
+export function bringPayments(client: SyncClient, projectId: string) {
+  const project = client.get(projectId) as LocalEntity<"project"> | undefined;
+  const opportunityId = project?.data.opportunityId;
+  const from = new Set(
+    client
+      .list("proposal")
+      .filter(
+        ({ data }) =>
+          data.projectId === projectId ||
+          (opportunityId && data.opportunityId === opportunityId && data.status === "accepted"),
+      )
+      .map(({ id }) => id),
+  );
+  for (const type of ["payment", "recurring_payment"] as const) {
+    for (const { id, data } of client.list(type)) {
+      if (data.projectId || !data.proposalId || !from.has(data.proposalId)) continue;
+      void client.update(type, id, { projectId });
+    }
+  }
+}
+
+/** Usually, people have to be paid for it. That is a guess to begin with, and easy to change. */
+export const DAYS_TO_PAY = 30;
+
+/** The first payment that is still to come and that nobody has a task for, such as sending the invoice. */
+export const paymentToInvoice = (client: SyncClient, payments: readonly LocalEntity<"payment">[]) =>
+  payments
+    .filter(({ id, data }) => {
+      const isOpen = data.direction === "in" && !data.paidOn && data.amount > 0;
+      return isOpen && !tasksAbout(client, id).length;
+    })
+    .toSorted((a, b) => a.data.dueOn.localeCompare(b.data.dueOn))[0];
+
+/** Nobody pays without an invoice. It goes out early enough for the day the money is planned for. */
+export function sendInvoice(
+  { id, data }: LocalEntity<"payment">,
+  assigneeId: string | null,
+  today: string,
+): NextRecord {
+  const early = addDays(data.dueOn, -DAYS_TO_PAY);
+  return {
+    type: "task",
+    preset: {
+      aboutId: id,
+      projectId: data.projectId,
+      status: "next",
+      assigneeId,
+      dueOn: early > today ? early : today,
+    },
+    suggest: { title: t("Send the invoice for “{title}”", { title: data.title }) },
+  };
+}

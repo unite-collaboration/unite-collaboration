@@ -1,11 +1,14 @@
 import type { LocalEntity } from "@unite/sync";
+import { LightbulbIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useChange } from "@/hooks/use-change";
 import { useClient, useList } from "@/hooks/use-sync";
 import { n, t } from "@/lib/i18n";
 import { companiesBehind, outcomesOf, statementsAbout } from "@/lib/statements";
 import { countDone, tasksInside } from "@/lib/subtasks";
 import { AddRecord } from "./add-record";
+import { Note } from "./note";
 import { Picker } from "./picker";
 import { LongField } from "./record-fields";
 import { RecordRow, RecordRows } from "./record-rows";
@@ -18,13 +21,15 @@ export function IdeaContent({ entity }: { entity: LocalEntity }) {
   return (
     <>
       <LongField entity={entity} name="need" />
-      <Outcomes id={entity.id} />
+      <Outcomes idea={entity as LocalEntity as LocalEntity<"idea">} />
       <Statements id={entity.id} />
     </>
   );
 }
 
-function Outcomes({ id }: { id: string }) {
+function Outcomes({ idea }: { idea: LocalEntity<"idea"> }) {
+  const { id, data } = idea;
+  const change = useChange();
   const client = useClient();
   useList("task");
   useList("project");
@@ -35,11 +40,29 @@ function Outcomes({ id }: { id: string }) {
       title={t("What it leads to")}
       action={
         <>
-          <AddRecord type="project" label={t("Project")} sourceId={id} />
+          <AddRecord
+            type="project"
+            label={t("Project")}
+            sourceId={id}
+            suggest={{ name: data.title }}
+          />
           <AddRecord type="task" label={t("Task")} sourceId={id} />
         </>
       }
     >
+      {outcomes.length > 0 && data.status === "open" && (
+        <Note
+          icon={LightbulbIcon}
+          tone="amber"
+          action={
+            <Button size="sm" onClick={() => void change(idea, { status: "accepted" })}>
+              {t("Mark as accepted")}
+            </Button>
+          }
+        >
+          {t("Something has come of this idea, but it is still not decided.")}
+        </Note>
+      )}
       {outcomes.length > 0 ? (
         <TableFrame>
           <ul className="flex flex-col divide-y">
