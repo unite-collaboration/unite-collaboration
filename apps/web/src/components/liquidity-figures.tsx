@@ -5,11 +5,21 @@ import { shortDay } from "@/lib/fields";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
+interface Figure {
+  title: string;
+  value: string;
+  note: string;
+  isBad?: boolean;
+  /** What it would be if things go less well. */
+  doubt?: string;
+  isDoubtBad?: boolean;
+}
+
 /** Whether the money lasts, in four numbers. */
 export function LiquidityFigures({ weeks }: { weeks: number }) {
   const money = useMoney();
-  const { latest, lowest, ...total } = useForecast(weeks);
-  const cards = [
+  const { latest, lowest, overdue, ...total } = useForecast(weeks);
+  const cards: Figure[] = [
     {
       title: t("In the bank"),
       value: latest ? money(latest.amount, 0) : t("Unknown"),
@@ -22,6 +32,12 @@ export function LiquidityFigures({ weeks }: { weeks: number }) {
       value: money(lowest.balance, 0),
       note: t("In the week from {day}", { day: shortDay(lowest.from) }),
       isBad: lowest.balance < 0,
+      ...(overdue > 0 && {
+        doubt: t("{amount} without overdue income", {
+          amount: money(lowest.balance - overdue, 0),
+        }),
+        isDoubtBad: lowest.balance < overdue,
+      }),
     },
     {
       title: t("Coming in"),
@@ -36,7 +52,7 @@ export function LiquidityFigures({ weeks }: { weeks: number }) {
   ];
   return (
     <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-      {cards.map(({ title, value, note, isBad }) => (
+      {cards.map(({ title, value, note, isBad, doubt, isDoubtBad }) => (
         <Card key={title} size="sm">
           <CardHeader>
             <CardDescription>{title}</CardDescription>
@@ -46,7 +62,10 @@ export function LiquidityFigures({ weeks }: { weeks: number }) {
               {value}
             </CardTitle>
           </CardHeader>
-          <CardFooter className="text-muted-foreground">{note}</CardFooter>
+          <CardFooter className="flex-col items-start gap-1 text-muted-foreground">
+            {note}
+            {doubt && <span className={cn(isDoubtBad && "text-destructive")}>{doubt}</span>}
+          </CardFooter>
         </Card>
       ))}
     </div>

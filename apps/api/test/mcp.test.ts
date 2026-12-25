@@ -212,6 +212,19 @@ it("works through the whole chain from a contact to the money", async () => {
   await call("create_balance", { on: today, amount: 500 });
   await call("create_payment", { title: "Half", direction: "in", amount: 250, dueOn: today });
   expect(await call("forecast", { weeks: 1 })).toMatchObject([{ in: 250, balance: 750 }]);
+  // What is late is named, because it counts and yet may never come.
+  const late = { title: "Late", direction: "in", amount: 5, dueOn: "2020-01-01" };
+  const { id: lateId } = await call<Made>("create_payment", late);
+  expect(await call("forecast", { weeks: 1 })).toEqual([
+    {
+      from: today,
+      in: 255,
+      out: 0,
+      balance: 755,
+      overdue: [{ id: lateId, title: "Late", direction: "in", amount: 5, on: "2020-01-01" }],
+    },
+  ]);
+  await call("delete", { type: "payment", id: lateId });
   const { id: recurringId } = await call<Made>("create_recurring_payment", {
     title: "Rent",
     direction: "out",

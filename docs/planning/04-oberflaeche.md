@@ -57,8 +57,10 @@ Im eigenen Menü gibt es nur das Konto und das Abmelden: Alles andere steht in d
 
 - **Today** beantwortet morgens: Was muss ich tun, wen treffe ich, was ist neu? Der Tag in einer Zeile,
   dann drei gerahmte Karten: eigene Aufgaben (überfällig, heute fällig, nächste 7 Tage, als Nächstes ohne Datum), Meetings Tag für Tag mit der Uhrzeit vorne, Inbox.
-- **Inbox** ist fertig, wenn sie leer ist. Öffnen erledigt einen Eintrag. Was von heute ist, steht für
-  sich.
+  Bei „Wartet“ steht, auf wen, und das Datum heißt „Nachhaken“: Sonst hält man sich selbst für am Zug.
+- **Inbox** ist fertig, wenn sie leer ist. Öffnen heißt nur gelesen, erst das Häkchen erledigt einen Eintrag. Erledigtes ist
+  30 Tage lang einen Reiter weiter und lässt sich zurückholen. Jede Zeile nennt, wozu der Eintrag gehört. Was von heute ist,
+  steht für sich.
 - **Messages:** links alle Personen und darunter die Gruppen, rechts der Chat. Ein Klick auf einen Namen genügt,
   auch wenn noch nichts geschrieben wurde. Am Telefon nacheinander. Jeder Tag
   beginnt mit einer Linie. Dateien, Antworten auf
@@ -80,7 +82,7 @@ Im eigenen Menü gibt es nur das Konto und das Abmelden: Alles andere steht in d
 - **Files** erkennt man am Bild, deshalb eine Galerie.
 - **Tabellen am Telefon:** werden zu Listen. Oben Titel und Betrag, darunter, was ausgefüllt ist. Der Kopf
   bleibt zum Sortieren.
-- **Liquidity:** Kontostand, tiefster Punkt, Ein- und Ausgänge, dann der Verlauf über 13 Wochen. Die
+- **Liquidity:** Kontostand, tiefster Punkt (auch ohne überfällige Einnahmen), Ein- und Ausgänge, dann der Verlauf über 13 Wochen. Jede Woche klappt auf und nennt ihre Zahlungen; mit Überfälligem ist sie von Anfang an offen. Die
   schwächste Woche ist markiert.
 - **Settings:** eine eigene Leiste mit zwei Gruppen: _Personal_ (nur für mich) und _Workspace_ (für alle).
 - **Trash:** eine Tabelle mit Typ, wer gelöscht hat und wie lange noch Zeit ist.

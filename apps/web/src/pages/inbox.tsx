@@ -4,26 +4,30 @@ import { NewsList } from "@/components/news-list";
 import { Nothing } from "@/components/nothing";
 import { Page } from "@/components/page";
 import { Section } from "@/components/section";
+import { Toolbar, Views } from "@/components/toolbar";
 import { Button } from "@/components/ui/button";
 import { useInbox } from "@/hooks/use-inbox";
 import { dayOf, useToday } from "@/hooks/use-today";
 import { t } from "@/lib/i18n";
-import { navigate } from "@/lib/route";
+import { navigate, useAddress } from "@/lib/route";
 
-/** What others want from this person. What is dealt with goes away, so that empty means finished. */
+/** What others want from this person. What is dealt with moves to a list of its own, so that empty means finished. */
 export function InboxPage() {
-  const { items, done } = useInbox();
+  const { items, finished, done } = useInbox();
   const today = useToday();
+  const view = new URLSearchParams(useAddress().query).get("view") === "done" ? "done" : "open";
+  const listed = view === "done" ? finished : items;
   const isNew = ({ at }: (typeof items)[number]) => dayOf(at) === today;
   const groups = [
-    { title: t("Today"), news: items.filter(isNew) },
-    { title: t("Earlier"), news: items.filter((item) => !isNew(item)) },
+    { title: t("Today"), news: listed.filter(isNew) },
+    { title: t("Earlier"), news: listed.filter((item) => !isNew(item)) },
   ].filter(({ news }) => news.length > 0);
   return (
     <Page
       title={t("Inbox")}
       layout="narrow"
       actions={
+        view === "open" &&
         items.length > 0 && (
           <Button variant="outline" size="sm" onClick={() => done(items.map(({ id }) => id))}>
             <CheckCheckIcon data-icon="inline-start" />
@@ -32,7 +36,24 @@ export function InboxPage() {
         )
       }
     >
-      {items.length === 0 && (
+      <Toolbar>
+        <Views
+          views={[
+            { id: "open", title: t("To do") },
+            { id: "done", title: t("Done") },
+          ]}
+          current={view}
+          onChange={(id) =>
+            navigate(id === "done" ? "/inbox?view=done" : "/inbox", { replace: true })
+          }
+        />
+      </Toolbar>
+      {view === "done" && listed.length === 0 && (
+        <Nothing icon={CheckCheckIcon} title={t("Nothing done yet")}>
+          {t("What you tick off is here for 30 days, and can be put back.")}
+        </Nothing>
+      )}
+      {view === "open" && listed.length === 0 && (
         <Nothing icon={InboxIcon} title={t("Nothing new")}>
           {t("Here you find out when somebody mentions you, assigns you a task or answers you.")}
         </Nothing>
@@ -48,11 +69,12 @@ export function InboxPage() {
 
 /** Where a notification or an email leads: to what it is about. Until that has arrived, the inbox is here. */
 export function OpenNews({ id }: { id: string }) {
-  const { items, done } = useInbox();
-  const href = items.find((item) => item.id === id)?.href;
+  const { items, finished, read } = useInbox();
+  const item = [...items, ...finished].find((each) => each.id === id);
+  const href = item?.href;
   useEffect(() => {
-    if (!href) return;
-    done([id]);
+    if (!item || !href) return;
+    read(item);
     navigate(href, { replace: true });
   }, [href]);
   return <InboxPage />;

@@ -51,10 +51,12 @@ description: From an opportunity to a proposal, to money in the bank, to what is
 
 ## How the forecast is calculated
 
-_Liquidity_ shows the balance at the end of each week, 13 weeks ahead, and marks the lowest one.
+_Liquidity_ shows the balance at the end of each week, 13 weeks ahead, and marks the lowest one. Open a week to see
+the payments it is made of.
 
 - It starts with the newest bank balance you entered, and adds what was paid since that day.
-- What is overdue counts as if it came in the first week.
+- What is overdue counts as if it came in the first week. That week is open from the start and says since when it is overdue.
+  Next to the lowest balance is what it would be without the overdue money that you are waiting for.
 - Every amount is weighted with its probability: 1,000 € at 50 % count as 500 €.
 - Recurring payments count on each of their dates. A payment for one of these dates takes its place.
 

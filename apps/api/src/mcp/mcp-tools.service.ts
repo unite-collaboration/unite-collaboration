@@ -192,7 +192,7 @@ export class McpToolsService {
       "forecast",
       {
         description:
-          "How the bank balance will develop, week by week, from the newest balance and all payments, also recurring ones. In cents.",
+          "How the bank balance will develop, week by week, from the newest balance and all payments, also recurring ones. In cents. What is overdue counts in the first week and is listed there, because nobody knows when it comes.",
         inputSchema: { weeks: z.int().min(1).max(104).default(13) },
         annotations: { readOnlyHint: true },
       },
@@ -203,14 +203,26 @@ export class McpToolsService {
           this.entities.all(actor, "recurring_payment") as Promise<Entity<"recurring_payment">[]>,
         ]);
         const today = new Date().toISOString().slice(0, 10);
+        const result = forecast(
+          balances.map(({ data }) => data),
+          payments,
+          recurring,
+          today,
+          weeks,
+        );
         return json(
-          forecast(
-            balances.map(({ data }) => data),
-            payments.map(({ data }) => data),
-            recurring,
-            today,
-            weeks,
-          ),
+          result.map(({ items, ...week }) => {
+            const overdue = items
+              .filter(({ isOverdue }) => isOverdue)
+              .map(({ id, title, direction, amount, on }) => ({
+                id,
+                title,
+                direction,
+                amount,
+                on,
+              }));
+            return { ...week, ...(overdue.length > 0 && { overdue }) };
+          }),
         );
       },
     );

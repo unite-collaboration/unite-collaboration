@@ -10,7 +10,7 @@ import {
   type EntityDataByType,
   type Language,
 } from "@unite/contracts";
-import { and, asc, eq, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
 import type { Subscription } from "rxjs";
 import { ActorsService } from "../actors/actors.service.js";
 import { Loop } from "../background/loop.js";
@@ -181,7 +181,16 @@ export class AlertsService implements OnApplicationBootstrap, OnApplicationShutd
       .from(notification)
       .innerJoin(entity, eq(entity.id, notification.id))
       .where(
-        and(inArray(notification.id, ids), eq(notification.done, false), isNull(entity.deletedAt)),
+        and(
+          inArray(notification.id, ids),
+          eq(notification.done, false),
+          // Devices know the time only to the millisecond.
+          or(
+            isNull(notification.readAt),
+            lt(notification.readAt, sql`date_trunc('milliseconds', ${entity.updatedAt})`),
+          ),
+          isNull(entity.deletedAt),
+        ),
       )
       .orderBy(asc(entity.updatedAt));
     if (!rows.length) return [];

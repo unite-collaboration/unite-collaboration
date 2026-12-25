@@ -1,4 +1,4 @@
-import { forecast } from "@unite/contracts";
+import { forecast, overdueIncomeOf } from "@unite/contracts";
 import { useMemo } from "react";
 import { useList } from "./use-sync";
 import { useToday } from "./use-today";
@@ -19,7 +19,7 @@ export function useForecast(weeks = 13) {
       );
     const result = forecast(
       balances.map(({ data }) => data),
-      payments.map(({ data }) => data),
+      payments,
       recurring,
       today,
       weeks,
@@ -29,6 +29,8 @@ export function useForecast(weeks = 13) {
       latest,
       lowest,
       weeks: result,
+      /** Counted as if it came at once. Whether it does is another question. */
+      overdue: overdueIncomeOf(result),
       in: result.reduce((sum, week) => sum + week.in, 0),
       out: result.reduce((sum, week) => sum + week.out, 0),
     };

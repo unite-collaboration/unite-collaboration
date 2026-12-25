@@ -158,7 +158,7 @@ Bei Bedarf später: wiederkehrende Tasks.
 ## Benachrichtigungen
 
 Was in die Inbox kommt, geht sofort an die Geräte der Person und nach einer Stunde als E-Mail, wenn es
-niemand geöffnet hat, gesammelt in einer. Was zu senden ist, wird zusammen mit dem Inbox-Eintrag gespeichert.
+niemand geöffnet hat (`readAt` am Eintrag, Lesen ist nicht Erledigen), gesammelt in einer. Was zu senden ist, wird zusammen mit dem Inbox-Eintrag gespeichert.
 E-Mails nennen den Titel, nicht den Inhalt. Nachrichten in Unterhaltungen ohne Erwähnung melden sich nicht.
 
 Ein Gerät hat eine Art (`push_kind`), und jede Art

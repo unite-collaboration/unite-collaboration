@@ -169,6 +169,13 @@
       "when": 1798181026551,
       "tag": "0023_remarkable_deadpool",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798181936934,
+      "tag": "0024_nasty_wolfpack",
+      "breakpoints": true
     }
   ]
 }

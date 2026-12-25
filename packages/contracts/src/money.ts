@@ -85,6 +85,22 @@ export function billingOf(gross: number, payments: readonly Payment[]) {
   return { paid, planned, unplanned: gross - paid - planned };
 }
 
+/** A payment, or one date of a recurring one, as the forecast counts it. */
+export interface ForecastItem {
+  /** Of the payment or the recurring payment. */
+  id: string;
+  title: string;
+  direction: Payment["direction"];
+  /** Weighted with its probability. */
+  amount: number;
+  probability: number;
+  /** When it is due, or was paid. */
+  on: string;
+  isPaid: boolean;
+  /** Should have been paid by now. It counts in the first week, but nobody knows when it comes. */
+  isOverdue: boolean;
+}
+
 export interface ForecastWeek {
   /** First day of the week. */
   from: string;
@@ -92,6 +108,8 @@ export interface ForecastWeek {
   out: number;
   /** Expected at the end of the week. */
   balance: number;
+  /** What `in` and `out` are made of, by day. */
+  items: ForecastItem[];
 }
 
 /**
@@ -101,7 +119,7 @@ export interface ForecastWeek {
  */
 export function forecast(
   balances: readonly Balance[],
-  payments: readonly Payment[],
+  payments: readonly { id: string; data: Payment }[],
   recurring: readonly { id: string; data: RecurringPayment }[],
   today: string,
   weeks = 13,
@@ -118,10 +136,11 @@ export function forecast(
     in: 0,
     out: 0,
     balance: 0,
+    items: [],
   }));
 
-  const count = (payment: Payment | RecurringPayment, on: string, isPaid: boolean) => {
-    const { direction, amount, probability } = payment;
+  const count = (id: string, data: Payment | RecurringPayment, on: string, isPaid: boolean) => {
+    const { title, direction, amount, probability } = data;
     if (isPaid && on <= today) {
       // Already part of a balance noted on that day or later.
       if (start && on > start.on) balance += direction === "in" ? amount : -amount;
@@ -129,27 +148,40 @@ export function forecast(
     }
     const index = Math.max(0, Math.floor((toTime(on) - toTime(today)) / (7 * 86_400_000)));
     const week = result[index];
-    if (week) week[direction] += isPaid ? amount : Math.round((amount * probability) / 100);
+    if (!week) return;
+    const counted = isPaid ? amount : Math.round((amount * probability) / 100);
+    week[direction] += counted;
+    if (!counted) return;
+    const isOverdue = !isPaid && on < today;
+    week.items.push({ id, title, direction, amount: counted, probability, on, isPaid, isOverdue });
   };
   const replaced = new Set<string>();
-  for (const payment of payments) {
-    const { dueOn, paidOn, recurringId, recurringOn } = payment;
-    count(payment, paidOn ?? dueOn, paidOn !== null);
+  for (const { id, data } of payments) {
+    const { dueOn, paidOn, recurringId, recurringOn } = data;
+    count(id, data, paidOn ?? dueOn, paidOn !== null);
     if (recurringId) replaced.add(`${recurringId} ${recurringOn}`);
   }
   const end = addDays(today, weeks * 7 - 1);
   for (const { id, data } of recurring) {
     for (const on of datesOf(data, end)) {
       if (replaced.has(`${id} ${on}`)) continue;
-      count(data, on, data.settledUntil !== null && on <= data.settledUntil);
+      count(id, data, on, data.settledUntil !== null && on <= data.settledUntil);
     }
   }
   for (const week of result) {
     balance += week.in - week.out;
     week.balance = balance;
+    week.items.sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0));
   }
   return result;
 }
+
+/** What should have come in by now. Without it, every balance of the forecast is that much lower. */
+export const overdueIncomeOf = (weeks: readonly ForecastWeek[]): number =>
+  weeks
+    .flatMap(({ items }) => items)
+    .filter(({ isOverdue, direction }) => isOverdue && direction === "in")
+    .reduce((sum, { amount }) => sum + amount, 0);
 
 /** On which days a recurring payment is due, up to and including `until`. */
 export function datesOf(

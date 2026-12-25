@@ -13,8 +13,8 @@ Type `@` in a comment to choose a person, or Claude. To comment on a part of a
 text, see [Documents](/docs/using/documents/#comment-on-the-text).
 
 Your inbox shows when somebody mentions you in a comment or a text, assigns something to you, or comments on something you are
-responsible for or have commented on. Opening an entry clears it. Only you, and your own agent, can see
-your inbox.
+responsible for or have commented on. Opening an entry only marks it as read. It stays until you tick it off. What you have
+ticked off is under _Done_ for 30 days, where you can put it back. Only you, and your own agent, can see your inbox.
 
 Turn on notifications in the settings to hear of it on your phone or computer at once. What you do not open
 within an hour also comes as an email, unless you turn that off.
