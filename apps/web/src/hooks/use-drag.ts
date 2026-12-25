@@ -1,9 +1,9 @@
 import {
   type Announcements,
-  type DragEndEvent,
   KeyboardSensor,
   MouseSensor,
-  TouchSensor,
+  type SensorInstance,
+  type SensorProps,
   type UniqueIdentifier,
   useSensor,
   useSensors,
@@ -30,12 +30,80 @@ export function holdClicks() {
   };
 }
 
-/** How far a finger may slip and still not have moved anything. */
-const SLIP_PX = 5;
+/** Whoever moves sooner wants to scroll. */
+const HOLD_MS = 200;
+/** How far a finger may slip and still rest. The same as for the menu. */
+const SLIP_PX = 10;
+const MENU = '[data-slot="context-menu-content"]';
 
-/** A finger that rested long enough to pick something up, but only wanted to tap it. */
-export const isSlowTap = ({ activatorEvent, delta }: DragEndEvent) =>
-  "touches" in activatorEvent && Math.hypot(delta.x, delta.y) < SLIP_PX;
+const pointOf = ({ touches: [touch] }: TouchEvent) =>
+  touch && { x: touch.clientX, y: touch.clientY };
+
+/**
+ * A finger that rests for a moment and then moves drags. If it goes on resting, the menu of the record opens, see
+ * `RecordMenuArea`, and if it lets go before that, it was a tap. So nothing is picked up before the finger moves.
+ */
+class HoldSensor implements SensorInstance {
+  static activators = [
+    {
+      eventName: "onTouchStart" as const,
+      handler: ({ nativeEvent }: { nativeEvent: TouchEvent }) => nativeEvent.touches.length === 1,
+    },
+  ];
+  /** Safari only lets a finger drag if something has listened from the start. */
+  static setup() {
+    const nothing = () => {};
+    addEventListener("touchmove", nothing, { passive: false });
+    return () => removeEventListener("touchmove", nothing);
+  }
+
+  autoScrollEnabled = true;
+  private isDragging = false;
+  private readonly start;
+  private readonly listening = new AbortController();
+
+  constructor(private readonly props: SensorProps<object>) {
+    const event = props.event as TouchEvent;
+    this.start = pointOf(event) ?? { x: 0, y: 0 };
+    const { signal } = this.listening;
+    // They keep going to where the finger came down, also when that is no longer on the page.
+    const target = event.target ?? document;
+    target.addEventListener("touchmove", (each) => this.move(each as TouchEvent), {
+      passive: false,
+      signal,
+    });
+    target.addEventListener("touchend", () => this.stop(props.onEnd), { signal });
+    target.addEventListener("touchcancel", () => this.stop(props.onCancel), { signal });
+    addEventListener("resize", () => this.stop(props.onCancel), { signal });
+    document.addEventListener("visibilitychange", () => this.stop(props.onCancel), { signal });
+  }
+
+  private move(event: TouchEvent) {
+    const point = pointOf(event);
+    if (!point) return;
+    if (!this.isDragging) {
+      const isResting =
+        Math.max(Math.abs(point.x - this.start.x), Math.abs(point.y - this.start.y)) <= SLIP_PX;
+      const hasHeld = event.timeStamp - this.props.event.timeStamp >= HOLD_MS;
+      // When it happened, not when a busy page hears of it. From here on, the browser must not start to scroll.
+      if (hasHeld && event.cancelable) event.preventDefault();
+      if (isResting) return;
+      if (!hasHeld || event.touches.length > 1 || document.querySelector(MENU)) {
+        return this.stop(this.props.onCancel);
+      }
+      this.isDragging = true;
+      this.props.onStart(this.start);
+    }
+    if (event.cancelable) event.preventDefault();
+    this.props.onMove(point);
+  }
+
+  private stop(tell: () => void) {
+    this.listening.abort();
+    if (!this.isDragging) this.props.onAbort(this.props.active);
+    tell();
+  }
+}
 
 /**
  * The ways to drag something: with the mouse, with a finger that rests for a moment, so that scrolling
@@ -44,7 +112,7 @@ export const isSlowTap = ({ activatorEvent, delta }: DragEndEvent) =>
 export function useDragSensors(coordinateGetter: Coordinates = sortableKeyboardCoordinates) {
   return useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
+    useSensor(HoldSensor, {}),
     useSensor(KeyboardSensor, {
       coordinateGetter,
       keyboardCodes: { start: ["Space"], cancel: ["Escape"], end: ["Space", "Enter"] },

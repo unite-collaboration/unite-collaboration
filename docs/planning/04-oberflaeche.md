@@ -1,11 +1,11 @@
 # Oberfläche
 
-Stand: 23. Dezember 2026.
+Stand: 25. Dezember 2026.
 
 ## Regeln für jede Seite
 
 1. **Ein Rahmen.** Links die Seitenleiste: wo bin ich. Oben die Kopfzeile: der Weg hierher, wer da ist und ganz
-   rechts, was ich tun kann. „Neu“ steht immer an derselben Stelle.
+   rechts, was ich tun kann. „Neu“ steht immer an derselben Stelle. Am Telefon gibt es statt der Seitenleiste Tabs, siehe unten.
 2. **Zwei Arten von Seiten.** Eine Liste oder ein Eintrag. Wer eine Liste kennt, kennt alle; ebenso bei Einträgen.
 3. **Ein Name pro Ort.** Seitenleiste, Kopfzeile und Suche lesen ihn aus `navigation.ts`.
 4. **Die Adresse weiß alles.** Filter, Ansicht und offener Reiter stehen darin, ohne `#`: `/tasks?who=me`. Alte Adressen mit `#`
@@ -15,7 +15,7 @@ Stand: 23. Dezember 2026.
 7. **Löschen fragt nicht,** denn der Papierkorb hebt es auf. Endgültiges fragt.
 8. **Anlegen in einer Schublade von rechts,** nie in einem kleinen Fenster: alle Felder, Text und Dateien auf einmal. Die
    Seite dahinter bleibt sichtbar. Was in einem Verknüpfungsfeld fehlt, legt man dort an und kehrt zurück.
-9. **Rechtsklick** auf jeden Eintrag, wo immer er steht, bietet das Häufigste an. Dasselbe steht auf seiner Seite hinter
+9. **Rechtsklick** auf jeden Eintrag, wo immer er steht, am Telefon ein ruhender Finger, bietet das Häufigste an. Dasselbe steht auf seiner Seite hinter
    den drei Punkten.
    Ein Klick öffnet die Seite, irgendwo auf der Zeile oder Karte, nicht nur auf dem Titel. Der Status bleibt für sich
    anklickbar. „In der Seitenleiste öffnen“ zeigt denselben Eintrag in einer Schublade über der Liste.
@@ -172,6 +172,19 @@ die Person, und verschwindet beim Abmelden. Farben kommen immer aus dem Theme, n
 Deutsch oder Englisch, von sich aus wie der Browser, umstellbar in den Settings. Jeder Text steht im Code auf Englisch in
 `t()`, die Übersetzung in `german.ts`. Fehlt eine, schlägt die Typprüfung an. Wir sagen „du“.
 
+## Am Telefon
+
+Unten sind vier Tabs: **Heute, Nachrichten, Dokumente, Mehr**. „Mehr“ ist eine Seite mit der Suche und allem Übrigen, in den Gruppen der
+Seitenleiste. Oben rechts stehen auf jedem Tab der Eingang und das eigene Gesicht mit dem Menü des Accounts. Ein eigener Tab dafür
+nähme den Platz von etwas, das man öfter braucht.
+
+- Auf allem anderen steht oben links ein Pfeil. Er führt dorthin, woher jemand kam, sonst zur Liste.
+- Ein Eintrag und ein Gespräch haben den ganzen Bildschirm, denn dort ist unten etwas zum Schreiben. Tabs gibt es dann keine.
+- Was über der Seite schwebt, ist aus Glas (`glass` in `index.css`). Die Kopfzeile hat keine Kante, der Inhalt läuft unter ihr aus, auch unter
+  der Statusleiste des Systems.
+- In der App für iOS zeichnet das System die Tabs, im Browser die Seite, an derselben Stelle. Was darin steht, sagt immer die Seite.
+- Ein iPad ist breit genug für die Seitenleiste.
+
 ## Fenster als App
 
 Installiert reicht unite bis an den oberen Rand des Fensters. Wo das nicht geht, trennt eine Linie Fenster und App.
@@ -189,11 +202,11 @@ auf der Seite. Wer abbricht, ändert nichts.
 
 ## Verschieben
 
-Mit der Maus, am Telefon nach kurzem Halten, mit der Tastatur über Leertaste und Pfeile. Ein Klick öffnet
+Mit der Maus, am Telefon nach kurzem Halten und erst, wenn sich der Finger bewegt (ruht er weiter, öffnet sich das Menü), mit der Tastatur über Leertaste und Pfeile. Ein Klick öffnet
 weiterhin.
 
 - **Board:** in eine andere Spalte ändert Status oder Phase. Nur bei Tasks zählt auch der Platz in der Spalte,
-  alle anderen ordnen sich nach Datum. Ein langsamer Tipp, der nichts bewegt, öffnet die Karte.
+  alle anderen ordnen sich nach Datum.
 - **Dokumente:** nach oben und unten der Platz, zur Seite die Ebene. Was darin liegt, kommt mit.
 - **Positionen:** die Reihenfolge im Proposal. Wo es eng ist, stehen die Zahlen unter dem Titel.
 

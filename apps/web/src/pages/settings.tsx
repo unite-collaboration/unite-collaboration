@@ -103,7 +103,6 @@ export function SettingsPage({ section }: { section?: string | undefined }) {
   return (
     <Page
       title={open.title}
-      parents={[{ title: `${t("Settings")}: ${open.group.title}`, href: "/settings" }]}
       layout="narrow"
       bar={{ title: t("Settings"), content: <Sections open={open.id} className="px-2" /> }}
     >

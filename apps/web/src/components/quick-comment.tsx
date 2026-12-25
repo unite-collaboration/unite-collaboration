@@ -15,7 +15,7 @@ interface QuickCommentProps {
 export function QuickComment({ targetId, onSent }: QuickCommentProps) {
   const { add } = useComments(targetId);
   return (
-    <div className="border-t bg-background px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+    <div className="bg-gradient-to-t from-60% from-background to-transparent px-4 pt-4 pb-[max(0.5rem,var(--bottom))]">
       <MentionInput
         label={t("Comment")}
         placeholder={t("Comment, or @Claude")}

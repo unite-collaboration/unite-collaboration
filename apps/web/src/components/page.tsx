@@ -18,8 +18,11 @@ import { useLoading } from "@/hooks/use-loading";
 import { usePeopleHere } from "@/hooks/use-presence";
 import { useSync } from "@/hooks/use-sync";
 import { t, translate } from "@/lib/i18n";
+import { isTab, places, tabOf } from "@/lib/navigation";
+import { goBack, useAddress } from "@/lib/route";
 import { cn } from "@/lib/utils";
 import { LinkButton } from "./link-button";
+import { OwnCorner } from "./own-corner";
 import { Circles } from "./presence";
 import { RecordMenuArea } from "./record-menu";
 import { SavingState } from "./saving-state";
@@ -67,7 +70,13 @@ export function Page(props: PageProps) {
     children,
   } = props;
   const meetingPoint = entity?.id ?? props.meetingPoint;
-  const parent = parents.at(-1);
+  const { section, id } = useAddress();
+  const isTop = isTab(section) && !id && !parents.length;
+  // On a phone, where the sidebar would be.
+  const above = tabOf(section);
+  const parent = isTop
+    ? undefined
+    : (parents.at(-1) ?? { title: places[above].title, href: `/${above}` });
   useEffect(() => {
     document.title = title ? `${title} – unite` : "unite";
   }, [title]);
@@ -77,7 +86,7 @@ export function Page(props: PageProps) {
     >
       {bar && (
         <div className="hidden w-72 shrink-0 border-r md:block">
-          <div className="sticky top-0 flex h-svh flex-col">
+          <div className="sticky top-0 flex h-svh flex-col pt-(--top)">
             <div data-bar="" className="app-drag flex h-16 shrink-0 items-center gap-2 px-4">
               <FoldSidebar />
               <h2 className="truncate text-sm">{bar.title}</h2>
@@ -95,19 +104,23 @@ export function Page(props: PageProps) {
       >
         <header
           data-beside={bar && ""}
-          className="app-drag sticky top-0 z-10 flex h-16 shrink-0 items-center gap-2 bg-background px-4"
+          className="app-drag sticky top-0 z-10 flex h-[calc(var(--header)+var(--top))] shrink-0 items-center gap-2 px-4 pt-(--top) md:bg-background"
         >
-          <div className={cn("flex items-center gap-2", bar && "md:hidden")}>
+          <div className={cn("hidden items-center gap-2", !bar && "md:flex")}>
             <FoldSidebar />
           </div>
           {parent && (
             // Where there is no room for the whole way.
             <LinkButton
               variant="ghost"
-              size="icon-sm"
-              className="-ml-2 md:hidden"
+              size="icon"
+              className="glass md:hidden"
               aria-label={t("Back to {title}", { title: parent.title })}
               href={parent.href}
+              onClick={(event) => {
+                // Not always the list: many open a task where they start the day.
+                if (goBack()) event.preventDefault();
+              }}
             >
               <ChevronLeftIcon />
             </LinkButton>
@@ -126,19 +139,36 @@ export function Page(props: PageProps) {
               ))}
               <BreadcrumbItem className="min-w-0">
                 <h1 className={cn("truncate", bar?.title === title && "md:sr-only")}>
-                  <BreadcrumbPage>{title}</BreadcrumbPage>
+                  <BreadcrumbPage
+                    className={cn(
+                      "max-md:font-semibold max-md:text-base",
+                      isTop && "max-md:text-2xl max-md:tracking-tight",
+                    )}
+                  >
+                    {title}
+                  </BreadcrumbPage>
                 </h1>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
           <SavingState entity={entity} />
           <Present recordId={meetingPoint} />
-          {actions}
+          {actions && (
+            <div
+              className={cn(
+                "flex shrink-0 items-center gap-2",
+                entity && "max-md:glass max-md:rounded-full max-md:p-0.5 max-md:empty:hidden",
+              )}
+            >
+              {actions}
+            </div>
+          )}
+          {isTop && <OwnCorner />}
         </header>
         <Notices />
         <div
           className={cn(
-            "flex w-full flex-1 flex-col gap-6 p-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]",
+            "flex w-full flex-1 flex-col gap-6 p-4 pt-2 pb-[max(1rem,var(--bottom))]",
             layout === "narrow" && "mx-auto max-w-3xl",
             layout === "screen" && "min-h-0",
           )}
@@ -149,7 +179,7 @@ export function Page(props: PageProps) {
       {panel && (
         // The line goes from the top to the bottom, however long either side is.
         <div className="w-full shrink-0 border-t lg:w-[26rem] lg:border-t-0 lg:border-l">
-          <div className="p-4 lg:sticky lg:top-0 lg:h-svh lg:overflow-y-auto lg:overflow-x-hidden">
+          <div className="p-4 lg:sticky lg:top-0 lg:h-svh lg:overflow-y-auto lg:pt-[max(1rem,var(--top))] lg:overflow-x-hidden">
             {panel}
           </div>
         </div>

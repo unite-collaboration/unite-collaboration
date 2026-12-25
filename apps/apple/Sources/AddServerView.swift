@@ -26,8 +26,15 @@ struct AddServerView: View {
       }
       VStack(alignment: .leading, spacing: 8) {
         TextField("Address", text: $text, prompt: Text(verbatim: "unite.example.org"))
-          .textFieldStyle(.roundedBorder)
-          .controlSize(.large)
+          #if os(iOS)
+            .textFieldStyle(.plain)
+            .padding(.horizontal, 20)
+            .frame(minHeight: 52)
+            .background(Color(uiColor: .tertiarySystemFill), in: .capsule)
+          #else
+            .textFieldStyle(.roundedBorder)
+            .controlSize(.large)
+          #endif
           .autocorrectionDisabled()
           .focused($isFocused)
           .onSubmit(add)
@@ -49,7 +56,8 @@ struct AddServerView: View {
         }
         .frame(maxWidth: .infinity)
       }
-      .buttonStyle(.borderedProminent)
+      .isMainButton()
+      .buttonBorderShape(.capsule)
       .controlSize(.large)
       .disabled(ServerAddress(text) == nil || isChecking)
       .accessibilityIdentifier("add-server")

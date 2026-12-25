@@ -45,7 +45,7 @@ final class FlowTests: XCTestCase {
     XCTAssert(mira.waitForExistence(timeout: 10))
     picture("two accounts")
     press(mira)
-    showSidebar(of: "Mira")
+    waitForPage(of: "Mira")
     picture("switched back")
 
     #if os(macOS)
@@ -61,7 +61,7 @@ final class FlowTests: XCTestCase {
     // Starts with the account that was open last.
     app.terminate()
     app.launch()
-    showSidebar(of: "Mira")
+    waitForPage(of: "Mira")
     picture("started again")
     #if os(macOS)
       XCTAssertGreaterThanOrEqual(app.windows.firstMatch.frame.minX, 0, "The window starts beyond the edge of the screen")
@@ -70,6 +70,17 @@ final class FlowTests: XCTestCase {
     follow("/documents")
     XCTAssert(app.webViews.staticTexts["Documents"].firstMatch.waitForExistence(timeout: 60))
     picture("page of a link")
+
+    #if os(iOS)
+      // Only a phone has tabs, and they are those of the system.
+      if isPhone {
+        for tab in ["Today", "Messages", "Documents", "More"] {
+          press(app.tabBars.buttons[tab])
+          XCTAssert(app.webViews.staticTexts[tab].firstMatch.waitForExistence(timeout: 20), "\(tab) did not open")
+          picture("tab \(tab)")
+        }
+      }
+    #endif
 
     follow("/settings/notifications")
     let toggle = app.webViews.switches.firstMatch
@@ -85,10 +96,10 @@ final class FlowTests: XCTestCase {
       picture("notifications on")
 
       // Something happens to Mira while Jonas uses the app.
-      if !menu(of: "Mira").exists { press(app.webViews.buttons["Toggle Sidebar"].firstMatch) }
+      if isPhone { press(app.tabBars.buttons["Today"]) }
       openAccounts(of: "Mira")
       press(app.buttons.matching(named("Jonas Example", "BEGINSWITH")).firstMatch)
-      showSidebar(of: "Jonas")
+      waitForPage(of: "Jonas")
       // Long enough for the system to put the page of Mira to sleep, if it could.
       RunLoop.current.run(until: .now + 20)
       let assigned = expectation(description: "The task is assigned")
@@ -106,6 +117,17 @@ final class FlowTests: XCTestCase {
       XCTAssert(app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Order paper'")).firstMatch
         .waitForExistence(timeout: 30))
       picture("inbox of Mira")
+
+      follow("/tasks")
+      let card = app.webViews.links.matching(NSPredicate(format: "label CONTAINS 'Order paper'")).firstMatch
+      XCTAssert(card.waitForExistence(timeout: 30))
+      card.press(forDuration: 1)
+      let entry = app.webViews.descendants(matching: .any).matching(named("Open page")).firstMatch
+      XCTAssert(entry.waitForExistence(timeout: 10), "A finger that rests does not open the menu")
+      picture("menu of a task")
+      press(entry)
+      XCTAssert(entry.waitForNonExistence(timeout: 10))
+      picture("task")
     #endif
   }
 
@@ -186,7 +208,7 @@ final class FlowTests: XCTestCase {
       for _ in 1...2 where !link.waitForNonExistence(timeout: 20) { press(link) }
     #endif
     let first = String(name.prefix { $0 != " " })
-    showSidebar(of: first)
+    waitForPage(of: first)
   }
 
   /// "unite" wants to use "localhost" to sign in.
@@ -231,19 +253,14 @@ final class FlowTests: XCTestCase {
     app.webViews.descendants(matching: .any).matching(named("\(name) Example")).firstMatch
   }
 
-  /// On a phone it is closed at first.
-  private func showSidebar(of name: String) {
-    let toggle = app.webViews.buttons["Toggle Sidebar"].firstMatch
-    // While it is open, there is nothing else.
-    let end = Date.now.addingTimeInterval(60)
-    while Date.now < end, !toggle.exists, !menu(of: name).exists { RunLoop.current.run(until: .now + 0.5) }
-    if !menu(of: name).waitForExistence(timeout: 5) {
-      XCTAssert(toggle.exists, "Nobody is signed in")
-      picture("page of \(name)")
-      press(toggle)
-    }
-    XCTAssert(menu(of: name).waitForExistence(timeout: 20))
+  /// The account is in the sidebar, and on a phone at the top right.
+  private func waitForPage(of name: String) {
+    XCTAssert(menu(of: name).waitForExistence(timeout: 60), "\(name) is not signed in")
   }
+
+  #if os(iOS)
+    private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
+  #endif
 
   private func openAccounts(of name: String) {
     let item = app.webViews.descendants(matching: .any).matching(named("Switch account")).firstMatch

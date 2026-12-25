@@ -15,9 +15,12 @@ final class Session: NSObject {
   let webView: PageView
   /// The page could not be loaded.
   private(set) var isUnreachable = false
-  /// Of the sidebar and of the page, so that what is around them looks the same.
-  private(set) var barColor: Color?
+  /// So that what is beside the page looks the same.
   private(set) var pageColor: Color?
+  /// None before the page has said so. Only on iOS.
+  private(set) var tabs: Tabs?
+  /// What somebody has chosen for this account, also while the page loads again.
+  private(set) var scheme: ColorScheme?
   /// A file somebody opened.
   var preview: URL? {
     didSet { if preview == nil, let oldValue { Self.forget(oldValue) } }
@@ -61,9 +64,7 @@ final class Session: NSObject {
       webView.isInspectable = true
     #endif
     #if os(iOS)
-      webView.publisher(for: \.themeColor).sink { [weak self] color in
-        self?.barColor = color.map { Color(uiColor: $0) }
-      }.store(in: &watching)
+      configuration.userContentController.add(MessageReceiver(session: self), name: "uniteTabs")
       webView.publisher(for: \.underPageBackgroundColor).sink { [weak self] color in
         self?.pageColor = color.map { Color(uiColor: $0) }
       }.store(in: &watching)
@@ -101,6 +102,11 @@ final class Session: NSObject {
         wanted = nil
       } catch { open() }
     }
+  }
+
+  fileprivate func show(_ tabs: Tabs) {
+    self.tabs = tabs
+    scheme = tabs.scheme
   }
 
   func reload() {
@@ -173,16 +179,23 @@ final class Session: NSObject {
   }
 }
 
-/// The page may ask for the overview of accounts, and learns nothing about it. WebKit would keep the session alive.
+/// The page may ask for the overview of accounts, and learns nothing about it. On iOS it also says what is in its tabs. WebKit would keep the session alive.
 private final class MessageReceiver: NSObject, WKScriptMessageHandler {
   weak var session: Session?
   init(session: Session) { self.session = session }
 
   func userContentController(_: WKUserContentController, didReceive message: WKScriptMessage) {
     guard message.frameInfo.isMainFrame else { return }
+    if message.name == "uniteTabs" {
+      (message.body as? String).flatMap(Tabs.init).map { session?.show($0) }
+      return
+    }
     switch message.body as? String {
     case "accounts": session?.onChoose()
-    #if os(macOS)
+    #if os(iOS)
+      case "press" where session?.webView.isShown == true:
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+    #else
       case "drag": session?.webView.moveWindow()
     #endif
     default: break
@@ -217,6 +230,7 @@ extension Session: WKNavigationDelegate {
     isUnreachable = false
     triedCopy = false
     wanted = nil
+    tabs = nil
   }
 
   func webView(_: WKWebView, didFinish _: WKNavigation!) {

@@ -1,89 +1,22 @@
-import {
-  AppWindowIcon,
-  ArrowLeftRightIcon,
-  ChevronsUpDownIcon,
-  LogOutIcon,
-  UserIcon,
-} from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  useSidebar,
-} from "@/components/ui/sidebar";
-import { useActors } from "@/hooks/use-sync";
-import { appLink, canOpenApp, isInApp, showAccounts } from "@/lib/app";
-import { t } from "@/lib/i18n";
-import { rememberedActor } from "@/lib/session";
+import { ChevronsUpDownIcon } from "lucide-react";
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
+import { AccountMenu, useOwnActor } from "./account-menu";
 import { Person } from "./presence";
-import { SignOutDialog, useSignOut } from "./sign-out-dialog";
 
 export function NavUser() {
-  const { isMobile, setOpenMobile } = useSidebar();
-  const remembered = rememberedActor();
-  const user = useActors().find(({ id }) => id === remembered?.id) ?? remembered;
-  const signOut = useSignOut();
+  const user = useOwnActor();
   if (!user) return null;
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={<SidebarMenuButton size="lg" className="aria-expanded:bg-muted" />}
-          >
-            <Person actor={user} size="default" />
-            <span className="flex-1 truncate font-medium">{user.name}</span>
-            <ChevronsUpDownIcon className="ml-auto size-4" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            className="min-w-56"
-            side={isMobile ? "bottom" : "right"}
-            align="end"
-            sideOffset={4}
-          >
-            <DropdownMenuGroup>
-              {/* Leads to everything else about this person. */}
-              <DropdownMenuItem render={<a href="/settings/account" />}>
-                <UserIcon />
-                {t("Account")}
-              </DropdownMenuItem>
-              {canOpenApp() && (
-                <DropdownMenuItem onClick={() => location.assign(appLink())}>
-                  <AppWindowIcon />
-                  {t("Open in the app")}
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              {isInApp() && (
-                <DropdownMenuItem
-                  onClick={() => {
-                    // Whoever comes back wants to see the page.
-                    setOpenMobile(false);
-                    showAccounts();
-                  }}
-                >
-                  <ArrowLeftRightIcon />
-                  {t("Switch account")}
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuItem onClick={() => void signOut.ask()}>
-                <LogOutIcon />
-                {t("Sign out")}
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <SignOutDialog {...signOut} />
+        <AccountMenu
+          side="right"
+          trigger={<SidebarMenuButton size="lg" className="aria-expanded:bg-muted" />}
+        >
+          <Person actor={user} size="default" />
+          <span className="flex-1 truncate font-medium">{user.name}</span>
+          <ChevronsUpDownIcon className="ml-auto size-4" />
+        </AccountMenu>
       </SidebarMenuItem>
     </SidebarMenu>
   );

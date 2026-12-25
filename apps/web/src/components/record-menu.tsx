@@ -1,6 +1,13 @@
 import type { LocalEntity } from "@unite/sync";
 import { MoreHorizontalIcon } from "lucide-react";
-import { type ComponentType, Fragment, type MouseEvent, type ReactNode, useState } from "react";
+import {
+  type ComponentType,
+  Fragment,
+  type MouseEvent,
+  type ReactNode,
+  type TouchEvent,
+  useState,
+} from "react";
 import { Button } from "@/components/ui/button";
 import {
   ContextMenu,
@@ -30,6 +37,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { type NewRecord, type RecordAction, useRecordActions } from "@/hooks/use-record-actions";
 import { useClient } from "@/hooks/use-sync";
+import { feelPress } from "@/lib/app";
 import { t } from "@/lib/i18n";
 import { ChoiceIcon } from "./choice";
 import { CreateDialog } from "./create-record";
@@ -190,7 +198,8 @@ interface MenuAreaProps {
 }
 
 /**
- * Within it, a right click on anything with `data-record` opens a menu for that record. There is only one
+ * Within it, a right click on anything with `data-record`, or a finger that rests on it, opens a menu for that record. A finger
+ * that moves after a moment drags instead, see `HoldSensor`. There is only one
  * for a whole page, so that long lists stay fast. Elsewhere, and in texts, the browser shows its own.
  */
 export function RecordMenuArea({ className, children }: MenuAreaProps) {
@@ -199,7 +208,7 @@ export function RecordMenuArea({ className, children }: MenuAreaProps) {
   const [entity, setEntity] = useState<LocalEntity>();
 
   type BaseEvent = { preventBaseUIHandler: () => void };
-  function look(event: MouseEvent & BaseEvent) {
+  function look(event: (MouseEvent | TouchEvent) & BaseEvent) {
     const target = event.target as Element;
     const id = target.closest<HTMLElement>("[data-record]")?.dataset.record;
     const found = id && event.currentTarget.contains(target) ? client.get(id) : undefined;
@@ -207,14 +216,21 @@ export function RecordMenuArea({ className, children }: MenuAreaProps) {
     else event.preventBaseUIHandler();
   }
 
+  /** The browser still takes it for a tap when the finger lets go, on the link or beside the menu. */
+  function onOpenChange(open: boolean, { event }: { event: Event }) {
+    if (!open || event.type !== "touchstart") return;
+    feelPress();
+    const letGo = (end: Event) => end.cancelable && end.preventDefault();
+    event.target?.addEventListener("touchend", letGo, { once: true, passive: false });
+  }
+
   return (
     <>
-      <ContextMenu>
+      <ContextMenu onOpenChange={onOpenChange}>
         <ContextMenuTrigger
           className={`select-auto ${className ?? ""}`}
           onContextMenu={look}
-          // A finger that rests picks up a card instead.
-          onTouchStart={(event: BaseEvent) => event.preventBaseUIHandler()}
+          onTouchStart={look}
         >
           {children}
         </ContextMenuTrigger>

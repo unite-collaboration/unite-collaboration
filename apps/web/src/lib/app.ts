@@ -14,7 +14,9 @@ type AboutNotifications =
 interface AppWindow {
   webkit?: {
     messageHandlers?: {
-      unite?: { postMessage: (message: "accounts" | "drag") => void };
+      unite?: { postMessage: (message: "accounts" | "drag" | "press") => void };
+      /** Only in the app for iOS. */
+      uniteTabs?: { postMessage: (state: string) => void };
       uniteNotifications?: {
         postMessage: (message: AboutNotifications) => Promise<AppNotifications>;
       };
@@ -37,6 +39,24 @@ export const appLink = () => location.href.replace(/^https?:/, "unite:");
  * somebody uses.
  */
 export const showAccounts = () => app()?.postMessage("accounts");
+
+const appTabs = () => (globalThis as AppWindow).webkit?.messageHandlers?.uniteTabs;
+
+/** Whether the app shows the tabs of a phone by itself. */
+export const hasTabsInApp = () => appTabs() !== undefined;
+export function tellTabs(state: string) {
+  appTabs()?.postMessage(state);
+}
+
+/** Somebody has chosen one of them. */
+export function onTabInApp(open: (place: string) => void) {
+  const listen = (event: Event) => open((event as CustomEvent<string>).detail);
+  addEventListener("unite:tab", listen);
+  return () => removeEventListener("unite:tab", listen);
+}
+
+/** Lets somebody feel that a finger rested long enough. */
+export const feelPress = () => app()?.postMessage("press");
 
 /** Asks the app to do something about its notifications, and says how things are afterwards. */
 export async function notifications(message: AboutNotifications): Promise<AppNotifications> {

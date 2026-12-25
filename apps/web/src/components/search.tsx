@@ -54,7 +54,9 @@ export function Search({ open, words = "", onOpenChange }: SearchProps) {
   );
 }
 
-const pages = Object.entries(places) as [PlaceName, (typeof places)[PlaceName]][];
+const pages = (Object.entries(places) as [PlaceName, (typeof places)[PlaceName]][]).filter(
+  ([name]) => name !== "more",
+);
 /** Files are added, not written. */
 const creatable = Object.values(sections).filter((type) => type !== "file");
 

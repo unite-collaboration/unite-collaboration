@@ -3,6 +3,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { Questions } from "@/components/questions";
 import { RecordDrawer } from "@/components/record-drawer";
 import { Search } from "@/components/search";
+import { TabBar } from "@/components/tab-bar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { useChecking } from "@/hooks/use-checking";
 import { useKeepLanguage } from "@/hooks/use-keep-language";
@@ -18,6 +19,7 @@ import { InboxPage, OpenNews } from "@/pages/inbox";
 import { LiquidityPage } from "@/pages/liquidity";
 import { LoadingPage } from "@/pages/loading";
 import { MessagesPage } from "@/pages/messages";
+import { MorePage } from "@/pages/more";
 import { RecordPage } from "@/pages/record";
 import { RecordsPage } from "@/pages/records";
 import { SettingsPage } from "@/pages/settings";
@@ -63,6 +65,7 @@ function Frame() {
         <SidebarInset className="min-w-0">
           <CurrentPage />
         </SidebarInset>
+        <TabBar />
         <RecordDrawer />
         <Search
           open={search.open}
@@ -83,6 +86,8 @@ function CurrentPage() {
       return <MessagesPage id={id} />;
     case "liquidity":
       return <LiquidityPage />;
+    case "more":
+      return <MorePage />;
     case "trash":
       return <TrashPage />;
     case "settings":

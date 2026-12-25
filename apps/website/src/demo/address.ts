@@ -25,6 +25,7 @@ const available = new Set<string>([
   "liquidity",
   "payments",
   "recurring-payments",
+  "more",
 ] satisfies PlaceName[]);
 
 interface Address {

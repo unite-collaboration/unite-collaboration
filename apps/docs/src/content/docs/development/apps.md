@@ -7,6 +7,10 @@ description: How the app for iOS and macOS works, and how to change it without a
 `apps/apple` is a shell in Swift. It shows the page that the server delivers, so app and server always fit
 together.
 
+On an iPhone, the page goes from edge to edge and keeps clear of the bars of the system by itself. The tabs at the bottom are native: the
+page says what is in them, when they are shown and which one is open (`lib/app.ts`), and hears which one somebody has chosen. In a browser,
+the page shows its own in the same place.
+
 ## Without a Mac
 
 GitHub builds and tests the app with every push that concerns it. A test goes through it like a person, on an iPhone, an

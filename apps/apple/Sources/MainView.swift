@@ -15,10 +15,6 @@ struct MainView: View {
         if let account = store.current {
           page(of: account)
             .ignoresSafeArea()
-            .overlay(alignment: .topLeading) {
-              // Below the buttons of the window.
-              if account.person == nil { back.padding(.leading, 16).padding(.top, 12) }
-            }
         } else {
           Color.clear
         }
@@ -40,25 +36,15 @@ struct MainView: View {
       .task { await store.clean() }
     #else
       Group {
-        if let account = store.current, !store.isChoosing {
+        if let account = store.current {
           page(of: account)
-            .safeAreaInset(edge: .top, spacing: 0) {
-              if account.person == nil {
-                HStack {
-                  back
-                  Spacer()
-                }
-                .padding(.horizontal)
-                .padding(.vertical, 8)
-              }
-            }
-            .transition(.move(edge: .trailing))
         } else {
-          AccountsView(store: store) { store.isChoosing = false }
-            .transition(.move(edge: .leading))
+          AddServerView(link: store.unknown) { store.add($0, from: store.unknown) }
+            .id(store.unknown?.server)
+            .background { Rectangle().fill(.background).ignoresSafeArea() }
         }
       }
-      .animation(.snappy, value: store.isChoosing)
+      .sheet(isPresented: isChoosing) { AccountsSheet(store: store) }
       .onOpenURL { url in DeepLink(url).map(store.open) }
       .task { await store.clean() }
     #endif
@@ -68,10 +54,12 @@ struct MainView: View {
     SessionView(session: store.session(of: account)).id(account.id)
   }
 
-  /// The page itself leads to the overview only after signing in.
-  private var back: some View {
-    Button("All accounts", systemImage: "chevron.backward") { store.isChoosing = true }
-  }
+  #if os(iOS)
+    /// Without an account, there is nothing to choose from.
+    private var isChoosing: Binding<Bool> {
+      Binding { store.isChoosing && store.current != nil } set: { store.isChoosing = $0 }
+    }
+  #endif
 }
 
 #if os(macOS)
@@ -101,23 +89,25 @@ struct MainView: View {
 
 struct SessionView: View {
   @Bindable var session: Session
-  #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var width
-    /// On a phone, the sidebar is out of sight.
-    private var edge: Color { (width == .compact ? session.pageColor : session.barColor) ?? .clear }
-  #else
-    private let edge = Color.clear
-  #endif
 
   var body: some View {
-    WebView(webView: session.webView)
+    page
       // WebKit moves the page itself when the keyboard opens.
       .ignoresSafeArea(.keyboard)
-      // The page itself keeps clear of the bar of the system there.
-      .ignoresSafeArea(.container, edges: .bottom)
-      .background { edge.ignoresSafeArea() }
+      // The page itself keeps clear of the bars of the system there.
+      .ignoresSafeArea(.container, edges: .vertical)
+      .background { (session.pageColor ?? .clear).ignoresSafeArea() }
+      .preferredColorScheme(session.scheme)
       .overlay { if session.isUnreachable { unreachable } }
       .quickLookPreview($session.preview)
+  }
+
+  private var page: some View {
+    #if os(iOS)
+      WebView(webView: session.webView, tabs: session.tabs)
+    #else
+      WebView(webView: session.webView)
+    #endif
   }
 
   private var unreachable: some View {
@@ -126,7 +116,7 @@ struct SessionView: View {
     } description: {
       Text("\(session.account.server.name) cannot be reached right now.")
     } actions: {
-      Button("Try again") { session.open() }.buttonStyle(.borderedProminent)
+      Button("Try again") { session.open() }.isMainButton()
       Button("All accounts") { session.onChoose() }
     }
     .background(.background)

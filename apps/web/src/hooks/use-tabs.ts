@@ -1,0 +1,71 @@
+import { useEffect, useState } from "react";
+import { hasTabsInApp, onTabInApp, tellTabs } from "@/lib/app";
+import { hasTabs, type PlaceName, places, tabOf, tabs } from "@/lib/navigation";
+import { navigate, useAddress, useRoute } from "@/lib/route";
+import { useTheme } from "@/lib/theme";
+import { useIsMobile } from "./use-mobile";
+import { useNews } from "./use-news";
+
+const ON_TOP =
+  '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [data-over-tabs]';
+
+/** Whether something is open on top of the page. It is at the end of the body then, outside of the page. */
+function useIsCovered() {
+  const [isCovered, setIsCovered] = useState(false);
+  useEffect(() => {
+    if (!hasTabsInApp()) return;
+    const look = () =>
+      setIsCovered(
+        [...document.body.children].some(
+          (each) => each.id !== "root" && (each.matches(ON_TOP) || each.querySelector(ON_TOP)),
+        ),
+      );
+    const observer = new MutationObserver(look);
+    observer.observe(document.body, { childList: true, subtree: true });
+    look();
+    return () => observer.disconnect();
+  }, []);
+  return isCovered;
+}
+
+/** Goes to a tab. Who is there already gets to its top, as in every app. */
+export function openTab(place: PlaceName, route: string) {
+  if (route === `/${place}`) scrollTo({ top: 0, behavior: "smooth" });
+  else navigate(`/${place}`);
+}
+
+/**
+ * The tabs at the bottom of a phone. The app for iOS shows them itself, in the look of the system, and is only told what is in
+ * them. On anything larger there is the sidebar.
+ */
+export function useTabs() {
+  const route = useRoute();
+  const { section, id } = useAddress();
+  const isMobile = useIsMobile();
+  const news = useNews();
+  const theme = useTheme();
+  const isCovered = useIsCovered();
+  const isShown = isMobile && hasTabs(section, id);
+  const current = tabOf(section);
+  const shown = tabs.map(({ place, symbol }) => ({
+    place,
+    symbol,
+    title: places[place].title,
+    icon: places[place].icon,
+    count: news[place] ?? 0,
+  }));
+
+  // As text, so that nothing is told twice.
+  const state = JSON.stringify({
+    tabs: shown.map(({ place, symbol, title, count }) => ({ place, symbol, title, count })),
+    current,
+    isShown,
+    isCovered,
+    theme,
+  });
+  useEffect(() => tellTabs(state), [state]);
+  useEffect(() => () => tellTabs(JSON.stringify({ isShown: false })), []);
+  useEffect(() => onTabInApp((place) => openTab(place as PlaceName, route)), [route]);
+
+  return { tabs: shown, current, route, isShown: isShown && !hasTabsInApp() };
+}

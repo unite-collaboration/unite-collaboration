@@ -12,8 +12,7 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { useConversations } from "@/hooks/use-conversations";
-import { useInbox } from "@/hooks/use-inbox";
+import { useNews } from "@/hooks/use-news";
 import { t } from "@/lib/i18n";
 import { type PlaceName, places } from "@/lib/navigation";
 import { useAddress, useRoute } from "@/lib/route";
@@ -29,14 +28,11 @@ export function AppSidebar({
   const { section } = useAddress();
   const route = useRoute();
   const { setOpenMobile } = useSidebar();
-  // On a phone, the sidebar covers the page it leads to.
+  // Where there are tabs instead, only the keyboard opens it, and then it covers the page it leads to.
   useEffect(() => setOpenMobile(false), [route, setOpenMobile]);
 
   const current = (section && section in places ? section : "today") as PlaceName;
-  const news = {
-    inbox: useInbox().items.length,
-    messages: useConversations().reduce((sum, { unread }) => sum + unread, 0),
-  };
+  const news = useNews();
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader className="h-16 justify-center">

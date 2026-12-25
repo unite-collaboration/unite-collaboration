@@ -11,7 +11,7 @@ final class AccountStore {
     didSet { save() }
   }
   /// Somebody wants to see the overview of all accounts. It is apart from the page: a window of its own on a Mac, and
-  /// in place of the page elsewhere.
+  /// a sheet in front of the page elsewhere.
   var isChoosing = false
 
   /// A link to a server that is not here yet. Somebody has to agree before it is added.
@@ -81,6 +81,13 @@ final class AccountStore {
     if let page { session(of: account).open(page) }
     currentId = account.id
     return account
+  }
+
+  /// After somebody was asked for the address. A link has filled it in, unless they have typed another one.
+  func add(_ server: ServerAddress, from link: DeepLink?) {
+    unknown = nil
+    isChoosing = false
+    add(server, page: link?.server == server ? link?.page : nil)
   }
 
   /// Shows the page of a link in the account it belongs to. If there are several, the one that is open comes first, then
