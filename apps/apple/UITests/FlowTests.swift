@@ -153,9 +153,11 @@ final class FlowTests: XCTestCase {
       field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
     }
     field.typeText(text)
-    // On a slow machine, the keyboard is still moving the button away when it is pressed.
     let button = app.buttons["add-server"]
     let problem = app.staticTexts["problem"]
+    // What was wrong with the address before is gone a moment later. Until then, it would look like an answer to this one.
+    XCTAssert(problem.waitForNonExistence(withTimeout: 20), "The old problem is still there after entering \(text)")
+    // On a slow machine, the keyboard is still moving the button away when it is pressed.
     for _ in 1...3 where button.exists && !problem.exists {
       press(button)
       let end = Date.now.addingTimeInterval(20)
