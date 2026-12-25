@@ -192,7 +192,7 @@ export class DemoServer {
         updatedBy: actorId,
         updatedAt: now,
         deleted: false,
-        data: type === "proposal" ? { ...data, ...this.nextNumber() } : data,
+        data: type === "proposal" ? ({ ...data, ...this.nextNumber() } as EntityData) : data,
         ...this.requestFor(actorId, data),
       });
       return;

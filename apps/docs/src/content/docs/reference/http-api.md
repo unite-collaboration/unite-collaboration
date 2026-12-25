@@ -76,6 +76,7 @@ cursor. Send back the `epoch` as well: if `reset` is true, drop what you have, b
 | `GET /api/uploads/:secret`   | How far an import is that was sent there                                 |
 | `GET /api/files/:id/content` | The content of a file. Parts of it with `Range`                          |
 | `GET /api/files/:id/preview` | A small picture of it                                                    |
+| `GET /api/invoices/:id/pdf`  | An invoice as a PDF, with the electronic one inside. `?download` saves it |
 | `GET /api/actors/:id/photo`  | The face of a member, if `photo` of the actor is not `null`              |
 
 Upload the content first, then create a record of the type `file` with its `hash` and `size`.
@@ -84,7 +85,7 @@ Upload the content first, then create a record of the type `file` with its `hash
 
 `/api/live` is a WebSocket. After `welcome`, it sends `changed` whenever there is something to pull, and `presence`,
 `moved` and `left` for who is where: `focus` is the record and the field, `place` the part of the app, such as
-`liquidity`. Send `{"event":"focus","data":…}` and `{"event":"place","data":…}` to say where you are. A `focus` is only
+`finances`. Send `{"event":"focus","data":…}` and `{"event":"place","data":…}` to say where you are. A `focus` is only
 shown to those who may see the record. If it closes with 4401, the token is not valid.
 
 ## Is it running?

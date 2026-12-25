@@ -5,12 +5,16 @@ const pieces = {
   app: lazy(() => import("./pieces/app")),
   comments: lazy(() => import("./pieces/comments")),
   inbox: lazy(() => import("./pieces/inbox")),
-  liquidity: lazy(() => import("./pieces/liquidity")),
-  lowest: lazy(() =>
-    import("./pieces/numbers").then(({ LowestPiece }) => ({ default: LowestPiece })),
+  coverage: lazy(() =>
+    import("./pieces/finances").then(({ CoveragePiece }) => ({ default: CoveragePiece })),
+  ),
+  months: lazy(() =>
+    import("./pieces/finances").then(({ MonthsPiece }) => ({ default: MonthsPiece })),
   ),
   messages: lazy(() => import("./pieces/messages")),
-  payments: lazy(() => import("./pieces/payments")),
+  income: lazy(() =>
+    import("./pieces/finances").then(({ IncomePiece }) => ({ default: IncomePiece })),
+  ),
   pipeline: lazy(() => import("./pieces/pipeline")),
   projects: lazy(() => import("./pieces/projects")),
   proposal: lazy(() => import("./pieces/proposal")),

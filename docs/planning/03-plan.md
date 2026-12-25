@@ -10,7 +10,7 @@ Stand: 22. Dezember 2026.
 - **Alles offline.** Bei Verbindung wird abgeglichen.
 - **Feste Entitäten,** keine frei baubaren Felder. Genau das macht das Tool aus.
 - **Tasks und Projekte** genügen, keine Epics. GTD als Kanban: Inbox, Next, Waiting, Someday, Done.
-- **Liquidität:** am Anfang nur Forecast und von Hand eingetragene Zahlungen, keine Bankanbindung.
+- **Finanzen:** Einnahmen und Ausgaben im Verhältnis, ohne Kontostand und ohne Bankanbindung. Den Export der Bank gleicht Claude über MCP ab.
 - **E-Mail und Kalender** erst in Phase 2.
 - **KI ist nie Voraussetzung.** Text erkennen und suchen erledigt der eigene Server. Claude arbeitet nur,
   wenn ihn jemand mit @claude ruft, über das Abo dieser Person und mit deren Rechten.
@@ -37,7 +37,8 @@ entity           id, Typ, Version, Feed-Nummer, wer und wann, gelöscht, Publiku
  ├─ reference            verbindet zwei beliebige Einträge
  ├─ conversation + participant + message
  ├─ company, contact, opportunity, proposal + line_item
- └─ recurring_payment, payment, balance, settings
+ └─ invoice (+ line_item), income, expense, settings
+invoice_pdf      gestellte Rechnung als Datei, so wie sie verschickt wurde
 erased           Nummern endgültig gelöschter Einträge, damit alle Geräte sie entfernen
 withdrawn        wer welche Unterhaltung verlassen hat, damit sie von seinen Geräten verschwindet
 entity_version   Verlauf: ein Eintrag je Arbeitssitzung, mit allen Beteiligten
@@ -63,10 +64,10 @@ Geräten, auch offline:
 | ---------- | ------------------------------------------ | ------------------- | ----------------------------------------- |
 | **part**   | Position im Proposal, Kommentar, Nachricht | geht mit, kommt mit | wird mitgelöscht                          |
 | **member** | Task im Projekt, Dokument im Dokument      | geht mit, kommt mit | wird mitgelöscht, wenn gemeinsam gelöscht |
-| **link**   | Projekt einer Firma, Zahlung zum Proposal  | bleibt              | Feld wird leer                            |
+| **link**   | Projekt einer Firma, Rechnung zum Proposal  | bleibt              | Feld wird leer                            |
 
 **Nichts hängt zwingend an einer Firma.** Firmen, Kontakte, Projekte, Tasks, Dokumente, Meetings, Chancen,
-Proposals und Zahlungen stehen für sich. Ihre Verknüpfungen sind echte Spalten mit Fremdschlüssel, damit man
+Proposals und Rechnungen stehen für sich. Ihre Verknüpfungen sind echte Spalten mit Fremdschlüssel, damit man
 sie in SQL verbinden kann, und dürfen immer leer sein. Was zu einer Firma gehören kann, kann stattdessen zu
 einem Kontakt gehören. Wer an einem Meeting teilnimmt, ist ein Mitglied, ein Kontakt oder nur ein Name. Pflicht ist eine Verknüpfung nur
 bei `part`.
@@ -118,19 +119,24 @@ Verlauf, Dateien, Anwesenheit, Benachrichtigungen und Agents fragen alle dort na
   in Kommentaren gerufen und über zugewiesene Aufgaben gestartet.
 - **Kommentare:** Eine Ebene Antworten, „erledigt“ gilt für den ganzen Faden. Erwähnungen speichern die Person
   und bleiben richtig, wenn jemand umbenannt wird oder zwei gleich heißen.
-- **Verknüpfungen:** Dokument → Firma, Meeting → Opportunity. Projekt, Dokument und Zahlungen → Kontakt, Task →
-  Zahlung. Eine neue Firma ist erst einmal `other` und kein Lead.
-- **Zahlungen:** Die Regel (`recurring_payment`) speichert keine einzelnen Termine. Nur ein Termin, der anders
-  ausfällt, bekommt eine eigene Zahlung und ersetzt ihn im Forecast. Betrag 0 lässt ihn aus.
-- **Kategorien für Zahlungen:** Personal, Miete, Software, Fremdleistung, Steuern, Reisen, Förderung, Sonstiges.
-  Fest wie alle Felder, darf leer sein. Teilzahlungen sind einzelne Zahlungen zum selben Proposal; bezahlt,
-  geplant und offen wird daraus gerechnet.
+- **Verknüpfungen:** Dokument → Firma, Meeting → Opportunity. Projekt, Dokument und Rechnungen → Kontakt, Task →
+  Rechnung. Eine neue Firma ist erst einmal `other` und kein Lead.
+- **Einnahmen und Ausgaben:** `income` und `expense`, einmalig oder mit `rhythm`. Eine Regel speichert keine einzelnen Termine. Nur ein
+  Termin, der anders ausfällt, bekommt einen eigenen Eintrag und ersetzt ihn. Betrag 0 lässt ihn aus. Der Kontostand ist entfallen: Er sagt
+  nichts darüber, ob die Einnahmen reichen, und niemand trägt ihn regelmäßig ein.
+- **Belege:** eine Ausgabe und eine angehängte Datei. Einlesen und mit der Bank abgleichen macht Claude über MCP, ohne eigene Funktion. Was sich nicht
+  zuordnen lässt, wird eine Aufgabe.
+- **Rechnungen (Österreich):** Pflichtangaben nach § 11 UStG, Nummern lückenlos vom Server beim Stellen, danach unveränderlich, Storno statt
+  Löschen, sieben Jahre aufbewahrt (§ 132 BAO). E-Rechnung nach EN 16931 im PDF/A-3 (Factur-X, auch ZUGFeRD). Verpflichtend ist sie derzeit nur gegenüber
+  dem Bund, innerhalb der EU ab Juli 2030 (ViDA). Verschickt wird selbst, nicht aus unite. Eine Registrierkasse und ein Export für die Steuerberatung
+  gehören vorerst nicht dazu.
+- **Kategorien:** fest wie alle Felder, dürfen leer sein.
 - **IDs** sind UUIDs. Geräte vergeben sie offline selbst, die Datenbank speichert 16 Byte.
 - **Proposals:** Fortlaufende Nummer vom Server, Lücken werden nie gefüllt. Rabatt in Prozent auf alle
   Positionen, vor der Steuer.
 - **Meetings** haben einen Status: angelegt, vorbereitet, nachbereitet (`created`, `prepared`, `debriefed`). Er
   wird von Hand oder vom Agent gesetzt. Einen eigenen Ablauf mit Regeln gibt es für keinen Status.
-- **Einstellungen:** Genau ein Eintrag mit Währung, Steuersatz für neue Positionen und nächster Nummer.
+- **Einstellungen:** Genau ein Eintrag mit Firma, Bank, Währung, Steuersatz für neue Positionen und den nächsten Nummern.
 - **Reihenfolge:** Tasks, Dokumente und Positionen haben einen Platz, der sich zwischen zwei andere schieben lässt, ohne
   sie zu ändern. Im Board zählt nur noch diese Reihenfolge; was fällig ist, zeigt der Filter.
 
@@ -221,14 +227,14 @@ Jede Etappe endet mit etwas, das wir selbst täglich benutzen.
 | **3 Dateien** (steht)      | Dateien in S3, Texterkennung, Suche nach Wort und Sinn, @claude    | Wir finden alles wieder                        |
 | **4 Arbeiten** (steht)     | Projekte, Zuständige, Termine, @mentions, Inbox                    | Wir verwalten unsere Aufgaben hier             |
 | **5 CRM** (Kern)           | Firmen, Kontakte, Pipeline, Proposals                              | Wir führen unseren Vertrieb hier               |
-| **6 Finanzen** (Kern)      | Forecast, eingetragene Zahlungen, 13-Wochen-Sicht                  | Die Liquidität kommt ohne Tabelle aus          |
+| **6 Finanzen** (Kern)      | Rechnungen, Einnahmen, Ausgaben, fix und Potenzial                 | Rechnungen und Planung kommen ohne Tabelle aus |
 | **7 Kommunikation** (Kern) | Nachrichten, Push                                                  | Interne Absprachen laufen hier                 |
 | **Phase 2**                | macOS- und iOS-Apps, lokale Transkription, E-Mail, Kalender        |                                                |
 
 Etappe 4: Aufgaben lassen sich nach Person, Projekt und Fälligkeit filtern, als Board oder Tabelle, und jede
 Tabelle ist direkt bearbeitbar. Im Board gilt die Reihenfolge von Hand, mit der Maus verschiebbar.
 
-Bei Etappe 5 bis 7 stehen Datenmodell, Regeln, Agents und die Ansichten: Pipeline als Board, Liquidität als
+Bei Etappe 5 bis 7 stehen Datenmodell, Regeln, Agents und die Ansichten: Pipeline als Board, Finanzen als
 Diagramm, Unterhaltungen. Im Alltag erprobt sind sie noch nicht.
 
 Dokumente kommen vor den übrigen Task-Funktionen, weil sie technisch das größte Risiko tragen und

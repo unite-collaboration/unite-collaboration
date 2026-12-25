@@ -50,7 +50,7 @@ export default function OutlookChart({ months }: { months: readonly OutlookMonth
       >
         <defs>
           <pattern
-            id="hatched"
+            id="striped"
             width="6"
             height="6"
             patternUnits="userSpaceOnUse"
@@ -126,7 +126,7 @@ export default function OutlookChart({ months }: { months: readonly OutlookMonth
         <Bar
           dataKey="possible"
           stackId="in"
-          fill="url(#hatched)"
+          fill="url(#striped)"
           maxBarSize={22}
           radius={[4, 4, 0, 0]}
           isAnimationActive={false}

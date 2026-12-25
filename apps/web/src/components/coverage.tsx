@@ -4,11 +4,11 @@ import { useMoney } from "@/hooks/use-settings";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-/** How sure money is looks the same everywhere: full, half, and hatched. */
+/** How sure money is looks the same everywhere: full, half, and striped. */
 export const certaintyFills = {
   done: "bg-tone-green",
   fixed: "bg-tone-green/50",
-  possible: "hatched text-tone-green/70",
+  possible: "striped text-tone-green/70",
 } as const;
 
 /** The one question of the page: is what comes in enough for what goes out? */

@@ -3,6 +3,7 @@ import type { LocalEntity } from "@unite/sync";
 import { Comments } from "@/components/comments";
 import { GoalContent } from "@/components/goal-content";
 import { IdeaContent } from "@/components/idea-content";
+import { IssuedItems } from "@/components/issued-items";
 import { LineItems } from "@/components/line-items";
 import { OpportunityContent } from "@/components/opportunity-content";
 import { RecordFields, TitleField } from "@/components/record-fields";
@@ -10,6 +11,7 @@ import { WhatTheySaid } from "@/components/statements";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Toaster } from "@/components/ui/toast";
 import { useEntity, useViewing } from "@/hooks/use-sync";
+import { isInvoice } from "@/lib/finances";
 import { titleOf, typeNames } from "@/lib/links";
 import { closeRecord, useDemoAddress } from "../address";
 import { Stage } from "../stage";
@@ -45,7 +47,11 @@ function Details({ entity }: { entity: LocalEntity }) {
         {typeNames[type]}. In the app, this is a page of its own, with a text, files and history.
       </DialogDescription>
       <TitleField entity={entity} />
-      {type === "proposal" && <LineItems proposalId={id} />}
+      {type === "proposal" && <LineItems owner={entity} />}
+      {isInvoice(entity) && entity.data.issued && (
+        <IssuedItems invoice={entity} issued={entity.data.issued} />
+      )}
+      {isInvoice(entity) && !entity.data.issued && <LineItems owner={entity as LocalEntity} />}
       {type === "opportunity" && (
         <OpportunityContent opportunity={entity as LocalEntity<"opportunity">} />
       )}

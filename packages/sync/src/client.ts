@@ -277,7 +277,7 @@ export class SyncClient {
     return this.live.at(entityId, field);
   }
 
-  /** Who has a part of the app open, such as `liquidity`, whatever they are looking at there. */
+  /** Who has a part of the app open, such as `finances`, whatever they are looking at there. */
   presenceIn(place: string): readonly Presence[] {
     return this.live.at(placeKey(place));
   }

@@ -1236,12 +1236,12 @@ describe("presence", () => {
     const there = [anna.actor.id];
     const settings = vi.fn();
     b.client.watch("presence:place:settings", settings);
-    a.client.setPlace("liquidity");
-    await eventually(() => expect(where("liquidity")).toEqual(there));
+    a.client.setPlace("finances");
+    await eventually(() => expect(where("finances")).toEqual(there));
 
     a.client.setPlace("payments");
     await eventually(() => expect(where("payments")).toEqual(there));
-    expect(where("liquidity")).toEqual([]);
+    expect(where("finances")).toEqual([]);
 
     // What they look at there comes back together with the place.
     const id = await a.client.create("task", { title: "In between" });

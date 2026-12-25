@@ -22,9 +22,9 @@ const available = new Set<string>([
   "contacts",
   "opportunities",
   "proposals",
-  "liquidity",
-  "payments",
-  "recurring-payments",
+  "finances",
+  "income",
+  "expenses",
   "content",
 ] satisfies PlaceName[]);
 

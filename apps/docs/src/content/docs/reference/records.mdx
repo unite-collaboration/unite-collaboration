@@ -28,7 +28,7 @@ Something to do.
 
 ### Project
 
-What tasks, documents, meetings and payments can belong to.
+What tasks, documents, meetings and invoices can belong to.
 
 <Fields type="project" />
 
@@ -111,7 +111,7 @@ A contact who has a say in it.
 
 ### Line item
 
-One line of a proposal. What is charged again and again has a `rhythm`, and is added up on its own.
+One line of a proposal or of an invoice. In a proposal, what is charged again and again has a `rhythm`, and is added up on its own.
 
 <Fields type="line_item" />
 
@@ -131,23 +131,23 @@ What somebody said about the product.
 
 ## Money
 
-### Payment
+### Invoice
 
-Money that comes in or goes out, once.
+What a customer has to pay. With the status `issued`, the server gives it a `number`, and what is on it stays as it is. `issued` holds exactly that.
 
-<Fields type="payment" />
+<Fields type="invoice" />
 
-### Recurring payment
+### Income
 
-Money that comes in or goes out again and again.
+Money that comes in without an invoice, or that will get one. With a `rhythm`, it comes again and again.
 
-<Fields type="recurring_payment" />
+<Fields type="income" />
 
-### Balance
+### Expense
 
-What was really in the bank on a day.
+Money that goes out. The bill is a file that is attached to it.
 
-<Fields type="balance" />
+<Fields type="expense" />
 
 ### Settings
 
