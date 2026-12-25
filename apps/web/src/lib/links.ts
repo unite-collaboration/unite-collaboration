@@ -21,8 +21,9 @@ export const sections = {
   documents: "document",
   ideas: "idea",
   feedback: "feedback",
-  payments: "payment",
-  "recurring-payments": "recurring_payment",
+  invoices: "invoice",
+  income: "income",
+  expenses: "expense",
   files: "file",
 } as const satisfies Record<string, EntityType>;
 
@@ -79,9 +80,9 @@ export const typeNames: Record<EntityType, string> = {
   reference: t("Reference"),
   proposal: t("Proposal"),
   line_item: t("Line item"),
-  recurring_payment: t("Recurring payment"),
-  payment: t("Payment"),
-  balance: t("Bank balance"),
+  invoice: t("Invoice"),
+  income: t("Income"),
+  expense: t("Expense"),
   settings: t("Settings"),
   conversation: t("Conversation"),
   participant: t("Participant"),
@@ -108,7 +109,8 @@ export const newNames: Partial<Record<EntityType, string>> = {
   idea: t("New idea"),
   feedback: t("New feedback"),
   proposal: t("New proposal"),
-  recurring_payment: t("New recurring payment"),
-  payment: t("New payment"),
+  invoice: t("New invoice"),
+  income: t("Other income"),
+  expense: t("New expense"),
 };
 export const newNameOf = (type: EntityType) => newNames[type] ?? typeNames[type];

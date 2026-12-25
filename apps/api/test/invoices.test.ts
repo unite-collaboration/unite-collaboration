@@ -174,6 +174,31 @@ it("never changes, loses or brings back what was issued", async () => {
   });
 });
 
+it("is paid as soon as all of it has arrived", async () => {
+  const { id } = await issue();
+  await a.client.update("invoice", id, { payments: [{ on: today, amount: 50_000 }] });
+  await settle();
+  expect(dataOf("invoice", id).status).toBe("issued");
+  const both = [50_000, 70_000].map((amount) => ({ on: today, amount }));
+  await a.client.update("invoice", id, { payments: both });
+  await settle();
+  expect(dataOf("invoice", id)).toMatchObject({ status: "paid", payments: both });
+
+  // If somebody only says so, it has arrived today.
+  const { id: other } = await issue();
+  await a.client.update("invoice", other, { status: "paid" });
+  await settle();
+  expect(dataOf("invoice", other).payments).toEqual([{ on: today, amount: 120_000 }]);
+
+  // To take that back is possible. What led to the invoice stays as it is.
+  await a.client.undo();
+  await a.client.undo();
+  await settle();
+  expect(a.client.rejected).toEqual([]);
+  expect(dataOf("invoice", other)).toMatchObject({ status: "issued", title: "Website" });
+  expect(a.client.list("line_item").some(({ data }) => data.invoiceId === other)).toBe(true);
+});
+
 it("cancels an invoice with another one that has its own number", async () => {
   const { id } = await issue();
   await a.client.update("invoice", id, { status: "cancelled" });

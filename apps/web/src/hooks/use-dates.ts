@@ -1,5 +1,5 @@
 import { addDays, datesOf } from "@unite/contracts";
-import type { LocalEntity } from "@unite/sync";
+import type { Movement } from "@/lib/finances";
 import { useClient, useList } from "./use-sync";
 import { useToday } from "./use-today";
 
@@ -8,25 +8,31 @@ const AHEAD_DAYS = 366;
 const MAX_DATES = 6;
 
 /**
- * The next dates of a recurring payment that are not settled, and what was agreed differently for some of
+ * The next dates of what is paid again and again that are not settled, and what was agreed differently for some of
  * them.
  */
-export function useDates({ id, data }: LocalEntity<"recurring_payment">) {
+export function useDates({ id, type, data }: Movement) {
   const client = useClient();
   const today = useToday();
-  const own = useList("payment").filter((payment) => payment.data.recurringId === id);
-  const open = datesOf(data, addDays(today, AHEAD_DAYS))
+  const own = (useList(type) as readonly Movement[]).filter((each) => each.data.recurringId === id);
+  const invoices = useList("invoice").filter(
+    ({ data }) => data.incomeId === id && data.status !== "cancelled",
+  );
+  const { rhythm, dueOn: startsOn, endsOn } = data;
+  const dates = rhythm ? datesOf({ rhythm, startsOn, endsOn }, addDays(today, AHEAD_DAYS)) : [];
+  const open = dates
     .filter((on) => !data.settledUntil || on > data.settledUntil)
     .slice(0, MAX_DATES)
     .map((on) => ({
       on,
       isDue: on <= today,
       /** What replaces this date. */
-      payment: own.find((payment) => payment.data.recurringOn === on),
+      single: own.find((each) => each.data.recurringOn === on),
+      invoice: invoices.find((each) => each.data.incomeOn === on),
     }));
   return {
     open,
     /** Dates are settled one after the other, so this is about the first one that is open. */
-    settle: (on: string) => client.update("recurring_payment", id, { settledUntil: on }),
+    settle: (on: string) => client.update(type, id, { settledUntil: on }),
   };
 }

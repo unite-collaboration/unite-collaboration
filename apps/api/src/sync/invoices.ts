@@ -13,6 +13,7 @@ import {
   gapsOf,
   invoiceNumber,
   openAfterIssue,
+  receivedOf,
   SETTINGS_ID,
   usualTaxCase,
 } from "@unite/contracts";
@@ -103,7 +104,8 @@ export async function settleInvoice(
     await checkStillOpen(tx, before.finalId);
     await checkFinal(tx, data, id);
   }
-  if (data.status === before.status) return data;
+  const settled = settlePayments(data, before);
+  if (data.status === before.status) return settled;
   if (before.kind === "cancellation") throw new Rejection("It only takes back another invoice");
   if (before.status === "cancelled") throw new Rejection("What is cancelled stays cancelled");
   if (data.status === "draft")
@@ -114,6 +116,18 @@ export async function settleInvoice(
     // A proposal or a plan that it was for can be charged again.
     await freeAdvances(tx, id);
   }
+  return settled;
+}
+
+/** All of it has arrived, so it is paid. And if somebody only says that it is, it has arrived today. */
+function settlePayments(data: Invoice, before: Invoice): Invoice {
+  if (before.kind === "cancellation" || !data.issued) return data;
+  const open = data.issued.payable - receivedOf(data.payments);
+  if (data.status === "paid" && before.status === "issued" && !data.payments.length && open > 0)
+    return { ...data, payments: [{ on: dayOf(new Date()), amount: open }] };
+  const isNew = JSON.stringify(data.payments) !== JSON.stringify(before.payments);
+  if (data.status === "issued" && isNew && data.payments.length && open <= 0)
+    return { ...data, status: "paid" };
   return data;
 }
 

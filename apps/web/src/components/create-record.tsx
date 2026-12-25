@@ -68,21 +68,22 @@ const first: Partial<Record<EntityType, string[]>> = {
   project: ["status", "ownerId", "area"],
   idea: ["need"],
   feedback: ["companyId", "contactId", "meetingId", "at", "alsoAt"],
-  payment: ["direction", "amount", "dueOn"],
-  recurring_payment: ["direction", "amount", "rhythm", "startsOn"],
+  invoice: ["companyId", "contactId", "servedFrom", "servedUntil", "projectId"],
+  income: ["amount", "tax", "dueOn", "rhythm", "endsOn", "category", "probability", "paidOn"],
+  expense: ["amount", "tax", "dueOn", "rhythm", "endsOn", "category", "paidOn", "companyId"],
 };
 
 /** Follow from something else, or make no sense before there is a record. */
 const later = new Set(["recurringId", "recurringOn", "settledUntil"]);
 /** To be accepted, an idea needs something it leads to. */
 const isLater = (type: EntityType, { name }: AnyField) =>
-  later.has(name) || (type === "idea" && name === "status");
+  later.has(name) ||
+  (type === "idea" && name === "status") ||
+  // The rest follows from who gets it, or is on its page.
+  (type === "invoice" && !first.invoice?.includes(name));
 
-const suggested = (type: EntityType): Record<string, string> => {
-  if (type === "payment") return { direction: "in", dueOn: today() };
-  if (type !== "recurring_payment") return {};
-  return { direction: "out", rhythm: "monthly", startsOn: today() };
-};
+const suggested = (type: EntityType): Record<string, string> =>
+  type === "income" || type === "expense" ? { dueOn: today() } : {};
 
 function fieldsToFill(type: EntityType) {
   const names = first[type] ?? [];
@@ -313,6 +314,12 @@ function CreateForm(props: CreateFormProps) {
                   aria-invalid={isWrong(field)}
                   onChange={({ target }) => change(field.name, target.value)}
                 />
+                {field.name === "tax" && (
+                  <TaxRates
+                    amount={read({ ...field, name: "amount" })}
+                    onChoose={(tax) => change("tax", tax)}
+                  />
+                )}
                 {isAskingAgain(field, known) && (
                   <FieldDescription className="pt-1 text-xs">
                     {t("It will be under Today on that day")}
@@ -379,6 +386,28 @@ function CreateForm(props: CreateFormProps) {
   );
 }
 
+const taxRates = [20, 13, 10];
+
+/** Nobody has to work out how much of an amount is tax. */
+function TaxRates({ amount, onChoose }: { amount: unknown; onChoose: (tax: string) => void }) {
+  if (typeof amount !== "number" || !amount) return null;
+  return (
+    <div className="flex flex-wrap gap-1 pt-1">
+      {taxRates.map((rate) => (
+        <Button
+          key={rate}
+          type="button"
+          size="xs"
+          variant="secondary"
+          onClick={() => onChoose(((amount * rate) / (100 + rate) / 100).toFixed(2))}
+        >
+          {t("{rate}% of it", { rate })}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 /** Nobody would look for it among what waits. */
 const isAskingAgain = ({ name }: AnyField, data: EntityData) =>
   name === "dueOn" && "waitingFor" in data && data.status === "waiting" && data.dueOn !== null;
@@ -390,7 +419,10 @@ const isForAnybody = ({ name }: AnyField, data: EntityData) =>
 const isEmpty = (value: string | undefined) => !value?.trim();
 
 /** Always at the top right of a list. */
-export function CreateButton({ type, preset }: Pick<CreateDialogProps, "type" | "preset">) {
+export function CreateButton({
+  type,
+  ...dialog
+}: Pick<CreateDialogProps, "type" | "preset" | "onCreated">) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -400,7 +432,7 @@ export function CreateButton({ type, preset }: Pick<CreateDialogProps, "type" | 
         <span className="max-sm:hidden">{newNameOf(type)}</span>
         <span className="sm:hidden">{t("New")}</span>
       </Button>
-      <CreateDialog type={type} preset={preset} open={open} onOpenChange={setOpen} />
+      <CreateDialog type={type} {...dialog} open={open} onOpenChange={setOpen} />
     </>
   );
 }

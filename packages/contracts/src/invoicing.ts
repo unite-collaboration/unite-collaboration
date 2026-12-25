@@ -99,7 +99,8 @@ const LARGE_AMOUNT = 1_000_000;
 /** Who gets an invoice. */
 export function buyerOf(company: Company | undefined, contact: Contact | undefined) {
   if (company) {
-    const { name, address, country, vatId, email } = company;
+    const { name, address, country, vatId } = company;
+    const email = company.email || (contact?.email ?? "");
     return { name, address, country, vatId, email, person: contact?.name ?? "", isCompany: true };
   }
   if (!contact) return undefined;

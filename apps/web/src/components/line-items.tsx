@@ -1,11 +1,5 @@
 import { arrayMove } from "@dnd-kit/sortable";
-import {
-  billingOf,
-  comparePositions,
-  type EntityDataByType,
-  type Total,
-  totalOf,
-} from "@unite/contracts";
+import { comparePositions, type EntityDataByType, type Total, totalOf } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { PlusIcon, Settings2Icon, XIcon } from "lucide-react";
 import { useState } from "react";
@@ -18,9 +12,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useBilling } from "@/hooks/use-billing";
 import { useMoney } from "@/hooks/use-settings";
-import { useClient, useEntity, useList } from "@/hooks/use-sync";
-import { fieldOf, nameOfOption } from "@/lib/fields";
+import { useClient, useList } from "@/hooks/use-sync";
+import { type Field, fieldOf, nameOfOption } from "@/lib/fields";
 import { t, translate } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { FieldInput } from "./field-input";
@@ -31,57 +26,23 @@ import { Section } from "./section";
 import { type Drop, SortableRow, SortableRows } from "./sortable-rows";
 import { TableFrame } from "./table-frame";
 
-const columns = ["title", "quantity", "unit", "unitPrice", "taxRate"].flatMap(
+const allColumns = ["title", "quantity", "unit", "unitPrice", "taxRate"].flatMap(
   (name) => fieldOf("line_item", name) ?? [],
 );
 
 /** What is offered and for how much. Each cell is edited live. */
-export function LineItems({ proposalId }: { proposalId: string }) {
+export function LineItems({ owner }: { owner: LocalEntity }) {
   const client = useClient();
-  const money = useMoney();
-  const proposal = useEntity(proposalId, "proposal");
+  const link = owner.type === "invoice" ? "invoiceId" : "proposalId";
   const items = useList("line_item")
-    .filter(({ data }) => data.proposalId === proposalId)
+    .filter(({ data }) => data[link] === owner.id)
     .sort(comparePositions);
+  const { data } = owner;
+  const isTaxed = !("taxCase" in data) || data.taxCase === "standard";
+  const columns = isTaxed ? allColumns : allColumns.filter(({ name }) => name !== "taxRate");
   /** Shown at once, until it has been stored. */
   const [held, setHeld] = useState<string[]>();
   const shown = held ? held.flatMap((id) => items.find((item) => item.id === id) ?? []) : items;
-  const payments = useList("payment").filter(({ data }) => data.proposalId === proposalId);
-  const { recurring, ...once } = totalOf(
-    items.map(({ data }) => data),
-    proposal?.data.discount,
-  );
-  const billing = billingOf(
-    once.gross,
-    payments.map(({ data }) => data),
-  );
-  const isPlanned = payments.some(({ data }) => !data.recurringId);
-  const hasOnce = items.some(({ data }) => !data.rhythm) || isPlanned;
-  /** One for what is charged once, and one for each rhythm. */
-  const groups: { title: string; sums: Sum[] }[] = [
-    ...(hasOnce
-      ? [
-          {
-            title: "Once",
-            sums: [
-              ...sumsOf(once),
-              ...(isPlanned
-                ? [
-                    ["Paid", billing.paid] as const,
-                    ["Planned", billing.planned] as const,
-                    ["Not planned yet", billing.unplanned] as const,
-                  ]
-                : []),
-            ],
-          },
-        ]
-      : []),
-    ...recurring.map(({ rhythm, ...total }) => ({
-      title: nameOfOption(rhythm),
-      sums: sumsOf(total),
-    })),
-  ];
-
   async function move({ id, overId }: Drop) {
     const ids = items.map((item) => item.id);
     const order = arrayMove(ids, ids.indexOf(id), ids.indexOf(overId));
@@ -93,12 +54,19 @@ export function LineItems({ proposalId }: { proposalId: string }) {
   return (
     <Section
       title={t("Line items")}
-      note={proposal?.data.number && t("Proposal {number}", { number: proposal.data.number })}
+      note={
+        owner.type === "proposal" &&
+        "number" in data &&
+        data.number &&
+        t("Proposal {number}", { number: data.number })
+      }
       action={
         <Button
           variant="outline"
           size="sm"
-          onClick={() => void client.create("line_item", { proposalId, title: t("New item") })}
+          onClick={() =>
+            void client.create("line_item", { [link]: owner.id, title: t("New item") })
+          }
         >
           <PlusIcon data-icon="inline-start" />
           {t("Add item")}
@@ -106,7 +74,9 @@ export function LineItems({ proposalId }: { proposalId: string }) {
       }
     >
       {items.length === 0 ? (
-        <p className="text-muted-foreground">{t("Nothing is offered yet.")}</p>
+        <p className="text-muted-foreground">
+          {owner.type === "invoice" ? t("Nothing is charged yet.") : t("Nothing is offered yet.")}
+        </p>
       ) : (
         <SortableRows ids={shown.map(({ id }) => id)} onDrop={(drop) => void move(drop)}>
           {/* Where a row does not fit, the numbers are below the title. */}
@@ -133,7 +103,13 @@ export function LineItems({ proposalId }: { proposalId: string }) {
                 </TableHeader>
                 <TableBody className="@max-lg:block">
                   {shown.map((item) => (
-                    <LineItem key={item.id} item={item as LocalEntity} />
+                    <LineItem
+                      key={item.id}
+                      item={item as LocalEntity}
+                      columns={columns}
+                      // An invoice is written once, for what was really done.
+                      canRepeat={link === "proposalId"}
+                    />
                   ))}
                 </TableBody>
               </Table>
@@ -141,31 +117,74 @@ export function LineItems({ proposalId }: { proposalId: string }) {
           </div>
         </SortableRows>
       )}
-      {items.length > 0 && (
-        <div className="ml-auto flex flex-wrap justify-end gap-x-14 gap-y-5 px-2">
-          {groups.map(({ title, sums }) => (
-            <section key={title} aria-label={translate(title)}>
-              {recurring.length > 0 && (
-                <h3 className="pb-1.5 text-right font-medium">{translate(title)}</h3>
-              )}
-              <dl className="grid grid-cols-[auto_auto] gap-x-10 gap-y-1.5 text-right tabular-nums">
-                {sums.map(([label, amount]) => (
-                  <div
-                    key={label}
-                    className={cn("contents", label === "Total" && "font-semibold *:pt-1.5")}
-                  >
-                    <dt className={cn(label !== "Total" && "text-muted-foreground")}>
-                      {translate(label)}
-                    </dt>
-                    <dd>{money(amount)}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          ))}
-        </div>
+      {items.length > 0 && owner.type === "proposal" && (
+        <ProposalSums proposal={owner as LocalEntity<"proposal">} items={items} />
       )}
     </Section>
+  );
+}
+
+interface ProposalSumsProps {
+  proposal: LocalEntity<"proposal">;
+  items: readonly LocalEntity<"line_item">[];
+}
+
+/** One for what is charged once, with how much of it is paid and planned, and one for each rhythm. */
+function ProposalSums({ proposal: { id, data }, items }: ProposalSumsProps) {
+  const money = useMoney();
+  const { recurring, ...once } = totalOf(
+    items.map((item) => item.data),
+    data.discount,
+  );
+  const billing = useBilling(id, once.gross);
+  const isPlanned = billing.paid + billing.planned > 0;
+  const hasOnce = items.some((item) => !item.data.rhythm) || isPlanned;
+  const groups: { title: string; sums: Sum[] }[] = [
+    ...(hasOnce
+      ? [
+          {
+            title: "Once",
+            sums: [
+              ...sumsOf(once),
+              ...(isPlanned
+                ? [
+                    ["Paid", billing.paid] as const,
+                    ["Planned", billing.planned] as const,
+                    ["Not planned yet", billing.unplanned] as const,
+                  ]
+                : []),
+            ],
+          },
+        ]
+      : []),
+    ...recurring.map(({ rhythm, ...total }) => ({
+      title: nameOfOption(rhythm),
+      sums: sumsOf(total),
+    })),
+  ];
+  return (
+    <div className="ml-auto flex flex-wrap justify-end gap-x-14 gap-y-5 px-2">
+      {groups.map(({ title, sums }) => (
+        <section key={title} aria-label={translate(title)}>
+          {recurring.length > 0 && (
+            <h3 className="pb-1.5 text-right font-medium">{translate(title)}</h3>
+          )}
+          <dl className="grid grid-cols-[auto_auto] gap-x-10 gap-y-1.5 text-right tabular-nums">
+            {sums.map(([label, amount]) => (
+              <div
+                key={label}
+                className={cn("contents", label === "Total" && "font-semibold *:pt-1.5")}
+              >
+                <dt className={cn(label !== "Total" && "text-muted-foreground")}>
+                  {translate(label)}
+                </dt>
+                <dd>{money(amount)}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
+    </div>
   );
 }
 
@@ -194,8 +213,14 @@ const description = fieldOf("line_item", "description");
 const maxQuantity = fieldOf("line_item", "maxQuantity");
 const rhythm = fieldOf("line_item", "rhythm");
 
+interface LineItemProps {
+  item: LocalEntity;
+  columns: readonly Field[];
+  canRepeat: boolean;
+}
+
 /** One thing that is offered. What it includes can be written below its title. */
-function LineItem({ item }: { item: LocalEntity }) {
+function LineItem({ item, columns, canRepeat }: LineItemProps) {
   const client = useClient();
   const {
     title,
@@ -204,7 +229,7 @@ function LineItem({ item }: { item: LocalEntity }) {
     rhythm: every,
   } = item.data as EntityDataByType["line_item"];
   const [isDescribed, setIsDescribed] = useState(false);
-  const isComplete = isDescribed || (text && most !== null && every);
+  const isComplete = isDescribed || (text && (!canRepeat || (most !== null && every)));
   return (
     <SortableRow
       id={item.id}
@@ -229,7 +254,7 @@ function LineItem({ item }: { item: LocalEntity }) {
           ) : (
             <QuietInput entity={item} field={field} />
           )}
-          {field.name === "unitPrice" && rhythm && (every || isDescribed) && (
+          {field.name === "unitPrice" && rhythm && canRepeat && (every || isDescribed) && (
             <div className="-mr-10">
               <QuietInput entity={item} field={rhythm} />
             </div>
@@ -245,7 +270,7 @@ function LineItem({ item }: { item: LocalEntity }) {
               <Mark id={item.id} field={description.name} />
             </div>
           )}
-          {field.name === "title" && maxQuantity && (most !== null || isDescribed) && (
+          {field.name === "title" && maxQuantity && canRepeat && (most !== null || isDescribed) && (
             <div className="flex items-center gap-1 px-2 text-muted-foreground">
               {maxQuantity.label}
               <div className="w-24">
@@ -262,7 +287,7 @@ function LineItem({ item }: { item: LocalEntity }) {
               variant="ghost"
               size="icon-sm"
               aria-label={t("More about {title}", { title })}
-              title={t("Description, rhythm and maximum")}
+              title={canRepeat ? t("Description, rhythm and maximum") : t("Description")}
               onClick={() => setIsDescribed(true)}
             >
               <Settings2Icon />

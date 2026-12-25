@@ -1,4 +1,4 @@
-import { describeTime, type EntityDataByType, type EntityType, subjects } from "@unite/contracts";
+import { describeTime, type EntityType, subjects } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { AtSignIcon, Link2Icon, PlusIcon } from "lucide-react";
 import { useState } from "react";
@@ -16,6 +16,7 @@ import { type Connection, fieldBetween, type useLinks } from "@/hooks/use-links"
 import { useClient } from "@/hooks/use-sync";
 import { stateOf } from "@/lib/choices";
 import { type Field, fieldOf } from "@/lib/fields";
+import { isInvoice, isMovement } from "@/lib/finances";
 import { t } from "@/lib/i18n";
 import { hrefOf, hrefOfTime, newNameOf, sectionOf, titleOf } from "@/lib/links";
 import { type PlaceName, places } from "@/lib/navigation";
@@ -29,8 +30,6 @@ import { Value } from "./value";
 /** Tells records apart that are called the same, such as a meeting every morning. */
 const facts: Partial<Record<EntityType, string>> = {
   meeting: "startsAt",
-  payment: "amount",
-  recurring_payment: "amount",
 };
 
 /** What goes through steps says in words where it stands. Of a meeting, the day is worth more. */
@@ -72,11 +71,13 @@ export function Links({ entity, connections, ...links }: LinksProps) {
   );
 }
 
-const Fact = ({ entity, field }: { entity: LocalEntity; field: Field }) =>
-  entity.type === "payment" ? (
-    <PaymentFact data={entity.data as EntityDataByType["payment"]} />
+const isMoney = (entity: LocalEntity) => isMovement(entity) || isInvoice(entity);
+
+const Fact = ({ entity, field }: { entity: LocalEntity; field: Field | undefined }) =>
+  isMoney(entity) ? (
+    <PaymentFact entity={entity} />
   ) : (
-    <Value entity={entity} field={field} />
+    field && <Value entity={entity} field={field} />
   );
 
 const byNewest = (a: Connection, b: Connection) => dateOf(b).localeCompare(dateOf(a));
@@ -103,7 +104,7 @@ function Linked({ connection, onUnlink }: LinkedProps) {
       note={
         at != null ? (
           t("at {time}", { time: describeTime(at) })
-        ) : fact ? (
+        ) : fact || isMoney(entity) ? (
           <Fact entity={entity} field={fact} />
         ) : saysState(entity.type) && stateOf(entity) ? (
           <StateName entity={entity} />
@@ -223,7 +224,7 @@ function Offered({ entity, onSelect }: { entity: LocalEntity; onSelect: () => vo
       <RecordIcon entity={entity} />
       <span className="truncate">{titleOf(entity) || t("Untitled")}</span>
       <span className="ml-auto shrink-0 text-muted-foreground text-xs empty:hidden">
-        {fact ? (
+        {fact || isMoney(entity) ? (
           <Fact entity={entity} field={fact} />
         ) : (
           saysState(entity.type) && <StateName entity={entity} />

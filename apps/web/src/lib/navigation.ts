@@ -1,10 +1,11 @@
 import type { EntityType } from "@unite/contracts";
 import {
   AudioLinesIcon,
-  BanknoteIcon,
+  BanknoteArrowDownIcon,
+  BanknoteArrowUpIcon,
   BuildingIcon,
   CalendarIcon,
-  ChartLineIcon,
+  ChartColumnIcon,
   CircleCheckIcon,
   ContactIcon,
   FileSignatureIcon,
@@ -19,7 +20,7 @@ import {
   MessageSquareIcon,
   MessageSquareQuoteIcon,
   PaperclipIcon,
-  RepeatIcon,
+  ReceiptTextIcon,
   SettingsIcon,
   SunIcon,
   TargetIcon,
@@ -53,9 +54,11 @@ export const places = {
   proposals: { title: t("Proposals"), icon: FileSignatureIcon },
   ideas: { title: t("Ideas"), icon: LightbulbIcon },
   feedback: { title: t("Feedback"), icon: MessageSquareQuoteIcon },
-  liquidity: { title: t("Liquidity"), icon: ChartLineIcon },
-  payments: { title: t("Payments"), icon: BanknoteIcon },
-  "recurring-payments": { title: t("Recurring payments"), icon: RepeatIcon },
+  finances: { title: t("Overview"), icon: ChartColumnIcon },
+  income: { title: t("Income"), icon: BanknoteArrowDownIcon },
+  /** Shown on the page of the income, not in the sidebar. */
+  invoices: { title: t("Invoices"), icon: ReceiptTextIcon },
+  expenses: { title: t("Expenses"), icon: BanknoteArrowUpIcon },
   trash: { title: t("Trash"), icon: Trash2Icon },
   settings: { title: t("Settings"), icon: SettingsIcon },
   /** The other two are only on a phone: what is about oneself, and everything that has no tab. */
@@ -71,9 +74,15 @@ export const navigation: { label?: string; places: PlaceName[] }[] = [
   { label: t("Work"), places: ["tasks", "projects", "goals", "meetings"] },
   { label: t("Knowledge"), places: ["documents", "files"] },
   { label: t("Customers"), places: ["companies", "contacts", "opportunities", "proposals"] },
+  { label: t("Finance"), places: ["finances", "income", "expenses"] },
   { label: t("Product"), places: ["ideas", "feedback"] },
-  { label: t("Finance"), places: ["liquidity", "payments", "recurring-payments"] },
 ];
+
+/** The place in the sidebar that a page belongs to. */
+export function placeOf(section: string): PlaceName | undefined {
+  const name = section === "invoices" ? "income" : section;
+  return name in places ? (name as PlaceName) : undefined;
+}
 
 /** Out of the way at the bottom, or after everything else where there is no room. */
 export const secondary: PlaceName[] = ["trash", "settings"];
@@ -128,8 +137,9 @@ export const typeIcons: Partial<Record<EntityType, LucideIcon>> = {
   contact: ContactIcon,
   opportunity: TargetIcon,
   proposal: FileSignatureIcon,
-  payment: BanknoteIcon,
-  recurring_payment: RepeatIcon,
+  invoice: ReceiptTextIcon,
+  income: BanknoteArrowDownIcon,
+  expense: BanknoteArrowUpIcon,
   comment: MessageSquareIcon,
   message: MessageCircleIcon,
   conversation: MessageCircleIcon,

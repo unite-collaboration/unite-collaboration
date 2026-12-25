@@ -1,7 +1,8 @@
-import type { EntityDataByType, EntityType } from "@unite/contracts";
+import type { EntityType } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import type { ReactNode } from "react";
 import { useList } from "@/hooks/use-sync";
+import { dayOfMoney, isInvoice } from "@/lib/finances";
 import { t } from "@/lib/i18n";
 import { places } from "@/lib/navigation";
 import { isOpen } from "@/lib/opportunities";
@@ -27,11 +28,16 @@ export function CustomerOverview({ entity: { id, type } }: { entity: LocalEntity
     .toSorted((a, b) => stepOf(a) - stepOf(b) || newest(a, b));
   const opportunities = useList("opportunity").filter(isTheirs).filter(isOpen);
   const proposals = useList("proposal").filter(isTheirs).toSorted(newest);
-  const payments = useList("payment")
+  const open = [
+    ...useList("invoice").filter(({ data }) => data.status === "issued" || data.status === "draft"),
+    ...useList("income"),
+    ...useList("expense"),
+  ]
     .filter(isTheirs)
-    .filter(({ data }) => !data.paidOn)
-    .toSorted((a, b) => a.data.dueOn.localeCompare(b.data.dueOn));
-  if (!projects.length && !opportunities.length && !proposals.length && !payments.length) {
+    .filter((each) => isInvoice(each) || !each.data.paidOn)
+    .filter((each) => !isInvoice(each) || each.data.kind !== "cancellation")
+    .toSorted((a, b) => dayOfMoney(a).localeCompare(dayOfMoney(b)));
+  if (!projects.length && !opportunities.length && !proposals.length && !open.length) {
     return null;
   }
   return (
@@ -57,9 +63,9 @@ export function CustomerOverview({ entity: { id, type } }: { entity: LocalEntity
         />
         <Part
           title={t("Not paid yet")}
-          entities={payments}
+          entities={open}
           fields={[]}
-          note={({ data }) => <PaymentFact data={data as EntityDataByType["payment"]} />}
+          note={(entity) => <PaymentFact entity={entity} />}
         />
       </TableFrame>
     </Section>

@@ -19,10 +19,11 @@ import { useAddress, useRoute } from "@/lib/route";
 import { onSearchWanted } from "@/lib/search";
 import { ContentPage } from "@/pages/content";
 import { FilesPage } from "@/pages/files";
+import { FinancesPage } from "@/pages/finances";
 import { InboxPage, OpenNews } from "@/pages/inbox";
-import { LiquidityPage } from "@/pages/liquidity";
 import { LoadingPage } from "@/pages/loading";
 import { MessagesPage } from "@/pages/messages";
+import { ExpensesPage, IncomePage } from "@/pages/money";
 import { ProfilePage } from "@/pages/profile";
 import { RecordPage } from "@/pages/record";
 import { RecordsPage } from "@/pages/records";
@@ -96,8 +97,8 @@ function CurrentPage() {
       return id ? <OpenNews key={id} id={id} /> : <InboxPage />;
     case "messages":
       return <MessagesPage id={id} />;
-    case "liquidity":
-      return <LiquidityPage />;
+    case "finances":
+      return <FinancesPage />;
     case "content":
       return <ContentPage />;
     case "trash":
@@ -112,5 +113,7 @@ function CurrentPage() {
   if (id) return <RecordPage key={id} id={id} type={type} />;
   if (type === "task") return <TasksPage />;
   if (type === "file") return <FilesPage />;
+  if (type === "income" || type === "invoice") return <IncomePage />;
+  if (type === "expense") return <ExpensesPage />;
   return <RecordsPage key={type} type={type} />;
 }

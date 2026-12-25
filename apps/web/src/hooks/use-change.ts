@@ -8,6 +8,7 @@ import {
 } from "@unite/contracts";
 import type { LocalEntity, SyncClient } from "@unite/sync";
 import { createContext, use, useCallback } from "react";
+import { followingFrom } from "@/lib/finances";
 import { outcomesOf } from "@/lib/statements";
 import { useClient } from "./use-sync";
 
@@ -45,7 +46,8 @@ export const ChangeContext = createContext<Change | undefined>(undefined);
 export function useChange(): Change {
   const client = useClient();
   const plain = useCallback<Change>(
-    async ({ id, type }, data) => {
+    async ({ id, type }, given) => {
+      const data = followingFrom(client, { id, type }, given);
       await client.update(type, id, data as UpdateData<EntityType>);
       return true;
     },

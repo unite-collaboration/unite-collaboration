@@ -1,13 +1,17 @@
 import { type EntityType, hasBody } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
-import { CheckIcon, PhoneIcon } from "lucide-react";
+import { CheckIcon, PhoneIcon, ReceiptTextIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { type Draft, NOWHERE } from "@/hooks/use-comments";
 import { useNoteCall } from "@/hooks/use-note-call";
-import { useClient } from "@/hooks/use-sync";
-import { today } from "@/hooks/use-today";
+import { useClient, useList } from "@/hooks/use-sync";
 import { useOwnAgent } from "@/lib/agent";
+import { canBePaid, isInvoice, isMovement, type Movement, markAsPaid } from "@/lib/finances";
 import { t } from "@/lib/i18n";
+import { hrefOf } from "@/lib/links";
+import { invoiceForIncome } from "@/lib/proposals";
+import { navigate } from "@/lib/route";
+import { Bills } from "./bills";
 import { BodyEditor } from "./body-editor";
 import { CallStatus } from "./call-status";
 import { CustomerOverview } from "./customer-overview";
@@ -15,8 +19,10 @@ import { FeedbackContent } from "./feedback-content";
 import { FileActions, FileContent } from "./file-content";
 import { GoalContent } from "./goal-content";
 import { IdeaContent } from "./idea-content";
+import { InvoiceContent } from "./invoice-content";
 import { LatestComment } from "./latest-comment";
 import { LineItems } from "./line-items";
+import { LinkButton } from "./link-button";
 import { MeetingContent } from "./meeting-content";
 import { OpportunityContent } from "./opportunity-content";
 import { ProjectGoal } from "./project-goal";
@@ -50,8 +56,7 @@ export function RecordContent({ entity, draft, onComment }: RecordContentProps) 
 /** What can be done with some types only. */
 export function RecordActions({ entity }: { entity: LocalEntity }) {
   if (entity.type === "file") return <FileActions file={entity as LocalEntity<"file">} />;
-  if (entity.type === "payment")
-    return <SettlePayment payment={entity as LocalEntity<"payment">} />;
+  if (isMovement(entity)) return <MoneyActions entity={entity} />;
   if (entity.type === "contact") return <NoteCall contact={entity as LocalEntity<"contact">} />;
   return null;
 }
@@ -95,12 +100,12 @@ function Content({ entity, draft, onComment }: RecordContentProps) {
       {type === "proposal" && (
         <>
           <ProposalStep proposal={entity as LocalEntity<"proposal">} />
-          <LineItems proposalId={id} />
+          <LineItems owner={entity} />
         </>
       )}
-      {type === "recurring_payment" && (
-        <RecurringDates entity={entity as LocalEntity<"recurring_payment">} />
-      )}
+      {isInvoice(entity) && <InvoiceContent invoice={entity} />}
+      {isMovement(entity) && entity.data.rhythm && <RecurringDates entity={entity} />}
+      {isMovement(entity) && <Bills entity={entity as LocalEntity} />}
       {type === "project" && <ProjectTasks projectId={id} />}
       {type === "task" && <Subtasks task={entity as LocalEntity<"task">} />}
       {hasBody(type) && (
@@ -135,18 +140,47 @@ function NoteCall({ contact }: { contact: LocalEntity<"contact"> }) {
   );
 }
 
-function SettlePayment({ payment: { id, data } }: { payment: LocalEntity<"payment"> }) {
+/** What is planned can be charged with an invoice, or it simply arrives. */
+function MoneyActions({ entity }: { entity: Movement }) {
   const client = useClient();
-  if (data.paidOn) return null;
+  const invoice = useList("invoice").find(
+    ({ data }) => data.incomeId === entity.id && !data.incomeOn && data.status !== "cancelled",
+  );
+  if (invoice)
+    return (
+      <LinkButton size="sm" variant="outline" href={hrefOf(invoice)}>
+        {t("Go to the invoice")}
+      </LinkButton>
+    );
+  if (!canBePaid(entity as LocalEntity)) return null;
+  const isIncome = entity.type === "income";
+  const paid = isIncome ? t("Mark as received") : t("Mark as paid");
+  const write = async () => {
+    if (!isIncome) return;
+    navigate(hrefOf({ type: "invoice", id: await invoiceForIncome(client, entity) }));
+  };
   return (
-    <Button
-      size="sm"
-      aria-label={t("Mark as paid")}
-      onClick={() => void client.update("payment", id, { paidOn: today() })}
-    >
-      <CheckIcon data-icon="inline-start" />
-      <span className="max-sm:hidden">{t("Mark as paid")}</span>
-      <span className="sm:hidden">{t("Paid")}</span>
-    </Button>
+    <>
+      {isIncome && (
+        <Button
+          size="sm"
+          variant="outline"
+          aria-label={t("Write invoice")}
+          onClick={() => void write()}
+        >
+          <ReceiptTextIcon data-icon="inline-start" className="max-sm:mx-0" />
+          <span className="max-sm:hidden">{t("Write invoice")}</span>
+        </Button>
+      )}
+      <Button
+        size="sm"
+        aria-label={paid}
+        onClick={() => void markAsPaid(client, entity as LocalEntity)}
+      >
+        <CheckIcon data-icon="inline-start" />
+        <span className="max-sm:hidden">{paid}</span>
+        <span className="sm:hidden">{isIncome ? t("Received") : t("Paid")}</span>
+      </Button>
+    </>
   );
 }

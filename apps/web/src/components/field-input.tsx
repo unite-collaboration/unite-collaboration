@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useField } from "@/hooks/use-field";
 import type { Field } from "@/lib/fields";
+import { cn } from "@/lib/utils";
 import { Picker } from "./picker";
 
 interface FieldInputProps {
@@ -65,6 +66,9 @@ interface AnyInputProps
 }
 
 const inputTypes = { day: "date", moment: "datetime-local" } as const;
+
+/** Written the way it is on an envelope. */
+const severalLines = new Set(["address", "companyAddress", "invoiceFooter"]);
 
 /** What a phone offers to type with. It corrects nothing where every letter counts. */
 const exact = { autoCapitalize: "none", autoCorrect: "off", spellCheck: false } as const;
@@ -130,6 +134,18 @@ export function AnyInput({
     case "money":
       return <Input inputMode="decimal" autoComplete="off" placeholder={placeholder} {...props} />;
     case "text":
+      if (severalLines.has(field.name)) {
+        return (
+          <Textarea
+            rows={1}
+            maxLength={maxLengthOf(type, field)}
+            autoComplete="off"
+            placeholder={placeholder}
+            {...props}
+            className={cn("min-h-9 py-2 md:py-1.5", props.className)}
+          />
+        );
+      }
       return (
         <Input
           {...keyboards[field.name]}
