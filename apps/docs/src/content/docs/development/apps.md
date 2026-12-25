@@ -30,6 +30,19 @@ apps/apple/scripts/test.sh "platform=macOS"
 xcodegen --spec apps/apple/project.yml && open apps/apple/Unite.xcodeproj
 ```
 
+### On your own iPhone or iPad
+
+A free Apple account is enough. Add it in Xcode under Settings, Accounts, turn on the developer mode of the device and connect
+it by cable once. Then:
+
+```bash
+apps/apple/scripts/device.sh              # builds, and lists the devices
+apps/apple/scripts/device.sh "My iPhone"  # also installs and opens it
+```
+
+With a free account the app opens for seven days, until you install it again. It is installed under an identifier of its own,
+`com.unite-collaboration.app.dev`. The server has to be reachable with HTTPS: `localhost` would be the phone itself.
+
 ## How signing in works
 
 Google refuses to be shown inside an app, and every server has an address of its own. So the server stays the only one that
