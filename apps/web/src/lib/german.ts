@@ -739,7 +739,7 @@ export const german = {
   "Sign in to unite": "Bei unite anmelden",
   "Sign in with Google": "Mit Google anmelden",
   "Sign out": "Abmelden",
-  More: "Mehr",
+  Content: "Inhalte",
   Profile: "Profil",
   "Another server or account": "Anderer Server oder Account",
   "Switch account": "Account wechseln",

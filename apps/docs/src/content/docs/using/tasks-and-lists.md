@@ -109,7 +109,7 @@ Whoever is somewhere right now is shown by a small circle: their face with a rin
 name. A face without a ring means something else, such as who is responsible. Claude is always orange. Only a cursor in a text
 has the name on it.
 
-- **In the sidebar**, next to the part of the app they have open. On a phone, that is under _More_.
+- **In the sidebar**, next to the part of the app they have open. On a phone, that is under _Content_.
 - **In your messages**, around the face of whoever is here.
 - **At the top of a page**, if they have the same page open.
 - **At a record** in lists and on the board, as soon as they click it, open it or move it. A card gets a frame in their

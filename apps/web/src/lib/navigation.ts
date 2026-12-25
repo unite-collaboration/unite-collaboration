@@ -7,12 +7,12 @@ import {
   ChartLineIcon,
   CircleCheckIcon,
   ContactIcon,
-  EllipsisIcon,
   FileSignatureIcon,
   FileTextIcon,
   FolderIcon,
   GoalIcon,
   InboxIcon,
+  LayoutGridIcon,
   LightbulbIcon,
   type LucideIcon,
   MessageCircleIcon,
@@ -60,7 +60,7 @@ export const places = {
   settings: { title: t("Settings"), icon: SettingsIcon },
   /** The other two are only on a phone: what is about oneself, and everything that has no tab. */
   profile: { title: t("Profile"), icon: UserRoundIcon },
-  more: { title: t("More"), icon: EllipsisIcon },
+  content: { title: t("Content"), icon: LayoutGridIcon },
 } as const satisfies Record<string, Place>;
 
 export type PlaceName = keyof typeof places;
@@ -83,11 +83,11 @@ export const tabs: { place: PlaceName; symbol: string }[] = [
   { place: "profile", symbol: "person.crop.circle" },
   { place: "today", symbol: "sun.max" },
   { place: "messages", symbol: "bubble.left.and.bubble.right" },
-  { place: "more", symbol: "ellipsis" },
+  { place: "content", symbol: "square.grid.2x2" },
 ];
 export const isTab = (section = "today") => tabs.some(({ place }) => place === section);
 
-export const onlyOnPhones: PlaceName[] = ["profile", "more"];
+export const onlyOnPhones: PlaceName[] = ["profile", "content"];
 
 /** The inbox is on the page about oneself. */
 const hasOwnWay = (place: PlaceName) => place === "inbox" || isTab(place);
@@ -100,7 +100,7 @@ export const restOfTabs = [...navigation, { label: undefined, places: secondary 
 /** Which tab a page belongs to. */
 export const tabOf = (section = "today"): PlaceName => {
   if (section === "inbox") return "profile";
-  return isTab(section) ? (section as PlaceName) : "more";
+  return isTab(section) ? (section as PlaceName) : "content";
 };
 
 /** A record or a conversation has the whole screen: there is something to write in at the bottom. */

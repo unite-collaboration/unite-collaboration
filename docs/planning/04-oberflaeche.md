@@ -174,8 +174,8 @@ Deutsch oder Englisch, von sich aus wie der Browser, umstellbar in den Settings.
 
 ## Am Telefon
 
-Unten sind vier Tabs: **Profil, Heute, Nachrichten, Mehr**. „Profil“ trägt das eigene Gesicht und in Rot, wie viel im Eingang neu ist. Dort
-sind der Eingang, die persönlichen Einstellungen und der Account. „Mehr“ ist eine Seite mit der Suche und allem Übrigen, in den Gruppen der
+Unten sind vier Tabs: **Profil, Heute, Nachrichten, Inhalte**. „Profil“ trägt das eigene Gesicht und in Rot, wie viel im Eingang neu ist. Dort
+sind der Eingang, die persönlichen Einstellungen und der Account. „Inhalte“ ist eine Seite mit der Suche und allem Übrigen, in den Gruppen der
 Seitenleiste. Oben rechts bleibt Platz für das, was man auf der Seite tun kann; Eingang und Profil dort hatten wir ausprobiert und verworfen.
 
 - Auf allem anderen steht oben links ein Pfeil. Er führt dorthin, woher jemand kam, sonst zur Liste.

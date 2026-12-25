@@ -14,12 +14,12 @@ import { useSync } from "@/hooks/use-sync";
 import { sections } from "@/lib/links";
 import { useAddress } from "@/lib/route";
 import { onSearchWanted } from "@/lib/search";
+import { ContentPage } from "@/pages/content";
 import { FilesPage } from "@/pages/files";
 import { InboxPage, OpenNews } from "@/pages/inbox";
 import { LiquidityPage } from "@/pages/liquidity";
 import { LoadingPage } from "@/pages/loading";
 import { MessagesPage } from "@/pages/messages";
-import { MorePage } from "@/pages/more";
 import { ProfilePage } from "@/pages/profile";
 import { RecordPage } from "@/pages/record";
 import { RecordsPage } from "@/pages/records";
@@ -87,8 +87,8 @@ function CurrentPage() {
       return <MessagesPage id={id} />;
     case "liquidity":
       return <LiquidityPage />;
-    case "more":
-      return <MorePage />;
+    case "content":
+      return <ContentPage />;
     case "trash":
       return <TrashPage />;
     case "settings":

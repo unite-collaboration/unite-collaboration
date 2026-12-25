@@ -6,8 +6,8 @@ description: One app for all your servers and accounts.
 
 The app shows the same unite as the browser. What it adds: several servers and accounts next to each other.
 
-On an iPhone, _Profile_, _Today_, _Messages_ and _More_ are at the bottom. _Profile_ has your inbox, with the number of what is new, your
-settings and your account, and _More_ everything else, including the search. In the browser of any phone it is the same. An iPad and a
+On an iPhone, _Profile_, _Today_, _Messages_ and _Content_ are at the bottom. _Profile_ has your inbox, with the number of what is new, your
+settings and your account, and _Content_ everything else, including the search. In the browser of any phone it is the same. An iPad and a
 Mac have the sidebar.
 
 :::note

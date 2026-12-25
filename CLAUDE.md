@@ -108,7 +108,7 @@ marked open there is not decided.
   use `LinkButton`. Files in `components/ui` come from shadcn and stay as they are.
 - Every text people read goes through `t()` or `n()` from `lib/i18n.ts`, in English, with its German in
   `lib/german.ts`. The colour and the icon of a status are decided only in `lib/choices.ts`.
-- On a phone there are tabs instead of the sidebar: which ones, and what is behind "More", is decided only in `navigation.ts`. The page
+- On a phone there are tabs instead of the sidebar: which ones, and what is behind "Content", is decided only in `navigation.ts`. The page
   shows them (`TabBar`), and in the app for iOS the system does, told by `useTabs`. What is on top of a page has to be a dialog, a menu
   or have `data-over-tabs`, or the tabs of the system stay in front of it.
 - A page goes from edge to edge: use `var(--top)` and `var(--bottom)`, never `env(safe-area-inset-…)`, and `glass` for what floats.

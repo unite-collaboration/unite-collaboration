@@ -9,10 +9,10 @@ import { places, restOfTabs } from "@/lib/navigation";
 import { searchFor } from "@/lib/search";
 
 /** Everything on a phone that has no tab of its own. */
-export function MorePage() {
+export function ContentPage() {
   const people = usePeopleByPlace();
   return (
-    <Page title={places.more.title} layout="narrow">
+    <Page title={places.content.title} layout="narrow">
       <Button
         variant="secondary"
         size="lg"
@@ -22,7 +22,7 @@ export function MorePage() {
         <SearchIcon data-icon="inline-start" />
         {t("Search")}
       </Button>
-      <nav aria-label={places.more.title} className="flex flex-col gap-6">
+      <nav aria-label={places.content.title} className="flex flex-col gap-6">
         {restOfTabs.map(({ label, places: names }) => (
           <MenuList key={label ?? ""} title={label}>
             {names.map((name) => (

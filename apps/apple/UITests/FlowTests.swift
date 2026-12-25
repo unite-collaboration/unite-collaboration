@@ -74,7 +74,7 @@ final class FlowTests: XCTestCase {
     #if os(iOS)
       // Only a phone has tabs, and they are those of the system.
       if isPhone {
-        for tab in ["Profile", "Today", "Messages", "More"] {
+        for tab in ["Profile", "Today", "Messages", "Content"] {
           press(app.tabBars.buttons[tab])
           XCTAssert(app.webViews.staticTexts[tab].firstMatch.waitForExistence(timeout: 20), "\(tab) did not open")
           picture("tab \(tab)")

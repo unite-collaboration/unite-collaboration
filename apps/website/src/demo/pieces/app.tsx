@@ -5,9 +5,9 @@ import { TabBar } from "@/components/tab-bar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { toast } from "@/components/ui/toast";
 import { sections } from "@/lib/links";
+import { ContentPage } from "@/pages/content";
 import { InboxPage } from "@/pages/inbox";
 import { LiquidityPage } from "@/pages/liquidity";
-import { MorePage } from "@/pages/more";
 import { RecordsPage } from "@/pages/records";
 import { TasksPage } from "@/pages/tasks";
 import { TodayPage } from "@/pages/today";
@@ -46,7 +46,7 @@ export default function AppPiece() {
 function CurrentPage({ section }: { section: string }) {
   if (section === "inbox") return <InboxPage />;
   if (section === "liquidity") return <LiquidityPage />;
-  if (section === "more") return <MorePage />;
+  if (section === "content") return <ContentPage />;
   if (section === "tasks") return <TasksPage />;
   const type: EntityType | undefined = sections[section as keyof typeof sections];
   return type ? <RecordsPage key={type} type={type} /> : <TodayPage />;
