@@ -297,6 +297,8 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
 
   /** One call covers everything that is waiting for the same agent. */
   private async callFor(agentId: string) {
+    // Whoever was offline sends several at once. Something else may have woken this up in between.
+    await this.sync.whole();
     const waiting = await this.db
       .select()
       .from(agentRequest)

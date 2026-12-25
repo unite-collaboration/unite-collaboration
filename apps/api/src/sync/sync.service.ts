@@ -111,6 +111,8 @@ const BAD_DATA = /^2[23]/;
 @Injectable()
 export class SyncService {
   private readonly changed = new Subject<void>();
+  /** Batches that are being applied right now, one mutation after the other. */
+  private readonly running = new Set<Promise<unknown>>();
   /** Emits after every committed batch of changes. */
   readonly changes = this.changed.asObservable();
 
@@ -121,6 +123,21 @@ export class SyncService {
 
   /** The only way anything is written, whether it comes from a browser or an agent. */
   async push(actorId: string, mutations: { id: string }[]): Promise<MutationResult[]> {
+    const batch = this.applyAll(actorId, mutations);
+    this.running.add(batch);
+    try {
+      return await batch;
+    } finally {
+      this.running.delete(batch);
+    }
+  }
+
+  /** Waits until everything that is being sent at this moment is there, whether it was accepted or not. */
+  async whole() {
+    await Promise.allSettled(this.running);
+  }
+
+  private async applyAll(actorId: string, mutations: { id: string }[]) {
     const results: MutationResult[] = [];
     const author = await this.actors.find(actorId);
     if (!author) throw new Error(`There is no actor ${actorId}`);
