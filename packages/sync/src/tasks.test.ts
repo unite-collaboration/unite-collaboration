@@ -5,6 +5,7 @@ import {
   matchesTask,
   type TaskFilter,
   taskFor,
+  tasksToShow,
 } from "@unite/contracts";
 import { expect, it } from "vitest";
 
@@ -16,6 +17,7 @@ const task = (title: string, data: Partial<EntityDataByType["task"]> = {}, day?:
   data: {
     title,
     status: "next" as const,
+    parentId: null,
     projectId: null,
     aboutId: null,
     waitingFor: "",
@@ -44,6 +46,27 @@ it("finds tasks by person, project and day", () => {
   expect(found({ dueWithin: 7 })).toEqual(["late", "today", "soon", "done today"]);
   expect(found({ assigneeId: "anna", dueWithin: 0 })).toEqual(["late"]);
   expect(found({ assigneeId: null, projectId: "house" })).toEqual(["today"]);
+});
+
+it("lists a subtask only where its main task is not listed", () => {
+  const all = [
+    task("main", { projectId: "house", assigneeId: "anna" }),
+    task("step", { parentId: "main", assigneeId: "anna" }),
+    task("step of Ben", { parentId: "main", assigneeId: "ben" }),
+    task("step today", { parentId: "main", assigneeId: "anna", dueOn: today }),
+    task("finished", { projectId: "house", status: "done" }, today),
+    task("left open", { parentId: "finished" }),
+    task("done with it", { parentId: "finished", status: "done" }, today),
+    task("alone", { parentId: "in the trash" }),
+  ];
+  const shown = (filter: TaskFilter, keepsDated?: boolean) =>
+    tasksToShow(all, filter, today, keepsDated).map(({ id }) => id);
+  expect(shown({})).toEqual(["main", "finished", "left open", "alone"]);
+  expect(shown({ assigneeId: "anna" })).toEqual(["main"]);
+  expect(shown({ assigneeId: "anna" }, true)).toEqual(["main", "step today"]);
+  // The main task is not on this list, so the step is, also in the project it follows from.
+  expect(shown({ assigneeId: "ben", projectId: "house" })).toEqual(["step of Ben"]);
+  expect(shown({ dueWithin: 0, projectId: "house" })).toEqual(["step today"]);
 });
 
 it("shows a new task where it was added", () => {

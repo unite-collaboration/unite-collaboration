@@ -1,16 +1,17 @@
 import type { LocalEntity } from "@unite/sync";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import { useClient, useList } from "@/hooks/use-sync";
 import { n, t } from "@/lib/i18n";
 import { companiesBehind, outcomesOf, statementsAbout } from "@/lib/statements";
+import { countDone, tasksInside } from "@/lib/subtasks";
 import { AddRecord } from "./add-record";
 import { Picker } from "./picker";
 import { LongField } from "./record-fields";
 import { RecordRow, RecordRows } from "./record-rows";
 import { Section } from "./section";
 import { TableFrame } from "./table-frame";
+import { TaskBar } from "./task-progress";
 
 /** Which need an idea meets, who has it, and what it leads to. */
 export function IdeaContent({ entity }: { entity: LocalEntity }) {
@@ -25,7 +26,7 @@ export function IdeaContent({ entity }: { entity: LocalEntity }) {
 
 function Outcomes({ id }: { id: string }) {
   const client = useClient();
-  const tasks = useList("task");
+  useList("task");
   useList("project");
   useList("reference");
   const outcomes = outcomesOf(client, id);
@@ -43,8 +44,7 @@ function Outcomes({ id }: { id: string }) {
         <TableFrame>
           <ul className="flex flex-col divide-y">
             {outcomes.map((each) => {
-              const inside = tasks.filter(({ data }) => data.projectId === each.id);
-              const done = inside.filter(({ data }) => data.status === "done").length;
+              const inside = tasksInside(client, each.id);
               return (
                 <RecordRow
                   key={each.id}
@@ -53,12 +53,11 @@ function Outcomes({ id }: { id: string }) {
                 >
                   {inside.length > 0 && (
                     <span className="flex items-center gap-3 pl-6 text-muted-foreground text-xs">
-                      <Progress
-                        value={(done / inside.length) * 100}
-                        aria-label={t("Done")}
-                        className="max-w-48"
-                      />
-                      {t("{done} of {all} done", { done, all: inside.length })}
+                      <TaskBar tasks={inside} className="max-w-48" />
+                      {t("{done} of {all} done", {
+                        done: countDone(inside),
+                        all: inside.length,
+                      })}
                     </span>
                   )}
                 </RecordRow>

@@ -1,15 +1,16 @@
-import { Progress } from "@/components/ui/progress";
 import { searchOf, useTasks } from "@/hooks/use-tasks";
 import { t } from "@/lib/i18n";
+import { countDone } from "@/lib/subtasks";
 import { AddTask } from "./add-task";
 import { LinkButton } from "./link-button";
 import { RecordTable } from "./record-table";
 import { Section } from "./section";
+import { TaskBar } from "./task-progress";
 
 /** What there is to do in a project, and how far it has got. */
 export function ProjectTasks({ projectId }: { projectId: string }) {
   const { tasks, add } = useTasks({ projectId });
-  const done = tasks.filter(({ data }) => data.status === "done").length;
+  const done = countDone(tasks);
   return (
     <Section
       title={t("Tasks")}
@@ -22,7 +23,7 @@ export function ProjectTasks({ projectId }: { projectId: string }) {
     >
       {tasks.length > 0 && (
         <>
-          <Progress value={(done / tasks.length) * 100} aria-label={t("Done")} />
+          <TaskBar tasks={tasks} />
           <RecordTable
             type="task"
             entities={tasks}

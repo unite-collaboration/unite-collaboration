@@ -29,6 +29,7 @@ export function FieldInput(props: FieldInputProps) {
     <AnyInput
       type={entity.type}
       field={field}
+      exceptId={entity.id}
       id={id}
       className={className}
       placeholder={placeholder}
@@ -51,6 +52,8 @@ interface AnyInputProps
   > {
   type: EntityType;
   field: Field;
+  /** The record the field belongs to, if there is one already. */
+  exceptId?: string;
   /** Whether a list to choose from has no frame, and whether it is open right away. */
   quiet?: boolean;
   defaultOpen?: boolean;
@@ -67,6 +70,7 @@ const inputTypes = { day: "date", moment: "datetime-local" } as const;
 export function AnyInput({
   type,
   field,
+  exceptId,
   quiet,
   defaultOpen,
   placeholder,
@@ -80,6 +84,7 @@ export function AnyInput({
       return (
         <Picker
           field={field}
+          exceptId={exceptId}
           {...props}
           {...(quiet && { quiet })}
           {...(defaultOpen && { defaultOpen })}

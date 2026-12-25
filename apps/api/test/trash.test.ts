@@ -146,6 +146,7 @@ const pairs = allRelations
 const usual = [
   "contact.companyId",
   "task.projectId",
+  "task.parentId",
   "document.parentId",
   "attendee.contactId",
   "reference.toId",

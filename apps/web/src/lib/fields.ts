@@ -68,6 +68,9 @@ const labels: Record<string, string> = {
   summary: "Where it stands",
 };
 
+/** Where one type has a better name for it. */
+const labelsOfType: Record<string, string> = { "task.parentId": "Main task" };
+
 /** Where nothing says something as well. */
 const noneOf: Record<string, string> = { "line_item.rhythm": "Once" };
 
@@ -96,7 +99,9 @@ function describeField(type: EntityType, name: string, optional: unknown): Field
   }
   const relation = (relations[type] as Record<string, Relation>)[name];
   const none = noneOf[`${type}.${name}`];
-  const own = { name, label: labelOf(name), required, ...(none && { none: translate(none) }) };
+  const special = labelsOfType[`${type}.${name}`];
+  const label = special ? translate(special) : labelOf(name);
+  const own = { name, label, required, ...(none && { none: translate(none) }) };
   if (relation) return { ...own, kind: "link", to: relation.to };
   if (schema.def.type === "enum") return { ...own, kind: "choice", options: schema.options ?? [] };
   if (name === "alsoAt") return { ...own, kind: "times" };
@@ -135,6 +140,9 @@ export function isUseful({ name }: Pick<Field, "name">, data: EntityData): boole
   if (name === "alsoAt") return values.at != null || (values.alsoAt as number[]).length > 0;
   if (values[name]) return true;
   switch (name) {
+    // A subtask is in the project of its main task.
+    case "projectId":
+      return !("assigneeId" in values && values.parentId);
     // Follows by itself.
     case "closedAt":
       return false;

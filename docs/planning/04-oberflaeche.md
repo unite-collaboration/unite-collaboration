@@ -64,7 +64,9 @@ Im eigenen Menü gibt es nur das Konto und das Abmelden: Alles andere steht in d
   beginnt mit einer Linie. Dateien, Antworten auf
   einzelne Nachrichten, Ändern und Löschen der eigenen.
 - **Tasks:** Board zum Planen, nach Datum für den Überblick, Tabelle zum Abarbeiten. Was wann dran ist, folgt aus dem Datum, nie aus einem Status. Filter nach Person, Termin und Projekt, in der Tabelle auch nach Status. Filter sehen überall aus wie die Werte, nach denen sie filtern. In der
-  Spalte, auf die jemand zeigt, erscheint eine leere Karte zum Losschreiben.
+  Spalte, auf die jemand zeigt, erscheint eine leere Karte zum Losschreiben. Eine Unteraufgabe steht nur für sich da, wo ihre
+  Hauptaufgabe nicht zu sehen ist, und nach Datum und unter Today immer, wenn sie einen Tag hat. Dann steht die Hauptaufgabe
+  daneben. Sonst sagt ein kleines „2/4“ an Aufgaben und Projekten, wie weit sie sind.
 - **Projects, Opportunities und Proposals:** Board nach Status oder Phase, mit der Summe je Spalte, wo es um
   Geld geht. Daneben dieselbe Tabelle wie überall.
 - **Listen** ohne Board zeigen zuerst, was offen ist; Erledigtes ist ein Reiter weiter. In der
@@ -88,6 +90,8 @@ Im eigenen Menü gibt es nur das Konto und das Abmelden: Alles andere steht in d
 Links, worum es geht: Titel, das Wichtigste der Art (Tasks eines Projekts, Positionen eines Proposals,
 Teilnehmende eines Meetings, nächste Termine einer wiederkehrenden Zahlung) und der Text.
 
+- **Task:** Unteraufgaben zum Abhaken und Umordnen. Die Leiste darüber hat ein Stück je Aufgabe, Erledigtes ist grün; ab 31
+  Aufgaben ist sie durchgehend. Dieselbe Leiste steht am Projekt.
 - **Meeting:** Teilnehmende, dann vier Reiter: Vorbereitung, Notizen, Ergebnis, Transkript. Vorher ist die Vorbereitung vorne, nach
   dem Nachbereiten das Ergebnis. Unter dem Ergebnis steht von selbst, was daraus wurde. Der Reiter und die Stelle im Transkript stehen in der Adresse.
 - **Opportunity:** Stand, nächster Schritt, Angebote, wer mitredet. Gewonnen: ein Hinweis, der zum Projekt führt oder es anlegt.

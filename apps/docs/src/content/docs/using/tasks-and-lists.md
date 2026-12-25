@@ -20,6 +20,18 @@ other record, such as an opportunity.
 
 A task on the `waiting` list says whom or what it waits for. Its day is then not a deadline, but when to ask again.
 
+## Subtasks
+
+Press _Add subtask_ on the page of a task to break it into steps. Each one is a task of its own, with somebody who does it, a
+day and a text. Tick them off in the list, and drag them into the right order. The bar above has a part for each of them, and
+what is done is green. On cards and in tables, a small 2/4 says the same about tasks and projects.
+
+Boards and tables show a subtask only where its main task is not in sight, for example because it belongs to somebody else. If
+it has a day, it is also under _Today_ and _By date_, next to the name of its main task.
+
+There is one level: a subtask has no subtasks of its own. It is in the project of its main task, and goes to the trash and comes
+back with it. To make it a task on its own, empty _Main task_ in its details. The project counts only main tasks.
+
 ## Board, dates or table
 
 Tasks are shown as a board, by date, or as a table. _By date_ has four parts: today and overdue, the next 7 days,

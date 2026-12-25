@@ -297,6 +297,22 @@ it("keeps documents inside each other, and shows and changes their order", async
   ).rejects.toThrow("inside itself");
 });
 
+it("breaks a task into subtasks", async () => {
+  type Made = Entity<"task">;
+  const main = await call<Made>("create_task", { title: "Fair" });
+  const steps: Made[] = [];
+  for (const title of ["Book", "Pack"]) {
+    steps.push(await call<Made>("create_task", { title, parentId: main.id }));
+  }
+  const inside = await call<Made[]>("find", { linkedTo: main.id, type: "task" });
+  expect(inside.map(({ id }) => id).sort()).toEqual(steps.map(({ id }) => id).sort());
+  // They have a place among all tasks, so one can go next to any other.
+  await call("move", { type: "task", id: steps[1]?.id, afterId: main.id });
+  await expect(call("update_task", { id: main.id, parentId: steps[0]?.id })).rejects.toThrow(
+    "a subtask of itself",
+  );
+});
+
 it("takes in a lot at once", async () => {
   type Result = { ref?: string; id?: string; error?: string }[];
   const pages = Array.from({ length: 45 }, (_, index) => ({

@@ -24,7 +24,7 @@ import { t } from "@/lib/i18n";
 /** What there is to do: as a board to plan with, or as a table to work through. */
 export function TasksPage() {
   const { current, filter, search, change } = useTaskView();
-  const { tasks, add, place } = useTasks(filter);
+  const { tasks, add, place } = useTasks(filter, current.view === "days");
   const listed = tasks.filter(({ data }) => !current.status || data.status === current.status);
   const { sorted, sorting } = useSorting("task", listed as readonly LocalEntity[]);
   const preset = {
@@ -47,7 +47,7 @@ export function TasksPage() {
             entities: tasks.filter(({ data }) => data.status === status),
             look: lookOf("status", status),
           }))}
-          details={["waitingFor", "dueOn", "projectId", "assigneeId"]}
+          details={["parentId", "waitingFor", "dueOn", "projectId", "assigneeId"]}
           search={search}
           isOrdered
           addLabel={t("New task")}

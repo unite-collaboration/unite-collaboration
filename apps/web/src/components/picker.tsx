@@ -41,6 +41,8 @@ export interface PickerProps
   style?: CSSProperties | undefined;
   field: Field;
   value: string;
+  /** The record the field belongs to, which cannot be inside of itself. */
+  exceptId?: string | undefined;
   /** Without a frame, for values that are read more often than changed. */
   quiet?: boolean;
   /** Opens it right away, when somebody has clicked already. */
@@ -79,7 +81,8 @@ const Chosen = ({ field, value }: Pick<PickerProps, "field" | "value">) =>
   );
 
 function OptionPicker(props: PickerProps) {
-  const { field, value, quiet, defaultOpen, onChange, onFocus, onBlur, className, ...rest } = props;
+  const { field, value, exceptId: _, quiet, defaultOpen, ...others } = props;
+  const { onChange, onFocus, onBlur, className, ...rest } = others;
   if (!("options" in field)) return null;
   const isMultiple = field.kind === "choices";
   const chosen = value.split(",").filter(Boolean);
@@ -139,7 +142,7 @@ const LIMIT = 100;
 const MAX_NEW = 2;
 
 /** Everyone or everything a field can point to. */
-function useOptions({ field, value }: PickerProps, isOpen: boolean): Option[] {
+function useOptions({ field, value, exceptId }: PickerProps, isOpen: boolean): Option[] {
   const client = useClient();
   const actors = useActors();
   return useMemo(() => {
@@ -164,6 +167,7 @@ function useOptions({ field, value }: PickerProps, isOpen: boolean): Option[] {
     if (field.kind !== "link") return none;
     const records = field.to
       .flatMap((type): readonly LocalEntity[] => client.list(type))
+      .filter((entity) => field.name !== "parentId" || canContain(entity, exceptId))
       .map(
         (entity): Option => ({
           value: entity.id,
@@ -179,11 +183,26 @@ function useOptions({ field, value }: PickerProps, isOpen: boolean): Option[] {
       (type): Option => ({ value: `new:${type}`, label: newNameOf(type), kind: "new", type }),
     );
     return [...none, ...records, ...made];
-  }, [client, actors, field, value, isOpen]);
+  }, [client, actors, field, value, exceptId, isOpen]);
 }
 
+/** A subtask has no subtasks of its own. */
+const canContain = ({ id, data }: LocalEntity, exceptId?: string) =>
+  id !== exceptId && !("assigneeId" in data && data.parentId);
+
 function RecordPicker(props: PickerProps) {
-  const { field, value, quiet, defaultOpen, onChange, onFocus, onBlur, className, ...rest } = props;
+  const {
+    field,
+    value,
+    exceptId,
+    quiet,
+    defaultOpen,
+    onChange,
+    onFocus,
+    onBlur,
+    className,
+    ...rest
+  } = props;
   const [isOpen, setIsOpen] = useState(defaultOpen ?? false);
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState<{ type: EntityType; title: string }>();

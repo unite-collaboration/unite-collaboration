@@ -500,6 +500,8 @@ export const task = pgTable(
     id: entityId(),
     title: text().notNull(),
     status: taskStatus().notNull(),
+    /** Main task of a subtask. That there is only one level is decided in `completion.ts`. */
+    parentId: uuid("parent_id").references((): AnyPgColumn => task.id, setNull),
     projectId: projectId(),
     aboutId: uuid("about_id").references(() => entity.id, setNull),
     assigneeId: uuid("assignee_id").references(() => actor.id),
@@ -515,6 +517,11 @@ export const task = pgTable(
     isPlaced("task", table.position),
     index("task_position").on(table.position),
     closes("task", table.status, table.closedAt, closedStates.task),
+    check(
+      "task_inside",
+      sql`${table.parentId} is null or (${table.projectId} is null and ${table.parentId} <> ${table.id})`,
+    ),
+    index("task_parent").on(table.parentId),
     index("task_project").on(table.projectId),
     index("task_about").on(table.aboutId),
   ],

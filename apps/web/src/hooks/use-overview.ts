@@ -14,7 +14,7 @@ export function useOverview() {
   const client = useClient();
   const today = useToday();
   const me = rememberedActor()?.id ?? null;
-  const { tasks } = useTasks({ assigneeId: me });
+  const { tasks } = useTasks({ assigneeId: me }, true);
   const meetings = useList("meeting");
 
   const groups = useMemo(() => {

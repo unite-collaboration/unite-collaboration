@@ -13,23 +13,23 @@ import { NewsList } from "@/components/news-list";
 import { Nothing } from "@/components/nothing";
 import { Page } from "@/components/page";
 import { Visitors } from "@/components/presence";
+import { TaskItem } from "@/components/task-item";
 import { Topic, TopicPart } from "@/components/topic";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Value } from "@/components/value";
 import { useInbox } from "@/hooks/use-inbox";
 import { useOverview } from "@/hooks/use-overview";
 import { dayOf } from "@/hooks/use-today";
 import type { Tone } from "@/lib/choices";
-import { describeDay, fieldOf, timeOf } from "@/lib/fields";
+import { describeDay, timeOf } from "@/lib/fields";
 import { locale, n, t } from "@/lib/i18n";
 import { hrefOf, titleOf } from "@/lib/links";
 import { startOfMeeting } from "@/lib/meetings";
 import { places } from "@/lib/navigation";
 import { rememberedActor } from "@/lib/session";
-import { cn } from "@/lib/utils";
 
 const MAX_NEWS = 5;
 const MAX_MEETINGS = 6;
+/** Of a task, the first of them it has says where it belongs. */
+const belongsTo = ["parentId", "aboutId", "projectId"];
 
 /** The start: what this person has to do, whom they meet, and what is new. */
 export function TodayPage() {
@@ -77,7 +77,13 @@ export function TodayPage() {
             <TopicPart key={title} title={title} icon={icon} tone={tone} count={tasks.length}>
               <ul className="flex flex-col divide-y">
                 {tasks.map((task) => (
-                  <TaskItem key={task.id} task={task} isToday={tasks === due} onFinish={finish} />
+                  <TaskItem
+                    key={task.id}
+                    task={task}
+                    // The day does not have to be said again.
+                    fields={[...belongsTo, ...(tasks === due ? [] : ["dueOn"])]}
+                    onFinish={finish}
+                  />
                 ))}
               </ul>
             </TopicPart>
@@ -108,50 +114,6 @@ export function TodayPage() {
 const Empty = ({ children }: { children: string }) => (
   <p className="px-4 py-3 text-muted-foreground">{children}</p>
 );
-
-interface TaskItemProps {
-  task: LocalEntity<"task">;
-  /** The day does not have to be said again. */
-  isToday: boolean;
-  onFinish: (id: string, done: boolean) => void;
-}
-
-function TaskItem({ task, isToday, onFinish }: TaskItemProps) {
-  const isDone = task.data.status === "done";
-  const names = ["aboutId", "projectId", ...(isToday ? [] : ["dueOn"])];
-  const fields = names.flatMap((name) => fieldOf("task", name) ?? []);
-  return (
-    <li
-      data-record={task.id}
-      className="flex items-center gap-3 px-4 transition-colors hover:bg-muted/50"
-    >
-      <Checkbox
-        checked={isDone}
-        aria-label={t("Done: {title}", { title: titleOf(task) })}
-        onCheckedChange={(checked) => onFinish(task.id, checked)}
-      />
-      <a
-        href={hrefOf(task)}
-        className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 rounded-lg py-2.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-      >
-        <span
-          className={cn(
-            "wrap-anywhere mr-auto font-medium",
-            isDone && "text-muted-foreground line-through",
-          )}
-        >
-          {titleOf(task)}
-        </span>
-        <Visitors id={task.id} />
-        {fields.map((field) => (
-          <span key={field.name} className="text-muted-foreground empty:hidden">
-            <Value entity={task as LocalEntity} field={field} />
-          </span>
-        ))}
-      </a>
-    </li>
-  );
-}
 
 type Meeting = LocalEntity<"meeting">;
 

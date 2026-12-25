@@ -177,7 +177,14 @@ const projectFields = z.strictObject({
 const taskFields = z.strictObject({
   title: line,
   status: z.enum(taskStatuses).describe("GTD list the task is on"),
-  projectId: id.nullable(),
+  parentId: id
+    .nullable()
+    .describe(
+      "Task this one is a step of. Only one level: a task that has subtasks cannot be one itself.",
+    ),
+  projectId: id
+    .nullable()
+    .describe("Always empty for a subtask: it belongs to the project of its main task."),
   aboutId: id
     .nullable()
     .describe(
@@ -568,6 +575,7 @@ export const entityDefinitions = {
     defaults: {
       closedAt: null,
       status: "inbox",
+      parentId: null,
       projectId: null,
       aboutId: null,
       assigneeId: null,

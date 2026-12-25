@@ -36,6 +36,7 @@ export const canBeLinked = (type: EntityType) => (subjects as readonly EntityTyp
 /** What is on the page of a record already, in a list of its own. */
 const ownLists = new Set([
   "task:projectId:project",
+  "task:parentId:task",
   "project:goalId:goal",
   "idea:goalId:goal",
   "feedback:companyId:company",

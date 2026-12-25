@@ -21,6 +21,7 @@ import { ProposalStep } from "./proposal-step";
 import { LongField, TitleField } from "./record-fields";
 import { RecurringDates } from "./recurring-dates";
 import { WhatTheySaid } from "./statements";
+import { Subtasks } from "./subtasks";
 
 interface RecordContentProps {
   entity: LocalEntity;
@@ -84,6 +85,7 @@ function Content({ entity, draft, onComment }: RecordContentProps) {
         <RecurringDates entity={entity as LocalEntity<"recurring_payment">} />
       )}
       {type === "project" && <ProjectTasks projectId={id} />}
+      {type === "task" && <Subtasks task={entity as LocalEntity<"task">} />}
       {hasBody(type) && (
         <BodyEditor entity={entity} type={type} draft={draft} onComment={onComment} />
       )}
