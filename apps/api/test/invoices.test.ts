@@ -1,0 +1,263 @@
+import type { EntityDataByType, EntityType } from "@unite/contracts";
+import { invoiceNumber, SETTINGS_ID } from "@unite/contracts";
+import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
+import { dayOf } from "../src/sync/invoices.js";
+import { Device, eventually, haveSettled, type Member, startWorkspace } from "./workspace.js";
+
+let workspace: Awaited<ReturnType<typeof startWorkspace>>;
+let anna: Member;
+let a: Device;
+let b: Device;
+let companyId: string;
+const today = dayOf(new Date());
+
+const complete = {
+  companyName: "Example Ltd",
+  companyAddress: "Ringstraße 1, 1010 Wien",
+  vatId: "ATU12345678",
+  iban: "AT61 1904 3002 3457 3201",
+};
+
+beforeAll(async () => {
+  workspace = await startWorkspace();
+  anna = await workspace.addMember("human", "Anna");
+  a = await Device.start(workspace.url, anna);
+  b = await Device.start(workspace.url, await workspace.addMember("human", "Ben"));
+  companyId = await a.client.create("company", {
+    name: "Customer Ltd",
+    address: "Hauptplatz 2, 8010 Graz",
+    vatId: "ATU87654321",
+  });
+});
+
+beforeEach(async () => {
+  await a.client.update("settings", SETTINGS_ID, complete);
+});
+
+afterAll(async () => {
+  a.crash();
+  b.crash();
+  await workspace.stop();
+});
+
+const settle = () => haveSettled(workspace, [a, b]);
+const dataOf = <T extends EntityType>(_type: T, id: string, { client } = b) =>
+  client.get(id)?.data as EntityDataByType[T];
+async function refusal() {
+  await eventually(() => expect(a.client.rejected).toHaveLength(1));
+  const [rejected] = a.client.rejected;
+  await a.client.dismissRejected(rejected?.mutation.id ?? "");
+  return rejected?.reason;
+}
+
+type Given = Partial<EntityDataByType["invoice"]>;
+async function write(data: Given = {}, price = 100_000) {
+  const id = await a.client.create("invoice", {
+    title: "Website",
+    companyId,
+    servedFrom: "2026-05-01",
+    ...(data as object),
+  });
+  const itemId = await a.client.create("line_item", {
+    invoiceId: id,
+    title: "Design",
+    quantity: 1,
+    unitPrice: price,
+  });
+  await settle();
+  return { id, itemId };
+}
+async function issue(data?: Given, price?: number) {
+  const made = await write(data, price);
+  await a.client.update("invoice", made.id, { status: "issued" });
+  await settle();
+  expect(a.client.rejected).toEqual([]);
+  return made;
+}
+const countOf = (id: string) => Number(dataOf("invoice", id).number?.split("-")[1]);
+const cancellationOf = (id: string) =>
+  b.client.list("invoice").find(({ data }) => data.cancelsId === id);
+
+it("numbers invoices without gaps when they are issued, and keeps what they say", async () => {
+  const { id: later } = await write();
+  const { id: first } = await issue();
+  expect(dataOf("invoice", later)).toMatchObject({ number: null, issuedOn: null, issued: null });
+  const invoice = dataOf("invoice", first);
+  expect(invoice).toMatchObject({
+    number: invoiceNumber("{year}-", today, countOf(first)),
+    issuedOn: today,
+    issued: {
+      seller: { name: "Example Ltd", vatId: "ATU12345678", iban: "AT611904300234573201" },
+      buyer: { name: "Customer Ltd", isCompany: true },
+      net: 100_000,
+      taxes: [{ rate: 20, net: 100_000, tax: 20_000 }],
+      gross: 120_000,
+      payable: 120_000,
+    },
+  });
+  // Two at once, and one that is refused in between.
+  const { id: broken } = await write({ servedFrom: null });
+  const { id: second } = await write();
+  await Promise.all([
+    b.client.update("invoice", second, { status: "issued" }),
+    a.client.update("invoice", broken, { status: "issued" }),
+    a.client.update("invoice", later, { status: "issued" }),
+  ]);
+  expect(await refusal()).toContain("servedFrom");
+  await settle();
+  expect([countOf(second), countOf(later)].sort((x, y) => x - y)).toEqual([
+    countOf(first) + 1,
+    countOf(first) + 2,
+  ]);
+
+  await a.client.update("company", companyId, { name: "Renamed Ltd" });
+  await settle();
+  expect(dataOf("invoice", first).issued?.buyer.name).toBe("Customer Ltd");
+  await a.client.update("company", companyId, { name: "Customer Ltd" });
+});
+
+it("says what is missing before it issues anything", async () => {
+  await a.client.update("settings", SETTINGS_ID, { iban: "", vatId: "" });
+  const { id } = await write({ companyId: null, servedFrom: null }, 0);
+  await a.client.update("invoice", id, { status: "issued" });
+  const reason = await refusal();
+  for (const part of ["iban", "vatId", "companyId", "servedFrom", "adds up to nothing"]) {
+    expect(reason).toContain(part);
+  }
+  await settle();
+  expect(dataOf("invoice", id)).toMatchObject({ status: "draft", number: null });
+});
+
+it("never changes, loses or brings back what was issued", async () => {
+  const { id, itemId } = await issue();
+  const before = dataOf("invoice", id);
+  const { client } = a;
+  const attempts: [() => Promise<unknown>, string][] = [
+    [() => client.update("invoice", id, { title: "Another one" }), "title cannot change"],
+    [() => client.update("invoice", id, { discount: 10 }), "discount cannot change"],
+    [() => client.update("invoice", id, { status: "draft" }), "cannot become a draft"],
+    [() => client.update("line_item", itemId, { unitPrice: 1 }), "issued already"],
+    [() => client.delete("line_item", itemId), "issued already"],
+    [() => client.create("line_item", { invoiceId: id, title: "More" }), "issued already"],
+    [() => client.delete("invoice", id), "kept for 7 years"],
+    [() => client.restore("invoice", id, 1), "stays as it is"],
+  ];
+  for (const [attempt, reason] of attempts) {
+    await attempt();
+    expect(await refusal()).toContain(reason);
+  }
+  await settle();
+  expect(dataOf("invoice", id)).toEqual(before);
+  expect(dataOf("line_item", itemId)).toMatchObject({ unitPrice: 100_000 });
+
+  // What happens to it is no part of it.
+  const projectId = await client.create("project", { name: "Website" });
+  await client.update("invoice", id, { sentOn: today, projectId });
+  await client.update("invoice", id, {
+    status: "paid",
+    payments: [{ on: today, amount: 120_000 }],
+  });
+  await settle();
+  expect(client.rejected).toEqual([]);
+  expect(dataOf("invoice", id)).toMatchObject({ status: "paid", projectId, issued: before.issued });
+
+  // The customer can go. The invoice still says who it was.
+  const contactId = await client.create("contact", { name: "Mia", address: "Weg 1, 1010 Wien" });
+  const { id: hers } = await issue({ companyId: null, contactId });
+  await client.delete("contact", contactId);
+  await client.erase("contact", contactId);
+  await settle();
+  expect(dataOf("invoice", hers)).toMatchObject({
+    contactId: null,
+    issued: { buyer: { name: "Mia", isCompany: false } },
+  });
+});
+
+it("cancels an invoice with another one that has its own number", async () => {
+  const { id } = await issue();
+  await a.client.update("invoice", id, { status: "cancelled" });
+  await settle();
+  const cancellation = cancellationOf(id);
+  const { number } = dataOf("invoice", id);
+  expect(cancellation?.data).toMatchObject({
+    kind: "cancellation",
+    number: invoiceNumber("{year}-", today, countOf(id) + 1),
+    issued: { gross: -120_000, payable: -120_000, cancels: { number, issuedOn: today } },
+  });
+  await a.client.update("invoice", id, { status: "issued" });
+  expect(await refusal()).toContain("stays cancelled");
+  await a.client.update("invoice", cancellation?.id ?? "", { status: "cancelled" });
+  expect(await refusal()).toContain("only takes back");
+  const { id: draft } = await write();
+  await a.client.update("invoice", draft, { status: "cancelled" });
+  expect(await refusal()).toContain("Delete it instead");
+  await a.client.delete("invoice", draft);
+  await settle();
+  expect(a.client.rejected).toEqual([]);
+});
+
+it("deducts what was paid in advance, with its tax", async () => {
+  const { id: finalId, itemId } = await write();
+  const { id: advance } = await write({ kind: "advance", finalId, servedFrom: null }, 30_000);
+  await a.client.update("invoice", finalId, { status: "issued" });
+  expect(await refusal()).toContain("has not been issued yet");
+  await a.client.update("invoice", advance, { status: "issued" });
+  await a.client.update("invoice", finalId, { status: "issued" });
+  await settle();
+  const { number } = dataOf("invoice", advance);
+  expect(dataOf("invoice", finalId).issued).toMatchObject({
+    gross: 120_000,
+    advances: [{ number, net: 30_000, gross: 36_000 }],
+    payable: 84_000,
+  });
+  // As long as the final invoice says that it was deducted, it has to stay.
+  await a.client.update("invoice", advance, { status: "cancelled" });
+  expect(await refusal()).toContain("Cancel that one first");
+  await a.client.update("invoice", finalId, { status: "cancelled" });
+  await settle();
+  expect(dataOf("invoice", advance)).toMatchObject({ status: "issued", finalId: null });
+  expect(dataOf("line_item", itemId)).toMatchObject({ invoiceId: finalId });
+});
+
+it("starts to count anew each year, unless somebody has set the counter", async () => {
+  const { id } = await issue();
+  const { sql } = workspace;
+  const year = Number(today.slice(0, 4));
+  // As if all of them were from last year.
+  await sql.query(
+    "update invoice set issued_on = issued_on - interval '1 year', number = replace(number, $1, $2) where number is not null",
+    [`${year}-`, `${year - 1}-`],
+  );
+  const { id: next } = await issue();
+  expect(dataOf("invoice", next).number).toBe(`${year}-001`);
+  await a.client.update("settings", SETTINGS_ID, { nextInvoiceNumber: 40 });
+  const { id: after } = await issue();
+  expect(dataOf("invoice", after).number).toBe(`${year}-040`);
+
+  // After seven full years, it can go.
+  await a.client.delete("invoice", id);
+  expect(await refusal()).toContain("kept for 7 years");
+  await sql.query("update invoice set issued_on = $1 where id = $2", [`${year - 8}-12-31`, id]);
+  await a.client.delete("invoice", id);
+  await settle();
+  expect(a.client.rejected).toEqual([]);
+  expect(b.client.get(id)?.deleted ?? true).toBe(true);
+});
+
+it("knows what an invoice usually is for a customer", async () => {
+  const german = await a.client.create("company", { name: "GmbH", country: "DE" });
+  const swiss = await a.client.create("company", { name: "AG", country: "CH" });
+  const caseOf = async (companyId: string) => {
+    const id = await a.client.create("invoice", { title: "x", companyId });
+    const local = dataOf("invoice", id, a);
+    await settle();
+    expect(dataOf("invoice", id)).toEqual(local);
+    return local.taxCase;
+  };
+  expect(await caseOf(companyId)).toBe("standard");
+  expect(await caseOf(german)).toBe("reverse_charge");
+  expect(await caseOf(swiss)).toBe("outside");
+  await a.client.update("settings", SETTINGS_ID, { smallBusiness: true });
+  expect(await caseOf(german)).toBe("small_business");
+  await a.client.update("settings", SETTINGS_ID, { smallBusiness: false });
+});

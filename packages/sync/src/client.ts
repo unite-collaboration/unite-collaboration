@@ -1,5 +1,6 @@
 import {
   type Actor,
+  buyerOf,
   type CreateData,
   combine,
   type Entity,
@@ -29,6 +30,7 @@ import {
   type SearchResult,
   type TypeWithDoc,
   type UpdateData,
+  usualTaxCase,
   withClosing,
 } from "@unite/contracts";
 import { Body } from "./body.js";
@@ -335,12 +337,26 @@ export class SyncClient {
     if (type === "document") {
       return { position: this.lastInside("parentId" in data ? (data.parentId as string) : null) };
     }
-    if (type !== "line_item" || !("proposalId" in data)) return {};
+    if (type === "invoice") return this.termsOf(data);
+    if (type !== "line_item") return {};
+    const { proposalId = null, invoiceId = null } = data as Partial<EntityDataByType["line_item"]>;
     const others = this.list("line_item").filter(
-      (item) => item.data.proposalId === data.proposalId,
+      ({ data }) => data.proposalId === proposalId && data.invoiceId === invoiceId,
     );
     const position = lastPosition(others.map((item) => item.data.position));
     return { position, taxRate: this.settings.taxRate };
+  }
+
+  /** What an invoice starts with: the same as on the server. */
+  private termsOf({ companyId, contactId }: Partial<EntityDataByType["invoice"]>) {
+    const company = companyId ? this.view.get(companyId) : undefined;
+    const contact = contactId ? this.view.get(contactId) : undefined;
+    const buyer = buyerOf(
+      company?.data as EntityDataByType["company"] | undefined,
+      contact?.data as EntityDataByType["contact"] | undefined,
+    );
+    const { settings } = this;
+    return { paymentDays: settings.paymentDays, taxCase: usualTaxCase(settings, buyer) };
   }
 
   /** The place after all other documents inside of one, or at the top level. */

@@ -5,9 +5,15 @@ import {
   type EntityData,
   type EntityVersion,
   entityTypes,
+  expenseCategories,
   type GooglePermission,
   goalStatuses,
+  type IssuedInvoice,
   ideaStatuses,
+  incomeCategories,
+  invoiceKinds,
+  invoiceLanguages,
+  invoiceStatuses,
   languages,
   MAX_FILE_BYTES,
   type Mention,
@@ -15,8 +21,6 @@ import {
   meetingTypes,
   notificationReasons,
   opportunityStages,
-  paymentCategories,
-  paymentDirections,
   paymentRhythms,
   projectAreas,
   projectStatuses,
@@ -24,6 +28,7 @@ import {
   referenceKinds,
   SETTINGS_ID,
   taskStatuses,
+  taxCases,
 } from "@unite/contracts";
 import { sql } from "drizzle-orm";
 import {
@@ -334,6 +339,10 @@ const closes = (name: string, state: AnyPgColumn, at: AnyPgColumn, closed: reado
 const isPercent = (name: string, column: AnyPgColumn) =>
   check(`${name}_percent`, sql`${column} between 0 and 100`);
 
+const country = () => text().notNull().default("AT");
+const isCountry = (name: string, column: AnyPgColumn) =>
+  check(`${name}_country`, sql`${column} ~ '^[A-Z]{2}$'`);
+
 export const companyKind = pgEnum("company_kind", companyKinds);
 export const company = pgTable(
   "company",
@@ -345,12 +354,14 @@ export const company = pgTable(
     email: text().notNull(),
     phone: text().notNull(),
     address: text().notNull(),
+    country: country(),
     vatId: text("vat_id").notNull(),
     industry: text().notNull().default(""),
     region: text().notNull().default(""),
   },
   (table) => [
     isNamed("company", table.name),
+    isCountry("company", table.country),
     fits("company", [
       [table.website, SHORT],
       [table.email, SHORT],
@@ -373,13 +384,19 @@ export const contact = pgTable(
     role: text().notNull(),
     email: text().notNull(),
     phone: text().notNull(),
+    address: text().notNull().default(""),
+    country: country(),
+    vatId: text("vat_id").notNull().default(""),
   },
   (table) => [
     isNamed("contact", table.name),
+    isCountry("contact", table.country),
     fits("contact", [
       [table.role, SHORT],
       [table.email, SHORT],
       [table.phone, SHORT],
+      [table.address, SHORT],
+      [table.vatId, SHORT],
     ]),
     index("contact_company").on(table.companyId),
   ],
@@ -732,13 +749,161 @@ export const proposal = pgTable(
 );
 
 export const paymentRhythm = pgEnum("payment_rhythm", paymentRhythms);
+const proposalId = () => uuid("proposal_id").references(() => proposal.id, setNull);
+
+/** What money that comes in and money that goes out have in common, see `movement` in the contracts. */
+const movement = () => ({
+  id: entityId(),
+  title: text().notNull(),
+  amount: cents("amount").notNull(),
+  tax: cents("tax").notNull(),
+  dueOn: day("due_on").notNull(),
+  paidOn: day("paid_on"),
+  rhythm: paymentRhythm(),
+  endsOn: day("ends_on"),
+  settledUntil: day("settled_until"),
+  recurringOn: day("recurring_on"),
+  probability: integer().notNull(),
+  companyId: companyId(),
+  contactId: contactId(),
+  projectId: projectId(),
+});
+type Movement = Record<
+  Exclude<keyof ReturnType<typeof movement>, "id"> | "recurringId",
+  AnyPgColumn
+>;
+const isMovement = (name: string, table: Movement) => [
+  isNamed(name, table.title),
+  areDays(name, [table.dueOn, table.paidOn, table.endsOn, table.settledUntil, table.recurringOn]),
+  isAmount(name, table.amount, "0"),
+  check(`${name}_tax`, sql`${table.tax} between 0 and 1e13`),
+  isPercent(name, table.probability),
+  check(`${name}_date`, sql`${table.recurringId} is null or ${table.recurringOn} is not null`),
+  check(
+    `${name}_rhythm`,
+    sql`case when ${table.rhythm} is null then ${table.endsOn} is null and ${table.settledUntil} is null
+      else ${table.paidOn} is null end`,
+  ),
+  index(`${name}_recurring`).on(table.recurringId, table.recurringOn),
+  index(`${name}_company`).on(table.companyId),
+  index(`${name}_contact`).on(table.contactId),
+  index(`${name}_project`).on(table.projectId),
+];
+
+export const incomeCategory = pgEnum("income_category", incomeCategories);
+export const income = pgTable(
+  "income",
+  {
+    ...movement(),
+    category: incomeCategory(),
+    recurringId: uuid("recurring_id").references((): AnyPgColumn => income.id, setNull),
+    proposalId: proposalId(),
+  },
+  (table) => [...isMovement("income", table), index("income_proposal").on(table.proposalId)],
+);
+
+export const expenseCategory = pgEnum("expense_category", expenseCategories);
+export const expense = pgTable(
+  "expense",
+  {
+    ...movement(),
+    category: expenseCategory(),
+    recurringId: uuid("recurring_id").references((): AnyPgColumn => expense.id, setNull),
+    billedOn: day("billed_on"),
+    reference: text().notNull(),
+  },
+  (table) => [
+    ...isMovement("expense", table),
+    fits("expense", [[table.reference, SHORT]]),
+    check("expense_billed", sql`${table.billedOn} between '1000-01-01' and '9999-12-31'`),
+  ],
+);
+
+export const invoiceStatus = pgEnum("invoice_status", invoiceStatuses);
+export const invoiceKind = pgEnum("invoice_kind", invoiceKinds);
+export const taxCase = pgEnum("tax_case", taxCases);
+export const invoiceLanguage = pgEnum("invoice_language", invoiceLanguages);
+export const invoice = pgTable(
+  "invoice",
+  {
+    id: entityId(),
+    title: text().notNull(),
+    number: text().unique(),
+    status: invoiceStatus().notNull(),
+    kind: invoiceKind().notNull(),
+    companyId: companyId(),
+    contactId: contactId(),
+    projectId: projectId(),
+    proposalId: proposalId(),
+    incomeId: uuid("income_id").references(() => income.id, setNull),
+    incomeOn: day("income_on"),
+    finalId: uuid("final_id").references((): AnyPgColumn => invoice.id, setNull),
+    cancelsId: uuid("cancels_id").references((): AnyPgColumn => invoice.id, setNull),
+    servedFrom: day("served_from"),
+    servedUntil: day("served_until"),
+    taxCase: taxCase("tax_case").notNull(),
+    discount: doublePrecision().notNull(),
+    paymentDays: integer("payment_days").notNull(),
+    reference: text().notNull(),
+    language: invoiceLanguage().notNull(),
+    text: text().notNull(),
+    issuedOn: day("issued_on"),
+    dueOn: day("due_on"),
+    sentOn: day("sent_on"),
+    payments: jsonb().$type<{ on: string; amount: number }[]>().notNull(),
+    issued: jsonb().$type<IssuedInvoice>(),
+  },
+  (table) => [
+    isNamed("invoice", table.title),
+    fits("invoice", [
+      [table.number, SHORT],
+      [table.reference, SHORT],
+      [table.text, 5_000],
+    ]),
+    areDays("invoice", [
+      table.incomeOn,
+      table.servedFrom,
+      table.servedUntil,
+      table.issuedOn,
+      table.dueOn,
+      table.sentOn,
+    ]),
+    isPercent("invoice", table.discount),
+    check("invoice_payment_days", sql`${table.paymentDays} between 0 and 365`),
+    // Whatever has a number says all that was printed, and nothing else has one.
+    check(
+      "invoice_issued",
+      sql`(${table.status} <> 'draft') = (num_nonnulls(${table.number}, ${table.issuedOn}, ${table.dueOn}, ${table.issued}) = 4)
+        and (${table.status} <> 'draft' or num_nonnulls(${table.number}, ${table.issuedOn}, ${table.dueOn}, ${table.issued}) = 0)`,
+    ),
+    index("invoice_company").on(table.companyId),
+    index("invoice_contact").on(table.contactId),
+    index("invoice_project").on(table.projectId),
+    index("invoice_proposal").on(table.proposalId),
+    index("invoice_income").on(table.incomeId),
+    index("invoice_final").on(table.finalId),
+    index("invoice_cancels").on(table.cancelsId),
+  ],
+);
+
+/**
+ * An issued invoice as it went to the customer. It is made once and then kept, since a newer version of unite could make
+ * it look different.
+ */
+export const invoicePdf = pgTable("invoice_pdf", {
+  invoiceId: uuid("invoice_id")
+    .primaryKey()
+    .references(() => invoice.id, cascade),
+  content: bytes().notNull(),
+  createdAt: moment("created_at").notNull().defaultNow(),
+});
+
 export const lineItem = pgTable(
   "line_item",
   {
     id: entityId(),
-    proposalId: uuid("proposal_id")
-      .notNull()
-      .references(() => proposal.id),
+    proposalId: uuid("proposal_id").references(() => proposal.id),
+    invoiceId: uuid("invoice_id").references(() => invoice.id),
     title: text().notNull(),
     description: text().notNull(),
     position: position().notNull(),
@@ -760,83 +925,10 @@ export const lineItem = pgTable(
     check("line_item_quantity", sql`${table.quantity} between -1e9 and 1e9`),
     check("line_item_max_quantity", sql`${table.maxQuantity} between 0 and 1e9`),
     isPercent("line_item", table.taxRate),
+    check("line_item_of_one", sql`num_nonnulls(${table.proposalId}, ${table.invoiceId}) = 1`),
     index("line_item_proposal").on(table.proposalId),
+    index("line_item_invoice").on(table.invoiceId),
   ],
-);
-
-export const paymentDirection = pgEnum("payment_direction", paymentDirections);
-const proposalId = () => uuid("proposal_id").references(() => proposal.id, setNull);
-export const paymentCategory = pgEnum("payment_category", paymentCategories);
-export const recurringPayment = pgTable(
-  "recurring_payment",
-  {
-    id: entityId(),
-    title: text().notNull(),
-    direction: paymentDirection().notNull(),
-    category: paymentCategory(),
-    amount: cents("amount").notNull(),
-    rhythm: paymentRhythm().notNull(),
-    startsOn: day("starts_on").notNull(),
-    endsOn: day("ends_on"),
-    settledUntil: day("settled_until"),
-    probability: integer().notNull(),
-    companyId: companyId(),
-    contactId: contactId(),
-    projectId: projectId(),
-    proposalId: proposalId(),
-  },
-  (table) => [
-    isNamed("recurring_payment", table.title),
-    areDays("recurring_payment", [table.startsOn, table.endsOn, table.settledUntil]),
-    isAmount("recurring_payment", table.amount, "0"),
-    isPercent("recurring_payment", table.probability),
-    index("recurring_payment_company").on(table.companyId),
-    index("recurring_payment_contact").on(table.contactId),
-    index("recurring_payment_project").on(table.projectId),
-    index("recurring_payment_proposal").on(table.proposalId),
-  ],
-);
-
-export const payment = pgTable(
-  "payment",
-  {
-    id: entityId(),
-    title: text().notNull(),
-    direction: paymentDirection().notNull(),
-    category: paymentCategory(),
-    amount: cents("amount").notNull(),
-    dueOn: day("due_on").notNull(),
-    paidOn: day("paid_on"),
-    recurringId: uuid("recurring_id").references(() => recurringPayment.id, setNull),
-    recurringOn: day("recurring_on"),
-    probability: integer().notNull(),
-    companyId: companyId(),
-    contactId: contactId(),
-    projectId: projectId(),
-    proposalId: proposalId(),
-  },
-  (table) => [
-    isNamed("payment", table.title),
-    areDays("payment", [table.dueOn, table.paidOn, table.recurringOn]),
-    isAmount("payment", table.amount, "0"),
-    isPercent("payment", table.probability),
-    check("payment_date", sql`${table.recurringId} is null or ${table.recurringOn} is not null`),
-    index("payment_recurring").on(table.recurringId, table.recurringOn),
-    index("payment_company").on(table.companyId),
-    index("payment_contact").on(table.contactId),
-    index("payment_project").on(table.projectId),
-    index("payment_proposal").on(table.proposalId),
-  ],
-);
-
-export const balance = pgTable(
-  "balance",
-  {
-    id: entityId(),
-    on: day("on").notNull(),
-    amount: cents("amount").notNull(),
-  },
-  (table) => [areDays("balance", [table.on]), isAmount("balance", table.amount)],
 );
 
 /** Applies everywhere. One row, see `SETTINGS_ID` in the contracts. */
@@ -847,10 +939,47 @@ export const settings = pgTable(
     currency: text().notNull(),
     taxRate: doublePrecision("tax_rate").notNull(),
     nextProposalNumber: integer("next_proposal_number").notNull(),
+    companyName: text("company_name").notNull().default(""),
+    companyAddress: text("company_address").notNull().default(""),
+    companyCountry: text("company_country").notNull().default("AT"),
+    vatId: text("vat_id").notNull().default(""),
+    taxNumber: text("tax_number").notNull().default(""),
+    registerNumber: text("register_number").notNull().default(""),
+    registerCourt: text("register_court").notNull().default(""),
+    iban: text().notNull().default(""),
+    bic: text().notNull().default(""),
+    invoiceEmail: text("invoice_email").notNull().default(""),
+    phone: text().notNull().default(""),
+    website: text().notNull().default(""),
+    smallBusiness: boolean("small_business").notNull().default(false),
+    paymentDays: integer("payment_days").notNull().default(14),
+    invoicePrefix: text("invoice_prefix").notNull().default("{year}-"),
+    nextInvoiceNumber: integer("next_invoice_number").notNull().default(1),
+    invoiceFooter: text("invoice_footer").notNull().default(""),
   },
   (table) => [
     check("settings_currency", sql`${table.currency} ~ '^[A-Z]{3}$'`),
-    check("settings_number", sql`${table.nextProposalNumber} > 0`),
+    check(
+      "settings_number",
+      sql`${table.nextProposalNumber} > 0 and ${table.nextInvoiceNumber} > 0`,
+    ),
+    isCountry("settings", table.companyCountry),
+    check("settings_payment_days", sql`${table.paymentDays} between 0 and 365`),
+    fits("settings", [
+      [table.companyName, SHORT],
+      [table.companyAddress, SHORT],
+      [table.vatId, SHORT],
+      [table.taxNumber, SHORT],
+      [table.registerNumber, SHORT],
+      [table.registerCourt, SHORT],
+      [table.iban, SHORT],
+      [table.bic, SHORT],
+      [table.invoiceEmail, SHORT],
+      [table.phone, SHORT],
+      [table.website, SHORT],
+      [table.invoicePrefix, 50],
+      [table.invoiceFooter, 1_000],
+    ]),
     check("settings_single", sql`${table.id} = '${sql.raw(SETTINGS_ID)}'`),
     isPercent("settings", table.taxRate),
   ],

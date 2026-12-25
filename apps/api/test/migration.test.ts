@@ -266,3 +266,137 @@ it("turns decisions into documents of their meeting, and keeps the role of whoev
   await admin.end();
   await rm(before, { recursive: true });
 });
+
+it("turns payments into income and expenses, and forgets what was in the bank", async () => {
+  const admin = new pg.Client({ connectionString: SERVER });
+  await admin.connect();
+  const name = `test_${randomUUID().replaceAll("-", "")}`;
+  await admin.query(`create database ${name}`);
+  const url = new URL(SERVER);
+  url.pathname = name;
+  const before = await mkdtemp(join(tmpdir(), "unite-migrations-"));
+  await cp(MIGRATIONS, before, { recursive: true });
+  const journal = join(before, "meta/_journal.json");
+  const { entries, ...rest } = JSON.parse(await readFile(journal, "utf8"));
+  await writeFile(journal, JSON.stringify({ ...rest, entries: entries.slice(0, 26) }));
+  const pool = new pg.Pool({ connectionString: url.href });
+  await migrate(drizzle({ client: pool }), { migrationsFolder: before });
+  const [anna, rent, grant, may, odd, balance, comment, about] = Array.from({ length: 8 }, () =>
+    randomUUID(),
+  );
+  await pool.query("insert into actor (id, kind, name) values ($1, 'human', 'Anna')", [anna]);
+  const client = await pool.connect();
+  await client.query("begin");
+  const all = [
+    [rent, "recurring_payment"],
+    [grant, "payment"],
+    [may, "payment"],
+    [odd, "payment"],
+    [balance, "balance"],
+    [comment, "comment"],
+    [about, "task"],
+  ];
+  for (const [index, [id, type]] of all.entries()) {
+    await client.query(
+      "insert into entity (id, type, version, seq, created_by, updated_by, created_at, updated_at) values ($1, $2, 1, $3, $4, $4, now(), now())",
+      [id, type, index + 1, anna],
+    );
+  }
+  const payment =
+    "insert into payment (id, title, direction, category, amount, due_on, paid_on, recurring_id, recurring_on, probability)";
+  const values = [
+    [
+      "insert into recurring_payment (id, title, direction, category, amount, rhythm, starts_on, settled_until, probability) values ($1, 'Rent', 'out', 'rent', 100000, 'monthly', '2026-01-01', '2026-04-30', 100)",
+      [rent],
+    ],
+    [
+      `${payment} values ($1, 'Grant', 'in', 'funding', 500, '2026-03-01', '2026-03-02', null, null, 80)`,
+      [grant],
+    ],
+    [
+      `${payment} values ($1, 'Rent', 'out', null, 110000, '2026-05-01', null, $2, '2026-05-01', 100)`,
+      [may, rent],
+    ],
+    // Money back for something that goes out: that was possible, and stands alone now.
+    [
+      `${payment} values ($1, 'Back', 'in', 'rent', 10, '2026-06-01', null, $2, '2026-06-01', 100)`,
+      [odd, rent],
+    ],
+    [`insert into balance (id, "on", amount) values ($1, '2026-01-01', 42)`, [balance]],
+    [
+      "insert into comment (id, target_id, body, mentions, quote) values ($1, $2, 'More?', '[]', '')",
+      [comment, may],
+    ],
+    [
+      "insert into task (id, title, status, position, about_id) values ($1, 'Ask', 'inbox', 'a0', $2)",
+      [about, rent],
+    ],
+  ] as const;
+  for (const [text, given] of values) await client.query(text, [...given]);
+  await client.query("commit");
+  client.release();
+  await pool.end();
+
+  await migrateDatabase(url.href);
+  const db = connect(url.href);
+  const read = async (query: string) => (await db.$client.query(query)).rows;
+  expect(
+    await read(
+      "select id, title, category, amount::int, tax::int, paid_on::text, recurring_id, probability from income order by title desc",
+    ),
+  ).toEqual([
+    {
+      id: grant,
+      title: "Grant",
+      category: "funding",
+      amount: 500,
+      tax: 0,
+      paid_on: "2026-03-02",
+      recurring_id: null,
+      probability: 80,
+    },
+    {
+      id: odd,
+      title: "Back",
+      category: "other",
+      amount: 10,
+      tax: 0,
+      paid_on: null,
+      recurring_id: null,
+      probability: 100,
+    },
+  ]);
+  expect(
+    await read(
+      "select id, category, rhythm, due_on::text, settled_until::text, recurring_id, recurring_on::text from expense order by due_on",
+    ),
+  ).toEqual([
+    {
+      id: rent,
+      category: "rent",
+      rhythm: "monthly",
+      due_on: "2026-01-01",
+      settled_until: "2026-04-30",
+      recurring_id: null,
+      recurring_on: null,
+    },
+    {
+      id: may,
+      category: null,
+      rhythm: null,
+      due_on: "2026-05-01",
+      settled_until: null,
+      recurring_id: rent,
+      recurring_on: "2026-05-01",
+    },
+  ]);
+  expect(await read("select target_id from comment")).toEqual([{ target_id: may }]);
+  expect(await read("select about_id from task")).toEqual([{ about_id: rent }]);
+  // Devices have a copy of it, so they have to hear that it is gone.
+  expect(await read("select id from erased")).toEqual([{ id: balance }]);
+  expect(await read("select count(*)::int from entity")).toEqual([{ count: 6 }]);
+  await db.$client.end();
+  await admin.query(`drop database ${name} with (force)`);
+  await admin.end();
+  await rm(before, { recursive: true });
+});

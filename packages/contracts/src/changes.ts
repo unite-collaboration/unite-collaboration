@@ -33,7 +33,7 @@ export const isQuiet = (type: EntityType, fields: readonly string[]) =>
   fields.every((field) => field === "readAt");
 
 /** Fields that only ever move on, so going back to an old version leaves them alone. */
-const KEPT: readonly string[] = ["readAt", "nextProposalNumber", "number"];
+const KEPT: readonly string[] = ["readAt", "nextProposalNumber", "nextInvoiceNumber", "number"];
 export const keepProgress = <T extends EntityData>(restored: T, current: T): T => ({
   ...restored,
   ...Object.fromEntries(Object.entries(current).filter(([field]) => KEPT.includes(field))),

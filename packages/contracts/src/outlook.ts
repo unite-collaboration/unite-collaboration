@@ -1,0 +1,340 @@
+import type { EntityDataByType, EntityType } from "./entities.js";
+import { type Advance, advanceOf, receivedOf, totalOfInvoice } from "./invoicing.js";
+import { addDays, addMonths, datesOf, totalOf } from "./money.js";
+
+type Row<T extends EntityType> = { id: string; data: EntityDataByType[T] };
+
+export interface OutlookData {
+  income: readonly Row<"income">[];
+  expense: readonly Row<"expense">[];
+  invoice: readonly Row<"invoice">[];
+  line_item: readonly Row<"line_item">[];
+  proposal: readonly Row<"proposal">[];
+  opportunity: readonly Row<"opportunity">[];
+}
+
+/**
+ * How sure it is. `done`: the money has come or gone. `fixed`: it was agreed on, such as an invoice, a contract or
+ * the rent. `possible`: it may become something, and counts as far as it is likely.
+ */
+export type Certainty = "done" | "fixed" | "possible";
+
+/** One amount of money in the overview. All amounts are without VAT, in cents. */
+export interface OutlookEntry {
+  id: string;
+  type: "income" | "expense" | "invoice" | "proposal" | "opportunity";
+  direction: "in" | "out";
+  title: string;
+  certainty: Certainty;
+  /** As much of it as is likely. */
+  amount: number;
+  /** All of it. */
+  full: number;
+  /** In percent. */
+  probability: number;
+  /** When it came, or is expected. Null if nobody has said when. */
+  on: string | null;
+  /** Should have been paid by now. It counts in this month, but nobody knows when it comes. */
+  isOverdue: boolean;
+  /** Comes again and again. */
+  isRecurring: boolean;
+  category: string | null;
+  companyId: string | null;
+}
+
+export type Sums = Record<Certainty, number>;
+
+export interface OutlookMonth {
+  /** Its first day. */
+  from: string;
+  in: Sums;
+  out: Sums;
+}
+
+export interface Outlook {
+  months: OutlookMonth[];
+  in: Sums;
+  out: Sums;
+  /** In the time that was asked for, and what nobody has said a day for. The earliest first. */
+  entries: OutlookEntry[];
+}
+
+/** How often an opportunity is won from this stage on, as long as nobody has said how likely it is. */
+export const usualChance = { lead: 10, qualified: 25, proposal: 50, negotiation: 75 } as const;
+/** Of a proposal that belongs to no opportunity. */
+const CHANCE_OF_PROPOSAL = 50;
+
+/** What only passes through is neither income nor an expense. */
+const passesThrough = (category: string | null) => category === "vat";
+
+export const chanceOf = ({
+  stage,
+  probability,
+}: Pick<EntityDataByType["opportunity"], "stage" | "probability">): number =>
+  probability ?? (stage === "won" ? 100 : stage === "lost" ? 0 : usualChance[stage]);
+
+const noSums = (): Sums => ({ done: 0, fixed: 0, possible: 0 });
+const isOpenStage = (stage: string) => stage !== "won" && stage !== "lost";
+
+/**
+ * What came in and went out, what surely will, and what may, month by month: this is the one place where it is decided
+ * what counts and how much. Nothing counts twice: a planned income gives way to its invoice, and an opportunity to
+ * what was already planned for it.
+ */
+export function outlook(
+  data: OutlookData,
+  /** The first day of a month. */
+  from: string,
+  months: number,
+  today: string,
+): Outlook {
+  const end = addDays(addMonths(from, months), -1);
+  const all = [
+    ...entriesOfInvoices(data, today),
+    ...entriesOfMovements(data, end, today),
+    ...entriesOfChances(data, end),
+  ];
+  const result: OutlookMonth[] = Array.from({ length: months }, (_, index) => ({
+    from: addMonths(from, index),
+    in: noSums(),
+    out: noSums(),
+  }));
+  const [sumsIn, sumsOut] = [noSums(), noSums()];
+  const isPast = end < today;
+  const entries = all.filter((entry) => {
+    if (!entry.full) return false;
+    // Nobody can say in which year it will be, so it counts from now on.
+    if (entry.on === null) return !isPast;
+    const on = dayThatCounts(entry, today);
+    return on >= from && on <= end;
+  });
+  for (const entry of entries) {
+    const sums = entry.direction === "in" ? sumsIn : sumsOut;
+    sums[entry.certainty] += entry.amount;
+    if (entry.on === null) continue;
+    const month = dayThatCounts(entry, today).slice(0, 7);
+    const found = result.find((each) => each.from.startsWith(month));
+    if (found) found[entry.direction][entry.certainty] += entry.amount;
+  }
+  entries.sort((a, b) => (a.on ?? "9999").localeCompare(b.on ?? "9999"));
+  return { months: result, in: sumsIn, out: sumsOut, entries };
+}
+
+/** What is late can only come from now on. */
+export const dayThatCounts = ({ on, certainty }: OutlookEntry, today: string) =>
+  on === null || (certainty !== "done" && on < today) ? today : on;
+
+function entriesOfInvoices({ invoice, line_item }: OutlookData, today: string): OutlookEntry[] {
+  return invoice.flatMap(({ id, data }): OutlookEntry[] => {
+    if (data.kind === "cancellation") return [];
+    const { net, payable, gross } = amountsOfInvoice({ id, data }, invoice, line_item);
+    // Of what is still to be paid, the same part is tax as of all of it.
+    const withoutTax = (amount: number) => (payable ? Math.round((amount * net) / payable) : 0);
+    const common = {
+      id,
+      type: "invoice" as const,
+      direction: "in" as const,
+      title: data.title,
+      probability: 100,
+      isRecurring: false,
+      category: null,
+      companyId: data.companyId,
+    };
+    const paid = data.payments.map(({ on, amount }): OutlookEntry => {
+      const counted = withoutTax(amount);
+      return { ...common, certainty: "done", amount: counted, full: counted, on, isOverdue: false };
+    });
+    if (data.status === "paid" || data.status === "cancelled" || !gross) return paid;
+    const open = withoutTax(payable - receivedOf(data.payments));
+    if (open <= 0) return paid;
+    const on = data.dueOn ?? addDays(today, data.paymentDays);
+    return [
+      ...paid,
+      { ...common, certainty: "fixed", amount: open, full: open, on, isOverdue: on < today },
+    ];
+  });
+}
+
+/** What an invoice adds up to, without the advances that it deducts: they are invoices of their own. */
+export function amountsOfInvoice(
+  { id, data }: Row<"invoice">,
+  invoices: readonly Row<"invoice">[],
+  items: readonly Row<"line_item">[],
+) {
+  if (data.issued) {
+    const { net, gross, payable, advances } = data.issued;
+    return { net: net - netOf(advances), gross, payable };
+  }
+  const advances = advancesFor(id, invoices);
+  const { net, gross, payable } = totalOfInvoice(
+    items.filter((item) => item.data.invoiceId === id).map((item) => item.data),
+    data,
+    advances,
+  );
+  return { net: net - netOf(advances), gross, payable };
+}
+
+const netOf = (advances: readonly Advance[]) => advances.reduce((sum, { net }) => sum + net, 0);
+
+/** The advance invoices that are deducted in this one, the first one first. */
+export const advancesFor = (id: string, invoices: readonly Row<"invoice">[]): Advance[] =>
+  invoices
+    .filter(({ data }) => data.finalId === id && data.status !== "cancelled")
+    .flatMap(({ data }) => advanceOf(data) ?? [])
+    .toSorted((a, b) => a.number.localeCompare(b.number));
+
+/** Which incomes have an invoice already: "id" for all of it, "id day" for one date. */
+export function invoicedIncomes(invoices: readonly Row<"invoice">[]): ReadonlySet<string> {
+  return new Set(
+    invoices.flatMap(({ data: { incomeId, incomeOn, status, kind } }) =>
+      incomeId && status !== "cancelled" && kind !== "cancellation"
+        ? [incomeOn ? `${incomeId} ${incomeOn}` : incomeId]
+        : [],
+    ),
+  );
+}
+
+function entriesOfMovements(data: OutlookData, end: string, today: string): OutlookEntry[] {
+  const invoiced = invoicedIncomes(data.invoice);
+  return (["income", "expense"] as const).flatMap((type) => {
+    const rows: readonly (Row<"income"> | Row<"expense">)[] = data[type];
+    const replaced = new Set([
+      ...(type === "income" ? invoiced : []),
+      ...rows.flatMap(({ data }) =>
+        data.recurringId ? [`${data.recurringId} ${data.recurringOn}`] : [],
+      ),
+    ]);
+    return rows.flatMap(({ id, data }): OutlookEntry[] => {
+      if (passesThrough(data.category)) return [];
+      const full = data.amount - data.tax;
+      const { probability, rhythm, settledUntil } = data;
+      const entryOf = (on: string, isPaid: boolean): OutlookEntry => ({
+        id,
+        type,
+        direction: type === "income" ? "in" : "out",
+        title: data.title,
+        certainty: isPaid ? "done" : probability === 100 ? "fixed" : "possible",
+        amount: isPaid ? full : Math.round((full * probability) / 100),
+        full,
+        probability,
+        on,
+        isOverdue: !isPaid && on < today,
+        isRecurring: rhythm !== null || data.recurringId !== null,
+        category: data.category,
+        companyId: data.companyId,
+      });
+      if (!rhythm) {
+        if (type === "income" && invoiced.has(id)) return [];
+        return [entryOf(data.paidOn ?? data.dueOn, data.paidOn !== null)];
+      }
+      return datesOf({ startsOn: data.dueOn, endsOn: data.endsOn, rhythm }, end)
+        .filter((on) => !replaced.has(`${id} ${on}`))
+        .map((on) => entryOf(on, settledUntil !== null && on <= settledUntil));
+    });
+  });
+}
+
+/** What is not agreed on yet: open opportunities, and proposals that belong to none. */
+function entriesOfChances(data: OutlookData, end: string): OutlookEntry[] {
+  const itemsOf = (id: string) =>
+    data.line_item.filter((item) => item.data.proposalId === id).map((item) => item.data);
+  /** Without VAT: once, and what comes again and again until the end. */
+  const worthOf = (proposal: Row<"proposal">, on: string | null) => {
+    const { net, recurring } = totalOf(itemsOf(proposal.id), proposal.data.discount);
+    const times = recurring.flatMap(({ rhythm, net }) =>
+      on ? datesOf({ startsOn: on, endsOn: null, rhythm }, end).map((on) => ({ on, net })) : [],
+    );
+    return { net, times };
+  };
+  const planned = (proposalIds: ReadonlySet<string>) =>
+    data.income
+      .filter(({ data }) => data.proposalId && proposalIds.has(data.proposalId) && !data.rhythm)
+      .reduce((sum, { data }) => sum + data.amount - data.tax, 0);
+
+  const ofOpportunities = data.opportunity.flatMap(({ id, data: opportunity }): OutlookEntry[] => {
+    if (!isOpenStage(opportunity.stage)) return [];
+    const own = data.proposal.filter(({ data }) => data.opportunityId === id);
+    const newest = own
+      .filter(({ id, data }) => data.status !== "declined" && itemsOf(id).length > 0)
+      .toSorted((a, b) => (b.data.number ?? 0) - (a.data.number ?? 0))[0];
+    const { closesOn } = opportunity;
+    // What was offered is more exact than what somebody guessed in the beginning.
+    const { net, times } = newest
+      ? worthOf(newest, closesOn)
+      : { net: opportunity.amount ?? 0, times: [] };
+    const left = Math.max(0, net - planned(new Set(own.map(({ id }) => id))));
+    return chancesOf({
+      id,
+      type: "opportunity",
+      title: opportunity.name,
+      companyId: opportunity.companyId,
+      probability: chanceOf(opportunity),
+      once: { on: closesOn, net: left },
+      times,
+    });
+  });
+  const opportunities = new Set(data.opportunity.map(({ id }) => id));
+  const ofProposals = data.proposal.flatMap((proposal): OutlookEntry[] => {
+    const { status, opportunityId, title, companyId, validUntil } = proposal.data;
+    if (status !== "sent" || (opportunityId && opportunities.has(opportunityId))) return [];
+    const { net, times } = worthOf(proposal, validUntil);
+    return chancesOf({
+      id: proposal.id,
+      type: "proposal",
+      title,
+      companyId,
+      probability: CHANCE_OF_PROPOSAL,
+      once: { on: validUntil, net: Math.max(0, net - planned(new Set([proposal.id]))) },
+      times,
+    });
+  });
+  return [...ofOpportunities, ...ofProposals];
+}
+
+interface Chance extends Pick<OutlookEntry, "id" | "type" | "title" | "companyId" | "probability"> {
+  once: { on: string | null; net: number };
+  times: { on: string; net: number }[];
+}
+
+const chancesOf = ({ once, times, ...chance }: Chance): OutlookEntry[] =>
+  [{ ...once, isRecurring: false }, ...times.map((each) => ({ ...each, isRecurring: true }))].map(
+    ({ on, net, isRecurring }) => ({
+      ...chance,
+      direction: "in",
+      certainty: "possible",
+      amount: Math.round((net * chance.probability) / 100),
+      full: net,
+      on,
+      isOverdue: false,
+      isRecurring,
+      category: null,
+    }),
+  );
+
+/**
+ * How much of a proposal has been paid, is on its way, and is neither planned nor charged yet. Below zero, it is more than
+ * was offered. What is paid again and again is not part of it, see `totalOf`.
+ */
+export function billingOf(
+  proposalId: string,
+  gross: number,
+  data: Pick<OutlookData, "income" | "invoice" | "line_item">,
+) {
+  let [paid, planned] = [0, 0];
+  const invoiced = invoicedIncomes(data.invoice);
+  for (const invoice of data.invoice) {
+    const { proposalId: about, status, kind, payments } = invoice.data;
+    if (about !== proposalId || status === "cancelled" || kind === "cancellation") continue;
+    const received = receivedOf(payments);
+    paid += received;
+    if (status === "paid") continue;
+    planned += amountsOfInvoice(invoice, data.invoice, data.line_item).payable - received;
+  }
+  for (const { id, data: income } of data.income) {
+    if (income.proposalId !== proposalId || income.rhythm || income.recurringId) continue;
+    if (invoiced.has(id)) continue;
+    if (income.paidOn) paid += income.amount;
+    else planned += income.amount;
+  }
+  return { paid, planned, unplanned: gross - paid - planned };
+}

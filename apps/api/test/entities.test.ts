@@ -175,29 +175,28 @@ describe("every type", () => {
       taxRate: 20,
       position: "a1",
     });
-    const recurringId = await make("recurring_payment", {
+    const recurringId = await make("expense", {
       title: "Hosting",
-      direction: "out",
       amount: 1_900,
+      tax: 317,
       rhythm: "monthly",
-      startsOn: "2026-01-31",
+      dueOn: "2026-01-31",
       endsOn: "2026-12-31",
       companyId,
       contactId,
       projectId,
-      proposalId,
     });
-    await make("payment", {
+    await make("expense", {
       title: "Hosting, with more storage",
-      direction: "out",
+      reference: "R-17",
+      billedOn: "2026-02-20",
       amount: 2_500,
       dueOn: "2026-02-28",
       recurringId,
       recurringOn: "2026-02-28",
     });
-    await make("payment", {
+    await make("income", {
       title: "First half",
-      direction: "in",
       amount: 750_000,
       dueOn: "2026-05-01",
       proposalId,
@@ -205,7 +204,23 @@ describe("every type", () => {
       companyId,
       contactId,
     });
-    await make("balance", { on: "2026-01-01", amount: -4_200 });
+    const invoiceId = await make("invoice", {
+      title: "Website",
+      companyId,
+      contactId,
+      projectId,
+      proposalId,
+      servedFrom: "2026-03-01",
+      reference: "PO 12",
+    });
+    await make("line_item", {
+      invoiceId,
+      title: "Design",
+      quantity: 2.5,
+      unitPrice: 12_000,
+      taxRate: 20,
+      position: "a1",
+    });
     const parentId = await make("comment", {
       targetId: opportunityId,
       body: "@Ben, looks good?",
@@ -235,6 +250,8 @@ describe("every type", () => {
       const { shape } = create as unknown as { shape: Record<string, z.ZodType> };
       // A part may still have a choice of what it belongs to.
       if (kind === "part") continue;
+      // Only the server makes an invoice that cancels another one.
+      if (field === "cancelsId") continue;
       expect(shape[field]?.safeParse(null).success, `${type}.${field}`).toBe(true);
       expect(defaults, `${type}.${field}`).toHaveProperty(field, null);
     }
@@ -252,29 +269,30 @@ describe("every type", () => {
   it("works for a person without a company, and stays when they are erased", async () => {
     const { client } = a;
     const contactId = await client.create("contact", { name: "Mia" });
-    const money = { direction: "in", amount: 100, contactId } as const;
-    const paymentId = await client.create("payment", {
+    const money = { amount: 100, contactId } as const;
+    const moneyId = await client.create("income", {
       ...money,
       title: "Lesson",
       dueOn: "2026-05-01",
     });
     const ids = [
-      paymentId,
+      moneyId,
       await client.create("project", { name: "Lessons", contactId }),
       await client.create("document", { title: "Notes", contactId }),
       await client.create("opportunity", { name: "More lessons", contactId }),
       await client.create("proposal", { title: "Offer", contactId }),
-      await client.create("recurring_payment", {
+      await client.create("invoice", { title: "Lessons", contactId }),
+      await client.create("income", {
         ...money,
         title: "Lessons",
         rhythm: "monthly",
-        startsOn: "2026-05-01",
+        dueOn: "2026-05-01",
       }),
     ];
-    const taskId = await client.create("task", { title: "Remind her", aboutId: paymentId });
+    const taskId = await client.create("task", { title: "Remind her", aboutId: moneyId });
     await settle();
     expect(b.client.get(contactId)?.data).toMatchObject({ companyId: null });
-    expect(b.client.get(taskId)?.data).toMatchObject({ aboutId: paymentId });
+    expect(b.client.get(taskId)?.data).toMatchObject({ aboutId: moneyId });
 
     await client.delete("contact", contactId);
     await settle();
@@ -284,8 +302,8 @@ describe("every type", () => {
     await settle();
     for (const id of ids) expect(b.client.get(id)?.data).toMatchObject({ contactId: null });
 
-    await client.delete("payment", paymentId);
-    await client.erase("payment", paymentId);
+    await client.delete("income", moneyId);
+    await client.erase("income", moneyId);
     await settle();
     expect(b.client.get(taskId)?.data).toMatchObject({ title: "Remind her", aboutId: null });
     await checkIntegrity();
@@ -308,15 +326,14 @@ async function projectWithWork() {
   const taskId = await client.create("task", { title: "Pack", projectId });
   const commentId = await client.create("comment", { targetId: taskId, body: "Careful" });
   const documentId = await client.create("document", { title: "Plan", projectId });
-  const paymentId = await client.create("payment", {
+  const moneyId = await client.create("expense", {
     title: "Van",
-    direction: "out",
     amount: 9_900,
     dueOn: "2026-05-01",
     projectId,
   });
   await settle();
-  return { companyId, projectId, taskId, commentId, documentId, paymentId };
+  return { companyId, projectId, taskId, commentId, documentId, moneyId };
 }
 
 describe("every relation", () => {
@@ -338,14 +355,9 @@ describe("every relation", () => {
     document: () => ({ title: "Document" }),
     meeting: () => ({ title: "Meeting" }),
     proposal: () => ({ title: "Proposal" }),
-    recurring_payment: () => ({
-      title: "Rent",
-      direction: "out",
-      amount: 1,
-      rhythm: "monthly",
-      startsOn: "2026-01-01",
-    }),
-    payment: () => ({ title: "Payment", direction: "in", amount: 1, dueOn: "2026-01-01" }),
+    income: () => ({ title: "Grant", amount: 1, dueOn: "2026-01-01" }),
+    expense: () => ({ title: "Rent", amount: 1, dueOn: "2026-01-01" }),
+    invoice: () => ({ title: "Invoice" }),
     line_item: () => ({ title: "Item" }),
     attendee: async () => ({ meetingId: await make("meeting") }),
     reference: async () => ({ fromId: await make("meeting"), toId: await make("project") }),
@@ -373,14 +385,15 @@ describe("every relation", () => {
       return { conversationId: data.conversationId };
     }
     if (field === "recurringId") return { recurringOn: "2026-02-01" };
+    if (field === "finalId") return { kind: "advance" };
     return type === "attendee" && field === "meetingId" ? { name: "Somebody" } : {};
   }
 
   it("is kept, emptied or taken along exactly as the contracts say", async () => {
-    // Only the server makes notifications. They have tests of their own.
+    // Only the server makes notifications, and invoices that cancel others. They have tests of their own.
     const cases = await Promise.all(
       allRelations
-        .filter(({ type }) => type !== "notification")
+        .filter(({ type, field }) => type !== "notification" && field !== "cancelsId")
         .flatMap(({ to, ...relation }) => to.map((wholeType) => ({ ...relation, wholeType })))
         // Whoever is in a conversation already is not added again.
         .filter(({ type }) => type !== "participant")
@@ -726,25 +739,25 @@ describe("limits", () => {
       attendee: { meetingId },
       proposal: { title: "x" },
       line_item: { proposalId, title: "x" },
-      recurring_payment: {
-        title: "x",
-        direction: "in",
-        amount: 1,
-        rhythm: "yearly",
-        startsOn: "2026-01-01",
-      },
-      payment: { title: "x", direction: "in", amount: 1, dueOn: "2026-01-01" },
-      balance: { on: "2026-01-01", amount: 1 },
+      income: { title: "x", amount: 1, dueOn: "2026-01-01" },
+      expense: { title: "x", amount: 1, dueOn: "2026-01-01", rhythm: "monthly" },
+      invoice: { title: "x" },
       conversation: {},
       message: { conversationId },
       file: { name: "x", hash: "0".repeat(64), size: 1, mimeType: "" },
       comment: { targetId: taskId, body: "x" },
+    };
+    /** What does not go together, see `closing.ts`. */
+    const without: { [T in EntityType]?: string[] } = {
+      income: ["endsOn", "settledUntil"],
+      expense: ["paidOn"],
     };
     let count = 0;
     for (const [type, data] of Object.entries(minimal) as [EntityType, object][]) {
       const { shape } = entityDefinitions[type].create as unknown as { shape: object };
       for (const which of [0, 1]) {
         const extreme = Object.entries(shape).flatMap(([name, schema]) => {
+          if (without[type]?.includes(name)) return [];
           const value = extremesOf(name, schema)[which];
           return value === undefined || value === null ? [] : [[name, value]];
         });
@@ -763,9 +776,8 @@ describe("limits", () => {
     const { client } = a;
     const taskId = await client.create("task", { title: "Task" });
     const companyId = await client.create("company", { name: "Company" });
-    const paymentId = await client.create("payment", {
-      title: "Payment",
-      direction: "in",
+    const moneyId = await client.create("income", {
+      title: "Income",
       amount: 1,
       dueOn: "2026-01-01",
     });
@@ -785,7 +797,7 @@ describe("limits", () => {
       ["update task set position = '' where id = $1", [taskId], "task_placed"],
       ["update document set position = null", [], "position"],
       ["update company set email = repeat('x', 501) where id = $1", [companyId], "company_fits"],
-      ["update payment set amount = -1 where id = $1", [paymentId], "payment_amount"],
+      ["update income set amount = -1 where id = $1", [moneyId], "income_amount"],
       ["update proposal set number = 0 where id = $1", [proposalId], "proposal_number_positive"],
       ["update line_item set quantity = 'NaN' where id = $1", [itemId], "line_item_quantity"],
       ["update settings set currency = 'euro'", [], "settings_currency"],
@@ -812,11 +824,14 @@ describe("the database itself", () => {
     ids.company = await client.create("company", { name: "Example Ltd" });
     ids.document = await client.create("document", { title: "Document" });
     ids.comment = await client.create("comment", { targetId: taskId, body: "Comment" });
-    ids.balance = await client.create("balance", { on: "2026-01-01", amount: 1 });
+    ids.line_item = await client.create("line_item", {
+      invoiceId: await client.create("invoice", { title: "Invoice" }),
+      title: "Item",
+    });
     await settle(a);
     const { sql } = workspace;
     for (const type of entityTypes) {
-      const wrong = type === "balance" ? taskId : ids.balance;
+      const wrong = type === "line_item" ? taskId : ids.line_item;
       // Only the type is wrong, so this gets as far as the trigger.
       await expect(
         sql.query(
@@ -836,8 +851,8 @@ describe("the database itself", () => {
       expect(args[args.indexOf(column) + 1]?.split(",").sort(), type).toEqual([...to].sort());
     }
     await expect(
-      sql.query("update task set about_id = $1 where id = $2", [ids.balance, taskId]),
-    ).rejects.toThrow("about_id cannot be a balance");
+      sql.query("update task set about_id = $1 where id = $2", [ids.line_item, taskId]),
+    ).rejects.toThrow("about_id cannot be a line_item");
     await expect(
       sql.query("update task set status = 'done' where id = $1", [taskId]),
     ).rejects.toThrow("task_closed");
@@ -944,7 +959,7 @@ describe("deleting", () => {
     const all = await projectWithWork();
     const [gone, stays] = [
       [all.projectId, all.taskId, all.commentId],
-      [all.companyId, all.documentId, all.paymentId],
+      [all.companyId, all.documentId, all.moneyId],
     ];
     const check = (device: Device, deleted: boolean) => {
       for (const id of gone) expect(shown(device, id)).toBe(!deleted);
@@ -1001,7 +1016,7 @@ describe("deleting", () => {
     await a.client.erase("project", all.projectId);
     await settle();
     for (const { client } of [a, b]) {
-      for (const id of [all.taskId, all.documentId, all.paymentId]) {
+      for (const id of [all.taskId, all.documentId, all.moneyId]) {
         expect(client.get(id)?.data).toMatchObject({ projectId: null });
       }
       expect(client.isDeleted(all.projectId)).toBe(false);
@@ -1400,7 +1415,7 @@ describe("chaos", () => {
       );
       const { rows: trashed } = await workspace.sql.query(
         `select id from entity where deleted_at is not null and deleted_with is null
-        and type not in ('notification', 'attendee', 'line_item', 'balance', 'transcript',
+        and type not in ('notification', 'attendee', 'line_item', 'transcript',
           'opportunity_contact', 'reference') order by id`,
       );
       // Not everybody sees what is private.

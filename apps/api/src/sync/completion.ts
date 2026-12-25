@@ -4,6 +4,7 @@ import {
   type EntityType,
   lastPosition,
   SETTINGS_ID,
+  settingsDefaults,
   withMentions,
   withProjectOfMain,
 } from "@unite/contracts";
@@ -21,6 +22,7 @@ import {
 } from "../database/schema.js";
 import { lockFeed, nextSeq } from "./feed.js";
 import { insertEntity } from "./insert.js";
+import { completeInvoice } from "./invoices.js";
 import { Rejection } from "./rejection.js";
 
 /** Fills in what a new entity leaves open and only the server knows for sure. */
@@ -40,16 +42,23 @@ export async function complete<T extends EntityData>(
   if (isNested(data) && !("position" in given)) {
     Object.assign(result, { position: await lastIn(tx, data.parentId) });
   }
-  if (type === "line_item" && "proposalId" in data) {
+  if (type === "line_item" && "maxQuantity" in data) {
     if (!("position" in given)) {
+      const { proposalId, invoiceId } = data;
       const [last] = await tx
         .select({ position: sql<string | null>`max(${lineItem.position})` })
         .from(lineItem)
-        .where(eq(lineItem.proposalId, data.proposalId as string));
+        .where(
+          proposalId
+            ? eq(lineItem.proposalId, proposalId)
+            : eq(lineItem.invoiceId, invoiceId as string),
+        );
       Object.assign(result, { position: lastPosition(last?.position ? [last.position] : []) });
     }
     if (!("taxRate" in given)) Object.assign(result, { taxRate: (await readSettings(tx)).taxRate });
   }
+  if (type === "invoice")
+    return completeInvoice(tx, given, data as EntityDataByType["invoice"]) as Promise<T>;
   if (type === "proposal") Object.assign(result, { number: await nextProposalNumber(tx) });
   return result;
 }
@@ -140,7 +149,7 @@ export async function tidy<T extends EntityData>(
     result = withProjectOfMain({ ...result, parentId: main?.parentId ?? data.parentId });
   }
   if ("recurringId" in data && data.recurringId && !data.recurringOn) {
-    throw new Rejection("recurringOn is missing: which date of the recurring payment is this?");
+    throw new Rejection("recurringOn is missing: which date of the other one is this?");
   }
   if ("mentions" in data) {
     const known = before && "mentions" in before ? before.mentions : [];
@@ -183,7 +192,6 @@ async function nextProposalNumber(tx: Transaction): Promise<number> {
 export async function ensureSettings(db: Database | Transaction, actorId: string) {
   await db.transaction(async (tx) => {
     await lockFeed(tx);
-    const data = { currency: "EUR", taxRate: 20, nextProposalNumber: 1 };
-    await insertEntity(tx, actorId, "settings", SETTINGS_ID, data);
+    await insertEntity(tx, actorId, "settings", SETTINGS_ID, settingsDefaults);
   });
 }

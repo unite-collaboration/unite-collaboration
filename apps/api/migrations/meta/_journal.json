@@ -183,6 +183,20 @@
       "when": 1798185719353,
       "tag": "0025_tearful_luminals",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798213693523,
+      "tag": "0026_income_expenses_invoices",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798213822437,
+      "tag": "0027_invoice_pdf",
+      "breakpoints": true
     }
   ]
 }

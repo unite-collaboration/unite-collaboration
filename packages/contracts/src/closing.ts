@@ -21,7 +21,8 @@ const isClosed = (type: EntityType, data: EntityData) => {
  * same time cannot leave a contradiction behind.
  */
 export function withClosing<T extends EntityData>(type: EntityType, given: T, now: string): T {
-  const data = type === "meeting" ? withStart(given) : given;
+  const data =
+    type === "meeting" ? withStart(given) : "settledUntil" in given ? withRhythm(given) : given;
   if (!("closedAt" in data)) return data;
   if (!isClosed(type, data)) return data.closedAt === null ? data : { ...data, closedAt: null };
   // A clock may be wrong, but nothing was finished in the future.
@@ -33,4 +34,14 @@ export function withClosing<T extends EntityData>(type: EntityType, given: T, no
 function withStart<T extends EntityData>(given: T): T {
   const { startsAt, on } = given as T & EntityDataByType["meeting"];
   return startsAt && on ? { ...given, on: null } : given;
+}
+
+/** What comes again and again is never paid as a whole, and what comes once has no end. */
+function withRhythm<T extends EntityData>(given: T): T {
+  const { rhythm, recurringId, paidOn, endsOn, settledUntil } = given as T &
+    EntityDataByType["income"];
+  if (rhythm && !recurringId) return paidOn ? { ...given, paidOn: null } : given;
+  return rhythm || endsOn || settledUntil
+    ? { ...given, rhythm: null, endsOn: null, settledUntil: null }
+    : given;
 }

@@ -157,35 +157,33 @@ describe("links", () => {
   });
 });
 
-describe("recurring payments", () => {
+describe("what is paid again and again", () => {
   it("keep what was really paid when the plan is gone", async () => {
-    const recurringId = await a.client.create("recurring_payment", {
+    const recurringId = await a.client.create("expense", {
       title: "Rent",
-      direction: "out",
       amount: 100_000,
       rhythm: "monthly",
-      startsOn: "2026-01-31",
+      dueOn: "2026-01-31",
     });
-    const payment = { title: "Rent", direction: "out", amount: 1, dueOn: "2026-02-28" } as const;
-    const id = await a.client.create("payment", {
+    const payment = { title: "Rent", amount: 1, dueOn: "2026-02-28" } as const;
+    const id = await a.client.create("expense", {
       ...payment,
       recurringId,
       recurringOn: "2026-02-28",
     });
     await settle();
-    await a.client.delete("recurring_payment", recurringId);
-    await a.client.erase("recurring_payment", recurringId);
+    await a.client.delete("expense", recurringId);
+    await a.client.erase("expense", recurringId);
     await settle();
-    expect(dataOf(b, "payment", id)).toMatchObject({ recurringId: null, amount: 1 });
+    expect(dataOf(b, "expense", id)).toMatchObject({ recurringId: null, amount: 1 });
     // Without the date nobody would know what it replaces.
-    const again = await a.client.create("recurring_payment", {
+    const again = await a.client.create("expense", {
       title: "Rent",
-      direction: "out",
       amount: 1,
       rhythm: "yearly",
-      startsOn: "2026-01-01",
+      dueOn: "2026-01-01",
     });
-    await a.client.create("payment", { ...payment, recurringId: again });
+    await a.client.create("expense", { ...payment, recurringId: again });
     expect(await refusal(a)).toContain("recurringOn is missing");
   });
 });

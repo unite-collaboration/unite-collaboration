@@ -16,6 +16,19 @@ const longText = text(100_000);
 const EARLIEST = "1000";
 const isPlausible = (time: string) => time >= EARLIEST && time < ":";
 const day = z.iso.date().refine(isPlausible, "This year cannot be right");
+const compact = (value: string) => value.replace(/\s/g, "").toUpperCase();
+/** The two digits after the country are a checksum of all the others. */
+export function isIban(value: string) {
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(value)) return false;
+  const digits = (value.slice(4) + value.slice(0, 4)).replace(/[A-Z]/g, (letter) =>
+    String(letter.charCodeAt(0) - 55),
+  );
+  return [...digits].reduce((rest, digit) => (rest * 10 + Number(digit)) % 97, 0) === 1;
+}
+const country = z
+  .string()
+  .regex(/^[A-Z]{2}$/, "Must be a code such as AT")
+  .describe("Country as a code of two letters, such as AT");
 /** Always written the same way, so that equal times are equal strings. */
 const moment = z.iso
   .datetime({ offset: true })
@@ -56,18 +69,41 @@ export const opportunityStages = [
 export const proposalStatuses = ["draft", "sent", "accepted", "declined"] as const;
 /** How far people are with it, not whether it has taken place. */
 export const meetingStatuses = ["created", "prepared", "debriefed"] as const;
-export const paymentDirections = ["in", "out"] as const;
-/** What money is for, or where it comes from. */
-export const paymentCategories = [
+/** Where money comes from. What is `vat` only passes through and counts neither as income nor as an expense. */
+export const incomeCategories = ["services", "products", "funding", "vat", "other"] as const;
+/** What money is spent on. */
+export const expenseCategories = [
   "personnel",
+  "contractors",
   "rent",
   "software",
-  "contractors",
-  "taxes",
+  "equipment",
+  "marketing",
   "travel",
-  "funding",
+  "insurance",
+  "taxes",
+  "vat",
   "other",
 ] as const;
+export const invoiceStatuses = ["draft", "issued", "paid", "cancelled"] as const;
+/** An `advance` is paid before all is done, and deducted in the final invoice. */
+export const invoiceKinds = ["invoice", "advance", "cancellation"] as const;
+/**
+ * Why there is tax on an invoice, or why not. `standard`: with the rate of each line item. `reverse_charge`: the
+ * customer owes it, such as a company elsewhere in the EU, or for construction work. `intra_community`: goods to a
+ * company elsewhere in the EU. `export`: goods to outside the EU. `outside`: a service that is taxed outside the EU.
+ * `small_business`: exempt as a small business.
+ */
+export const taxCases = [
+  "standard",
+  "reverse_charge",
+  "intra_community",
+  "export",
+  "outside",
+  "small_business",
+] as const;
+export type TaxCase = (typeof taxCases)[number];
+export const invoiceLanguages = ["de", "en"] as const;
 export const paymentRhythms = ["monthly", "quarterly", "yearly"] as const;
 /** What a meeting is, which decides what it is good for. */
 export const meetingTypes = ["daily", "retro", "internal", "external"] as const;
@@ -98,7 +134,8 @@ const companyFields = z.strictObject({
   website: shortText,
   email: shortText,
   phone: shortText,
-  address: shortText,
+  address: shortText.describe("Street, postal code and city, such as Ringstraße 1, 1010 Wien"),
+  country,
   vatId: shortText.describe("VAT identification number"),
   industry: shortText.describe("What the company does, such as regional newspapers"),
   region: shortText.describe("Where it works, such as a country or a state"),
@@ -110,6 +147,9 @@ const contactFields = z.strictObject({
   role: shortText.describe("What the person does at the company"),
   email: shortText,
   phone: shortText,
+  address: shortText.describe("Of somebody who gets invoices without a company"),
+  country,
+  vatId: shortText.describe("VAT identification number of somebody who works alone"),
 });
 
 /** Set by the server and the devices whenever the status says so, see `closing.ts`. */
@@ -307,7 +347,8 @@ const proposalFields = z.strictObject({
 });
 
 const lineItemFields = z.strictObject({
-  proposalId: id,
+  proposalId: id.nullable(),
+  invoiceId: id.nullable(),
   title: line,
   description: longText,
   position,
@@ -335,58 +376,176 @@ const lineItemFields = z.strictObject({
   taxRate: rate.describe("In percent. Left out, it is the one in the settings."),
 });
 
-const category = z
-  .enum(paymentCategories)
-  .nullable()
-  .describe("What it is for. Funding is money such as grants.");
-
-const paidAmount = z
-  .int()
-  .min(0)
-  .max(1e13)
-  .describe("Gross, in cents, never negative: see direction");
+const sum = z.int().min(0).max(1e13);
 
 /**
- * Something that is paid again and again. Its dates are calculated and not stored. Only a date that
- * turns out differently gets a payment of its own, with `recurringId` and `recurringOn`.
+ * Money that comes in or goes out, once or again and again. With a rhythm, its dates are calculated and not stored.
+ * Only a date that turns out differently gets a record of its own, with `recurringId` and `recurringOn`.
  */
-const recurringPaymentFields = z.strictObject({
-  title: line,
-  direction: z.enum(paymentDirections),
-  category,
-  amount: paidAmount,
-  rhythm: z.enum(paymentRhythms),
-  startsOn: day.describe("First time it is due"),
-  endsOn: day.nullable().describe("Last day on which it can still be due"),
+const movement = {
+  amount: sum.describe("Including tax, in cents, never negative"),
+  tax: sum.describe("How much of the amount is VAT, in cents. 0 if there is none."),
+  dueOn: day.describe("When it is to be paid. With a rhythm, the first time."),
+  paidOn: day
+    .nullable()
+    .describe("When it was really paid. Not for what has a rhythm: see settledUntil."),
+  rhythm: z.enum(paymentRhythms).nullable().describe("How often it comes. Null for once."),
+  endsOn: day.nullable().describe("With a rhythm: last day on which it can still be due"),
   settledUntil: day
     .nullable()
-    .describe("Up to this day, everything was paid as planned, or has a payment of its own"),
+    .describe(
+      "With a rhythm: up to this day, everything was paid as planned, or has a record of its own",
+    ),
+  recurringId: id
+    .nullable()
+    .describe("The one with a rhythm of which this is a single date, with its own bill or amount"),
+  recurringOn: day
+    .nullable()
+    .describe("The date of the other one that this one replaces. Amount 0 skips it."),
   probability: percent,
+};
+
+/** Money that comes in without an invoice from here, such as a grant, or before there is one. */
+const incomeFields = z.strictObject({
+  title: line,
+  category: z.enum(incomeCategories).nullable(),
+  ...movement,
   companyId: id.nullable(),
   contactId: id.nullable(),
   projectId: id.nullable(),
   proposalId: id.nullable(),
 });
 
-const paymentFields = z.strictObject({
+/** Money that goes out. The bill is a file that is attached to it. */
+const expenseFields = z.strictObject({
   title: line,
-  direction: z.enum(paymentDirections),
-  category,
-  amount: paidAmount,
-  dueOn: day,
-  paidOn: day.nullable().describe("When it really happened. Ends the forecast for it."),
-  recurringId: id
-    .nullable()
-    .describe("Recurring payment of which this is one date, because it turned out differently"),
-  recurringOn: day
-    .nullable()
-    .describe("The date of the recurring payment that this one replaces. Amount 0 skips it."),
-  probability: percent,
-  companyId: id.nullable(),
+  category: z.enum(expenseCategories).nullable(),
+  ...movement,
+  billedOn: day.nullable().describe("Date on the bill"),
+  reference: shortText.describe("Number of the bill"),
+  companyId: id.nullable().describe("Who gets the money"),
   contactId: id.nullable(),
-  projectId: id.nullable(),
-  proposalId: id.nullable(),
+  projectId: id.nullable().describe("What it was needed for"),
 });
+
+/** Money that has arrived for an invoice. Below zero if it was paid back. */
+const receipt = z.strictObject({ on: day, amount });
+
+const party = {
+  name: z.string(),
+  address: z.string(),
+  country: z.string(),
+  vatId: z.string(),
+  email: z.string(),
+};
+const taxLine = z.strictObject({ rate: z.number(), net: z.number(), tax: z.number() });
+
+/**
+ * What an invoice says apart from its own fields, as it was on the day it was issued. The law wants it to stay that
+ * way, whatever happens to the company, the settings and everything else.
+ */
+export const issuedSchema = z.strictObject({
+  seller: z.strictObject({
+    ...party,
+    taxNumber: z.string(),
+    registerNumber: z.string(),
+    registerCourt: z.string(),
+    iban: z.string(),
+    bic: z.string(),
+    phone: z.string(),
+    website: z.string(),
+  }),
+  buyer: z.strictObject({
+    ...party,
+    person: z.string().describe("Whom it is for at the company"),
+    isCompany: z.boolean(),
+  }),
+  currency: z.string(),
+  items: z.array(
+    z.strictObject({
+      title: z.string(),
+      description: z.string(),
+      quantity: z.number(),
+      unit: z.string(),
+      unitPrice: z.number(),
+      taxRate: z.number(),
+      net: z.number(),
+    }),
+  ),
+  /** What is taken off before tax. */
+  discount: z.number(),
+  net: z.number(),
+  taxes: z.array(taxLine),
+  tax: z.number(),
+  gross: z.number(),
+  /** Advance invoices that were deducted. */
+  advances: z.array(
+    z.strictObject({
+      number: z.string(),
+      issuedOn: z.string(),
+      net: z.number(),
+      taxes: z.array(taxLine),
+      gross: z.number(),
+    }),
+  ),
+  payable: z.number(),
+  /** The invoice that this one cancels. */
+  cancels: z.strictObject({ number: z.string(), issuedOn: z.string() }).nullable(),
+  footer: z.string(),
+});
+export type IssuedInvoice = z.infer<typeof issuedSchema>;
+
+/**
+ * As a draft, everything can be changed. With the status `issued`, the server gives it a number and keeps what it
+ * says, see `issued`. From then on it can only be paid or cancelled, and never be deleted.
+ */
+const invoiceFields = z.strictObject({
+  title: line.describe("What it is for. It is the subject of the invoice."),
+  number: shortText.nullable(),
+  status: z
+    .enum(invoiceStatuses)
+    .describe(
+      "issued gives it a number and cannot be undone. paid means that no more money is expected. cancelled makes an invoice that cancels it.",
+    ),
+  kind: z.enum(invoiceKinds).describe("An advance is deducted in a later one, see finalId"),
+  companyId: id.nullable().describe("Who gets it. Its name, address and VAT number are on it."),
+  contactId: id
+    .nullable()
+    .describe("Whom it is for at the company, or who gets it if there is no company"),
+  projectId: id.nullable(),
+  proposalId: id.nullable().describe("The proposal that is charged with it"),
+  incomeId: id.nullable().describe("The planned income that it takes the place of"),
+  incomeOn: day.nullable().describe("Which date of it, if that one has a rhythm"),
+  finalId: id.nullable().describe("Of an advance: the invoice in which it is deducted"),
+  cancelsId: id.nullable(),
+  servedFrom: day.nullable().describe("Day on which it was done or delivered, or the first one"),
+  servedUntil: day.nullable().describe("Last day, if it took more than one"),
+  taxCase: z.enum(taxCases),
+  discount: rate.describe("Discount on all line items, in percent"),
+  paymentDays: z.int().min(0).max(365).describe("Days to pay after it was issued"),
+  reference: shortText.describe("Order number or reference of the customer"),
+  language: z.enum(invoiceLanguages),
+  text: text(5_000).describe("Printed above the line items"),
+  issuedOn: day.nullable(),
+  dueOn: day.nullable(),
+  sentOn: day.nullable().describe("When it went to the customer"),
+  payments: z
+    .array(receipt)
+    .max(200)
+    .describe(
+      "What has arrived in the bank for it, and when. Several if it was paid in parts. Give all of them, also those that are there already.",
+    ),
+  issued: issuedSchema.nullable(),
+});
+/** Decided by the server when an invoice is issued. */
+const ofIssue = {
+  number: true,
+  cancelsId: true,
+  issuedOn: true,
+  dueOn: true,
+  issued: true,
+} as const;
+const givenKind = z.enum(["invoice", "advance"]);
 
 /**
  * What applies everywhere. There is exactly one, with the id `SETTINGS_ID`, and it cannot be deleted.
@@ -398,10 +557,28 @@ const settingsFields = z.strictObject({
     .describe("Currency of all amounts, as a code such as EUR"),
   taxRate: rate.describe("What new line items start with, in percent"),
   nextProposalNumber: z.int().min(1).max(1_000_000_000),
+  companyName: shortText.describe("Name of the own company, as it is on invoices"),
+  companyAddress: shortText.describe("Street, postal code and city, as they are on invoices"),
+  companyCountry: country,
+  vatId: shortText.describe("Own VAT identification number"),
+  taxNumber: shortText.describe("Number at the tax office. Needed only without a VAT number."),
+  registerNumber: shortText.describe("Number in the register of companies, such as FN 123456a"),
+  registerCourt: shortText.describe("Court of that register"),
+  iban: shortText.overwrite(compact).refine((value) => !value || isIban(value), "Not an IBAN"),
+  bic: shortText.overwrite(compact),
+  invoiceEmail: shortText.describe("Where customers can ask about an invoice"),
+  phone: shortText,
+  website: shortText,
+  smallBusiness: z
+    .boolean()
+    .describe("Exempt from VAT as a small business. New invoices are without tax then."),
+  paymentDays: z.int().min(0).max(365).describe("Days to pay that new invoices start with"),
+  invoicePrefix: text(50).describe(
+    "In front of the number of an invoice. {year} becomes the year, and then the numbers start anew each year.",
+  ),
+  nextInvoiceNumber: z.int().min(1).max(1_000_000_000),
+  invoiceFooter: text(1_000).describe("Printed below every invoice, such as thanks"),
 });
-
-/** What was really in the bank on a day. The forecast starts from the newest one. */
-const balanceFields = z.strictObject({ on: day, amount });
 
 const fileFields = z.strictObject({
   name: line,
@@ -485,9 +662,9 @@ export interface EntityDataByType {
   reference: z.infer<typeof referenceFields>;
   proposal: z.infer<typeof proposalFields>;
   line_item: z.infer<typeof lineItemFields>;
-  recurring_payment: z.infer<typeof recurringPaymentFields>;
-  payment: z.infer<typeof paymentFields>;
-  balance: z.infer<typeof balanceFields>;
+  income: z.infer<typeof incomeFields>;
+  expense: z.infer<typeof expenseFields>;
+  invoice: z.infer<typeof invoiceFields>;
   settings: z.infer<typeof settingsFields>;
   conversation: z.infer<typeof conversationFields>;
   participant: z.infer<typeof participantFields>;
@@ -496,6 +673,45 @@ export interface EntityDataByType {
   comment: z.infer<typeof commentFields>;
   notification: z.infer<typeof notificationFields>;
 }
+
+const movementDefaults = {
+  category: null,
+  tax: 0,
+  paidOn: null,
+  rhythm: null,
+  endsOn: null,
+  settledUntil: null,
+  recurringId: null,
+  recurringOn: null,
+  probability: 100,
+  companyId: null,
+  contactId: null,
+  projectId: null,
+};
+
+/** What a new workspace starts with. */
+export const settingsDefaults = {
+  currency: "EUR",
+  taxRate: 20,
+  nextProposalNumber: 1,
+  companyName: "",
+  companyAddress: "",
+  companyCountry: "AT",
+  vatId: "",
+  taxNumber: "",
+  registerNumber: "",
+  registerCourt: "",
+  iban: "",
+  bic: "",
+  invoiceEmail: "",
+  phone: "",
+  website: "",
+  smallBusiness: false,
+  paymentDays: 14,
+  invoicePrefix: "{year}-",
+  nextInvoiceNumber: 1,
+  invoiceFooter: "",
+};
 
 /**
  * The fixed set of entities. `create` lists what a new entity may contain, `update` what may change
@@ -512,6 +728,7 @@ export const entityDefinitions = {
       email: "",
       phone: "",
       address: "",
+      country: "AT",
       vatId: "",
       industry: "",
       region: "",
@@ -520,7 +737,15 @@ export const entityDefinitions = {
   contact: {
     create: contactFields.partial().required({ name: true }),
     update: contactFields.partial(),
-    defaults: { companyId: null, role: "", email: "", phone: "" },
+    defaults: {
+      companyId: null,
+      role: "",
+      email: "",
+      phone: "",
+      address: "",
+      country: "AT",
+      vatId: "",
+    },
   },
   opportunity: {
     create: opportunityFields.partial().required({ name: true }),
@@ -678,10 +903,62 @@ export const entityDefinitions = {
       validUntil: null,
     },
   },
-  line_item: {
-    create: lineItemFields.partial().required({ proposalId: true, title: true }),
-    update: lineItemFields.omit({ proposalId: true }).partial(),
+  income: {
+    create: incomeFields.partial().required({ title: true, amount: true, dueOn: true }),
+    update: incomeFields.partial(),
+    defaults: { ...movementDefaults, proposalId: null },
+  },
+  expense: {
+    create: expenseFields.partial().required({ title: true, amount: true, dueOn: true }),
+    update: expenseFields.partial(),
+    defaults: { ...movementDefaults, billedOn: null, reference: "" },
+  },
+  invoice: {
+    // It has no line items yet, so it cannot be more than a draft.
+    create: invoiceFields
+      .omit({ ...ofIssue, status: true, payments: true })
+      .extend({ kind: givenKind })
+      .partial()
+      .required({ title: true }),
+    update: invoiceFields.omit(ofIssue).extend({ kind: givenKind }).partial(),
     defaults: {
+      number: null,
+      status: "draft",
+      kind: "invoice",
+      companyId: null,
+      contactId: null,
+      projectId: null,
+      proposalId: null,
+      incomeId: null,
+      incomeOn: null,
+      finalId: null,
+      cancelsId: null,
+      servedFrom: null,
+      servedUntil: null,
+      taxCase: "standard",
+      discount: 0,
+      paymentDays: 14,
+      reference: "",
+      language: "de",
+      text: "",
+      issuedOn: null,
+      dueOn: null,
+      sentOn: null,
+      payments: [] as { on: string; amount: number }[],
+      issued: null,
+    },
+  },
+  line_item: {
+    create: lineItemFields
+      .partial()
+      .required({ title: true })
+      .refine(({ proposalId, invoiceId }) => Boolean(proposalId) !== Boolean(invoiceId), {
+        message: "Give either proposalId or invoiceId",
+      }),
+    update: lineItemFields.omit({ proposalId: true, invoiceId: true }).partial(),
+    defaults: {
+      proposalId: null,
+      invoiceId: null,
       description: "",
       position: FIRST_POSITION,
       quantity: 1,
@@ -692,52 +969,11 @@ export const entityDefinitions = {
       taxRate: 20,
     },
   },
-  recurring_payment: {
-    create: recurringPaymentFields.partial().required({
-      title: true,
-      direction: true,
-      amount: true,
-      rhythm: true,
-      startsOn: true,
-    }),
-    update: recurringPaymentFields.partial(),
-    defaults: {
-      category: null,
-      endsOn: null,
-      settledUntil: null,
-      probability: 100,
-      companyId: null,
-      contactId: null,
-      projectId: null,
-      proposalId: null,
-    },
-  },
-  payment: {
-    create: paymentFields.partial().required({
-      title: true,
-      direction: true,
-      amount: true,
-      dueOn: true,
-    }),
-    update: paymentFields.partial(),
-    defaults: {
-      category: null,
-      paidOn: null,
-      recurringId: null,
-      recurringOn: null,
-      probability: 100,
-      companyId: null,
-      contactId: null,
-      projectId: null,
-      proposalId: null,
-    },
-  },
-  balance: { create: balanceFields, update: balanceFields.partial(), defaults: {} },
   settings: {
     // Only the server creates it.
     create: settingsFields,
     update: settingsFields.partial(),
-    defaults: { currency: "EUR", taxRate: 20, nextProposalNumber: 1 },
+    defaults: settingsDefaults,
   },
   conversation: {
     create: conversationFields.partial(),
@@ -896,8 +1132,8 @@ export const typesWithBody = [
   "opportunity",
   "project",
   "task",
-  "recurring_payment",
-  "payment",
+  "income",
+  "expense",
   "goal",
   "idea",
   "feedback",

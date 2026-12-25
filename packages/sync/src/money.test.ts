@@ -1,141 +1,246 @@
 import {
   addMonths,
   billingOf,
+  contentOfInvoice,
   type EntityDataByType,
+  type EntityType,
+  entityDefinitions,
   findMentions,
-  forecast,
+  isIban,
+  isInvoiceLate,
   mentionsIn,
-  overdueIncomeOf,
+  type OutlookData,
+  openOf,
+  outlook,
+  partsOfAddress,
+  settingsDefaults,
   totalOf,
+  totalOfInvoice,
 } from "@unite/contracts";
 import { describe, expect, it } from "vitest";
 
-type Payment = EntityDataByType["payment"];
-const payment = (data: Partial<Payment>): Payment => ({
-  title: "Payment",
-  direction: "in",
-  category: null,
-  amount: 1_000,
-  dueOn: "2026-01-05",
-  paidOn: null,
-  recurringId: null,
-  recurringOn: null,
-  probability: 100,
-  companyId: null,
-  contactId: null,
-  projectId: null,
-  proposalId: null,
-  ...data,
-});
-type Recurring = EntityDataByType["recurring_payment"];
-const rent: Recurring = {
-  title: "Rent",
-  direction: "out",
-  category: null,
-  amount: 1_000,
-  rhythm: "monthly",
-  startsOn: "2025-10-31",
-  endsOn: null,
-  settledUntil: "2025-12-31",
-  probability: 100,
-  companyId: null,
-  contactId: null,
-  projectId: null,
-  proposalId: null,
+const today = "2026-01-15";
+const none: OutlookData = {
+  income: [],
+  expense: [],
+  invoice: [],
+  line_item: [],
+  proposal: [],
+  opportunity: [],
 };
-const today = "2026-01-01";
-const balances = [
-  { on: "2025-12-01", amount: 1 },
-  { on: "2025-12-31", amount: 10_000 },
-  { on: "2026-02-01", amount: 99 },
-];
-const withIds = (payments: Payment[]) =>
-  payments.map((data, index) => ({ id: `payment ${index}`, data }));
-const ends = (payments: Payment[], weeks = 4) =>
-  forecast(balances, withIds(payments), [], today, weeks).map(({ balance }) => balance);
+/** Rows with ids such as "income 0", made of what is said here and the defaults for everything else. */
+const rows = <T extends EntityType>(type: T, ...all: Partial<EntityDataByType[T]>[]) =>
+  all.map((data, index) => ({
+    id: `${type} ${index}`,
+    data: { title: type, ...entityDefinitions[type].defaults, ...data } as EntityDataByType[T],
+  }));
+const income = (...all: Partial<EntityDataByType["income"]>[]) => ({
+  income: rows(
+    "income",
+    ...all.map((data) => ({ amount: 1_200, tax: 200, dueOn: today, ...data })),
+  ),
+});
+const expense = (...all: Partial<EntityDataByType["expense"]>[]) => ({
+  expense: rows(
+    "expense",
+    ...all.map((data) => ({ amount: 1_000, tax: 0, dueOn: today, ...data })),
+  ),
+});
+const look = (data: Partial<OutlookData>, from = "2026-01-01", months = 3) =>
+  outlook({ ...none, ...data }, from, months, today);
 
-describe("forecast", () => {
-  it("starts from the newest known balance", () => {
-    expect(ends([])).toEqual([10_000, 10_000, 10_000, 10_000]);
-  });
-
-  it("puts payments into their week, weighted with their probability", () => {
-    expect(
-      ends([
-        payment({ dueOn: "2026-01-08", probability: 50 }),
-        payment({ dueOn: "2026-01-15", direction: "out", amount: 300 }),
-        payment({ dueOn: "2026-01-29" }),
-      ]),
-    ).toEqual([10_000, 10_500, 10_200, 10_200]);
-  });
-
-  it("expects what is overdue right away, and counts nothing twice", () => {
-    expect(
-      ends([
-        payment({ dueOn: "2025-11-01" }),
-        // Part of the balance of that day already.
-        payment({ dueOn: "2025-12-01", paidOn: "2025-12-31" }),
-        // Paid since.
-        payment({ dueOn: "2025-12-01", paidOn: "2026-01-01", amount: 7 }),
-      ]),
-    ).toEqual([11_007, 11_007, 11_007, 11_007]);
-  });
-
-  it("says what a week is made of, and what of it is overdue", () => {
-    const payments = [
-      payment({ title: "Later", dueOn: "2026-01-06", probability: 50 }),
-      payment({ title: "Late", dueOn: "2025-11-01" }),
-      payment({ title: "Today", dueOn: today, direction: "out" }),
-      payment({ title: "Late as well", dueOn: "2025-12-20", direction: "out", amount: 10 }),
-      payment({ title: "Paid ahead", dueOn: "2025-12-20", paidOn: "2026-01-02", amount: 20 }),
-      payment({ title: "Skipped", amount: 0 }),
-    ];
-    const weeks = forecast(balances, withIds(payments), [{ id: "rent", data: rent }], today);
-    expect(weeks[0]?.items.map(({ title, amount }) => [title, amount])).toEqual([
-      ["Late", 1_000],
-      ["Late as well", 10],
-      ["Today", 1_000],
-      ["Paid ahead", 20],
-      ["Later", 500],
+describe("outlook", () => {
+  it("tells apart what is done, what is certain and what is only possible, without tax", () => {
+    const { months, in: sums } = look(
+      income(
+        { paidOn: "2026-01-03" },
+        { dueOn: "2026-02-10" },
+        { dueOn: "2026-03-01", probability: 50 },
+        { dueOn: "2026-04-01" },
+        // Only passes through.
+        { category: "vat" },
+      ),
+    );
+    expect(sums).toEqual({ done: 1_000, fixed: 1_000, possible: 500 });
+    expect(months.map((month) => month.in)).toEqual([
+      { done: 1_000, fixed: 0, possible: 0 },
+      { done: 0, fixed: 1_000, possible: 0 },
+      { done: 0, fixed: 0, possible: 500 },
     ]);
-    const late = weeks.flatMap(({ items }) => items.filter(({ isOverdue }) => isOverdue));
-    expect(late.map(({ id }) => id)).toEqual(["payment 1", "payment 3"]);
-    // What is still to be paid stays part of it: leaving it out would only look better.
-    expect(overdueIncomeOf(weeks)).toBe(1_000);
-    for (const { in: income, out, items } of weeks) {
-      const sum = (direction: string) =>
-        items.reduce((all, each) => all + (each.direction === direction ? each.amount : 0), 0);
-      expect([sum("in"), sum("out")]).toEqual([income, out]);
-    }
-    expect(weeks[4]?.items).toMatchObject([{ id: "rent", on: "2026-01-31", isOverdue: false }]);
   });
 
-  const paidOut = (data: Partial<Recurring>, payments: Payment[] = []) =>
-    forecast(balances, withIds(payments), [{ id: "rent", data: { ...rent, ...data } }], today, 13)
-      .map((week) => week.out)
-      .filter(Boolean);
+  it("expects what is overdue from now on", () => {
+    const late = income({ dueOn: "2025-11-01" });
+    expect(look(late).months[0]?.in.fixed).toBe(1_000);
+    expect(look(late).entries).toMatchObject([{ isOverdue: true, on: "2025-11-01" }]);
+    // It has not come in that year, whatever was planned.
+    expect(look(late, "2025-01-01", 12).in.fixed).toBe(0);
+  });
 
-  it("repeats payments until they end", () => {
-    expect(paidOut({})).toEqual([1_000, 1_000, 1_000]);
-    expect(paidOut({ endsOn: "2026-02-15" })).toEqual([1_000]);
+  const outOf = (data: Partial<EntityDataByType["expense"]>, ...others: (typeof data)[]) => {
+    const rent = { rhythm: "monthly", dueOn: "2025-10-31", settledUntil: "2025-12-31" } as const;
+    return look(expense({ ...rent, ...data }, ...others)).months.map(({ out }) => out.fixed);
+  };
+
+  it("repeats what comes again and again until it ends", () => {
+    expect(outOf({})).toEqual([1_000, 1_000, 1_000]);
+    expect(outOf({ endsOn: "2026-02-15" })).toEqual([1_000, 0, 0]);
     // Nobody has said that November and December were paid.
-    expect(paidOut({ settledUntil: "2025-10-31" })).toEqual([2_000, 1_000, 1_000, 1_000]);
-    expect(paidOut({ rhythm: "quarterly", probability: 50 })).toEqual([500]);
+    expect(outOf({ settledUntil: "2025-10-31" })).toEqual([3_000, 1_000, 1_000]);
+    expect(outOf({ rhythm: "quarterly" })).toEqual([1_000, 0, 0]);
   });
 
   it("lets a single date turn out differently", () => {
-    const february = { direction: "out", recurringId: "rent", recurringOn: "2026-02-28" } as const;
-    const changed = payment({ ...february, amount: 1_300, dueOn: "2026-02-28" });
-    expect(paidOut({}, [changed])).toEqual([1_000, 1_300, 1_000]);
+    const own = { recurringId: "expense 0", recurringOn: "2026-02-28", dueOn: "2026-02-28" };
+    expect(outOf({}, { ...own, amount: 1_300 })).toEqual([1_000, 1_300, 1_000]);
     // Skipped, moved, and paid in two parts.
-    expect(paidOut({}, [{ ...changed, amount: 0 }])).toEqual([1_000, 1_000]);
-    expect(paidOut({}, [{ ...changed, dueOn: "2026-01-30" }])).toEqual([2_300, 1_000]);
-    expect(paidOut({}, [changed, { ...changed, amount: 1 }])).toEqual([1_000, 1_301, 1_000]);
+    expect(outOf({}, { ...own, amount: 0 })).toEqual([1_000, 0, 1_000]);
+    expect(outOf({}, { ...own, dueOn: "2026-01-30" })).toEqual([2_000, 0, 1_000]);
+    expect(outOf({}, own, { ...own, amount: 1 })).toEqual([1_000, 1_001, 1_000]);
     // Of another one, so this one goes on as planned.
-    expect(paidOut({}, [{ ...changed, recurringId: "other" }])).toEqual([1_000, 2_300, 1_000]);
-    // Paid differently before the balance was noted: neither counts again.
-    const december = { ...changed, recurringOn: "2025-12-31", paidOn: "2025-12-30" };
-    expect(paidOut({ settledUntil: "2025-11-30" }, [december])).toEqual([1_000, 1_000, 1_000]);
+    expect(outOf({}, { ...own, recurringId: "other" })).toEqual([1_000, 2_000, 1_000]);
+  });
+
+  const work = { title: "Work", unitPrice: 10_000, taxRate: 20 };
+  it("lets an invoice take the place of what was planned", () => {
+    const plan = income(
+      { amount: 12_000, tax: 2_000, dueOn: "2026-02-01" },
+      { amount: 12_000, tax: 2_000, rhythm: "monthly", dueOn: "2026-01-20" },
+    );
+    const items = [0, 1].map((index) => ({ ...work, invoiceId: `invoice ${index}` }));
+    const invoice = rows(
+      "invoice",
+      { incomeId: "income 0" },
+      { incomeId: "income 1", incomeOn: "2026-02-20" },
+    );
+    // Two drafts, January and March.
+    expect(look({ ...plan, invoice, line_item: rows("line_item", ...items) }).in.fixed).toBe(
+      40_000,
+    );
+    expect(look(plan).in.fixed).toBe(40_000);
+  });
+
+  it("splits what was paid of an invoice from what is still open", () => {
+    const parts = {
+      invoice: { ...entityDefinitions.invoice.defaults, title: "x" } as EntityDataByType["invoice"],
+      items: rows("line_item", work).map(({ data }) => data),
+      settings: settingsDefaults,
+      buyer: undefined,
+    };
+    const issued = {
+      ...parts.invoice,
+      number: "1",
+      status: "issued",
+      issuedOn: "2025-12-01",
+      dueOn: "2026-01-10",
+      issued: contentOfInvoice(parts),
+      payments: [{ on: "2026-01-05", amount: 3_000 }],
+    } satisfies EntityDataByType["invoice"];
+    expect(openOf(issued)).toBe(9_000);
+    expect(isInvoiceLate(issued, today)).toBe(true);
+    expect(look({ invoice: rows("invoice", issued) }).in).toEqual({
+      done: 2_500,
+      fixed: 7_500,
+      possible: 0,
+    });
+    // Whoever says that it is paid does not wait for the rest.
+    const paid = rows("invoice", { ...issued, status: "paid" });
+    expect(look({ invoice: paid }).in).toEqual({ done: 2_500, fixed: 0, possible: 0 });
+  });
+
+  it("weighs opportunities, and counts nothing twice", () => {
+    const opportunity = rows(
+      "opportunity",
+      { name: "Guess", stage: "lead", amount: 100_000, closesOn: "2026-02-01" },
+      { name: "Offer", stage: "proposal", probability: 60, amount: 1, closesOn: "2026-03-01" },
+      { name: "Someday", stage: "qualified", amount: 1_000 },
+      { name: "Won", stage: "won", amount: 5_000 },
+    );
+    const proposal = rows(
+      "proposal",
+      { opportunityId: "opportunity 1", number: 1, status: "sent" },
+      { number: 2, status: "sent", validUntil: "2026-02-02" },
+      { number: 3, status: "draft" },
+    );
+    const line_item = rows(
+      "line_item",
+      { ...work, proposalId: "proposal 0" },
+      { ...work, proposalId: "proposal 0", rhythm: "monthly" },
+      { ...work, proposalId: "proposal 1" },
+      { ...work, proposalId: "proposal 2" },
+    );
+    const { entries } = look({ opportunity, proposal, line_item });
+    expect(
+      entries.map(({ id, on, full, amount, isRecurring }) => [id, on, full, amount, isRecurring]),
+    ).toEqual([
+      ["opportunity 0", "2026-02-01", 100_000, 10_000, false],
+      ["proposal 1", "2026-02-02", 10_000, 5_000, false],
+      ["opportunity 1", "2026-03-01", 10_000, 6_000, false],
+      ["opportunity 1", "2026-03-01", 10_000, 6_000, true],
+      ["opportunity 2", null, 1_000, 250, false],
+    ]);
+    // Half of it is planned already.
+    const planned = income({ amount: 6_000, tax: 1_000, proposalId: "proposal 1" });
+    const rest = look({ opportunity, proposal, line_item, ...planned }).entries;
+    expect(rest.find(({ id }) => id === "proposal 1")?.full).toBe(5_000);
+  });
+
+  it("knows what of a proposal is paid, planned and not charged yet", () => {
+    const about = { proposalId: "proposal 0" };
+    const data = {
+      ...income({ ...about, amount: 3_000, paidOn: today }, { ...about, amount: 4_000 }),
+      invoice: rows("invoice", { ...about, incomeId: "income 1" }),
+      line_item: rows("line_item", { ...work, unitPrice: 5_000, invoiceId: "invoice 0" }),
+    };
+    expect(billingOf("proposal 0", 12_000, data)).toEqual({
+      paid: 3_000,
+      planned: 6_000,
+      unplanned: 3_000,
+    });
+  });
+});
+
+describe("invoices", () => {
+  const item = { quantity: 1, unitPrice: 10_005, taxRate: 20 };
+  it("add up the same way as the European standard wants it", () => {
+    const items = [item, { quantity: 3, unitPrice: 333, taxRate: 10 }];
+    expect(totalOfInvoice(items, { taxCase: "standard", discount: 10 })).toEqual({
+      sum: 11_004,
+      discount: 1_101,
+      net: 9_903,
+      taxes: [
+        { rate: 20, net: 9_004, tax: 1_801 },
+        { rate: 10, net: 899, tax: 90 },
+      ],
+      tax: 1_891,
+      gross: 11_794,
+      payable: 11_794,
+    });
+    // Without tax, all of it is one group.
+    expect(totalOfInvoice(items, { taxCase: "reverse_charge", discount: 0 })).toMatchObject({
+      taxes: [{ rate: 0, net: 11_004, tax: 0 }],
+      gross: 11_004,
+    });
+  });
+
+  it("find street, postal code and city in what people write", () => {
+    const parts = (street: string, postalCode: string, city: string) => ({
+      street,
+      postalCode,
+      city,
+    });
+    expect(partsOfAddress("Ringstraße 1/12, 1010 Wien")).toEqual(
+      parts("Ringstraße 1/12", "1010", "Wien"),
+    );
+    expect(partsOfAddress("Weg 3\nD-80331 München")).toEqual(parts("Weg 3", "80331", "München"));
+    expect(partsOfAddress("Hof 4 6020 Innsbruck")).toEqual(parts("Hof 4", "6020", "Innsbruck"));
+    expect(partsOfAddress("Somewhere")).toEqual(parts("Somewhere", "", ""));
+  });
+
+  it("take only a bank account that exists", () => {
+    expect(isIban("AT611904300234573201")).toBe(true);
+    expect(isIban("AT611904300234573202")).toBe(false);
+    expect(isIban("")).toBe(false);
   });
 });
 
@@ -150,6 +255,7 @@ it("keeps to the end of the month, also after a short one", () => {
 it("rounds tax once per rate", () => {
   const item = {
     proposalId: "",
+    invoiceId: null,
     title: "",
     description: "",
     position: "a0",
@@ -229,14 +335,4 @@ describe("mentions", () => {
     const claims = [{ actorId: "9", name: "Anna" }];
     expect(mentionsIn("@Anna", twins, claims)).toEqual([{ actorId: "1", name: "Anna" }]);
   });
-});
-
-it("knows what of a proposal is paid, planned and still without a payment", () => {
-  const parts = [
-    payment({ amount: 3_000, paidOn: today }),
-    payment({ amount: 4_000 }),
-    payment({ amount: 500, direction: "out", paidOn: today }),
-  ];
-  expect(billingOf(10_000, parts)).toEqual({ paid: 2_500, planned: 4_000, unplanned: 3_500 });
-  expect(billingOf(1_000, parts).unplanned).toBe(-5_500);
 });

@@ -213,39 +213,37 @@ it("works through the whole chain from a contact to the money", async () => {
   expect(await call("find", { type: "proposal", status: "nonsense" })).toEqual([]);
 
   const today = new Date().toISOString().slice(0, 10);
-  await call("create_balance", { on: today, amount: 500 });
-  await call("create_payment", { title: "Half", direction: "in", amount: 250, dueOn: today });
-  expect(await call("forecast", { weeks: 1 })).toMatchObject([{ in: 250, balance: 750 }]);
+  const none = { done: 0, fixed: 0, possible: 0 };
+  await call("create_income", { title: "Half", amount: 250, dueOn: today });
+  expect(await call("finances", { months: 1 })).toMatchObject({
+    in: { ...none, fixed: 250 },
+    out: none,
+    months: [{ from: `${today.slice(0, 7)}-01`, in: { fixed: 250 } }],
+  });
   // What is late is named, because it counts and yet may never come.
-  const late = { title: "Late", direction: "in", amount: 5, dueOn: "2020-01-01" };
-  const { id: lateId } = await call<Made>("create_payment", late);
-  expect(await call("forecast", { weeks: 1 })).toEqual([
-    {
-      from: today,
-      in: 255,
-      out: 0,
-      balance: 755,
-      overdue: [{ id: lateId, title: "Late", direction: "in", amount: 5, on: "2020-01-01" }],
-    },
-  ]);
-  await call("delete", { type: "payment", id: lateId });
-  const { id: recurringId } = await call<Made>("create_recurring_payment", {
+  const late = { title: "Late", amount: 6, tax: 1, dueOn: "2020-01-01" };
+  const { id: lateId } = await call<Made>("create_income", late);
+  const entry = { id: lateId, type: "income", title: "Late", direction: "in", amount: 5 };
+  expect(await call("finances", { months: 1 })).toMatchObject({
+    in: { fixed: 255 },
+    overdue: [{ ...entry, on: "2020-01-01" }],
+  });
+  await call("delete", { type: "income", id: lateId });
+  const { id: recurringId } = await call<Made>("create_expense", {
     title: "Rent",
-    direction: "out",
     amount: 100,
     rhythm: "monthly",
-    startsOn: today,
+    dueOn: today,
   });
-  expect(await call("forecast", { weeks: 1 })).toMatchObject([{ out: 100, balance: 650 }]);
-  await call("create_payment", {
+  expect(await call("finances", { months: 1 })).toMatchObject({ out: { fixed: 100 } });
+  await call("create_expense", {
     title: "Rent, with heating",
-    direction: "out",
     amount: 130,
     dueOn: today,
     recurringId,
     recurringOn: today,
   });
-  expect(await call("forecast", { weeks: 1 })).toMatchObject([{ out: 130, balance: 620 }]);
+  expect(await call("finances", { months: 1 })).toMatchObject({ out: { fixed: 130 } });
 
   await call("delete", { type: "proposal", id: proposalId });
   expect(await call("find", { type: "line_item", linkedTo: proposalId })).toEqual([]);
@@ -407,9 +405,8 @@ it("knows what is paid of a proposal, and what money was for", async () => {
   const { id: proposalId } = await call<Entity>("create_proposal", { title: "In parts" });
   await call("create_line_item", { proposalId, title: "Work", unitPrice: 10_000, taxRate: 20 });
   const pay = (amount: number, paidOn: string | null) =>
-    call("create_payment", {
+    call("create_income", {
       title: "Part",
-      direction: "in",
       amount,
       dueOn: "2026-01-01",
       paidOn,
@@ -436,14 +433,13 @@ it("knows what is paid of a proposal, and what money was for", async () => {
       recurring: [{ rhythm: "monthly", net: 90_000, tax: 18_000, gross: 108_000 }],
     },
   });
-  const { id } = await call<Entity>("create_payment", {
+  const { id } = await call<Entity>("create_income", {
     title: "Grant",
-    direction: "in",
     category: "funding",
     amount: 1,
     dueOn: "2026-01-01",
   });
-  expect(await call("find", { type: "payment", status: "funding" })).toMatchObject([{ id }]);
+  expect(await call("find", { type: "income", status: "funding" })).toMatchObject([{ id }]);
 });
 
 it("takes a file that was uploaded before", async () => {
