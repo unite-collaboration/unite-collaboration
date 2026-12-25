@@ -51,8 +51,14 @@ function useDrop(onFiles: OnFiles) {
   };
 }
 
+interface Choice {
+  isSingle?: boolean;
+  /** Which files are offered, as in the `accept` of an input. */
+  accept?: string;
+}
+
 /** A hidden input, and what opens it. */
-function useChoice(onFiles: OnFiles) {
+function useChoice(onFiles: OnFiles, { isSingle, accept }: Choice = {}) {
   const input = useRef<HTMLInputElement>(null);
   function choose(event: ChangeEvent<HTMLInputElement>) {
     // Copied, because clearing the field empties its list. Clearing allows the same file again.
@@ -66,7 +72,8 @@ function useChoice(onFiles: OnFiles) {
       <input
         ref={input}
         type="file"
-        multiple
+        multiple={!isSingle}
+        accept={accept}
         hidden
         aria-label={t("Files to add")}
         onChange={choose}
@@ -91,14 +98,16 @@ export function AddFilesButton({
   );
 }
 
-interface DropZoneProps extends Pick<ComponentProps<"button">, "className"> {
+interface DropZoneProps extends Choice, Pick<ComponentProps<"button">, "className"> {
   onFiles: OnFiles;
+  label?: string;
+  hint?: string;
 }
 
 /** A place that shows that files can be dropped on it, or chosen with a click. */
-export function DropZone({ onFiles, className }: DropZoneProps) {
+export function DropZone({ onFiles, label, hint, className, ...choosing }: DropZoneProps) {
   const { isOver, handlers } = useDrop(onFiles);
-  const choice = useChoice(onFiles);
+  const choice = useChoice(onFiles, choosing);
   return (
     <>
       <button
@@ -113,9 +122,9 @@ export function DropZone({ onFiles, className }: DropZoneProps) {
       >
         <UploadIcon aria-hidden="true" className="mb-1 size-5" />
         <span className="font-medium text-foreground">
-          {isOver ? t("Let go to add them") : t("Drop files here")}
+          {isOver ? t("Let go to add them") : (label ?? t("Drop files here"))}
         </span>
-        <span className="text-xs">{t("or click to choose them")}</span>
+        <span className="text-xs">{hint ?? t("or click to choose them")}</span>
       </button>
       {choice.element}
     </>

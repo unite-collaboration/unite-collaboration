@@ -66,6 +66,10 @@ it("shows an agent's focus and edits live, like a person's", async () => {
   expect(await call("get", { id })).toMatchObject({ comments: [{ createdBy: agent.actor.id }] });
 });
 
+it("says what the address of a record looks like", () => {
+  expect(mcp.getInstructions()).toMatch(/the address https?:\/\/[^/#]+\/<list>\/<id>, without a #/);
+});
+
 it("tells an agent what people are doing", async () => {
   const id = await screen.client.create("task", { title: "Look here" });
   await vi.waitFor(() => expect(screen.client.pendingCount).toBe(0));

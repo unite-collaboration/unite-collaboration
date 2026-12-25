@@ -268,6 +268,20 @@ export const german = {
   "Nothing here": "Hier ist nichts",
   "Nothing in this list matches what you are looking for.":
     "Nichts in dieser Liste passt zu deiner Suche.",
+  "Claude can bring your data over from Notion.": "Claude kann deine Daten aus Notion übernehmen.",
+  "How it works": "So geht es",
+  "Set up your Claude": "Deinen Claude einrichten",
+  "Drop the transcript here": "Transkript hierher ziehen",
+  "or click to choose it: .txt, .vtt or .srt": "oder klicken und auswählen: .txt, .vtt oder .srt",
+  "Whatever recorded the meeting can usually save it as text. Claude can add it, too.":
+    "Womit das Meeting aufgenommen wurde, kann es meist als Text speichern. Auch Claude kann es hinzufügen.",
+  "unite cannot listen to recordings. Drop the text that was made of it.":
+    "unite kann Aufnahmen nicht anhören. Zieh den Text hierher, der daraus gemacht wurde.",
+  "This file is too large for a transcript.": "Diese Datei ist zu groß für ein Transkript.",
+  "This is not a text. It has to be a .txt, .vtt or .srt file.":
+    "Das ist kein Text. Es muss eine Datei mit .txt, .vtt oder .srt sein.",
+  "There is no text in this file.": "In dieser Datei steht kein Text.",
+  "This file could not be read.": "Diese Datei konnte nicht gelesen werden.",
   "Nothing to do here": "Hier gibt es nichts zu tun",
   Outline: "Gliederung",
   Past: "Vergangen",
@@ -791,8 +805,6 @@ export const german = {
   Champion: "Fürsprache",
   "Change the emoji": "Emoji ändern",
   "Choose an emoji": "Emoji wählen",
-  "Claude can add what was recorded, through the connector.":
-    "Claude kann eine Aufzeichnung über den Connector hinzufügen.",
   Communication: "Kommunikation",
   "Connect feedback": "Feedback verbinden",
   Correct: "Korrigieren",

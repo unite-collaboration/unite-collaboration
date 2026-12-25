@@ -39,6 +39,7 @@ import {
 import { FilesService } from "../files/files.service.js";
 import { UploadsService } from "../files/uploads.service.js";
 import { PresenceService } from "../live/presence.service.js";
+import { publicUrl } from "../public-url.js";
 import { SearchService } from "../search/search.service.js";
 import { EntitiesService, LIMIT } from "../sync/entities.service.js";
 import { SyncService } from "../sync/sync.service.js";
@@ -62,7 +63,9 @@ import {
 } from "./record-writer.service.js";
 import { TranscriptToolsService } from "./transcript-tools.service.js";
 
-const INSTRUCTIONS = `unite is a shared workspace for tasks, projects, documents, meetings, contacts, companies, opportunities, proposals, payments, goals, ideas, feedback and conversations. People and agents work in it at the same time.
+/** Built when it is needed, because the address of this unite is in it. */
+const instructions =
+  () => `unite is a shared workspace for tasks, projects, documents, meetings, contacts, companies, opportunities, proposals, payments, goals, ideas, feedback and conversations. People and agents work in it at the same time.
 You are a member with your own name. Everything you change appears at once on everyone's screen and is kept in the history under your name.
 People see what you are looking at: reading or changing a record moves your focus there. Call focus to point at something, or before working on a record for longer.
 Call who_is_here to see what others are looking at. If someone is editing a field, do not change that field. The body of a document is different: there, everyone can write at the same time.
@@ -70,6 +73,7 @@ Most records have a text that consists of blocks. Read it with get, then use edi
 In a text, [Title](unite:task/<id>) mentions a record: people see its current title, and the record shows where it is mentioned. [Name](unite:member/<id>) mentions a person, who then hears about it. Only the id counts. <details><summary>Title</summary> with a blank line, any content and </details> is a toggle. A quote that starts with [!NOTE] 💡 blue is a callout, with any emoji and gray, blue, violet, amber, green or red.
 A meeting has three texts: preparation, notes and result. What was said is in its transcript, which only read_transcript shows. Write [16:45] in the result to point to that place in it. Feedback has such places in at and alsoAt, and a reference between a meeting and anything else, such as an idea, has one in at. If there is a second recording of the same meeting, its times go on after the first one: see shift in append_transcript.
 Records point to each other with fields such as projectId. find with linkedTo returns what points to a record. Attendees of a meeting and line items of a proposal are records of their own.
+A record has the address ${publicUrl().origin}/<list>/<id>, without a # in it. The list is tasks, projects, documents, meetings, companies, contacts, opportunities, proposals, goals, ideas, feedback, payments, recurring-payments or files. Give people this link when you tell them about a record outside of unite.
 Whatever else is about each other is connected by a reference, a record with fromId and toId. A meeting can have any number of them, for example to every project, opportunity and task that was talked about, and each of those shows the meeting too. For what came out of a meeting, such as a task, create a reference from it to the meeting with kind source. References with kind mentioned follow from the text by themselves. Look with find linkedTo before you create one, so that nothing is connected twice. A field such as projectId is for the one thing a record belongs to.
 Documents can be inside other documents, as deep as you like: see parentId, and outline for an overview.
 A task can have subtasks, which are tasks with parentId, one level deep. A project counts only its main tasks. Use subtasks for the steps of one task, and a project for more than that.
@@ -120,7 +124,7 @@ export class McpToolsService {
   async serverFor(actor: Actor): Promise<McpServer> {
     const server = new McpServer(
       { name: "unite", version: "0.0.0" },
-      { instructions: INSTRUCTIONS },
+      { instructions: instructions() },
     );
     this.presence.touchAgent(actor);
     await this.agents.noteActivity(actor.id);
