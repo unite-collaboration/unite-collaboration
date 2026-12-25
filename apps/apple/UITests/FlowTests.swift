@@ -84,9 +84,8 @@ final class FlowTests: XCTestCase {
           picture("tab \(tab)")
         }
         // The name is there as long as the finger is, so the picture is taken meanwhile.
-        let meanwhile = Timer.scheduledTimer(withTimeInterval: 3, repeats: false) { [self] _ in
-          MainActor.assumeIsolated { picture("name of a tab", quickly: true) }
-        }
+        let meanwhile = Timer.scheduledTimer(
+          timeInterval: 3, target: self, selector: #selector(pictureOfName), userInfo: nil, repeats: false)
         app.tabBars.buttons["Today"].press(
           forDuration: 0.5, thenDragTo: app.tabBars.buttons["Messages"], withVelocity: .default, thenHoldForDuration: 5)
         XCTAssertFalse(meanwhile.isValid, "There was no time for a picture")
@@ -382,6 +381,8 @@ final class FlowTests: XCTestCase {
       element.tap()
     #endif
   }
+
+  @objc private func pictureOfName() { picture("name of a tab", quickly: true) }
 
   private func picture(_ name: String, quickly: Bool = false) {
     // For what moves.
