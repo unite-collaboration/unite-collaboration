@@ -1,6 +1,7 @@
 import {
   compareTasks,
   type EntityDataByType,
+  isGivenBy,
   isOverdue,
   matchesTask,
   type TaskFilter,
@@ -86,4 +87,21 @@ it("keeps the order people chose, and puts what is done last", () => {
     "done long ago",
   ]);
   expect(tasks.filter(({ data }) => isOverdue(data, today))).toHaveLength(1);
+});
+
+it("knows what somebody gave to others, themselves or through their Claude", () => {
+  const actors = [
+    { id: "mira", ownerId: null },
+    { id: "claude", ownerId: "mira" },
+    { id: "mia", ownerId: null },
+  ];
+  const isGiven = (createdBy: string, assigneeId: string | null) =>
+    isGivenBy({ ...task("one", { assigneeId }), createdBy }, { id: "mira" }, actors);
+  expect(isGiven("mira", "mia")).toBe(true);
+  expect(isGiven("claude", "mia")).toBe(true);
+  expect(isGiven("mira", "claude")).toBe(true);
+  expect(isGiven("mira", "mira")).toBe(false);
+  expect(isGiven("mira", null)).toBe(false);
+  expect(isGiven("claude", "claude")).toBe(false);
+  expect(isGiven("mia", "mia")).toBe(false);
 });

@@ -1,6 +1,9 @@
 import {
   canAssignTo,
   compareTasks,
+  isGivenBy,
+  mainTasksOf,
+  matchesTask,
   positionAfter,
   type TaskFilter,
   type TaskStatus,
@@ -33,6 +36,15 @@ export function useTasks({ assigneeId, projectId, dueWithin }: TaskFilter, keeps
   );
   return {
     tasks,
+    /** Of all that fit, those this person gave to others: also a single step of a task they do themselves. */
+    given: () => {
+      const me = rememberedActor();
+      if (!me) return [];
+      const mains = mainTasksOf(all);
+      return all
+        .filter((task) => matchesTask(task, filter, today, mains.get(task.id)))
+        .filter((task) => isGivenBy(task, me, client.actors));
+    },
     /** Puts a task on a list, right after another one or at the top. */
     place: async (id: string, status: TaskStatus, afterId: string | null) => {
       const siblings = all.filter((task) => task.id !== id && task.data.status === status);
@@ -54,7 +66,7 @@ export function useTasks({ assigneeId, projectId, dueWithin }: TaskFilter, keeps
 
 /** What the filters can be set to. A person can also be chosen by id. */
 export interface TaskView {
-  view: "board" | "days" | "table";
+  view: "board" | "days" | "table" | "given";
   who: string;
   when: "" | "today" | "week";
   project: string;
@@ -71,7 +83,7 @@ export function useTaskView() {
   const when = params.get("when");
   const view = params.get("view");
   const current: TaskView = {
-    view: view === "table" || view === "days" ? view : "board",
+    view: view === "table" || view === "days" || view === "given" ? view : "board",
     who: params.get("who") ?? "",
     when: when === "today" || when === "week" ? when : "",
     project: params.get("project") ?? "",

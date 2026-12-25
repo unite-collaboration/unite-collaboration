@@ -259,6 +259,11 @@ function CreateForm(props: CreateFormProps) {
                     {t("It will be under Today on that day")}
                   </FieldDescription>
                 )}
+                {isForAnybody(field, known) && (
+                  <FieldDescription className="pt-1 text-xs">
+                    {t("Until somebody takes it, everybody sees it under Today from a week before")}
+                  </FieldDescription>
+                )}
                 {isChecked && field.name === missing?.field && (
                   <FieldError className="pt-1">
                     {missing.field === "assigneeId"
@@ -318,6 +323,10 @@ function CreateForm(props: CreateFormProps) {
 /** Nobody would look for it among what waits. */
 const isAskingAgain = ({ name }: AnyField, data: EntityData) =>
   name === "dueOn" && "waitingFor" in data && data.status === "waiting" && data.dueOn !== null;
+
+/** It would be under nobody's tasks. */
+const isForAnybody = ({ name }: AnyField, data: EntityData) =>
+  name === "dueOn" && "waitingFor" in data && data.dueOn !== null && !data.assigneeId;
 
 const isEmpty = (value: string | undefined) => !value?.trim();
 

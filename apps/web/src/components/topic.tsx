@@ -22,11 +22,11 @@ export function Topic({ icon: Icon, title, count, href, children }: TopicProps) 
     >
       <header className="flex h-12 items-center gap-2 px-4">
         <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
-        <h2 className="font-medium text-base">{title}</h2>
+        <h2 className="truncate font-medium text-base">{title}</h2>
         {count > 0 && <span className="text-muted-foreground tabular-nums">{count}</span>}
         <a
           href={href}
-          className="ml-auto text-muted-foreground hover:text-foreground hover:underline"
+          className="ml-auto shrink-0 text-muted-foreground hover:text-foreground hover:underline"
         >
           {t("Show all")}
         </a>

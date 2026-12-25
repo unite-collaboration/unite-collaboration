@@ -10,7 +10,7 @@ import { Item, ItemContent, ItemFooter, ItemTitle } from "@/components/ui/item";
 import { useBoard } from "@/hooks/use-board";
 import { useAnnouncements, useDragSensors } from "@/hooks/use-drag";
 import { badgeTones, columnTones, type Look, textTones } from "@/lib/choices";
-import { type Field, fieldOf, isWorthShowing } from "@/lib/fields";
+import { type Field, fieldOf, isWorthShowing, labelFor, needsLabel } from "@/lib/fields";
 import { t } from "@/lib/i18n";
 import { hrefOf } from "@/lib/links";
 import { navigate } from "@/lib/route";
@@ -287,7 +287,10 @@ const Card = memo(function Card(props: CardProps) {
           <span className="flex min-w-0 flex-1 flex-wrap gap-x-3 gap-y-1 *:min-w-0 *:max-w-full">
             {hasTasks && <TaskCount id={id} />}
             {known.filter(isFact).map((field) => (
-              <Value key={field.name} entity={entity} field={field} />
+              <span key={field.name} className="truncate">
+                {needsLabel(field, entity.data) && `${labelFor(field, entity.data)} `}
+                <Value entity={entity} field={field} />
+              </span>
             ))}
           </span>
           {known

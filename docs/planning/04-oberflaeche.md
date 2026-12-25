@@ -57,6 +57,8 @@ Im eigenen Menü gibt es nur das Konto und das Abmelden: Alles andere steht in d
 
 - **Today** beantwortet morgens: Was muss ich tun, wen treffe ich, was ist neu? Der Tag in einer Zeile,
   dann drei gerahmte Karten: eigene Aufgaben (überfällig, heute fällig, nächste 7 Tage, als Nächstes ohne Datum), Meetings Tag für Tag mit der Uhrzeit vorne, Inbox.
+  Darunter, für alle: was in den nächsten 7 Tagen fällig ist und noch niemand übernommen hat. Ziele, die wieder anzusehen sind, haben eine eigene Karte, sonst fehlt sie.
+  Wer eine Aufgabe zieht, bekommt unten die nächsten 7 Tage und „Ohne Datum“ zum Ablegen.
   Bei „Wartet“ steht, auf wen, und das Datum heißt „Nachhaken“: Sonst hält man sich selbst für am Zug.
 - **Inbox** ist fertig, wenn sie leer ist. Öffnen heißt nur gelesen, erst das Häkchen erledigt einen Eintrag. Erledigtes ist
   30 Tage lang einen Reiter weiter und lässt sich zurückholen. Jede Zeile nennt, wozu der Eintrag gehört. Was von heute ist,
@@ -65,7 +67,7 @@ Im eigenen Menü gibt es nur das Konto und das Abmelden: Alles andere steht in d
   auch wenn noch nichts geschrieben wurde. Am Telefon nacheinander. Jeder Tag
   beginnt mit einer Linie. Dateien, Antworten auf
   einzelne Nachrichten, Ändern und Löschen der eigenen.
-- **Tasks:** Board zum Planen, nach Datum für den Überblick, Tabelle zum Abarbeiten. Was wann dran ist, folgt aus dem Datum, nie aus einem Status. Filter nach Person, Termin und Projekt, in der Tabelle auch nach Status. Filter sehen überall aus wie die Werte, nach denen sie filtern. In der
+- **Tasks:** Board zum Planen, nach Datum für den Überblick, Tabelle zum Abarbeiten, und „Abgegeben“: was ich oder mein Claude für andere angelegt hat, nach Person. Was jemand anderes angelegt und ich nur weitergegeben habe, steht dort nicht. Was wann dran ist, folgt aus dem Datum, nie aus einem Status. Filter nach Person, Termin und Projekt, in der Tabelle auch nach Status. Filter sehen überall aus wie die Werte, nach denen sie filtern. In der
   Spalte, auf die jemand zeigt, erscheint eine leere Karte zum Losschreiben. Eine Unteraufgabe steht nur für sich da, wo ihre
   Hauptaufgabe nicht zu sehen ist, und nach Datum und unter Today immer, wenn sie einen Tag hat. Dann steht die Hauptaufgabe
   daneben. Sonst sagt ein kleines „2/4“ an Aufgaben und Projekten, wie weit sie sind.
@@ -100,7 +102,7 @@ Teilnehmende eines Meetings, nächste Termine einer wiederkehrenden Zahlung) und
   Ohne Transkript lässt sich dort eine Textdatei (.txt, .vtt, .srt) ablegen. Die Datei selbst wird nicht aufgehoben.
 - **Opportunity:** Stand, nächster Schritt, Angebote, wer mitredet. Gewonnen: ein Hinweis, der zum Projekt führt oder es anlegt.
 - **Company und Contact:** was sie gesagt haben und was daraus wurde. „Telefonat notieren“ am Kontakt legt ein Meeting an: Dafür gibt es keine eigene Art.
-- **Idea:** Bedarf, wohin sie führt samt Fortschritt, und alle Aussagen dazu. Ist sie noch offen, obwohl schon etwas daraus wurde, bietet ein Hinweis „Angenommen“ an. **Goal:** was dazu beiträgt.
+- **Idea:** Bedarf, wohin sie führt samt Fortschritt, und alle Aussagen dazu. Ist sie noch offen, obwohl schon etwas daraus wurde, bietet ein Hinweis „Angenommen“ an. **Goal:** der Stand in eigenen Worten, erledigte Aufgaben der Projekte und die Zeit bis zum Termin, dann was dazu beiträgt. Ob es auf Kurs ist, beurteilt unite nicht.
 - **Proposal:** Positionen mit Rhythmus, darunter die Summen: einmalig und je Rhythmus eine eigene, nie zusammengezählt.
   Versendet: ein Hinweis, solange kein Nachfassen geplant ist. Angenommen: Knöpfe für Verkaufschance, Zahlungen und Projekt, bis alles da ist, und für jede offene Zahlung „Rechnung schicken“ als Task.
   Was vor dem Projekt geplant wurde, kommt beim Start mit.

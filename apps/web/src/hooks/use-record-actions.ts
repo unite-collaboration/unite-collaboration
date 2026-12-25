@@ -46,6 +46,8 @@ export interface RecordAction {
     current: string;
     options: Choosable[];
     run: (id: string) => unknown;
+    /** Leads to any other value. */
+    more?: { label: string; run: () => unknown };
   };
 }
 
@@ -99,11 +101,12 @@ const icons: Partial<Record<Field["kind"], LucideIcon>> = {
 /**
  * What can be done with a record, in groups. The menu on its page and the one that opens with a right click
  * offer the same. `onNew` opens the drawer for something that belongs to it, `onHistory` that with its
- * earlier versions.
+ * earlier versions, and `onDay` asks for any day.
  */
 export function useRecordActions(
   onNew: (record: NewRecord) => void,
   onHistory: (entity: LocalEntity) => void,
+  onDay: (day: { entity: LocalEntity; field: Field }) => void,
 ) {
   const client = useClient();
   const remove = useRemove();
@@ -139,7 +142,8 @@ export function useRecordActions(
     ];
   };
 
-  const change = ({ type, id, data }: LocalEntity, name: string): RecordAction[] => {
+  const change = (entity: LocalEntity, name: string): RecordAction[] => {
+    const { type, id, data } = entity;
     const field = fieldOf(type, name);
     if (!field) return [];
     const current = String((data as unknown as Record<string, unknown>)[name] ?? "");
@@ -153,6 +157,9 @@ export function useRecordActions(
           current,
           options: optionsOf(field, current),
           run: (value) => saveChange({ id, type }, { [name]: value || null }),
+          ...(field.kind === "day" && {
+            more: { label: t("Another day…"), run: () => onDay({ entity, field }) },
+          }),
         },
       },
     ];

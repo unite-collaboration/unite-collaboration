@@ -119,6 +119,7 @@ describe("every type", () => {
     const goalId = await make("goal", {
       title: "Ten customers",
       measuredBy: "Contracts",
+      summary: "Four of ten",
       targetOn: "2026-12-31",
       ownerId,
     });

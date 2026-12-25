@@ -14,7 +14,7 @@ import {
 import type { Sorting } from "@/hooks/use-sorting";
 import { useSteady } from "@/hooks/use-steady";
 import { opensLink } from "@/lib/click";
-import { type Field, fieldOf, titleFieldOf } from "@/lib/fields";
+import { type Field, fieldOf, labelFor, titleFieldOf } from "@/lib/fields";
 import { t } from "@/lib/i18n";
 import { hrefOf, titleOf, typeNames } from "@/lib/links";
 import { columnsOf, readField } from "@/lib/lists";
@@ -143,7 +143,15 @@ const widths: Record<Field["kind"], number> = {
   "long text": 16,
 };
 /** What is always shorter than others of its kind. */
-const shorter: Record<string, number> = { companyId: 11, role: 9, email: 11, phone: 8.5 };
+const shorter: Record<string, number> = {
+  companyId: 11,
+  role: 9,
+  email: 11,
+  phone: 8.5,
+  dueOn: 10.5,
+  measuredBy: 11,
+  summary: 13.5,
+};
 const widthOf = ({ kind, name }: Field) => shorter[name] ?? widths[kind];
 
 interface ColumnHeadProps {
@@ -306,8 +314,15 @@ function Cell({ entity, field, onStart, onFinish }: CellProps) {
       )}
     >
       {(field.kind === "day" || field.kind === "moment") && (
-        <span aria-hidden="true" className="mr-1.5 text-muted-foreground @lg:hidden">
-          {field.label}
+        <span
+          aria-hidden="true"
+          className={cn(
+            "mr-1.5 text-muted-foreground",
+            // What a waiting task has is not the deadline the column speaks of.
+            labelFor(field, entity.data) === field.label && "@lg:hidden",
+          )}
+        >
+          {labelFor(field, entity.data)}
         </span>
       )}
       <Value entity={entity} field={field} />

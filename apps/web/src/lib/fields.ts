@@ -173,6 +173,10 @@ export const labelFor = ({ name, label }: Field, data: EntityData) =>
     ? translate("Ask again")
     : label;
 
+/** Whether a day needs its name next to it, where there is no column: only of a task or a project, everybody knows. */
+export const needsLabel = (field: Field, data: EntityData) =>
+  field.kind === "day" && (field.name !== "dueOn" || labelFor(field, data) !== field.label);
+
 /** Follow from what people do elsewhere: they drag something, or write a name. */
 const internal = ["position", "mentions", "icon"];
 const known = new Map<EntityType, Field[]>();

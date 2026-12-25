@@ -16,7 +16,7 @@ interface ViewsProps {
 /** Which part of a list is shown, or how. */
 export const Views = ({ views, current, onChange }: ViewsProps) => (
   <Tabs value={current} onValueChange={(id) => onChange(String(id))}>
-    <TabsList aria-label={t("View")}>
+    <TabsList aria-label={t("View")} className="max-sm:*:px-1.5">
       {views.map(({ id, title }) => (
         <TabsTrigger key={id} value={id}>
           {title}
