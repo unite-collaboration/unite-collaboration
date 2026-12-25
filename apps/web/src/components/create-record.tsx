@@ -79,6 +79,8 @@ const later = new Set(["recurringId", "recurringOn", "settledUntil"]);
 const isLater = (type: EntityType, { name }: AnyField) =>
   later.has(name) ||
   (type === "idea" && name === "status") ||
+  // Who enters a bill is sure of it.
+  (type === "expense" && name === "probability") ||
   // The rest follows from who gets it, or is on its page.
   (type === "invoice" && !first.invoice?.includes(name));
 
