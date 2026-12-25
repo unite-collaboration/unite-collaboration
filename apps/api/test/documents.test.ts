@@ -102,6 +102,8 @@ describe("writing together", () => {
 
   it("works offline, survives a crash, and is there without having been opened", async () => {
     const { a, b, id, bodyB } = await sharedDocument();
+    // The other device can have it before the answer is back here.
+    await settled(a);
     a.goOffline();
     const created = await a.client.create("document", { title: "Written on a train" });
     const offline = await a.client.openBody("document", created);
