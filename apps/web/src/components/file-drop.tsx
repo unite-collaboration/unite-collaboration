@@ -11,6 +11,7 @@ import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useClient } from "@/hooks/use-sync";
 import { addFiles } from "@/lib/files";
+import { hasFinger } from "@/lib/finger";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -90,9 +91,10 @@ export function AddFilesButton({
   const choice = useChoice((files) => void add(files));
   return (
     <>
-      <Button variant={variant} size="sm" onClick={choice.open}>
+      <Button variant={variant} size="sm" aria-label={t("Add files")} onClick={choice.open}>
         <UploadIcon data-icon="inline-start" />
-        {t("Add files")}
+        <span className="max-sm:hidden">{t("Add files")}</span>
+        <span className="sm:hidden">{t("Add")}</span>
       </Button>
       {choice.element}
     </>
@@ -102,11 +104,12 @@ export function AddFilesButton({
 interface DropZoneProps extends Choice, Pick<ComponentProps<"button">, "className"> {
   onFiles: OnFiles;
   label?: string;
-  hint?: string;
+  /** What it can read, if not everything. */
+  types?: string;
 }
 
 /** A place that shows that files can be dropped on it, or chosen with a click. */
-export function DropZone({ onFiles, label, hint, className, ...choosing }: DropZoneProps) {
+export function DropZone({ onFiles, label, types, className, ...choosing }: DropZoneProps) {
   const { isOver, handlers } = useDrop(onFiles);
   const choice = useChoice(onFiles, choosing);
   return (
@@ -123,9 +126,19 @@ export function DropZone({ onFiles, label, hint, className, ...choosing }: DropZ
       >
         <UploadIcon aria-hidden="true" className="mb-1 size-5" />
         <span className="font-medium text-foreground">
-          {isOver ? t("Let go to add them") : (label ?? t("Drop files here"))}
+          {isOver
+            ? t("Let go to add them")
+            : hasFinger
+              ? t("Choose files")
+              : (label ?? t("Drop files here"))}
         </span>
-        <span className="text-xs">{hint ?? t("or click to choose them")}</span>
+        {hasFinger ? (
+          types && <span className="text-xs">{types}</span>
+        ) : (
+          <span className="text-xs">
+            {types ? t("or click to choose it: {types}", { types }) : t("or click to choose them")}
+          </span>
+        )}
       </button>
       {choice.element}
     </>

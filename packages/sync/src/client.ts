@@ -36,6 +36,7 @@ import { PresenceBoard, placeKey } from "./presence.js";
 import { placeOf, searchLocally, toPlainText } from "./search.js";
 import { type QueuedMutation, type RejectedMutation, type Snapshot, Store } from "./store.js";
 import { Topics } from "./topics.js";
+import { type Change, isSame, UndoSteps, valuesToSet } from "./undo.js";
 
 const BATCH_SIZE = 200;
 /** Reverse proxies often refuse more than 1 MB. A single change always fits. */
@@ -89,6 +90,8 @@ export class FileTooLargeError extends Error {
  */
 export class SyncClient {
   private base = new Map<string, Entity>();
+  private readonly steps = new UndoSteps();
+  private isRepeating = false;
   private queue: QueuedMutation[] = [];
   private view = new Map<string, LocalEntity>();
   private rejectedMutations: RejectedMutation[] = [];
@@ -320,6 +323,7 @@ export class SyncClient {
       entityId,
       data: change,
     } as Mutation);
+    this.note({ op: "create", type, entityId });
     return entityId;
   }
 
@@ -448,6 +452,19 @@ export class SyncClient {
           ...("body" in data && this.mentionsOf(after, before)),
         }
       : data;
+    if (before) {
+      const old = before as unknown as Record<string, unknown>;
+      const entries = Object.entries(data).filter(([name, value]) => !isSame(old[name], value));
+      if (entries.length) {
+        this.note({
+          op: "update",
+          type,
+          entityId,
+          before: Object.fromEntries(entries.map(([name]) => [name, old[name]])),
+          after: Object.fromEntries(entries),
+        });
+      }
+    }
     return this.mutate({
       id: crypto.randomUUID(),
       op: "update",
@@ -458,6 +475,7 @@ export class SyncClient {
   }
 
   delete(type: EntityType, entityId: string): Promise<void> {
+    this.note({ op: "delete", type, entityId });
     return this.mutate({ id: crypto.randomUUID(), op: "delete", type, entityId });
   }
 
@@ -469,6 +487,54 @@ export class SyncClient {
   /** The restored content appears after the next sync: old versions live on the server. */
   restore(type: EntityType, entityId: string, version: number): Promise<void> {
     return this.mutate({ id: crypto.randomUUID(), op: "restore", type, entityId, version });
+  }
+
+  private note(change: Change) {
+    if (!this.isRepeating) this.steps.note(change);
+  }
+
+  /**
+   * Takes back what somebody did last, and returns what it was about. What others have changed since stays as it is. The next call
+   * takes back what was before that.
+   */
+  undo = () => this.repeat(this.steps.back(), true);
+  /** The opposite of `undo`. */
+  redo = () => this.repeat(this.steps.again(), false);
+
+  /** What takes something back is no step of its own. A change notes itself before it waits for anything. */
+  private silently(run: () => Promise<void>) {
+    this.isRepeating = true;
+    try {
+      return run();
+    } finally {
+      this.isRepeating = false;
+    }
+  }
+
+  private async repeat(changes: Change[], isBack: boolean): Promise<LocalEntity | undefined> {
+    let about: LocalEntity | undefined;
+    const all: Promise<void>[] = [];
+    for (const change of changes) {
+      const { type, entityId } = change;
+      const known = this.get(entityId);
+      const gone = this.trash.find(({ id }) => id === entityId);
+      about = known ?? gone ?? about;
+      if (change.op === "update") {
+        const { before, after } = change;
+        const [from, to] = isBack ? [after, before] : [before, after];
+        const values = known && valuesToSet(known.data, from, to);
+        if (!values) continue;
+        const data = values as UpdateData<EntityType>;
+        all.push(this.silently(() => this.update(type, entityId, data)));
+      } else if ((change.op === "create") === isBack) {
+        if (known) all.push(this.silently(() => this.delete(type, entityId)));
+      } else if (gone?.version) {
+        // Without a version, the server has never seen it, and has nothing to restore.
+        all.push(this.silently(() => this.restore(type, entityId, gone.version)));
+      }
+    }
+    await Promise.all(all);
+    return about;
   }
 
   /** Opens the text of an entity for reading and writing. Close it when done. */

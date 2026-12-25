@@ -234,6 +234,42 @@ describe("on the server", () => {
     expect((await accountOf(again))?.permissions).toHaveLength(3);
   });
 
+  it("lets people delete their own account, and keeps what they made", async () => {
+    const { user, id, browser } = await join({ name: "Leaving" });
+    const { browser: other } = await signIn(user);
+    const { browser: colleague, id: colleagueId } = await join();
+    const agent = await workspace.app.get(ActorsService).createAgent("Claude", id);
+    const token = await refreshTokenOf(id);
+    const taskId = randomUUID();
+    const task = { op: "create", type: "task", entityId: taskId, data: { title: "Stays" } };
+    await browser.call("POST", "sync/push", { mutations: [{ id: randomUUID(), ...task }] });
+
+    expect((await browser.call("DELETE", "account")).status).toBe(204);
+    for (const device of [browser, other]) {
+      expect((await device.call("GET", "session")).body.accessEnded).toBe(true);
+    }
+    const own = { authorization: `Bearer ${agent.token}` };
+    expect((await new Browser().call("GET", "session", undefined, own)).status).toBe(401);
+    expect(google.revoked).toContain(token);
+    for (const table of ["account", "actor_photo", "agent_code"]) {
+      const column = table === "agent_code" ? "owner_id" : "actor_id";
+      const { rowCount } = await query(`select from ${table} where ${column} = $1`, [id]);
+      expect(rowCount, table).toBe(0);
+    }
+    const { body } = await colleague.call("GET", "sync/pull?cursor=0");
+    expect(body.entities).toContainEqual(expect.objectContaining({ id: taskId, createdBy: id }));
+    expect(body.actors).toContainEqual(
+      expect.objectContaining({ id, name: "Leaving", disabled: true }),
+    );
+    expect(await colleague.check()).toBe(200);
+    expect(colleagueId).not.toBe(id);
+
+    // Whoever comes back is somebody new.
+    const { page, browser: again } = await signIn(user);
+    expect(page).toBe("signed-in");
+    expect((await again.call("GET", "session")).body.id).not.toBe(id);
+  });
+
   it("takes access away even if Google cannot be reached", async () => {
     const { id, browser } = await join();
     google.fail(true);

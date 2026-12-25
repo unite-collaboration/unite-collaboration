@@ -80,10 +80,10 @@ export const secondary: PlaceName[] = ["trash", "settings"];
 
 /** On a phone, at the bottom instead of the sidebar. `symbol` is what the app for iOS shows, by its name in SF Symbols. */
 export const tabs: { place: PlaceName; symbol: string }[] = [
-  { place: "profile", symbol: "person.crop.circle" },
-  { place: "today", symbol: "sun.max" },
-  { place: "messages", symbol: "bubble.left.and.bubble.right" },
-  { place: "content", symbol: "square.grid.2x2" },
+  { place: "profile", symbol: "person.crop.circle.fill" },
+  { place: "today", symbol: "sun.max.fill" },
+  { place: "messages", symbol: "bubble.left.and.bubble.right.fill" },
+  { place: "content", symbol: "square.grid.2x2.fill" },
 ];
 export const isTab = (section = "today") => tabs.some(({ place }) => place === section);
 
@@ -97,15 +97,19 @@ export const restOfTabs = [...navigation, { label: undefined, places: secondary 
   .map(({ label, places }) => ({ label, places: places.filter((place) => !hasOwnWay(place)) }))
   .filter(({ places }) => places.length > 0);
 
+/** The settings that are not about oneself. */
+const forEveryone = new Set(["people", "workspace"]);
+
 /** Which tab a page belongs to. */
-export const tabOf = (section = "today"): PlaceName => {
-  if (section === "inbox") return "profile";
+export const tabOf = (section = "today", id?: string): PlaceName => {
+  if (section === "inbox" || (section === "settings" && id && !forEveryone.has(id)))
+    return "profile";
   return isTab(section) ? (section as PlaceName) : "content";
 };
 
-/** A record or a conversation has the whole screen: there is something to write in at the bottom. */
+/** Only a conversation has the whole screen: people write at the bottom of it. */
 export const hasTabs = (section: string | undefined, id: string | undefined) =>
-  !id || section === "settings";
+  !id || section !== "messages";
 
 export const typeIcons: Partial<Record<EntityType, LucideIcon>> = {
   task: CircleCheckIcon,

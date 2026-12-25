@@ -3,6 +3,7 @@ import type { LocalEntity } from "@unite/sync";
 import { CircleCheckIcon } from "lucide-react";
 import { Board } from "@/components/board";
 import { CreateButton } from "@/components/create-record";
+import { FilterMenu, SortField } from "@/components/filter-menu";
 import {
   ChoiceFilter,
   FilterSelect,
@@ -16,10 +17,9 @@ import { RecordTable } from "@/components/record-table";
 import { TasksByDate } from "@/components/tasks-by-date";
 import { TasksGiven } from "@/components/tasks-given";
 import { Toolbar, Views } from "@/components/toolbar";
-import { Button } from "@/components/ui/button";
-import { useSorting } from "@/hooks/use-sorting";
+import { type Sorting, useSorting } from "@/hooks/use-sorting";
 import { useList } from "@/hooks/use-sync";
-import { searchOf, type TaskView, useTasks, useTaskView } from "@/hooks/use-tasks";
+import { type TaskView, useTasks, useTaskView } from "@/hooks/use-tasks";
 import { lookOf } from "@/lib/choices";
 import { fieldOf, nameOfOption } from "@/lib/fields";
 import { t } from "@/lib/i18n";
@@ -42,7 +42,7 @@ export function TasksPage() {
       layout={current.view === "board" ? "screen" : "wide"}
       actions={<CreateButton type="task" preset={preset} />}
     >
-      <Filters current={current} onChange={change} />
+      <Filters current={current} sorting={sorting} onChange={change} />
       {current.view === "board" ? (
         <Board
           columns={taskStatuses.map((status) => ({
@@ -75,13 +75,16 @@ export function TasksPage() {
 
 interface FiltersProps {
   current: TaskView;
+  sorting: Sorting;
   onChange: (changes: Partial<TaskView>) => void;
 }
 
-function Filters({ current, onChange }: FiltersProps) {
+function Filters({ current, sorting, onChange }: FiltersProps) {
   const people = usePeopleOptions();
   const projects = useProjectOptions();
-  const status = fieldOf("task", "status");
+  const field = fieldOf("task", "status");
+  const isTable = current.view === "table";
+  const status = isTable ? current.status : "";
   return (
     <Toolbar>
       <Views
@@ -94,30 +97,21 @@ function Filters({ current, onChange }: FiltersProps) {
         current={current.view}
         onChange={(view) => onChange({ view: view as TaskView["view"] })}
       />
-      <div className="grid w-full grid-cols-2 items-center gap-2 sm:ml-auto sm:flex sm:w-auto">
-        {(searchOf({ ...current, view: "board" }) || current.status) && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="order-last sm:order-none"
-            onClick={() => onChange({ who: "", when: "", project: "", status: "" })}
-          >
-            {t("Clear")}
-          </Button>
-        )}
+      <FilterMenu
+        count={[status, current.who, current.when, current.project].filter(Boolean).length}
+        onClear={() => onChange({ who: "", when: "", project: "", status: "" })}
+      >
         {/* A board shows every status next to the others. */}
-        {current.view === "table" && status && (
+        {isTable && field && (
           <ChoiceFilter
-            field={status}
-            className="w-full sm:w-auto"
-            value={current.status}
+            field={field}
+            value={status}
             onChange={(value) => onChange({ status: value })}
           />
         )}
         <FilterSelect
           label={t("Who")}
           all={t("Everyone")}
-          className="w-full sm:w-auto"
           value={current.who}
           options={[
             { value: "me", label: t("My tasks") },
@@ -129,7 +123,6 @@ function Filters({ current, onChange }: FiltersProps) {
         <FilterSelect
           label={t("When")}
           all={t("Any time")}
-          className="w-full sm:w-auto"
           value={current.when}
           options={[
             { value: "today", label: t("Today") },
@@ -140,12 +133,12 @@ function Filters({ current, onChange }: FiltersProps) {
         <FilterSelect
           label={t("Project")}
           all={t("All projects")}
-          className="w-full sm:w-auto"
           value={current.project}
           options={projects}
           onChange={(project) => onChange({ project })}
         />
-      </div>
+        {isTable && <SortField type="task" sorting={sorting} />}
+      </FilterMenu>
     </Toolbar>
   );
 }

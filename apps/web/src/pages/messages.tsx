@@ -12,6 +12,15 @@ import { FieldInput } from "@/components/field-input";
 import { NewCount } from "@/components/new-count";
 import { Nothing } from "@/components/nothing";
 import { Page } from "@/components/page";
+import {
+  Panel,
+  PanelClose,
+  PanelContent,
+  PanelDescription,
+  PanelFooter,
+  PanelHeader,
+  PanelTitle,
+} from "@/components/panel";
 import { Here, Mark, Person } from "@/components/presence";
 import { Thread } from "@/components/thread";
 import { Button } from "@/components/ui/button";
@@ -34,15 +43,6 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
 import { type Conversation, useContacts, useConversationActions } from "@/hooks/use-conversations";
 import { useActors } from "@/hooks/use-sync";
 import { dayOf, useToday } from "@/hooks/use-today";
@@ -265,22 +265,22 @@ function ConversationMenu({ conversation, entity }: ConversationMenuProps) {
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
-      <Sheet open={isOpen} onOpenChange={setIsOpen}>
-        <SheetContent>
-          <SheetHeader>
-            <SheetTitle>{t("Name and people")}</SheetTitle>
-            <SheetDescription>
+      <Panel open={isOpen} onOpenChange={setIsOpen}>
+        <PanelContent hasClose={false}>
+          <PanelHeader>
+            <PanelTitle>{t("Name and people")}</PanelTitle>
+            <PanelDescription>
               {t("Whoever you add can read everything that was said before.")}
-            </SheetDescription>
-          </SheetHeader>
+            </PanelDescription>
+          </PanelHeader>
           <div className="min-h-0 flex-1 overflow-y-auto px-6">
             <ConversationPeople conversation={conversation} entity={entity} />
           </div>
-          <SheetFooter>
-            <SheetClose render={<Button />}>{t("Close")}</SheetClose>
-          </SheetFooter>
-        </SheetContent>
-      </Sheet>
+          <PanelFooter>
+            <PanelClose render={<Button />}>{t("Close")}</PanelClose>
+          </PanelFooter>
+        </PanelContent>
+      </Panel>
     </>
   );
 }
@@ -350,15 +350,15 @@ function NewGroup() {
       >
         <PlusIcon />
       </Button>
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent>
-          <SheetHeader>
-            <SheetTitle>{t("New group")}</SheetTitle>
-            <SheetDescription>{t("Only those who take part can read it.")}</SheetDescription>
-          </SheetHeader>
+      <Panel open={open} onOpenChange={setOpen}>
+        <PanelContent hasClose={false}>
+          <PanelHeader>
+            <PanelTitle>{t("New group")}</PanelTitle>
+            <PanelDescription>{t("Only those who take part can read it.")}</PanelDescription>
+          </PanelHeader>
           <GroupForm onDone={() => setOpen(false)} />
-        </SheetContent>
-      </Sheet>
+        </PanelContent>
+      </Panel>
     </>
   );
 }
@@ -413,12 +413,12 @@ function GroupForm({ onDone }: { onDone: () => void }) {
           </FieldGroup>
         </FieldSet>
       </FieldGroup>
-      <SheetFooter className="flex-row justify-end border-t py-4">
-        <SheetClose render={<Button variant="outline" />}>{t("Cancel")}</SheetClose>
+      <PanelFooter className="flex-row justify-end border-t py-4">
+        <PanelClose render={<Button variant="outline" />}>{t("Cancel")}</PanelClose>
         <Button type="submit" disabled={chosen.length === 0}>
           {t("Create")}
         </Button>
-      </SheetFooter>
+      </PanelFooter>
     </form>
   );
 }

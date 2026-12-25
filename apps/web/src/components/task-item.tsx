@@ -1,7 +1,11 @@
 import type { DraggableSyntheticListeners } from "@dnd-kit/core";
 import type { LocalEntity } from "@unite/sync";
+import { CheckIcon, Undo2Icon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useSwipe } from "@/hooks/use-swipe";
+import { useClient } from "@/hooks/use-sync";
+import { offerUndo } from "@/hooks/use-undo";
 import { lookOf, textTones } from "@/lib/choices";
 import { opensLink } from "@/lib/click";
 import { fieldOf, labelFor } from "@/lib/fields";
@@ -9,6 +13,7 @@ import { t } from "@/lib/i18n";
 import { hrefOf, titleOf } from "@/lib/links";
 import { cn } from "@/lib/utils";
 import { Visitors } from "./presence";
+import { SwipeHint } from "./swipe-hint";
 import { TaskCount } from "./task-progress";
 import { Value } from "./value";
 
@@ -105,26 +110,43 @@ function Waiting({ task }: Pick<TaskItemProps, "task">) {
 
 /** A task to tick off, in a list. */
 export function TaskItem({ task, fields, onFinish, action, drag }: TaskItemProps) {
-  const { onMouseDown, ...listeners } = drag?.listeners ?? {};
+  const { onMouseDown, onTouchStart, ...listeners } = drag?.listeners ?? {};
+  const client = useClient();
+  const title = titleOf(task);
+  const isDone = task.data.status === "done";
+  const { handlers, pulled, isEnough } = useSwipe(() => {
+    const { status } = task.data;
+    onFinish(task.id, !isDone);
+    offerUndo(isDone ? t("Open again: {title}", { title }) : t("Done: {title}", { title }), () => {
+      void client.update("task", task.id, { status });
+    });
+  });
   return (
     <li
       ref={drag?.ref}
       data-record={task.id}
       {...opensLink}
       {...listeners}
+      {...handlers}
+      onTouchStart={(event) => {
+        handlers.onTouchStart(event);
+        onTouchStart?.(event);
+      }}
+      style={pulled ? { translate: `${pulled}px` } : undefined}
       onMouseDown={(event) => {
         opensLink.onMouseDown(event);
         onMouseDown?.(event);
       }}
       className={cn(
-        "flex cursor-pointer items-center gap-3 px-4 transition-colors hover:bg-muted/50",
-        drag && "touch-manipulation select-none [-webkit-touch-callout:none]",
+        "relative flex cursor-pointer touch-pan-y items-center gap-3 px-4 transition-colors hover:bg-muted/50",
+        drag && "select-none [-webkit-touch-callout:none]",
         drag?.isDragging && "opacity-40",
       )}
     >
       <TaskCheckbox task={task} onFinish={onFinish} />
       <TaskLink task={task} fields={fields} {...(drag && { drag })} />
       {action}
+      <SwipeHint icon={isDone ? Undo2Icon : CheckIcon} pulled={pulled} isEnough={isEnough} />
     </li>
   );
 }

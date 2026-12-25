@@ -86,7 +86,14 @@ export class AppleChannel implements Channel {
     };
     // Apple can read this, unlike what browsers get. So it says who did what, but not what it is about.
     const body = {
-      aps: { alert: { title: message.title }, sound: "default", "thread-id": account },
+      aps: {
+        alert: { title: message.title },
+        badge: message.badge,
+        // What somebody can do with it at once, see `Notifications.swift`.
+        category: "news",
+        sound: "default",
+        "thread-id": account,
+      },
       id: message.id,
       account,
     };

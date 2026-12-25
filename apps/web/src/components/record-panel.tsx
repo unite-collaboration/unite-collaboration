@@ -99,7 +99,7 @@ const Count = ({ value }: { value: number }) =>
   value > 0 && (
     <Badge
       variant="secondary"
-      className="h-4 min-w-4 bg-foreground/8 px-1 text-[0.625rem] text-muted-foreground leading-none tabular-nums"
+      className="h-4 min-w-4 bg-foreground/8 px-1 text-[0.6875rem] text-foreground/75 leading-none tabular-nums"
     >
       {value}
     </Badge>

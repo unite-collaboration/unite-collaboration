@@ -1,4 +1,4 @@
-import type { PushDevice } from "@unite/contracts";
+import type { EntityType, PushDevice } from "@unite/contracts";
 
 /** What the system says about notifications of the app. */
 export interface AppNotifications {
@@ -8,6 +8,7 @@ export interface AppNotifications {
 }
 type AboutNotifications =
   | { do: "state" | "allow" | "settings" | "forget" }
+  | { do: "badge"; count: number }
   | { do: "show"; id: string; title: string; text: string };
 
 /** What the apps for iOS and macOS put into the page, see `apps/apple/Sources/Session.swift`. */
@@ -54,6 +55,25 @@ export function onTabInApp(open: (place: string) => void) {
   addEventListener("unite:tab", listen);
   return () => removeEventListener("unite:tab", listen);
 }
+
+/** What the menus of the app can ask for, see `Commands.swift`. */
+export type AppCommand = "search" | "sidebar" | `new:${EntityType}`;
+
+/** It may have come before the page was ready. */
+export function onCommandInApp(run: (command: AppCommand) => void) {
+  const page = globalThis as { uniteCommand?: AppCommand | undefined };
+  const listen = () => {
+    const command = page.uniteCommand;
+    page.uniteCommand = undefined;
+    if (command) run(command);
+  };
+  listen();
+  addEventListener("unite:command", listen);
+  return () => removeEventListener("unite:command", listen);
+}
+
+/** On a Mac the app has windows for that, and elsewhere there are tabs. An app on an iPad has neither. */
+export const canOpenWindows = () => !isInApp() || navigator.maxTouchPoints === 0;
 
 /** Lets somebody feel that a finger rested long enough. */
 export const feelPress = () => app()?.postMessage("press");

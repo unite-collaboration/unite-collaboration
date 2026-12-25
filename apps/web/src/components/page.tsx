@@ -16,6 +16,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Spinner } from "@/components/ui/spinner";
 import { useLoading } from "@/hooks/use-loading";
 import { usePeopleHere } from "@/hooks/use-presence";
+import { useIsScrolled } from "@/hooks/use-scrolled";
 import { useSync } from "@/hooks/use-sync";
 import { t, translate } from "@/lib/i18n";
 import { isTab, places, tabOf } from "@/lib/navigation";
@@ -72,7 +73,8 @@ export function Page(props: PageProps) {
   const { section, id } = useAddress();
   const isTop = isTab(section) && !id && !parents.length;
   // On a phone, where the sidebar would be.
-  const above = tabOf(section);
+  const above = tabOf(section, id);
+  const isScrolled = useIsScrolled();
   const parent = isTop
     ? undefined
     : (parents.at(-1) ?? { title: places[above].title, href: `/${above}` });
@@ -128,8 +130,9 @@ export function Page(props: PageProps) {
             <BreadcrumbList className="flex-nowrap">
               {(bar ? [] : parents).map((parent) => (
                 <Fragment key={parent.href}>
-                  <BreadcrumbItem className="hidden min-w-0 md:block">
-                    <BreadcrumbLink href={parent.href} className="block truncate">
+                  {/* The way back stays readable. Only a long title gets shorter. */}
+                  <BreadcrumbItem className="hidden max-w-48 shrink-0 md:block">
+                    <BreadcrumbLink href={parent.href} className="relative block truncate">
                       {parent.title}
                     </BreadcrumbLink>
                   </BreadcrumbItem>
@@ -137,11 +140,18 @@ export function Page(props: PageProps) {
                 </Fragment>
               ))}
               <BreadcrumbItem className="min-w-0">
-                <h1 className={cn("truncate", bar?.title === title && "md:sr-only")}>
+                <h1
+                  className={cn(
+                    "truncate transition-opacity",
+                    bar?.title === title && "md:sr-only",
+                    // It is right below, as long as nobody has scrolled.
+                    entity && !isScrolled && "max-md:opacity-0",
+                  )}
+                >
                   <BreadcrumbPage
                     className={cn(
-                      "max-md:font-semibold max-md:text-base",
-                      isTop && "max-md:text-2xl max-md:tracking-tight",
+                      "transition-[font-size] max-md:font-semibold max-md:text-base",
+                      isTop && !isScrolled && "max-md:text-3xl max-md:tracking-tight",
                     )}
                   >
                     {title}
@@ -176,7 +186,7 @@ export function Page(props: PageProps) {
       </div>
       {panel && (
         // The line goes from the top to the bottom, however long either side is.
-        <div className="w-full shrink-0 border-t lg:w-[26rem] lg:border-t-0 lg:border-l">
+        <div className="w-full shrink-0 border-t lg:w-88 lg:border-t-0 lg:border-l xl:w-[26rem]">
           <div className="p-4 lg:sticky lg:top-0 lg:h-svh lg:overflow-y-auto lg:pt-[max(1rem,var(--top))] lg:overflow-x-hidden">
             {panel}
           </div>

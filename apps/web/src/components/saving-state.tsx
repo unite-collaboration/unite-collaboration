@@ -59,7 +59,7 @@ function LastEdit({ entity }: { entity: LocalEntity }) {
 }
 
 const Quiet = ({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) => (
-  <span className="flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full border px-2 text-muted-foreground/80 text-xs max-md:border-transparent max-md:px-1">
+  <span className="flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full border px-2 text-muted-foreground text-xs max-md:border-transparent max-md:px-1">
     <Icon aria-hidden="true" className="size-3 shrink-0" />
     <span className="max-md:sr-only">{children}</span>
   </span>

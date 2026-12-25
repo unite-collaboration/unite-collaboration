@@ -128,6 +128,24 @@ final class FlowTests: XCTestCase {
       press(entry)
       XCTAssert(entry.waitForNonExistence(timeout: 10))
       picture("task")
+    #else
+      // From the menus of the Mac.
+      app.typeKey("n", modifierFlags: .command)
+      let cancel = app.webViews.buttons.matching(named("Cancel")).firstMatch
+      XCTAssert(cancel.waitForExistence(timeout: 20), "The menu makes no new task")
+      picture("new task")
+      press(cancel)
+      XCTAssert(cancel.waitForNonExistence(timeout: 10))
+      let count = app.windows.count
+      app.typeKey("n", modifierFlags: [.command, .shift])
+      let isOpen = XCTNSPredicateExpectation(
+        predicate: NSPredicate { [app] _, _ in MainActor.assumeIsolated { app.windows.count > count } }, object: nil)
+      wait(for: [isOpen], timeout: 20)
+      XCTAssert(app.windows.firstMatch.webViews.switches.firstMatch.waitForExistence(timeout: 60))
+      picture("another window")
+      app.menuBars.menuBarItems["Go"].click()
+      picture("menu")
+      app.typeKey(.escape, modifierFlags: [])
     #endif
   }
 

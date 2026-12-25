@@ -6,6 +6,7 @@ import {
   type MouseEvent,
   type ReactNode,
   type TouchEvent,
+  useRef,
   useState,
 } from "react";
 import { Button } from "@/components/ui/button";
@@ -207,17 +208,23 @@ export function RecordMenuArea({ className, children }: MenuAreaProps) {
   const { actionsOf, drawers } = useActions();
   const [entity, setEntity] = useState<LocalEntity>();
 
+  const pressed = useRef<HTMLElement>(null);
+
   type BaseEvent = { preventBaseUIHandler: () => void };
   function look(event: (MouseEvent | TouchEvent) & BaseEvent) {
     const target = event.target as Element;
     const id = target.closest<HTMLElement>("[data-record]")?.dataset.record;
     const found = id && event.currentTarget.contains(target) ? client.get(id) : undefined;
-    if (found && !isText(target)) setEntity(found);
-    else event.preventBaseUIHandler();
+    if (found && !isText(target)) {
+      setEntity(found);
+      pressed.current = target.closest<HTMLElement>("[data-record]");
+    } else event.preventBaseUIHandler();
   }
 
   /** The browser still takes it for a tap when the finger lets go, on the link or beside the menu. */
   function onOpenChange(open: boolean, { event }: { event: Event }) {
+    // So that nobody has to guess what the menu is about.
+    pressed.current?.toggleAttribute("data-has-menu", open);
     if (!open || event.type !== "touchstart") return;
     feelPress();
     const letGo = (end: Event) => end.cancelable && end.preventDefault();

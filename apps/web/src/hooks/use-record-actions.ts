@@ -11,10 +11,13 @@ import {
   PanelRightOpenIcon,
   PanelTopOpenIcon,
   PlusIcon,
+  ShareIcon,
+  SquareArrowOutUpRightIcon,
   Trash2Icon,
   UserIcon,
 } from "lucide-react";
 import { toast } from "@/components/ui/toast";
+import { canOpenWindows, isInApp } from "@/lib/app";
 import { describeDay, type Field, fieldOf, nameOfOption } from "@/lib/fields";
 import { language, t } from "@/lib/i18n";
 import { hrefOf, nameWithin, newNameOf, sectionOf, titleOf } from "@/lib/links";
@@ -22,6 +25,7 @@ import { typeIcons } from "@/lib/navigation";
 import { isPageOf, navigate, openBeside } from "@/lib/route";
 import { rememberedActor } from "@/lib/session";
 import { useChange } from "./use-change";
+import { useIsPhone } from "./use-mobile";
 import { useRemove } from "./use-remove";
 import { useClient } from "./use-sync";
 import { today } from "./use-today";
@@ -111,6 +115,7 @@ export function useRecordActions(
   const client = useClient();
   const remove = useRemove();
   const saveChange = useChange();
+  const isPhone = useIsPhone();
 
   const optionsOf = (field: Field, current: string): Choosable[] => {
     const none = field.required ? [] : [{ id: "", label: t("None") }];
@@ -217,7 +222,8 @@ export function useRecordActions(
                 navigate(href);
               },
             },
-            ...(type !== "conversation"
+            // On a phone, there is no side.
+            ...(type !== "conversation" && !isPhone
               ? [
                   {
                     id: "beside",
@@ -262,6 +268,30 @@ export function useRecordActions(
                 label: t("History"),
                 icon: HistoryIcon,
                 run: () => onHistory(entity),
+              },
+            ]
+          : []),
+        ...(!isPhone && canOpenWindows()
+          ? [
+              {
+                id: "window",
+                label: isInApp() ? t("Open in new window") : t("Open in new tab"),
+                icon: SquareArrowOutUpRightIcon,
+                run: () => void window.open(new URL(href, location.href), "_blank", "noopener"),
+              },
+            ]
+          : []),
+        ...("share" in navigator
+          ? [
+              {
+                id: "share",
+                label: t("Share…"),
+                icon: ShareIcon,
+                // Whoever changes their mind has done nothing wrong.
+                run: () =>
+                  navigator
+                    .share({ title, url: new URL(href, location.href).href })
+                    .catch(() => {}),
               },
             ]
           : []),

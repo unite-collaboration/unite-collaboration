@@ -6,19 +6,28 @@ import {
   missingFor,
 } from "@unite/contracts";
 import { PaperclipIcon, PlusIcon, XIcon } from "lucide-react";
-import { type FormEvent, type KeyboardEvent, lazy, Suspense, useRef, useState } from "react";
+import {
+  type FormEvent,
+  type KeyboardEvent,
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { type DraftFile, useCreate } from "@/hooks/use-create";
@@ -39,6 +48,15 @@ import { t } from "@/lib/i18n";
 import { newNameOf } from "@/lib/links";
 import { AnyInput, maxLengthOf } from "./field-input";
 import { DropZone } from "./file-drop";
+import {
+  Panel,
+  PanelClose,
+  PanelContent,
+  PanelDescription,
+  PanelFooter,
+  PanelHeader,
+  PanelTitle,
+} from "./panel";
 
 /** The editor is large, so it only comes when somebody makes something. */
 const DraftEditor = lazy(() => import("./draft-editor"));
@@ -103,19 +121,50 @@ export function CreateDialog({
   ...form
 }: CreateDialogProps) {
   const start = useRef<HTMLTextAreaElement>(null);
+  const [hasContent, setHasContent] = useState(false);
+  const [isAsking, setIsAsking] = useState(false);
+  const close = () => {
+    setIsAsking(false);
+    setHasContent(false);
+    onOpenChange(false);
+  };
+  /** Nobody should lose what they wrote because a finger slipped. Whoever cancels means it. */
+  const change = (next: boolean, isDecided: boolean) => {
+    if (next) onOpenChange(true);
+    else if (hasContent && !isDecided) setIsAsking(true);
+    else close();
+  };
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
+    <Panel open={open} onOpenChange={change}>
+      <PanelContent
         initialFocus={start}
-        className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-xl"
+        hasClose={false}
+        isTall
+        className="data-[side=right]:sm:max-w-xl"
       >
-        <SheetHeader className="pb-2">
-          <SheetTitle className="font-normal text-muted-foreground text-sm">{title}</SheetTitle>
-          {description && <SheetDescription>{description}</SheetDescription>}
-        </SheetHeader>
-        <CreateForm type={type} start={start} onDone={() => onOpenChange(false)} {...form} />
-      </SheetContent>
-    </Sheet>
+        <PanelHeader className="pb-2">
+          <PanelTitle className="font-normal text-muted-foreground text-sm">{title}</PanelTitle>
+          {description && <PanelDescription>{description}</PanelDescription>}
+        </PanelHeader>
+        <CreateForm type={type} start={start} onDone={close} onChange={setHasContent} {...form} />
+      </PanelContent>
+      <AlertDialog open={isAsking} onOpenChange={setIsAsking}>
+        <AlertDialogContent className="shadow-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("Throw away what you have written?")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("It has not been created yet, and nothing of it is kept.")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("Keep writing")}</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={close}>
+              {t("Throw away")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </Panel>
   );
 }
 
@@ -124,6 +173,8 @@ interface CreateFormProps
   start: { current: HTMLTextAreaElement | null };
   onCreated?: ((id: string) => void) | undefined;
   onDone: () => void;
+  /** Whether there is anything somebody would miss. */
+  onChange: (hasContent: boolean) => void;
 }
 
 function startValues({
@@ -140,13 +191,19 @@ function startValues({
 }
 
 function CreateForm(props: CreateFormProps) {
-  const { type, preset = {}, sourceId, suggest, start, onCreated, onDone } = props;
+  const { type, preset = {}, sourceId, suggest, start, onCreated, onDone, onChange } = props;
   const [values, setValues] = useState(() => startValues({ type, preset, suggest }));
   const [files, setFiles] = useState<DraftFile[]>([]);
   const [isChecked, setIsChecked] = useState(false);
   const { create, draft, isBusy } = useCreate(type, sourceId);
   const inText = useUrlsIn(draft);
+  useEffect(() => {
+    const mark = () => onChange(true);
+    draft.on("update", mark);
+    return () => draft.off("update", mark);
+  }, [draft, onChange]);
   const add = (file: File) => {
+    onChange(true);
     const url = URL.createObjectURL(file);
     setFiles((current) => [...current, { file, url }]);
     return url;
@@ -154,8 +211,10 @@ function CreateForm(props: CreateFormProps) {
   /** While the drawer closes, the shortcut would still make the same thing again. */
   const isSent = useRef(false);
   const title = titleFieldOf(type);
-  const change = (name: string, value: string) =>
+  const change = (name: string, value: string) => {
+    onChange(true);
     setValues((current) => ({ ...current, [name]: value }));
+  };
   const read = (field: AnyField) => fromInput(field, values[field.name] ?? "");
   /** All of it the way it would be made. */
   const known = {
@@ -309,13 +368,13 @@ function CreateForm(props: CreateFormProps) {
           ))}
         </ul>
       </div>
-      <SheetFooter className="flex-row justify-end border-t py-4">
-        <SheetClose render={<Button variant="outline" />}>{t("Cancel")}</SheetClose>
+      <PanelFooter className="flex-row justify-end border-t py-4">
+        <PanelClose render={<Button variant="outline" />}>{t("Cancel")}</PanelClose>
         <Button type="submit" disabled={isBusy}>
           {isBusy && <Spinner data-icon="inline-start" />}
           {t("Create")}
         </Button>
-      </SheetFooter>
+      </PanelFooter>
     </form>
   );
 }

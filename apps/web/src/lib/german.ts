@@ -273,7 +273,7 @@ export const german = {
   "How it works": "So geht es",
   "Set up your Claude": "Deinen Claude einrichten",
   "Drop the transcript here": "Transkript hierher ziehen",
-  "or click to choose it: .txt, .vtt or .srt": "oder klicken und auswählen: .txt, .vtt oder .srt",
+  "or click to choose it: {types}": "oder klicken und auswählen: {types}",
   "Whatever recorded the meeting can usually save it as text. Claude can add it, too.":
     "Womit das Meeting aufgenommen wurde, kann es meist als Text speichern. Auch Claude kann es hinzufügen.",
   "unite cannot listen to recordings. Drop the text that was made of it.":
@@ -533,7 +533,6 @@ export const german = {
   "Language and theme": "Sprache und Design",
   "Last used {day}": "Zuletzt verwendet am {day}",
   Light: "Hell",
-  "Like the browser": "Wie im Browser",
   "Like the rest of this device": "Wie der Rest dieses Geräts",
   Members: "Mitglieder",
   "On this device": "Auf diesem Gerät",
@@ -1024,4 +1023,34 @@ export const german = {
   "Plus {n} recurring expenses:": "Dazu kommen {n} wiederkehrende Ausgaben:",
   "Plus {n} recurring income:": "Dazu kommt {n} wiederkehrende Einnahme:",
   "Plus {n} recurring incomes:": "Dazu kommen {n} wiederkehrende Einnahmen:",
+  "Throw away what you have written?": "Verwerfen, was du geschrieben hast?",
+  "It has not been created yet, and nothing of it is kept.":
+    "Es ist noch nicht angelegt, und nichts davon bleibt erhalten.",
+  "Keep writing": "Weiterschreiben",
+  "Throw away": "Verwerfen",
+  "Filter ({n})": "Filter ({n})",
+  Filter: "Filter",
+  "Sort by": "Sortieren nach",
+  "Usual order": "Übliche Reihenfolge",
+  Downwards: "Absteigend",
+  Upwards: "Aufsteigend",
+  "Share…": "Teilen…",
+  "Choose files": "Dateien auswählen",
+  "Write something": "Schreib etwas",
+  "It starts at {start} and ends at {end}. The lowest point is {lowest}, in the week from {day}.":
+    "Er beginnt bei {start} und endet bei {end}. Der tiefste Stand ist {lowest}, in der Woche ab {day}.",
+  "Nothing to redo": "Nichts zu wiederholen",
+  "Nothing to undo": "Nichts rückgängig zu machen",
+  "Done again: {title}": "Wiederholt: {title}",
+  "Undone: {title}": "Rückgängig gemacht: {title}",
+  "Open again: {title}": "Wieder offen: {title}",
+  "Delete account": "Konto löschen",
+  "Delete account…": "Konto löschen…",
+  "Delete your account for good?": "Dein Konto endgültig löschen?",
+  "Nobody can bring it back. If you sign in again later, you start as somebody new.":
+    "Niemand kann es zurückholen. Wenn du dich später wieder anmeldest, fängst du neu an.",
+  "Deletes your address, your picture, what you allowed at Google and the access of all your devices and of your Claude. What you wrote belongs to the workspace and stays there, with your name.":
+    "Löscht deine Adresse, dein Bild, was du bei Google erlaubt hast und den Zugang aller deiner Geräte und deines Claude. Was du geschrieben hast, gehört zum Workspace und bleibt dort, mit deinem Namen.",
+  "Open in new window": "In neuem Fenster öffnen",
+  "Open in new tab": "In neuem Tab öffnen",
 } as const satisfies Record<string, string>;

@@ -72,7 +72,7 @@
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  --muted-foreground: oklch(0.52 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
@@ -217,15 +217,6 @@
     mask-image: linear-gradient(black calc(100% - 1.5rem), transparent);
     pointer-events: none;
   }
-  /* Like every sheet of the system, below its bar and with round corners. */
-  [data-slot="sheet-content"]:is([data-side="right"], [data-side="left"]) {
-    /* It is in front of the tabs. */
-    --bottom: env(safe-area-inset-bottom, 0px);
-    top: calc(var(--top) + 0.5rem);
-    height: auto;
-    border-radius: 1.75rem 1.75rem 0 0;
-    overflow: hidden;
-  }
 }
 
 /* A finger that rests on a record opens its menu. The system would select its text or show where a link leads. */
@@ -237,8 +228,75 @@
   }
 }
 
+/* What the open menu is about. */
+[data-record][data-has-menu] {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+  background: var(--muted);
+}
+
+/* Over the page, the sidebar is as wide as next to it. */
+[data-slot="sidebar"][data-mobile="true"] {
+  width: min(20rem, 85vw);
+}
+
+/* The rest of what a finger can hit is around what people see. */
+@media (pointer: coarse) {
+  :is(
+    [data-slot="button"],
+    [data-slot="select-trigger"],
+    [data-slot="combobox-trigger"],
+    [data-slot="tabs-trigger"],
+    [data-slot="sidebar-menu-button"],
+    [data-slot="breadcrumb-link"]
+  )::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    translate: -50% -50%;
+  }
+  [data-slot="checkbox"]::after {
+    inset: calc((100% - 44px) / 2);
+  }
+}
+
+/* Who needs more contrast gets it from the colours, so that everything looks the same otherwise. */
+@media (prefers-contrast: more) {
+  :root {
+    --muted-foreground: oklch(0.38 0 0);
+    --border: oklch(0.6 0 0);
+    --input: oklch(0.55 0 0);
+    --ring: oklch(0.3 0 0);
+    --sidebar-border: oklch(0.6 0 0);
+  }
+  .dark {
+    --muted-foreground: oklch(0.86 0 0);
+    --border: oklch(1 0 0 / 45%);
+    --input: oklch(1 0 0 / 50%);
+    --ring: oklch(0.85 0 0);
+    --sidebar-border: oklch(1 0 0 / 45%);
+  }
+}
+
+/* What opens fades in and does not move. A page only waits for itself, so what turns around goes on turning. */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    --tw-enter-scale: 1;
+    --tw-exit-scale: 1;
+    --tw-enter-translate-x: 0;
+    --tw-enter-translate-y: 0;
+    --tw-exit-translate-x: 0;
+    --tw-exit-translate-y: 0;
+    scroll-behavior: auto;
+    transition-property: opacity, color, background-color, border-color, box-shadow;
+  }
+}
+
 /* A drawer comes on top of the page without hiding it: people still see where they were. */
-[data-slot="sheet-overlay"] {
+:is([data-slot="sheet-overlay"], [data-slot="drawer-overlay"]) {
   background: rgb(0 0 0 / 0.25);
   backdrop-filter: none;
 }
@@ -277,7 +335,13 @@
   header.app-drag {
     padding-right: max(1rem, calc(var(--bar-right) + 0.5rem));
   }
-  /* With the sidebar folded away, they are above the page. */
+  /* Without a sidebar next to it, they are above the page. */
+  @media (width < 64rem) {
+    :is(header.app-drag:not([data-beside]), [data-bar]) {
+      padding-left: max(1rem, calc(var(--bar-left) + 0.5rem));
+    }
+  }
+  /* With the sidebar folded away, too. */
   [data-slot="sidebar"][data-state="collapsed"]
     ~ [data-slot="sidebar-inset"]
     :is(header.app-drag:not([data-beside]), [data-bar]) {
@@ -546,10 +610,38 @@
   html {
     @apply font-sans;
   }
-  /* Everything is measured in rem, so on a phone all of it is a little larger, not only the text. */
-  @media (pointer: coarse) and (width < 48rem) {
+  /*
+   * Everything is measured in rem, so for a finger all of it is a little larger, not only the text. `theme.js` says how large
+   * people want text to be on an iPhone or iPad. What is around the text grows only half as much, so that enough fits.
+   */
+  @media (pointer: coarse) {
     html {
-      font-size: 112.5%;
+      --size: var(--system-text, 17px);
+      --spacing: calc(0.125rem + 2.125px);
+      font-size: var(--size);
+    }
+    @media (width < 48rem) {
+      html {
+        font-size: calc(var(--size) * 1.06);
+      }
+    }
+    /* What a finger can hit is 44 px high, however it looks. Here, so that whatever is placed somewhere stays there. */
+    :is([data-slot="button"], [data-slot="select-trigger"], [data-slot="combobox-trigger"]) {
+      position: relative;
+    }
+    :is([data-slot="input"], [data-slot="select-trigger"]:not([data-size="sm"])) {
+      min-height: 2.75rem;
+    }
+    :is(
+      [data-slot$="menu-item"],
+      [data-slot$="menu-sub-trigger"],
+      [data-slot$="-checkbox-item"],
+      [data-slot$="-radio-item"],
+      [data-slot="select-item"],
+      [data-slot="combobox-item"],
+      [data-slot="command-item"]
+    ) {
+      min-height: 2.75rem;
     }
   }
   /* With its own look, iOS adds the padding to the size of these, and they stick out. */

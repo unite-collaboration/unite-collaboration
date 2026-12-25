@@ -42,12 +42,16 @@ extension View {
   }
 
   /// The one thing to do on a screen.
-  @ViewBuilder func isMainButton() -> some View {
-    if #available(iOS 26, macOS 26, *) {
-      buttonStyle(.glassProminent)
-    } else {
-      buttonStyle(.borderedProminent)
+  func isMainButton() -> some View {
+    // Black, and white in the dark, like in the page.
+    Group {
+      if #available(iOS 26, macOS 26, *) {
+        foregroundStyle(Color("OnAccentColor")).buttonStyle(.glassProminent)
+      } else {
+        foregroundStyle(Color("OnAccentColor")).buttonStyle(.borderedProminent)
+      }
     }
+    .tint(Color("AccentColor"))
   }
 }
 
@@ -68,35 +72,26 @@ extension View {
         if isAsking {
           AddServerView(link: store.unknown, onAdd: add)
             .id(store.unknown?.server)
-            .overlay(alignment: .topLeading) { if !store.accounts.isEmpty { back } }
+            .toolbar { if !store.accounts.isEmpty { back } }
         } else {
           overview
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .background { Rectangle().fill(.background).ignoresSafeArea() }
-      .animation(.snappy, value: isAsking)
       .asksToRemove($removing, from: store)
     }
 
     private var overview: some View {
-      ScrollView {
-        VStack(spacing: 24) {
-          Image("Mark").resizable().scaledToFit().frame(width: 80, height: 80).accessibilityHidden(true)
-          Text("Your accounts").font(.title2.bold())
-          VStack(spacing: 8) {
-            ForEach(store.accounts) { account in row(account) }
-          }
+      List {
+        ForEach(store.accounts) { account in row(account) }
+      }
+      .toolbar {
+        ToolbarItem(placement: .primaryAction) {
           Button("Add account", systemImage: "plus") { isAdding = true }
-            .controlSize(.large)
+            .help("Add account")
             .accessibilityIdentifier("add-account")
         }
-        .frame(maxWidth: 380)
-        .padding(24)
-        .padding(.top, 24)
-        .frame(maxWidth: .infinity)
       }
-      .scrollBounceBehavior(.basedOnSize)
     }
 
     private func row(_ account: Account) -> some View {
@@ -109,9 +104,9 @@ extension View {
         }
         .buttonStyle(.plain)
         Menu {
-          Button("Remove…", systemImage: "trash", role: .destructive) { removing = account }
+          removeButton(account)
         } label: {
-          Image(systemName: "ellipsis").frame(width: 36, height: 36).contentShape(.rect)
+          Image(systemName: "ellipsis").frame(width: 28, height: 28).contentShape(.rect)
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
@@ -119,20 +114,21 @@ extension View {
         .foregroundStyle(.secondary)
         .accessibilityLabel("More about \(account.title)")
       }
-      .padding(.leading, 12)
-      .padding(.trailing, 6)
-      .padding(.vertical, 10)
-      .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 14))
+      .padding(.vertical, 6)
+      .contextMenu { removeButton(account) }
     }
 
-    private var back: some View {
-      Button("Back", systemImage: "chevron.backward") {
-        isAdding = false
-        store.unknown = nil
+    private func removeButton(_ account: Account) -> some View {
+      Button("Remove…", systemImage: "trash", role: .destructive) { removing = account }
+    }
+
+    private var back: some ToolbarContent {
+      ToolbarItem(placement: .navigation) {
+        Button("Back", systemImage: "chevron.backward") {
+          isAdding = false
+          store.unknown = nil
+        }
       }
-      .labelStyle(.iconOnly)
-      .controlSize(.large)
-      .padding()
     }
 
     private func add(_ server: ServerAddress) {

@@ -41,7 +41,20 @@ export default function BalanceChart({
       </CardHeader>
       <CardContent className="px-2 sm:px-6">
         <ChartContainer config={chartConfig} className="aspect-auto h-64 w-full">
-          <AreaChart data={weeks} accessibilityLayer>
+          <AreaChart
+            data={weeks}
+            accessibilityLayer
+            title={t("Balance")}
+            desc={t(
+              "It starts at {start} and ends at {end}. The lowest point is {lowest}, in the week from {day}.",
+              {
+                start: money(weeks[0]?.balance ?? 0, 0),
+                end: money(weeks.at(-1)?.balance ?? 0, 0),
+                lowest: money(lowest.balance, 0),
+                day: shortDay(lowest.from),
+              },
+            )}
+          >
             <defs>
               <linearGradient id="fill-balance" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="5%" stopColor="var(--color-balance)" stopOpacity={0.4} />

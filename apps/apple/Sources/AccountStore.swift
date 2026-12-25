@@ -14,6 +14,12 @@ final class AccountStore {
   /// a sheet in front of the page elsewhere.
   var isChoosing = false
 
+  #if os(macOS)
+    /// Somebody wants to see this in a window of its own.
+    var wantedWindow: PageAddress?
+    @ObservationIgnored private var extras: [Session] = []
+  #endif
+
   /// A link to a server that is not here yet. Somebody has to agree before it is added.
   var unknown: DeepLink?
 
@@ -62,16 +68,43 @@ final class AccountStore {
     if let session = sessions[account.id] { return session }
     let session = Session(account: account)
     session.onPerson = { [weak self] person in self?.rename(account.id, to: person) }
+    session.onPage = { [weak self] page in self?.remember(page, of: account.id) }
+    connect(session)
+    sessions[account.id] = session
+    return session
+  }
+
+  /// What every page can ask for, in whichever window it is.
+  private func connect(_ session: Session) {
+    let account = session.account
     session.onChoose = { [weak self] in self?.isChoosing = true }
+    #if os(macOS)
+      session.onWindow = { [weak self] page in self?.wantedWindow = PageAddress(account: account.id, page: page) }
+    #endif
     session.onLeave = { [weak self] url in
       // A link to another server that is here as well.
       guard let self, let link = DeepLink(url), self.account(for: link.server) != nil else { return false }
       self.open(link)
       return true
     }
-    sessions[account.id] = session
-    return session
   }
+
+  #if os(macOS)
+    /// A page of an account in a further window. It ends with the window, or with the account.
+    func extraSession(for address: PageAddress) -> Session? {
+      guard let account = accounts.first(where: { $0.id == address.account }) else { return nil }
+      let session = Session(account: account, isExtra: true)
+      connect(session)
+      session.open(address.page)
+      extras.append(session)
+      return session
+    }
+
+    func close(_ session: Session) {
+      extras.removeAll { $0 === session }
+      session.close()
+    }
+  #endif
 
   /// With a page, the way there goes on after signing in.
   @discardableResult
@@ -110,6 +143,18 @@ final class AccountStore {
     isChoosing = false
     currentId = id
     session(of: account).open(page)
+    showWindow(of: account, page: page)
+  }
+
+  /// From the icon of the app, or from a shortcut of the system.
+  func run(_ command: Command) {
+    guard let account = current else { return }
+    isChoosing = false
+    session(of: account).run(command)
+    showWindow(of: account, page: "/")
+  }
+
+  private func showWindow(of account: Account, page: String) {
     #if os(macOS)
       // Leads back here, and brings the window along if it was closed.
       NSApp.activate()
@@ -118,6 +163,14 @@ final class AccountStore {
         URL(string: link).map { _ = NSWorkspace.shared.open($0) }
       }
     #endif
+  }
+
+  /// Deals with something in the inbox from its notification, also while no page is open. Says whether the server did it.
+  func act(_ act: Notifications.Act, in id: UUID) async -> Bool {
+    guard let account = accounts.first(where: { $0.id == id }) else { return false }
+    let cookies = WKWebsiteDataStore(forIdentifier: id).httpCookieStore
+    let path = "/api/inbox/\(act.id.uuidString.lowercased())/\(act.reply == nil ? "done" : "reply")"
+    return await Session.ask(account.server, cookies: cookies, "POST", path, body: act.reply.map { ["text": $0] }) == 204
   }
 
   #if os(macOS)
@@ -139,6 +192,9 @@ final class AccountStore {
     await Notifications.shared.forget(account.id)
     let isHeard = await Session.signOut(of: account.server, cookies: data.httpCookieStore)
     sessions.removeValue(forKey: account.id)?.close()
+    #if os(macOS)
+      for session in extras where session.account.id == account.id { close(session) }
+    #endif
     accounts.removeAll { $0.id == account.id }
     // First, so that nothing is forgotten if the app ends now.
     if isHeard { leftovers.append(account.id) } else { unheard.append(Removed(account: account, on: .now)) }
@@ -181,6 +237,13 @@ final class AccountStore {
     guard let index = accounts.firstIndex(where: { $0.id == id }), accounts[index].person != person
     else { return }
     accounts[index].person = person
+    save()
+  }
+
+  private func remember(_ page: String?, of id: UUID) {
+    guard let index = accounts.firstIndex(where: { $0.id == id }), accounts[index].page != page
+    else { return }
+    accounts[index].page = page
     save()
   }
 

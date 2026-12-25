@@ -38,7 +38,8 @@ struct Tabs: Decodable, Equatable {
   /// Shows a page, with its tabs in front. There is only one page: it moves to whichever tab is open.
   final class PageController: UITabBarController, UITabBarControllerDelegate {
     private let webView: PageView
-    private var tabs: Tabs?
+    /// Not `tabs`: a tab bar controller has something of that name.
+    private var state: Tabs?
 
     init(webView: PageView) {
       self.webView = webView
@@ -56,9 +57,9 @@ struct Tabs: Decodable, Equatable {
     @available(*, unavailable) required init?(coder _: NSCoder) { nil }
 
     func update(_ new: Tabs?) {
-      guard new != tabs else { return }
-      let wasShown = tabs?.isShown ?? false
-      tabs = new
+      guard new != state else { return }
+      let wasShown = state?.isShown ?? false
+      state = new
       if let items = new?.tabs, !items.isEmpty {
         if viewControllers?.count != items.count {
           viewControllers = items.map { _ in PlaceController() }
@@ -86,9 +87,9 @@ struct Tabs: Decodable, Equatable {
 
     func tabBarController(_: UITabBarController, didSelect _: UIViewController) {
       placePage()
-      guard let items = tabs?.tabs, items.indices.contains(selectedIndex) else { return }
+      guard let items = state?.tabs, items.indices.contains(selectedIndex) else { return }
       let place = items[selectedIndex].place
-      tabs?.current = place
+      state?.current = place
       // The page goes there, or to its top if it is there already.
       webView.callAsyncJavaScript(
         "dispatchEvent(new CustomEvent('unite:tab', { detail: place }))", arguments: ["place": place],

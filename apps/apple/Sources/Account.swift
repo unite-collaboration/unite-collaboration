@@ -7,6 +7,8 @@ struct Account: Codable, Identifiable, Hashable, Sendable {
   let server: ServerAddress
   /// Who is signed in, to tell accounts apart. Nobody after signing out.
   var person: String?
+  /// Where they were last, to go on there at the next start.
+  var page: String?
 
   var title: String { person ?? server.name }
 }

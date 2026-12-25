@@ -32,6 +32,7 @@ struct MainView: View {
         openWindow(id: WindowName.accounts)
         dismissWindow(id: WindowName.main)
       }
+      .opensWindows(of: store)
       .onOpenURL { url in DeepLink(url).map(store.open) }
       .task { await store.clean() }
     #else
@@ -63,6 +64,52 @@ struct MainView: View {
 }
 
 #if os(macOS)
+  /// A page in a window of its own. Each of them is new, also for the same page.
+  struct PageAddress: Codable, Hashable {
+    var id = UUID()
+    let account: UUID
+    let page: String
+  }
+
+  struct PageWindow: View {
+    let store: AccountStore
+    let address: PageAddress
+    @State private var session: Session?
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+      Group {
+        if let session { SessionView(session: session).ignoresSafeArea() } else { Color.clear }
+      }
+      .frame(minWidth: 480, minHeight: 400)
+      .navigationTitle(session?.account.title ?? "unite")
+      .opensWindows(of: store)
+      .onAppear { if session == nil { session = store.extraSession(for: address) } }
+      .onDisappear { session.map(store.close) }
+      .onChange(of: store.accounts.contains { $0.id == address.account }, initial: true) { _, isThere in
+        if !isThere { dismiss() }
+      }
+    }
+  }
+
+  extension View {
+    /// Only a view can do that, and any window that is there does.
+    fileprivate func opensWindows(of store: AccountStore) -> some View { modifier(WindowOpener(store: store)) }
+  }
+
+  private struct WindowOpener: ViewModifier {
+    let store: AccountStore
+    @Environment(\.openWindow) private var openWindow
+
+    func body(content: Content) -> some View {
+      content.onChange(of: store.wantedWindow) { _, wanted in
+        guard let wanted, store.wantedWindow != nil else { return }
+        store.wantedWindow = nil
+        openWindow(id: WindowName.page, value: wanted)
+      }
+    }
+  }
+
   /// The overview in a window of its own. It closes when somebody has chosen.
   struct AccountsWindow: View {
     let store: AccountStore
@@ -71,7 +118,7 @@ struct MainView: View {
 
     var body: some View {
       AccountsView(store: store, onOpen: showPage)
-        .frame(width: 460, height: 560)
+        .frame(width: 460, height: 480)
         .onOpenURL { url in
           guard let link = DeepLink(url) else { return }
           store.open(link)
@@ -98,6 +145,8 @@ struct SessionView: View {
       .ignoresSafeArea(.container, edges: .vertical)
       .background { (session.pageColor ?? .clear).ignoresSafeArea() }
       .preferredColorScheme(session.scheme)
+      // For the menus.
+      .focusedSceneValue(\.session, session)
       .overlay { if session.isUnreachable { unreachable } }
       .quickLookPreview($session.preview)
   }

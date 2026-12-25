@@ -66,6 +66,14 @@ interface AnyInputProps
 
 const inputTypes = { day: "date", moment: "datetime-local" } as const;
 
+/** What a phone offers to type with. It corrects nothing where every letter counts. */
+const exact = { autoCapitalize: "none", autoCorrect: "off", spellCheck: false } as const;
+const keyboards: Record<string, ComponentProps<typeof Input>> = {
+  email: { inputMode: "email", ...exact },
+  phone: { inputMode: "tel" },
+  website: { inputMode: "url", ...exact },
+};
+
 /** The right kind of input for a field, whether the record exists already or not. */
 export function AnyInput({
   type,
@@ -124,6 +132,7 @@ export function AnyInput({
     case "text":
       return (
         <Input
+          {...keyboards[field.name]}
           maxLength={maxLengthOf(type, field)}
           autoComplete="off"
           placeholder={placeholder}

@@ -3,7 +3,7 @@ import { hasTabsInApp, onTabInApp, tellTabs } from "@/lib/app";
 import { hasTabs, type PlaceName, places, tabOf, tabs } from "@/lib/navigation";
 import { navigate, useAddress, useRoute } from "@/lib/route";
 import { useTheme } from "@/lib/theme";
-import { useIsMobile } from "./use-mobile";
+import { useIsPhone } from "./use-mobile";
 import { useNews } from "./use-news";
 
 const ON_TOP =
@@ -28,9 +28,12 @@ function useIsCovered() {
   return isCovered;
 }
 
+const calmly = () =>
+  matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+
 /** Goes to a tab. Who is there already gets to its top, as in every app. */
 export function openTab(place: PlaceName, route: string) {
-  if (route === `/${place}`) scrollTo({ top: 0, behavior: "smooth" });
+  if (route === `/${place}`) scrollTo({ top: 0, behavior: calmly() });
   else navigate(`/${place}`);
 }
 
@@ -41,12 +44,12 @@ export function openTab(place: PlaceName, route: string) {
 export function useTabs() {
   const route = useRoute();
   const { section, id } = useAddress();
-  const isMobile = useIsMobile();
+  const isPhone = useIsPhone();
   const news = useNews();
   const theme = useTheme();
   const isCovered = useIsCovered();
-  const isShown = isMobile && hasTabs(section, id);
-  const current = tabOf(section);
+  const isShown = isPhone && hasTabs(section, id);
+  const current = tabOf(section, id);
   const shown = tabs.map(({ place, symbol }) => ({
     place,
     symbol,

@@ -10,7 +10,8 @@ import {
   type EntityDataByType,
   type Language,
 } from "@unite/contracts";
-import { and, asc, eq, inArray, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { Subscription } from "rxjs";
 import { ActorsService } from "../actors/actors.service.js";
 import { Loop } from "../background/loop.js";
@@ -112,8 +113,15 @@ export class AlertsService implements OnApplicationBootstrap, OnApplicationShutd
     const [news] = await this.describe([due.id], due.news);
     let result = { reached: [] as string[], complete: true };
     if (news) {
-      const { recipientId, title, text } = news;
-      result = await this.push.send(recipientId, { id: due.id, title, text }, due.reached);
+      const { recipientId, title, text, language } = news;
+      const message = {
+        id: due.id,
+        title,
+        text,
+        language,
+        badge: await this.countOpen(recipientId),
+      };
+      result = await this.push.send(recipientId, message, due.reached);
     }
     const isOver = result.complete || due.attempts >= MAX_PUSH_ATTEMPTS;
     await this.db
@@ -123,6 +131,25 @@ export class AlertsService implements OnApplicationBootstrap, OnApplicationShutd
         and(eq(alert.notificationId, due.id), eq(alert.pushAt, sql`${due.claim}::timestamptz`)),
       );
     return true;
+  }
+
+  /** The same number as in the app. */
+  private async countOpen(recipientId: string) {
+    const about = alias(entity, "about");
+    const [row] = await this.db
+      .select({ open: count() })
+      .from(notification)
+      .innerJoin(entity, eq(entity.id, notification.id))
+      .innerJoin(about, eq(about.id, notification.aboutId))
+      .where(
+        and(
+          eq(notification.recipientId, recipientId),
+          eq(notification.done, false),
+          isNull(entity.deletedAt),
+          isNull(about.deletedAt),
+        ),
+      );
+    return row?.open ?? 0;
   }
 
   /** One email per person with everything that is still open, so that nobody gets ten. */
@@ -218,6 +245,7 @@ export class AlertsService implements OnApplicationBootstrap, OnApplicationShutd
           id: entry.id,
           recipientId: recipient.id,
           recipientName: recipient.name,
+          language,
           title: phrases[language][reason](name),
           text: [subject, said && describeData(said.data).text]
             .filter(Boolean)
