@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { hasTabsInApp, onTabInApp, tellTabs } from "@/lib/app";
+import { t } from "@/lib/i18n";
 import { hasTabs, type PlaceName, places, tabOf, tabs } from "@/lib/navigation";
 import { navigate, useAddress, useRoute } from "@/lib/route";
+import { searchFor } from "@/lib/search";
 import { useTheme } from "@/lib/theme";
 import { useFace } from "./use-face";
 import { useIsPhone } from "./use-mobile";
@@ -34,8 +36,10 @@ const calmly = () =>
   matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
 
 /** Goes to a tab. Who is there already gets to its top, as in every app. */
-export function openTab(place: PlaceName, route: string) {
-  if (route === `/${place}`) scrollTo({ top: 0, behavior: calmly() });
+export function openTab(place: PlaceName | "search", route: string) {
+  // It has no page: it opens over whatever is there.
+  if (place === "search") searchFor("");
+  else if (route === `/${place}`) scrollTo({ top: 0, behavior: calmly() });
   else navigate(`/${place}`);
 }
 
@@ -72,6 +76,8 @@ export function useTabs() {
       // The face alone says whose page it is.
       ...(place === "profile" && face && { image: face }),
     })),
+    // Next to them, in a place of its own.
+    search: t("Search"),
     current,
     isShown,
     isCovered,
@@ -79,7 +85,7 @@ export function useTabs() {
   });
   useEffect(() => tellTabs(state), [state]);
   useEffect(() => () => tellTabs(JSON.stringify({ isShown: false })), []);
-  useEffect(() => onTabInApp((place) => openTab(place as PlaceName, route)), [route]);
+  useEffect(() => onTabInApp((place) => openTab(place as PlaceName | "search", route)), [route]);
 
   return { tabs: shown, current, route, isShown: isShown && !hasTabsInApp() };
 }

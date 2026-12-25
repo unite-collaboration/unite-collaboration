@@ -61,7 +61,7 @@
       scale: 0.97;
     }
   }
-  [data-slot="tab-bar"] a {
+  [data-slot="tab-bar"] [data-tab] {
     transition:
       scale 200ms var(--spring),
       background-color 200ms,

@@ -6,8 +6,9 @@ description: One app for all your servers and accounts.
 
 The app shows the same unite as the browser. What it adds: several servers and accounts next to each other.
 
-On an iPhone, your face, _Today_, _Messages_ and _Content_ are at the bottom. Your face leads to your _Profile_. It has your inbox, with the number of what is new, your
-settings and your account, and _Content_ everything else, including the search. In the browser of any phone it is the same. An iPad and a
+On an iPhone, your face, _Today_, _Messages_, _Content_ and the search are at the bottom. Put a finger on one to see its name, and slide to
+the one you want. Your face leads to your _Profile_. It has your inbox, with the number of what is new, your
+settings and your account, and _Content_ everything else. In the browser of any phone it is the same. An iPad and a
 Mac have the sidebar. Where an iPad is held upright, it lies over the page and goes away once you have chosen.
 
 Text follows the size you have set on the device.

@@ -189,8 +189,9 @@ Deutsch oder Englisch, von sich aus wie der Browser, umstellbar in den Settings.
 
 ## Am Telefon
 
-Unten sind vier Tabs: **Profil, Heute, Nachrichten, Inhalte**. „Profil“ ist nur das eigene Gesicht, ohne Wort, und in Rot, wie viel im Eingang neu ist. Dort
-sind der Eingang, die persönlichen Einstellungen und der Account. „Inhalte“ ist eine Seite mit der Suche und allem Übrigen, in den Gruppen der
+Unten sind vier Tabs, **Profil, Heute, Nachrichten, Inhalte**, und die **Suche**. Es sind nur Symbole: Der Name erscheint darüber, solange ein Finger darauf
+liegt oder darüber gleitet. Der offene Tab ist gefüllt. In der App ist die Suche ein eigener runder Knopf daneben, wie bei iOS üblich, im Browser der letzte Platz in der Leiste. „Profil“ ist das eigene Gesicht, und in Rot, wie viel im Eingang neu ist. Dort
+sind der Eingang, die persönlichen Einstellungen und der Account. „Inhalte“ ist eine Seite mit allem Übrigen, in den Gruppen der
 Seitenleiste. Oben rechts bleibt Platz für das, was man auf der Seite tun kann; Eingang und Profil dort hatten wir ausprobiert und verworfen.
 
 - Auf allem anderen steht oben links ein Pfeil. Er führt dorthin, woher jemand kam, sonst zur Liste.

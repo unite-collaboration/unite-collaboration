@@ -24,7 +24,9 @@ make something look different only on iOS.
 
 - A tablet is used mostly across. Design for that first, then for upright.
 - What depends on the finger asks for `pointer: coarse` or `hasFinger`, never for the width: a tablet is wide and has fingers.
-- Tabs are _Profile_, _Today_, _Messages_ and _Content_. _Profile_ is only the face, with a name for screen readers. No fifth tab: new places go into
+- Tabs are _Profile_, _Today_, _Messages_ and _Content_, then the search. _Profile_ is the face. They are icons without names. The name appears above a tab
+  as long as a finger is on it, also while it slides along, and screen readers always read it. The one that is open is filled. In the app for iOS, the system shows the search as
+  a button apart from the others, elsewhere it is in the same bar. It opens over the page. No other tabs: new places go into
   `navigation.ts` and appear in the sidebar and under _Content_. Tabs stay on a record, and are gone only in a conversation.
 
 ## The frame of a page
@@ -61,7 +63,7 @@ make something look different only on iOS.
 - Sizes are in `rem`, never in `px`: text follows the size somebody has set on the device. No text below 11 px.
 - When it gets narrow or text gets large, break lines and put labels above their fields. Never cut off an amount, a title in its own header, or a button.
   Badges and table cells may be cut, because the whole is one click away.
-- Inter for all text, Lucide for all icons, on every device. Only the native tabs of the app use SF Symbols.
+- Inter for all text, Lucide for all icons, on every device, also in the native tabs (`Tab-…` in `Assets.xcassets`).
 
 ## Colour
 
@@ -95,7 +97,7 @@ All of it is in `motion.css`. It is subtle and answers somebody:
 ## Decided, do not change without asking
 
 Inter and Lucide instead of the fonts and icons of the system. A setting for light and dark. An opaque sidebar with a fixed width. No tabs on tablets.
-No text below the face in the tabs. No "More": it is called _Content_. No projects or documents inside the sidebar. New records in a panel, never in a small window.
+No names below the icons in the tabs, although Apple recommends them. No "More": it is called _Content_. No projects or documents inside the sidebar. New records in a panel, never in a small window.
 
 ## Before you are done
 

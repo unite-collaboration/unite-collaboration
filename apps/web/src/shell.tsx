@@ -15,7 +15,7 @@ import { useKeepPush, useNotifyWhileOpen } from "@/hooks/use-push";
 import { useSync } from "@/hooks/use-sync";
 import { useUndoKeys } from "@/hooks/use-undo";
 import { sections } from "@/lib/links";
-import { useAddress } from "@/lib/route";
+import { useAddress, useRoute } from "@/lib/route";
 import { onSearchWanted } from "@/lib/search";
 import { ContentPage } from "@/pages/content";
 import { FilesPage } from "@/pages/files";
@@ -47,6 +47,7 @@ export function Shell() {
 
 function Frame() {
   const [search, setSearch] = useState({ open: false, words: "" });
+  const route = useRoute();
   const openSearch = useCallback(() => setSearch({ open: true, words: "" }), []);
   useNotifyWhileOpen();
   useBadge();
@@ -54,6 +55,9 @@ function Frame() {
   useWhereabouts();
 
   useEffect(() => onSearchWanted((words) => setSearch({ open: true, words })), []);
+
+  // Whoever gets somewhere else meanwhile, such as with a notification, wants to see that.
+  useEffect(() => setSearch((current) => ({ ...current, open: false })), [route]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

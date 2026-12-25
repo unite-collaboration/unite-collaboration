@@ -102,7 +102,7 @@ function Results({ words: start, onDone, onCreate }: ResultsProps) {
       />
       {/* Never much smaller than before somebody typed, so that the window does not jump. */}
       <CommandList className="max-h-[min(70vh,36rem)] min-h-[min(50vh,24rem)]">
-        {/* On a phone, all of them are on the page that the search is opened from. */}
+        {/* On a phone, there is a page with all of them. */}
         {goTo.length > 0 && (
           <CommandGroup heading={t("Go to")} className={cn(tiles, !text && "max-md:hidden")}>
             {goTo.map(([name, { title, icon: Icon }]) => (

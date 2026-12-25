@@ -83,6 +83,14 @@ final class FlowTests: XCTestCase {
           XCTAssert(app.webViews.staticTexts[tab].firstMatch.waitForExistence(timeout: 20), "\(tab) did not open")
           picture("tab \(tab)")
         }
+        // As long as the name of the tab is there.
+        press(app.tabBars.buttons["Messages"])
+        picture("name of a tab", quickly: true)
+        press(app.tabBars.buttons["Search"])
+        let field = app.webViews.descendants(matching: .any)
+          .matching(NSPredicate(format: "label == 'Search' OR placeholderValue == 'Search in everything'")).firstMatch
+        XCTAssert(field.waitForExistence(timeout: 20), "The search did not open")
+        picture("search")
       }
     #endif
 
@@ -370,9 +378,9 @@ final class FlowTests: XCTestCase {
     #endif
   }
 
-  private func picture(_ name: String) {
+  private func picture(_ name: String, quickly: Bool = false) {
     // For what moves.
-    RunLoop.current.run(until: .now + 1)
+    if !quickly { RunLoop.current.run(until: .now + 1) }
     step += 1
     let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
     picture.name = String(format: "%02d %@", step, name)

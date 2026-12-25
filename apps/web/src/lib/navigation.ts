@@ -78,7 +78,10 @@ export const navigation: { label?: string; places: PlaceName[] }[] = [
 /** Out of the way at the bottom, or after everything else where there is no room. */
 export const secondary: PlaceName[] = ["trash", "settings"];
 
-/** On a phone, at the bottom instead of the sidebar. `symbol` is what the app for iOS shows, by its name in SF Symbols. */
+/**
+ * On a phone, at the bottom instead of the sidebar. The search is next to them.
+ * `symbol` is what an app for iOS shows that has no picture for a tab, by its name in SF Symbols.
+ */
 export const tabs: { place: PlaceName; symbol: string }[] = [
   { place: "profile", symbol: "person.crop.circle.fill" },
   { place: "today", symbol: "sun.max.fill" },
