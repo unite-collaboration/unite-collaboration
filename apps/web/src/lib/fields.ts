@@ -69,7 +69,11 @@ const labels: Record<string, string> = {
 };
 
 /** Where one type has a better name for it. */
-const labelsOfType: Record<string, string> = { "task.parentId": "Main task" };
+const labelsOfType: Record<string, string> = {
+  "task.parentId": "Main task",
+  "project.goalId": "Contributes to",
+  "idea.goalId": "Contributes to",
+};
 
 /** Where nothing says something as well. */
 const noneOf: Record<string, string> = { "line_item.rhythm": "Once" };

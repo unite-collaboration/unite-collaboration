@@ -28,6 +28,7 @@ export function ProjectTasks({ projectId }: { projectId: string }) {
             type="task"
             entities={tasks}
             columns={["status", "assigneeId", "dueOn"]}
+            isNarrow
             search={searchOf({ project: projectId })}
           />
         </>

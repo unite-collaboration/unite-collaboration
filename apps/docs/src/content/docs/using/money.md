@@ -23,6 +23,8 @@ description: From an opportunity to a proposal, to money in the bank, to what is
 - **Proposals** are listed on the page of an opportunity, and _New proposal_ makes one that knows the company and the contact.
 - **Won?** unite offers to start the project, with the company, the contact and the person responsible. From then on, each
   leads to the other.
+- **The page of a company or a contact** begins with what is going on: projects, open opportunities, proposals, and payments that have not
+  arrived yet. The latest comment and what they said last are there, too, so that one look is enough before a call.
 
 ## After a proposal was sent
 
@@ -31,7 +33,7 @@ description: From an opportunity to a proposal, to money in the bank, to what is
 - **Accepted:** the page of the proposal offers what usually comes next: to mark the opportunity as won, to plan the payment, and to start the
   project. Everything known is filled in and can be changed first. What is charged again and again becomes a recurring payment.
   Payments you planned before there was a project become part of it. For each payment that is still to come, the page offers a task to
-  send the invoice.
+  send the invoice. If the opportunity still says another amount than the proposal, one click corrects it.
 
 ## Good to know
 
@@ -59,7 +61,8 @@ the payments it is made of.
 - It starts with the newest bank balance you entered, and adds what was paid since that day.
 - What is overdue counts as if it came in the first week. That week is open from the start and says since when it is overdue.
   Next to the lowest balance is what it would be without the overdue money that you are waiting for.
-- Every amount is weighted with its probability: 1,000 € at 50 % count as 500 €.
+- Every amount is weighted with its probability: 1,000 € at 50 % count as 500 €. Where that makes a difference, _Coming in_ and
+  _Going out_ also say what it would be in full.
 - Recurring payments count on each of their dates. A payment for one of these dates takes its place.
 
 Enter the real balance now and then. Everything before that day no longer matters.

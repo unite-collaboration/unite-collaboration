@@ -3,6 +3,7 @@ import type { LocalEntity } from "@unite/sync";
 import { ArrowRightIcon, CircleAlertIcon, CircleCheckIcon, TrophyIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useChange } from "@/hooks/use-change";
+import { useMoney } from "@/hooks/use-settings";
 import { useClient, useList } from "@/hooks/use-sync";
 import { useToday } from "@/hooks/use-today";
 import { n, t } from "@/lib/i18n";
@@ -65,6 +66,7 @@ function Accepted({ proposal }: ProposalProps) {
   const { id, data } = proposal;
   const client = useClient();
   const change = useChange();
+  const money = useMoney();
   const today = useToday();
   for (const each of ["project", "opportunity", "task", "reference"] as const) useList(each);
   const items = useList("line_item").filter((each) => each.data.proposalId === id);
@@ -73,7 +75,7 @@ function Accepted({ proposal }: ProposalProps) {
 
   const opportunity = opportunityOf(client, proposal);
   const project = projectAfter(client, proposal);
-  const { gross, recurring } = totalOf(
+  const { net, gross, recurring } = totalOf(
     items.map((each) => each.data),
     data.discount,
   );
@@ -92,6 +94,10 @@ function Accepted({ proposal }: ProposalProps) {
   };
   const isWon = !opportunity || !isOpen(opportunity);
   const isDone = isWon && project && unplanned <= 0 && !open.length;
+  const expected = opportunity?.data.amount;
+  /** With or without tax, both are right. What comes again and again is not in it. */
+  const isOutdated = opportunity && gross > 0 && expected !== gross && expected !== net;
+  const round = (cents: number) => money(cents, cents % 100 ? 2 : 0);
   const invoice = paymentToInvoice(client, payments);
 
   return (
@@ -107,6 +113,15 @@ function Accepted({ proposal }: ProposalProps) {
               onClick={() => void change(opportunity, { stage: "won" })}
             >
               {t("Mark the opportunity as won")}
+            </Button>
+          )}
+          {isOutdated && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void client.update("opportunity", opportunity.id, { amount: gross })}
+            >
+              {t("Set the opportunity to {amount}", { amount: round(gross) })}
             </Button>
           )}
           {unplanned > 0 && (
@@ -166,6 +181,9 @@ function Accepted({ proposal }: ProposalProps) {
       {isDone
         ? describeDone(payments.length + planned.length)
         : t("Accepted. This is what usually comes next:")}
+      {isOutdated && expected
+        ? ` ${t("The opportunity still says {amount}.", { amount: round(expected) })}`
+        : null}
     </Note>
   );
 }

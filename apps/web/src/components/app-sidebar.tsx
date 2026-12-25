@@ -55,9 +55,10 @@ export function AppSidebar({
       {/* Folded, it scrolls as well: otherwise the last places are out of reach on a small screen. */}
       <SidebarContent className="gap-0 group-data-[collapsible=icon]:overflow-x-hidden group-data-[collapsible=icon]:overflow-y-auto">
         <NavMain current={current} news={news} />
-        <NavSecondary current={current} className="mt-auto py-1" />
       </SidebarContent>
       <SidebarFooter>
+        {/* Not where the rest scrolls: on a low screen, nobody would find the settings. */}
+        <NavSecondary current={current} className="p-0" />
         <NavUser />
       </SidebarFooter>
       <SidebarRail />

@@ -20,7 +20,8 @@ export function useAddFiles(targetId?: string) {
   const [problem, setProblem] = useState("");
   return {
     problem,
-    add: async (files: Iterable<File>) => setProblem(await addFiles(client, files, targetId)),
+    add: async (files: Iterable<File>, to = targetId) =>
+      setProblem(await addFiles(client, files, to)),
   };
 }
 

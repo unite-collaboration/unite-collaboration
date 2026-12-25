@@ -2,7 +2,7 @@ import { DndContext, DragOverlay, MeasuringStrategy, useDroppable } from "@dnd-k
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { LocalEntity } from "@unite/sync";
-import { memo, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,8 @@ import { PersonOf, Value } from "./value";
 
 /** Cards per column, until somebody asks for more. */
 const STEP = 50;
+/** In pixels, what is left of a column that was scrolled to. */
+const GAP = 16;
 
 interface BoardColumn {
   id: string;
@@ -67,6 +69,14 @@ export function Board(props: BoardProps) {
       if (entity) navigate(hrefOf(entity) + search);
     },
   });
+  // On a phone, only one column is in sight. What somebody looks for must not be in another one.
+  const row = useRef<HTMLDivElement>(null);
+  const firstFull = search ? columns.findIndex((column) => column.entities.length > 0) : 0;
+  useEffect(() => {
+    const column = row.current?.children[firstFull] as HTMLElement | undefined;
+    if (!row.current || !column || row.current.scrollWidth <= row.current.clientWidth) return;
+    row.current.scrollTo({ left: firstFull ? column.offsetLeft - GAP : 0 });
+  }, [firstFull]);
   const names = details.join();
   const active = activeId === undefined ? undefined : entities.get(activeId);
   return (
@@ -77,6 +87,7 @@ export function Board(props: BoardProps) {
       {...handlers}
     >
       <div
+        ref={row}
         className={cn(
           // `relative` keeps what only screen readers see inside of what scrolls.
           "relative -mx-4 grid min-h-0 flex-1 auto-cols-[82%] grid-flow-col grid-rows-[minmax(0,1fr)] gap-3 overflow-x-auto px-4 sm:auto-cols-[minmax(13rem,1fr)]",

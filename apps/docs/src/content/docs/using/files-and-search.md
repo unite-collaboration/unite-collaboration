@@ -7,7 +7,8 @@ description: What happens to files, and how the search finds things.
 ## Files
 
 Drop files on the _Files_ page or on the _Files_ tab of any record, or put them into its text. The tab has all files of
-the record and says which of them are in the text. A file stays with the record it was added to. A
+the record and says which of them are in the text. On the _Files_ page, unite asks what a new file belongs to, and you can filter by the
+name of that as well: a contract is easy to find by its project. A file stays with the record it was added to. A
 file can be up to 200 MB. It has a name, a description, comments and a history like everything else.
 
 Without a connection, files wait on your device and are uploaded later. Files you have opened once stay
