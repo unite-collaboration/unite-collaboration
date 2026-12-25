@@ -1,5 +1,6 @@
 import type { OutlookMonth } from "@unite/contracts";
-import { CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts";
+import { useId } from "react";
+import { Area, AreaChart, CartesianGrid, ReferenceLine, XAxis, YAxis } from "recharts";
 import { type ChartConfig, ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { add } from "@/hooks/use-outlook";
 import { useMoney } from "@/hooks/use-settings";
@@ -13,7 +14,9 @@ const chartConfig = {
 } satisfies ChartConfig;
 type Series = keyof typeof chartConfig;
 /** What is on top is drawn last: where nothing is only possible, both lines of the income are one. */
-const series: readonly Series[] = ["all", "out", "fixed"];
+const series: readonly Series[] = ["all", "fixed", "out"];
+/** How strong the colour below a line begins: the surer, the stronger. */
+const depth: Record<Series, number> = { all: 0.25, fixed: 0.6, out: 0.35 };
 const names: readonly Series[] = ["fixed", "all", "out"];
 
 /** A short piece of a line, as it is in the chart. What is only possible is dashed. */
@@ -45,8 +48,9 @@ interface OutlookChartProps {
   isSum?: boolean;
 }
 
-/** What is sure to come in and what may, against what goes out. After the block `chart-line-multiple` of shadcn. */
+/** What is sure to come in and what may, against what goes out. After the block `chart-area-interactive` of shadcn. */
 export default function OutlookChart({ months, isSum = false }: OutlookChartProps) {
+  const id = useId();
   const money = useMoney();
   const thisMonth = `${useToday().slice(0, 7)}-01`;
   const before = { fixed: 0, all: 0, out: 0 };
@@ -56,35 +60,35 @@ export default function OutlookChart({ months, isSum = false }: OutlookChartProp
     if (isSum) for (const name of names) row[name] = before[name] += row[name];
     return { from, ...row };
   });
-  const ticks = ticksFor(Math.max(...rows.map(({ all, out }) => Math.max(all, out))));
   return (
     <div className="flex flex-col gap-4">
       <ChartContainer config={chartConfig} className="aspect-auto h-64 w-full">
-        <LineChart
+        <AreaChart
           data={rows}
           accessibilityLayer
           title={t("Income and expenses")}
-          margin={{ top: 20, right: 12 }}
+          margin={{ top: 20, left: 12, right: 12 }}
         >
+          <defs>
+            {series.map((name) => (
+              <linearGradient key={name} id={`${id}-${name}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor={`var(--color-${name})`} stopOpacity={depth[name]} />
+                <stop offset="95%" stopColor={`var(--color-${name})`} stopOpacity={0.03} />
+              </linearGradient>
+            ))}
+          </defs>
           <CartesianGrid vertical={false} />
           <XAxis
             dataKey="from"
             tickLine={false}
             axisLine={false}
             tickMargin={8}
-            padding={{ left: 20 }}
-            minTickGap={12}
+            minTickGap={24}
             tickFormatter={(day: string) => nameOf(day, "short")}
           />
-          <YAxis
-            tickLine={false}
-            axisLine={false}
-            width="auto"
-            ticks={ticks}
-            domain={[0, ticks.at(-1) ?? 0]}
-            tickFormatter={(cents: number) => shortMoney(cents)}
-          />
-          {months.some(({ from }) => from === thisMonth) && (
+          <YAxis hide domain={[0, "auto"]} />
+          {/* At the edge, it is clear without it that it begins today. */}
+          {months.slice(1, -1).some(({ from }) => from === thisMonth) && (
             <ReferenceLine
               x={thisMonth}
               stroke="var(--border)"
@@ -119,7 +123,7 @@ export default function OutlookChart({ months, isSum = false }: OutlookChartProp
             }}
           />
           {series.map((name) => (
-            <Line
+            <Area
               key={name}
               dataKey={name}
               type="monotone"
@@ -127,12 +131,13 @@ export default function OutlookChart({ months, isSum = false }: OutlookChartProp
               strokeWidth={2}
               strokeLinecap="round"
               strokeDasharray={name === "all" ? DASHES : undefined}
-              dot={false}
+              fill={`url(#${id}-${name})`}
+              fillOpacity={1}
               activeDot={{ r: 4, stroke: "var(--card)", strokeWidth: 2 }}
               isAnimationActive={false}
             />
           ))}
-        </LineChart>
+        </AreaChart>
       </ChartContainer>
       <ul className="flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-muted-foreground text-xs">
         {names.map((name) => (
@@ -145,14 +150,3 @@ export default function OutlookChart({ months, isSum = false }: OutlookChartProp
     </div>
   );
 }
-
-/** Round numbers in even steps, from nothing up to a little more than there is. */
-function ticksFor(most: number) {
-  const size = 10 ** Math.floor(Math.log10(Math.max(most, 100) / 4));
-  const step = size * ([1, 2, 2.5, 5].find((each) => each * size * 4 >= most) ?? 10);
-  return [0, 1, 2, 3, 4].map((each) => each * step);
-}
-
-/** "12k" is enough beside a chart. */
-const shortMoney = (cents: number) =>
-  (cents / 100).toLocaleString(locale, { notation: "compact", maximumFractionDigits: 1 });
