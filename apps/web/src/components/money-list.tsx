@@ -1,7 +1,13 @@
 import type { LocalEntity } from "@unite/sync";
 import { CheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { type MoneyGroup, type MoneyRow, type MoneyView, nextDateOf } from "@/hooks/use-money-list";
+import {
+  type MoneyGroup,
+  type MoneyRow,
+  type MoneyView,
+  nextDateOf,
+  useReplacedDates,
+} from "@/hooks/use-money-list";
 import { useMoney } from "@/hooks/use-settings";
 import { useSteady } from "@/hooks/use-steady";
 import { useClient, useEntity } from "@/hooks/use-sync";
@@ -132,8 +138,9 @@ interface StandingProps {
 }
 
 function Standing({ entity, view, today }: StandingProps) {
+  const replaced = useReplacedDates(isMovement(entity) ? entity.type : "income");
   if (view === "regular" && isMovement(entity)) {
-    const next = nextDateOf(entity, today);
+    const next = nextDateOf(entity, replaced, today);
     if (!next) return null;
     const isLate = next < today;
     return (

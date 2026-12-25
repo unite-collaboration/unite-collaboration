@@ -1142,6 +1142,13 @@ export const german = {
   "Fixed costs: {amount} every month": "Fixkosten: {amount} pro Monat",
   "{amount}, as far as it is likely. {all} if all of it comes":
     "{amount}, so weit es wahrscheinlich ist. {all}, wenn alles kommt",
+  "Rest: {title}": "Rest: {title}",
+  "What is left of “{title}”": "Restbetrag von „{title}“",
+  "For this customer, VAT is usually: {name}. Leave it if you know better.":
+    "Bei diesem Kunden gilt für die Umsatzsteuer meist: {name}. Lass es, wenn du es besser weißt.",
+  "Change it": "Ändern",
+  "What was paid for it no longer counts: enter it at the new invoice, or pay it back.":
+    "Was dafür bezahlt wurde, zählt nicht mehr: Trag es bei der neuen Rechnung ein, oder zahl es zurück.",
   "First time": "Zum ersten Mal",
   "Invoice {number} of {day}": "Rechnung {number} vom {day}",
   "Cancel invoice": "Rechnung stornieren",

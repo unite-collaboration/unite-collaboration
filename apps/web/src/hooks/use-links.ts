@@ -95,7 +95,9 @@ export function useLinks(entity: LocalEntity) {
     const each = client.get(other);
     if (!each || isLinked(other)) return;
     const field = fieldBetween(each.type, type);
-    const isFree = field && field !== "parentId" && each.type !== "meeting";
+    // An invoice for what comes again and again is for one of its dates, which nobody has said here.
+    const isForOneDate = field === "incomeId" && valueIn(entity, "rhythm");
+    const isFree = field && field !== "parentId" && each.type !== "meeting" && !isForOneDate;
     if (isFree && !valueIn(each, field)) {
       void client.update(each.type, other, { [field]: id } as never);
     } else refer(other);

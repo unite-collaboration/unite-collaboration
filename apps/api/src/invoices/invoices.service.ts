@@ -72,7 +72,7 @@ export class InvoicesService {
       advances: advancesFor(id, advances),
     });
     const printed = { invoice, content };
-    const name = `${titleOf(printed)} ${given.title.slice(0, 80)}.pdf`;
+    const name = `${titleOf(printed)} ${[...given.title].slice(0, 80).join("")}.pdf`;
     return { name, content: Buffer.from(await toPdf(printed)) };
   }
 }

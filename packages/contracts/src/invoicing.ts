@@ -36,7 +36,7 @@ export interface InvoiceTotal {
 export function totalOfInvoice(
   items: readonly Pick<LineItem, "quantity" | "unitPrice" | "taxRate">[],
   { taxCase, discount: percent }: Pick<Invoice, "taxCase" | "discount">,
-  advances: readonly Advance[] = [],
+  advances: readonly Pick<Advance, "gross">[] = [],
 ): InvoiceTotal {
   const sums = new Map<number, number>();
   for (const { quantity, unitPrice, taxRate } of items) {

@@ -3,6 +3,7 @@ import { invoiceNumber, SETTINGS_ID } from "@unite/contracts";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { toXml } from "../src/invoices/xml.js";
 import { dayOf } from "../src/sync/invoices.js";
+import { SyncService } from "../src/sync/sync.service.js";
 import { Device, eventually, haveSettled, type Member, startWorkspace } from "./workspace.js";
 
 let workspace: Awaited<ReturnType<typeof startWorkspace>>;
@@ -286,6 +287,90 @@ it("knows what an invoice usually is for a customer", async () => {
   await a.client.update("settings", SETTINGS_ID, { smallBusiness: true });
   expect(await caseOf(german)).toBe("small_business");
   await a.client.update("settings", SETTINGS_ID, { smallBusiness: false });
+});
+
+it("follows the customer with the tax, unless somebody has said otherwise", async () => {
+  const german = await a.client.create("company", { name: "GmbH", country: "DE" });
+  const id = await a.client.create("invoice", { title: "x" });
+  await settle();
+  expect(dataOf("invoice", id).taxCase).toBe("standard");
+  await a.client.update("invoice", id, { companyId: german });
+  await settle();
+  expect(dataOf("invoice", id).taxCase).toBe("reverse_charge");
+  await a.client.update("invoice", id, { companyId, taxCase: "outside" });
+  await settle();
+  expect(dataOf("invoice", id).taxCase).toBe("outside");
+});
+
+it("wants to know which date an invoice is for", async () => {
+  const data = { title: "Care", amount: 1_200, tax: 200, dueOn: "2026-01-01" };
+  const monthly = await a.client.create("income", { ...data, rhythm: "monthly" });
+  const once = await a.client.create("income", data);
+  const { id } = await write();
+  await a.client.update("invoice", id, { incomeId: monthly });
+  expect(await refusal()).toContain("incomeOn");
+  await a.client.update("invoice", id, { incomeId: monthly, incomeOn: "2026-02-01" });
+  await settle();
+  expect(dataOf("invoice", id).incomeOn).toBe("2026-02-01");
+  await a.client.update("invoice", id, { incomeId: once });
+  await settle();
+  expect(dataOf("invoice", id).incomeOn).toBeNull();
+});
+
+it("knows that it is paid, also if it was a draft before or nothing is left to pay", async () => {
+  const { id } = await write();
+  await a.client.update("invoice", id, { status: "paid" });
+  await settle();
+  expect(dataOf("invoice", id)).toMatchObject({
+    status: "paid",
+    payments: [{ on: today, amount: 120_000 }],
+  });
+
+  const advance = await write({ kind: "advance" });
+  await a.client.update("invoice", advance.id, { status: "issued" });
+  const final = await write();
+  await a.client.update("invoice", advance.id, { finalId: final.id });
+  await a.client.update("invoice", final.id, { status: "issued" });
+  await settle();
+  expect(a.client.rejected).toEqual([]);
+  expect(dataOf("invoice", final.id)).toMatchObject({ status: "paid", payments: [] });
+});
+
+it("takes back an import, except for what was issued since", async () => {
+  const importId = "from elsewhere";
+  const { id, itemId } = await write();
+  const other = await a.client.create("task", { title: "Imported" });
+  await settle();
+  await workspace.sql.query("update entity set import_id = $1 where id = any($2)", [
+    importId,
+    [id, itemId, other],
+  ]);
+  await a.client.update("invoice", id, { status: "issued" });
+  await settle();
+  expect(await workspace.app.get(SyncService).removeImport(anna.actor, importId)).toBe(1);
+  await settle();
+  expect(b.client.get(id)).toBeDefined();
+  expect(b.client.get(itemId)).toBeDefined();
+  expect(b.client.get(other)?.deleted ?? true).toBe(true);
+});
+
+it("draws a word of any length, and names a file with half an emoji cut off", async () => {
+  const { id } = await write({ title: `${"x".repeat(79)}🎉` });
+  await a.client.create("line_item", {
+    invoiceId: id,
+    title: "Long",
+    description: "abcdefghij".repeat(9_000),
+    quantity: 1,
+    unitPrice: 1,
+  });
+  await settle();
+  const began = Date.now();
+  const response = await fetch(`${workspace.url}/api/invoices/${id}/pdf`, {
+    headers: { authorization: `Bearer ${anna.token}` },
+  });
+  expect(response.status).toBe(200);
+  expect(decodeURIComponent(response.headers.get("content-disposition") ?? "")).toContain("🎉");
+  expect(Date.now() - began).toBeLessThan(5_000);
 });
 
 it("makes a PDF that is an electronic invoice as well, and keeps it", async () => {

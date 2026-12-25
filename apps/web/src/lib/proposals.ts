@@ -1,5 +1,6 @@
 import {
   addDays,
+  billingOf,
   type CreateData,
   comparePositions,
   type EntityType,
@@ -137,6 +138,8 @@ const itemsOf = (client: SyncClient, { id }: Proposal) =>
 
 /** All that was offered once. What was charged in advance is deducted. */
 export async function invoiceForProposal(client: SyncClient, proposal: Proposal) {
+  const rest = restOf(client, proposal);
+  if (rest) return rest;
   const { title, discount } = proposal.data;
   const id = await writeInvoice(client, {
     data: { ...billedTo(client, proposal), title, discount },
@@ -153,11 +156,37 @@ export async function invoiceForProposal(client: SyncClient, proposal: Proposal)
   });
   for (const advance of client.list("invoice")) {
     const { proposalId, kind, status, finalId } = advance.data;
-    if (proposalId !== proposal.id || kind !== "advance" || finalId) continue;
+    if (proposalId !== proposal.id || kind !== "advance") continue;
+    // Who threw away the draft of a final invoice starts again.
+    if (finalId && client.get(finalId)) continue;
     if (status === "cancelled") continue;
     await client.update("invoice", advance.id, { finalId: id });
   }
   return id;
+}
+
+/** If a part of it was paid or charged in another way than in advance, only what is left is charged. */
+function restOf(client: SyncClient, proposal: Proposal) {
+  const data = {
+    income: client.list("income"),
+    invoice: client.list("invoice").filter(({ data }) => data.kind !== "advance"),
+    line_item: client.list("line_item"),
+  };
+  const other = billingOf(proposal.id, 0, data);
+  if (!other.paid && !other.planned) return undefined;
+  const items = itemsOf(client, proposal);
+  const { taxes, gross } = totalOfInvoice(items, { ...proposal.data, taxCase: "standard" });
+  const { unplanned } = billingOf(proposal.id, gross, { ...data, invoice: client.list("invoice") });
+  const { title } = proposal.data;
+  return writeInvoice(client, {
+    data: { ...billedTo(client, proposal), title: t("Rest: {title}", { title }) },
+    items: taxes.map(({ rate, net }) => ({
+      title: t("What is left of “{title}”", { title }),
+      quantity: 1,
+      unitPrice: Math.round((net * unplanned) / gross),
+      taxRate: rate,
+    })),
+  });
 }
 
 /** A part of it before anything is done, with the same tax as the whole. */

@@ -57,6 +57,7 @@ import {
   erased,
   feedState,
   invoice,
+  lineItem,
   mutation,
   notification,
   withdrawn,
@@ -191,6 +192,7 @@ export class SyncService {
               isVisibleTo(author),
               // What was issued since has to be kept.
               notInArray(entity.id, issuedInvoices(tx)),
+              notInArray(entity.id, issuedItems(tx)),
             ),
           )
           // Whoever leaves a conversation cannot see the rest of it any more, so people go last.
@@ -481,7 +483,14 @@ export class SyncService {
     const placed = await keepProject(tx, combined, before, change.data);
     let data = await tidy(tx, placed, before);
     if (change.type === "invoice") {
-      data = await settleInvoice(tx, author, current.id, data as Invoice, before as Invoice);
+      data = await settleInvoice(
+        tx,
+        author,
+        current.id,
+        data as Invoice,
+        before as Invoice,
+        change.data,
+      );
     }
     await checkLineItem(tx, change.type, data);
     const missing = missingFor(change.type, data, before);
@@ -785,5 +794,10 @@ function databaseErrorOf(error: unknown): string | undefined {
 
 const issuedInvoices = (tx: Transaction) =>
   tx.select({ id: invoice.id }).from(invoice).where(ne(invoice.status, "draft"));
+const issuedItems = (tx: Transaction) =>
+  tx
+    .select({ id: lineItem.id })
+    .from(lineItem)
+    .where(inArray(lineItem.invoiceId, issuedInvoices(tx)));
 
 const isoNow = () => new Date().toISOString();

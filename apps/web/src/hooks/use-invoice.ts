@@ -1,6 +1,7 @@
 import {
   type Advance,
   advancesFor,
+  type Buyer,
   buyerOf,
   comparePositions,
   type Gap,
@@ -18,6 +19,7 @@ export interface InvoiceParts {
   settings: LocalEntity<"settings"> | undefined;
   company: LocalEntity<"company"> | undefined;
   contact: LocalEntity<"contact"> | undefined;
+  buyer: Buyer | undefined;
   total: InvoiceTotal;
   /** What was charged before and is deducted here. */
   advances: Advance[];
@@ -50,6 +52,7 @@ export function useInvoice({ id, data }: Invoice): InvoiceParts {
     settings,
     company,
     contact,
+    buyer: parts.buyer,
     advances,
     total: totalOfInvoice(content, data, advances),
     gaps: data.status === "draft" ? gapsOf(parts) : [],

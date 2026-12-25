@@ -92,7 +92,7 @@ export function outlook(
   const all = [
     ...entriesOfInvoices(data, today),
     ...entriesOfMovements(data, end, today),
-    ...entriesOfChances(data, end),
+    ...entriesOfChances(data, end, today),
   ];
   const result: OutlookMonth[] = Array.from({ length: months }, (_, index) => ({
     from: addMonths(from, index),
@@ -134,7 +134,8 @@ function isAgreed({ proposalId, incomeId }: Row<"invoice">["data"], data: Outloo
 function entriesOfInvoices(all: OutlookData, today: string): OutlookEntry[] {
   const { invoice, line_item } = all;
   return invoice.flatMap(({ id, data }): OutlookEntry[] => {
-    if (data.kind === "cancellation") return [];
+    // What was paid for an invoice that is cancelled belongs to the next one, or has to go back.
+    if (data.kind === "cancellation" || data.status === "cancelled") return [];
     const { net, payable, gross } = amountsOfInvoice({ id, data }, invoice, line_item);
     // Of what is still to be paid, the same part is tax as of all of it.
     const withoutTax = (amount: number) => (payable ? Math.round((amount * net) / payable) : 0);
@@ -152,7 +153,7 @@ function entriesOfInvoices(all: OutlookData, today: string): OutlookEntry[] {
       const counted = withoutTax(amount);
       return { ...common, certainty: "done", amount: counted, full: counted, on, isOverdue: false };
     });
-    if (data.status === "paid" || data.status === "cancelled" || !gross) return paid;
+    if (data.status === "paid" || !gross) return paid;
     const open = withoutTax(payable - receivedOf(data.payments));
     if (open <= 0) return paid;
     const on = data.dueOn ?? addDays(today, data.paymentDays);
@@ -171,7 +172,7 @@ export function amountsOfInvoice(
     const { net, gross, payable, advances } = data.issued;
     return { net: net - netOf(advances), gross, payable };
   }
-  const advances = advancesFor(id, invoices);
+  const advances = expectedAdvances(id, invoices, items);
   const { net, gross, payable } = totalOfInvoice(
     items.filter((item) => item.data.invoiceId === id).map((item) => item.data),
     data,
@@ -180,7 +181,25 @@ export function amountsOfInvoice(
   return { net: net - netOf(advances), gross, payable };
 }
 
-const netOf = (advances: readonly Advance[]) => advances.reduce((sum, { net }) => sum + net, 0);
+const netOf = (advances: readonly Pick<Advance, "net">[]) =>
+  advances.reduce((sum, { net }) => sum + net, 0);
+
+/** Also those nobody has issued yet: they will be deducted all the same. */
+const expectedAdvances = (
+  id: string,
+  invoices: readonly Row<"invoice">[],
+  items: readonly Row<"line_item">[],
+): Pick<Advance, "net" | "gross">[] =>
+  invoices
+    .filter(({ data }) => data.finalId === id && data.status !== "cancelled")
+    .map(
+      (advance) =>
+        advance.data.issued ??
+        totalOfInvoice(
+          items.filter(({ data }) => data.invoiceId === advance.id).map(({ data }) => data),
+          advance.data,
+        ),
+    );
 
 /** The advance invoices that are deducted in this one, the first one first. */
 export const advancesFor = (id: string, invoices: readonly Row<"invoice">[]): Advance[] =>
@@ -240,22 +259,42 @@ function entriesOfMovements(data: OutlookData, end: string, today: string): Outl
   });
 }
 
+/** Not one of the dates of what comes again and again. */
+const isOnce = ({ rhythm, recurringId }: Row<"income">["data"]) => !rhythm && !recurringId;
+/** Whether an invoice stands for something that was offered once. */
+const isCharged = ({ status, kind, incomeOn }: Row<"invoice">["data"]) =>
+  status !== "cancelled" && kind !== "cancellation" && !incomeOn;
+
 /** What is not agreed on yet: open opportunities, and proposals that belong to none. */
-function entriesOfChances(data: OutlookData, end: string): OutlookEntry[] {
+function entriesOfChances(data: OutlookData, end: string, today: string): OutlookEntry[] {
   const itemsOf = (id: string) =>
     data.line_item.filter((item) => item.data.proposalId === id).map((item) => item.data);
   /** Without VAT: once, and what comes again and again until the end. */
   const worthOf = (proposal: Row<"proposal">, on: string | null) => {
     const { net, recurring } = totalOf(itemsOf(proposal.id), proposal.data.discount);
-    const times = recurring.flatMap(({ rhythm, net }) =>
-      on ? datesOf({ startsOn: on, endsOn: null, rhythm }, end).map((on) => ({ on, net })) : [],
+    const isPlanned = data.income.some(
+      ({ data }) => data.proposalId === proposal.id && data.rhythm !== null,
     );
-    return { net, times };
+    // It cannot have begun before it was agreed on.
+    const startsOn = on && on > today ? on : today;
+    const times = recurring.flatMap(({ rhythm, net }) =>
+      datesOf({ startsOn, endsOn: null, rhythm }, end).map((on) => ({ on, net })),
+    );
+    return { net, times: isPlanned ? [] : times };
   };
-  const planned = (proposalIds: ReadonlySet<string>) =>
-    data.income
-      .filter(({ data }) => data.proposalId && proposalIds.has(data.proposalId) && !data.rhythm)
-      .reduce((sum, { data }) => sum + data.amount - data.tax, 0);
+  const invoiced = invoicedIncomes(data.invoice);
+  /** Without VAT: what of it is planned or charged already, and counted there. */
+  const planned = (proposalIds: ReadonlySet<string>) => {
+    const isOfThem = (row: Row<"income"> | Row<"invoice">) =>
+      row.data.proposalId !== null && proposalIds.has(row.data.proposalId);
+    const incomes = data.income
+      .filter((row) => isOfThem(row) && isOnce(row.data) && !invoiced.has(row.id))
+      .map(({ data }) => data.amount - data.tax);
+    const invoices = data.invoice
+      .filter((row) => isOfThem(row) && isCharged(row.data))
+      .map((row) => amountsOfInvoice(row, data.invoice, data.line_item).net);
+    return [...incomes, ...invoices].reduce((sum, net) => sum + net, 0);
+  };
 
   const ofOpportunities = data.opportunity.flatMap(({ id, data: opportunity }): OutlookEntry[] => {
     if (!isOpenStage(opportunity.stage)) return [];
@@ -329,15 +368,15 @@ export function billingOf(
   let [paid, planned] = [0, 0];
   const invoiced = invoicedIncomes(data.invoice);
   for (const invoice of data.invoice) {
-    const { proposalId: about, status, kind, payments } = invoice.data;
-    if (about !== proposalId || status === "cancelled" || kind === "cancellation") continue;
+    const { proposalId: about, status, payments } = invoice.data;
+    if (about !== proposalId || !isCharged(invoice.data)) continue;
     const received = receivedOf(payments);
     paid += received;
     if (status === "paid") continue;
     planned += amountsOfInvoice(invoice, data.invoice, data.line_item).payable - received;
   }
   for (const { id, data: income } of data.income) {
-    if (income.proposalId !== proposalId || income.rhythm || income.recurringId) continue;
+    if (income.proposalId !== proposalId || !isOnce(income)) continue;
     if (invoiced.has(id)) continue;
     if (income.paidOn) paid += income.amount;
     else planned += income.amount;

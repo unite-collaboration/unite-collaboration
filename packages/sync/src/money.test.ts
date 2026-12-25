@@ -201,6 +201,55 @@ describe("outlook", () => {
     expect(rest.find(({ id }) => id === "proposal 1")?.full).toBe(5_000);
   });
 
+  it("counts what was offered only once, also when it is charged", () => {
+    const opportunity = rows("opportunity", {
+      name: "Deal",
+      stage: "negotiation",
+      probability: 75,
+    });
+    const proposal = rows("proposal", { opportunityId: "opportunity 0", status: "accepted" });
+    const line_item = rows(
+      "line_item",
+      { ...work, proposalId: "proposal 0" },
+      { ...work, invoiceId: "invoice 0" },
+      { ...work, unitPrice: 3_000, invoiceId: "invoice 1" },
+    );
+    const about = { proposalId: "proposal 0", dueOn: today };
+    const invoice = rows("invoice", about, { ...about, kind: "advance", finalId: "invoice 0" });
+    const data = { opportunity, proposal, line_item, invoice };
+    // The advance is still a draft, and will be deducted all the same.
+    expect(look(data).in).toEqual({ done: 0, fixed: 10_000, possible: 0 });
+    expect(billingOf("proposal 0", 12_000, { income: [], ...data })).toEqual({
+      paid: 0,
+      planned: 12_000,
+      unplanned: 0,
+    });
+    // One month of something else that comes again and again is not a part of it.
+    const month = rows("invoice", { ...about, incomeId: "income 0", incomeOn: today });
+    expect(billingOf("proposal 0", 12_000, { income: [], line_item, invoice: month }).planned).toBe(
+      0,
+    );
+  });
+
+  it("does not count what was paid for an invoice that was cancelled", () => {
+    const cancelled = rows("invoice", {
+      status: "cancelled",
+      payments: [{ on: today, amount: 12_000 }],
+    });
+    const line_item = rows("line_item", { ...work, invoiceId: "invoice 0" });
+    expect(look({ invoice: cancelled, line_item }).in.done).toBe(0);
+  });
+
+  it("begins what was offered every month from now on", () => {
+    const line_item = rows("line_item", { ...work, proposalId: "proposal 0", rhythm: "monthly" });
+    const proposal = rows("proposal", { opportunityId: "opportunity 0", status: "sent" });
+    for (const closesOn of [null, "2025-08-01", "2026-01-02"]) {
+      const opportunity = rows("opportunity", { stage: "proposal", probability: 50, closesOn });
+      const { months } = look({ opportunity, proposal, line_item });
+      expect(months.map((month) => month.in.possible)).toEqual([5_000, 5_000, 5_000]);
+    }
+  });
+
   it("knows what of a proposal is paid, planned and not charged yet", () => {
     const about = { proposalId: "proposal 0" };
     const data = {
@@ -254,6 +303,7 @@ describe("invoices", () => {
   });
 
   it("take only a bank account that exists", () => {
+    expect(isIban("at61 1904 3002 3457 3201")).toBe(true);
     expect(isIban("AT611904300234573201")).toBe(true);
     expect(isIban("AT611904300234573202")).toBe(false);
     expect(isIban("")).toBe(false);

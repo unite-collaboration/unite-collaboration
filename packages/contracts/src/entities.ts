@@ -18,7 +18,8 @@ const isPlausible = (time: string) => time >= EARLIEST && time < ":";
 const day = z.iso.date().refine(isPlausible, "This year cannot be right");
 const compact = (value: string) => value.replace(/\s/g, "").toUpperCase();
 /** The two digits after the country are a checksum of all the others. */
-export function isIban(value: string) {
+export function isIban(text: string) {
+  const value = compact(text);
   if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(value)) return false;
   const digits = (value.slice(4) + value.slice(0, 4)).replace(/[A-Z]/g, (letter) =>
     String(letter.charCodeAt(0) - 55),

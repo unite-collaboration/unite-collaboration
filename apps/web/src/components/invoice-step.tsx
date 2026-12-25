@@ -1,5 +1,5 @@
 import type { Gap } from "@unite/contracts";
-import { openOf } from "@unite/contracts";
+import { openOf, settingsDefaults, usualTaxCase } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import {
   CheckIcon,
@@ -29,7 +29,7 @@ import { type InvoiceParts, useInvoice } from "@/hooks/use-invoice";
 import { useMoney } from "@/hooks/use-settings";
 import { useClient, useList } from "@/hooks/use-sync";
 import { today, useToday } from "@/hooks/use-today";
-import { dateOfDay, fieldOf } from "@/lib/fields";
+import { dateOfDay, fieldOf, nameOfOption } from "@/lib/fields";
 import { type Invoice, markAsPaid, pdfOf } from "@/lib/finances";
 import { t } from "@/lib/i18n";
 import { hrefOf, titleOf } from "@/lib/links";
@@ -89,6 +89,7 @@ interface StepProps {
 const keyOf = ({ at, field }: Pick<Gap, "at" | "field">) => `${at}.${field}`;
 
 function Draft({ invoice, parts }: StepProps) {
+  const client = useClient();
   const { gaps, waiting } = parts;
   /** What was missing stays in sight while somebody fills it in. */
   const [asked, setAsked] = useState<Gap[]>([]);
@@ -106,6 +107,8 @@ function Draft({ invoice, parts }: StepProps) {
     const field = target && fieldOf(target.type, gap.field);
     return target && field ? [{ gap, target, field }] : [];
   });
+  const usual = usualTaxCase(parts.settings?.data ?? settingsDefaults, parts.buyer);
+  const isUnusual = parts.buyer !== undefined && usual !== invoice.data.taxCase;
   const words = gaps.filter((gap) => gap.at === "items").map(({ field }) => itemGaps[field] ?? "");
   return (
     <section
@@ -139,6 +142,22 @@ function Draft({ invoice, parts }: StepProps) {
             />
           ))}
         </FieldGroup>
+      )}
+      {isUnusual && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <p className="min-w-60 flex-1 text-muted-foreground">
+            {t("For this customer, VAT is usually: {name}. Leave it if you know better.", {
+              name: nameOfOption(usual),
+            })}
+          </p>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void client.update("invoice", invoice.id, { taxCase: usual })}
+          >
+            {t("Change it")}
+          </Button>
+        </div>
       )}
       {(words.length > 0 || waiting.length > 0) && (
         <ul className="list-disc pl-5 text-muted-foreground">

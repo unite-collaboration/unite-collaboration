@@ -1,4 +1,4 @@
-import type { EntityType } from "@unite/contracts";
+import { type EntityType, invoicedIncomes } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import type { ReactNode } from "react";
 import { useList } from "@/hooks/use-sync";
@@ -28,13 +28,15 @@ export function CustomerOverview({ entity: { id, type } }: { entity: LocalEntity
     .toSorted((a, b) => stepOf(a) - stepOf(b) || newest(a, b));
   const opportunities = useList("opportunity").filter(isTheirs).filter(isOpen);
   const proposals = useList("proposal").filter(isTheirs).toSorted(newest);
+  const invoices = useList("invoice");
+  const invoiced = invoicedIncomes(invoices);
   const open = [
-    ...useList("invoice").filter(({ data }) => data.status === "issued" || data.status === "draft"),
+    ...invoices.filter(({ data }) => data.status === "issued" || data.status === "draft"),
     ...useList("income"),
     ...useList("expense"),
   ]
     .filter(isTheirs)
-    .filter((each) => isInvoice(each) || !each.data.paidOn)
+    .filter((each) => isInvoice(each) || !(each.data.paidOn || invoiced.has(each.id)))
     .filter((each) => !isInvoice(each) || each.data.kind !== "cancellation")
     .toSorted((a, b) => dayOfMoney(a).localeCompare(dayOfMoney(b)));
   if (!projects.length && !opportunities.length && !proposals.length && !open.length) {

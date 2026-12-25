@@ -130,8 +130,10 @@ class Drawing {
 
   /** Breaks a text into lines, also a word that is longer than one. */
   private wrap(text: string, width: number, { size = SIZE, font = "regular" }: Style = {}) {
+    // No letter is so narrow that this many fit.
+    const most = width / (size / 10);
     const fits = (part: string) =>
-      this.fonts[font].widthOfTextAtSize(this.clean(part), size) <= width;
+      part.length <= most && this.fonts[font].widthOfTextAtSize(this.clean(part), size) <= width;
     return text.split(/\r?\n/).flatMap((paragraph) => {
       const lines: string[] = [];
       let line = "";
@@ -142,8 +144,14 @@ class Drawing {
         }
         if (line) lines.push(line);
         while (!fits(word)) {
-          let end = word.length - 1;
-          while (end > 1 && !fits(word.slice(0, end))) end--;
+          // Looks at no more than twice as much as fits, however long the word is.
+          let [end, tooMuch] = [1, 2];
+          while (fits(word.slice(0, tooMuch))) [end, tooMuch] = [tooMuch, tooMuch * 2];
+          while (tooMuch - end > 1) {
+            const middle = Math.floor((end + tooMuch) / 2);
+            if (fits(word.slice(0, middle))) end = middle;
+            else tooMuch = middle;
+          }
           lines.push(word.slice(0, end));
           word = word.slice(end);
         }

@@ -19,7 +19,15 @@ import {
 } from "@unite/contracts";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import type { Transaction } from "../database/database.js";
-import { company, contact, entity, invoice, lineItem, settings } from "../database/schema.js";
+import {
+  company,
+  contact,
+  entity,
+  income,
+  invoice,
+  lineItem,
+  settings,
+} from "../database/schema.js";
 import { nextSeq } from "./feed.js";
 import { insertEntity } from "./insert.js";
 import { Rejection } from "./rejection.js";
@@ -64,6 +72,7 @@ export async function completeInvoice(tx: Transaction, given: object, data: Invo
   await checkFinal(tx, data);
   return {
     ...data,
+    incomeOn: await dateOfIncome(tx, data),
     paymentDays: "paymentDays" in given ? data.paymentDays : own.paymentDays,
     taxCase: "taxCase" in given ? data.taxCase : usualTaxCase(own, await buyerIn(tx, data)),
   };
@@ -79,16 +88,26 @@ export async function settleInvoice(
   id: string,
   data: Invoice,
   before: Invoice,
+  /** What the change names itself. */
+  given: object,
 ): Promise<Invoice> {
+  if (data.incomeId !== before.incomeId || data.incomeOn !== before.incomeOn)
+    data = { ...data, incomeOn: await dateOfIncome(tx, data) };
   if (before.status === "draft") {
     if (data.finalId !== before.finalId || data.kind !== before.kind)
       await checkFinal(tx, data, id);
     if (data.status === "cancelled")
       throw new Rejection("A draft was never sent. Delete it instead of cancelling it");
-    if (data.status !== "draft") return issue(tx, id, data);
+    if (data.status !== "draft") {
+      const issued = await issue(tx, id, data);
+      return settlePayments(issued, { ...issued, status: "issued", payments: [] });
+    }
     if (data.payments.length || data.sentOn)
       throw new Rejection("Set the status to issued first, so that it gets a number");
-    return data;
+    // Another customer can mean other tax.
+    const isSame = data.companyId === before.companyId && data.contactId === before.contactId;
+    if (isSame || "taxCase" in given) return data;
+    return { ...data, taxCase: usualTaxCase(await readSettings(tx), await buyerIn(tx, data)) };
   }
 
   const old = before as unknown as Record<string, unknown>;
@@ -126,6 +145,9 @@ function settlePayments(data: Invoice, before: Invoice): Invoice {
   if (data.status === "paid" && before.status === "issued" && !data.payments.length && open > 0)
     return { ...data, payments: [{ on: dayOf(new Date()), amount: open }] };
   const isNew = JSON.stringify(data.payments) !== JSON.stringify(before.payments);
+  // The advances have covered it.
+  if (data.status === "issued" && before.status === "issued" && open <= 0 && !data.issued.payable)
+    return { ...data, status: "paid" };
   if (data.status === "issued" && isNew && data.payments.length && open <= 0)
     return { ...data, status: "paid" };
   return data;
@@ -189,6 +211,16 @@ async function checkFinal(tx: Transaction, { kind, finalId }: Invoice, id?: stri
     throw new Rejection("finalId has to be an ordinary invoice");
   if (final.status !== "draft")
     throw new Rejection("The final invoice is issued already, so nothing can be deducted any more");
+}
+
+/** Without its date, an invoice for what comes again and again would be counted on top of it. */
+async function dateOfIncome(tx: Transaction, { incomeId, incomeOn }: Invoice) {
+  if (!incomeId) return incomeOn;
+  const [found] = await tx.select().from(income).where(eq(income.id, incomeId));
+  if (!found?.rhythm) return null;
+  if (!incomeOn)
+    throw new Rejection("The income comes again and again: say with incomeOn which date it is for");
+  return incomeOn;
 }
 
 /** Once the final invoice is out, it says that this advance was deducted. */

@@ -57,7 +57,7 @@ export function useMoneyList(
       if (isInvoice(entity)) {
         const { status, kind, payments } = entity.data;
         if (view === "invoices") return true;
-        if (view === "done") return payments.length > 0;
+        if (view === "done") return payments.length > 0 && status !== "cancelled";
         return (
           view === "" && kind !== "cancellation" && (status === "draft" || status === "issued")
         );
@@ -121,12 +121,32 @@ function groupOf(entity: Movement | Invoice, day: string, view: MoneyView, today
   return { id: month, title: monthName(`${month}-01`) };
 }
 
+/** Dates that have an invoice or an entry of their own: that says how it stands with them. */
+export function useReplacedDates(type: "income" | "expense"): ReadonlySet<string> {
+  const movements = useList(type) as readonly Movement[];
+  const invoices = useList("invoice");
+  return useMemo(
+    () =>
+      new Set([
+        ...(type === "income" ? invoicedIncomes(invoices) : []),
+        ...movements.flatMap(({ data }) =>
+          data.recurringId ? [`${data.recurringId} ${data.recurringOn}`] : [],
+        ),
+      ]),
+    [type, movements, invoices],
+  );
+}
+
 /** When something that comes again and again is due next. */
-export function nextDateOf({ data }: Movement, today: string): string | undefined {
+export function nextDateOf(
+  { id, data }: Movement,
+  replaced: ReadonlySet<string>,
+  today: string,
+): string | undefined {
   if (!data.rhythm) return undefined;
   const { dueOn, endsOn, rhythm, settledUntil } = data;
   const end = `${Number(today.slice(0, 4)) + 2}-12-31`;
   return datesOf({ startsOn: dueOn, endsOn, rhythm }, end).find(
-    (on) => !settledUntil || on > settledUntil,
+    (on) => (!settledUntil || on > settledUntil) && !replaced.has(`${id} ${on}`),
   );
 }
