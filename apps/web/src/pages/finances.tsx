@@ -12,7 +12,7 @@ import { Toolbar, Views } from "@/components/toolbar";
 import { spans, useOutlook } from "@/hooks/use-outlook";
 import { useMoney } from "@/hooks/use-settings";
 import { type Unplanned, useUnplanned } from "@/hooks/use-unplanned";
-import { nameOfOption } from "@/lib/fields";
+import { useDescribeWorth } from "@/hooks/use-worth";
 import { n, t } from "@/lib/i18n";
 import { hrefOf, titleOf } from "@/lib/links";
 import { places } from "@/lib/navigation";
@@ -85,18 +85,16 @@ export function FinancesPage() {
 
 /** Agreed on, and in no sum on this page. */
 function Forgotten({ unplanned }: { unplanned: readonly Unplanned[] }) {
-  const money = useMoney();
-  const sum = unplanned.reduce((total, { amount }) => total + amount, 0);
+  const describe = useDescribeWorth();
   return (
     <Note icon={CircleAlertIcon} tone="amber">
       {n(
         unplanned.length,
         "Won, but neither charged nor planned, so it is missing here:",
-        "{n} are won, but neither charged nor planned, so {amount} are missing here:",
-        { amount: money(sum, 0) },
+        "{n} are won, but neither charged nor planned, so they are missing here:",
       )}{" "}
-      {unplanned.map(({ entity, amount, rhythm }, index) => (
-        <span key={`${entity.id} ${rhythm ?? ""}`}>
+      {unplanned.map(({ entity, worth }, index) => (
+        <span key={entity.id}>
           {index > 0 && ", "}
           <a
             href={hrefOf(entity)}
@@ -105,9 +103,7 @@ function Forgotten({ unplanned }: { unplanned: readonly Unplanned[] }) {
           >
             {titleOf(entity)}
           </a>{" "}
-          <span className="text-muted-foreground tabular-nums">
-            ({rhythm ? `${money(amount, 0)}, ${nameOfOption(rhythm)}` : money(amount, 0)})
-          </span>
+          <span className="text-muted-foreground tabular-nums">({describe(worth, 0)})</span>
         </span>
       ))}
     </Note>

@@ -21,22 +21,15 @@ import { add } from "@/hooks/use-outlook";
 import { useMoney } from "@/hooks/use-settings";
 import { locale, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { certaintyFills } from "./coverage";
 import { Views } from "./toolbar";
 
 /** Drawing charts takes a lot of code, so it only comes with this page. */
 const OutlookChart = lazy(() => import("./outlook-chart"));
 
 const views = [
-  { id: "", title: t("Chart") },
+  { id: "", title: t("Per month") },
+  { id: "sum", title: t("Added up") },
   { id: "table", title: t("Table") },
-];
-
-const legend = [
-  { name: t("Received"), look: certaintyFills.done },
-  { name: t("Fixed"), look: certaintyFills.fixed },
-  { name: t("Potential"), look: certaintyFills.possible },
-  { name: t("Expenses"), look: "bg-muted-foreground/55" },
 ];
 
 /** When it comes and goes, as a picture or in numbers. */
@@ -51,38 +44,28 @@ export function OutlookMonths({
   const [view, setView] = useState("");
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex flex-wrap items-center justify-between gap-2">
         <CardTitle>
-          <h2>{t("Month by month")}</h2>
+          <h2>{t("Over time")}</h2>
         </CardTitle>
-        <CardDescription className="col-span-full">
+        <CardDescription className="order-last w-full">
           {undated > 0
             ? t("Without VAT. {amount} of the potential has no date yet and is not in it.", {
                 amount: money(undated, 0),
               })
             : t("Without VAT")}
         </CardDescription>
-        <CardAction className="row-span-1">
+        <CardAction className="m-0 min-w-0">
           <Views views={views} current={view} onChange={setView} />
         </CardAction>
       </CardHeader>
-      <CardContent className={cn("flex flex-col gap-4", !view && "px-2 sm:px-6")}>
-        {view ? (
+      <CardContent className={cn(view !== "table" && "px-2 sm:px-6")}>
+        {view === "table" ? (
           <MonthTable months={months} />
         ) : (
-          <>
-            <Suspense fallback={<Skeleton className="h-64 rounded-xl" />}>
-              <OutlookChart months={months} />
-            </Suspense>
-            <ul className="flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-muted-foreground text-xs">
-              {legend.map(({ name, look }) => (
-                <li key={name} className="flex items-center gap-1.5">
-                  <span aria-hidden="true" className={cn("size-2.5 rounded-xs", look)} />
-                  {name}
-                </li>
-              ))}
-            </ul>
-          </>
+          <Suspense fallback={<Skeleton className="h-64 rounded-xl" />}>
+            <OutlookChart months={months} isSum={view === "sum"} />
+          </Suspense>
         )}
       </CardContent>
     </Card>

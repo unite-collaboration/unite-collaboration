@@ -97,6 +97,8 @@ to keep.
 | **Potential** | Open opportunities, proposals nobody has answered, income that is not certain, and drafts nobody has agreed to |
 | **Expenses**  | What was paid and what will have to be, with every date of what comes again                                    |
 
+- **Over time**, three lines show expenses, fixed income, and income with the potential: per month, added up, or as a table. Added up, you see from
+  when on it is no longer enough: where the expenses cross the income.
 - **Potential is weighted:** 10,000 € at 25 % count as 2,500 €. What it would be in full is written next to it. An opportunity and its
   proposal count only once.
 - **What has no day yet** counts in the sums but in no month, and the page says how much that is.

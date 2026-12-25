@@ -1017,7 +1017,6 @@ export const german = {
   "Cancelled. Send your customer the cancellation, too.":
     "Storniert. Schick auch die Stornorechnung an deinen Kunden.",
   "Charge in advance": "Anzahlung verrechnen",
-  Chart: "Diagramm",
   "Company and invoices": "Firma und Rechnungen",
   "Download PDF": "PDF herunterladen",
   Drafts: "Entwürfe",
@@ -1055,7 +1054,6 @@ export const german = {
   "Match bank statement": "Bank-Export abgleichen",
   "Match the bank statement with invoices and expenses":
     "Bank-Export mit Rechnungen und Ausgaben abgleichen",
-  "Month by month": "Monat für Monat",
   Month: "Monat",
   "More was charged in advance than this adds up to":
     "Es wurde mehr angezahlt, als das hier ausmacht",
@@ -1129,8 +1127,8 @@ export const german = {
   "Without category": "Ohne Kategorie",
   "Won, but neither charged nor planned, so it is missing here:":
     "Gewonnen, aber weder verrechnet noch geplant, und fehlt deshalb hier:",
-  "{n} are won, but neither charged nor planned, so {amount} are missing here:":
-    "{n} sind gewonnen, aber weder verrechnet noch geplant. {amount} fehlen deshalb hier:",
+  "{n} are won, but neither charged nor planned, so they are missing here:":
+    "{n} sind gewonnen, aber weder verrechnet noch geplant, und fehlen deshalb hier:",
   "Write an invoice, or note what else comes in, such as a grant or a contract that pays every month.":
     "Schreib eine Rechnung oder trag ein, was sonst hereinkommt, etwa eine Förderung oder ein Vertrag, der jeden Monat zahlt.",
   "Write email": "E-Mail schreiben",
@@ -1149,6 +1147,11 @@ export const german = {
   "Change it": "Ändern",
   "What was paid for it no longer counts: enter it at the new invoice, or pay it back.":
     "Was dafür bezahlt wurde, zählt nicht mehr: Trag es bei der neuen Rechnung ein, oder zahl es zurück.",
+  "Fixed income": "Fixe Einnahmen",
+  "With the potential": "Mit Potenzial",
+  "Per month": "Pro Monat",
+  "Added up": "Summiert",
+  "Over time": "Verlauf",
   "First time": "Zum ersten Mal",
   "Invoice {number} of {day}": "Rechnung {number} vom {day}",
   "Cancel invoice": "Rechnung stornieren",
