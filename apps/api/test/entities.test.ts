@@ -928,6 +928,10 @@ describe("a new version of the app", () => {
       (device.client as unknown as { store: { db: { get: Get; put: Put } } }).store.db;
     type Get = (store: string, key: string) => Promise<Record<string, unknown>>;
     type Put = (store: string, value: unknown, key?: string) => Promise<void>;
+    // Without a connection from here on: an answer that is still on its way would be stored as well.
+    a.goOffline();
+    a.crash();
+    await a.start();
     // As if stored by a version that had no due dates.
     const old = (await store(a).get("entities", id)) as { data: Record<string, unknown> };
     delete old.data.dueOn;
@@ -937,7 +941,6 @@ describe("a new version of the app", () => {
       { ...(await store(a).get("state", "state")), shape: "old" },
       "state",
     );
-    a.goOffline();
     a.crash();
     await b.client.update("task", id, { dueOn: "2026-05-05" });
     await b.client.delete("task", gone);
