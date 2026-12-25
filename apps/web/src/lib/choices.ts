@@ -1,4 +1,4 @@
-import type { EntityType } from "@unite/contracts";
+import { type EntityDataByType, type EntityType, stepOfMeeting } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import {
   ArrowDownLeftIcon,
@@ -18,6 +18,7 @@ import {
   InboxIcon,
   type LucideIcon,
   MegaphoneIcon,
+  NotebookPenIcon,
   OctagonXIcon,
   PencilLineIcon,
   RotateCcwIcon,
@@ -32,6 +33,7 @@ import {
   UserIcon,
   UsersIcon,
 } from "lucide-react";
+import { now } from "@/hooks/use-today";
 
 export type Tone = "gray" | "blue" | "violet" | "amber" | "green" | "red";
 
@@ -69,6 +71,8 @@ const looks: Record<string, Record<string, Look>> = {
     // Meetings
     created: { tone: "gray", icon: CircleDashedIcon },
     prepared: { tone: "blue", icon: ClipboardListIcon },
+    // Not a status, but what follows from the clock, see `stepOfMeeting`.
+    held: { tone: "violet", icon: NotebookPenIcon },
     debriefed: { tone: "green", icon: CircleCheckIcon },
   },
   stage: {
@@ -127,7 +131,10 @@ const states: Partial<Record<EntityType, string>> = {
 export function stateOf({ type, data }: Pick<LocalEntity, "type" | "data">) {
   const field = states[type];
   if (!field) return undefined;
-  const option = String((data as unknown as Record<string, unknown>)[field]);
+  const option =
+    type === "meeting"
+      ? stepOfMeeting(data as EntityDataByType["meeting"], now())
+      : String((data as unknown as Record<string, unknown>)[field]);
   return { field, option, ...lookOf(field, option) };
 }
 

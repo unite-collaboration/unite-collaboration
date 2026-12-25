@@ -1,9 +1,9 @@
-import { displayName, type EntityDataByType, isOverdue } from "@unite/contracts";
+import { displayName, type EntityDataByType, isOverdue, stepOfMeeting } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { StarIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useActors, useClient, useEntity } from "@/hooks/use-sync";
-import { useToday } from "@/hooks/use-today";
+import { useNow, useToday } from "@/hooks/use-today";
 import { describeDay, describeValue, type Field } from "@/lib/fields";
 import { language, t } from "@/lib/i18n";
 import { readField } from "@/lib/lists";
@@ -36,6 +36,10 @@ const isEmpty = (value: unknown) =>
 export function Plain({ entity, field, value, empty }: ValueProps & { value: unknown }) {
   if (isEmpty(value)) return <span className="text-muted-foreground">{empty}</span>;
   const text = <Shown field={field} value={value} />;
+  // How far a meeting is follows from the clock, too.
+  if (entity.type === "meeting" && field.name === "status") {
+    return <Step meeting={{ ...(entity.data as Meeting), status: value as Meeting["status"] }} />;
+  }
   if (entity.type !== "task" || field.name !== "dueOn") return text;
   return <Due task={entity.data as EntityDataByType["task"]}>{text}</Due>;
 }
@@ -101,6 +105,12 @@ export function PersonOf({ id }: { id: string }) {
   const actor = useActors().find((each) => each.id === id);
   return actor ? <NamedPerson actor={actor} /> : null;
 }
+
+type Meeting = EntityDataByType["meeting"];
+
+const Step = ({ meeting }: { meeting: Meeting }) => (
+  <Choice field="status" option={stepOfMeeting(meeting, useNow())} />
+);
 
 const Day = ({ day }: { day: string }) => describeDay(day, useToday());
 

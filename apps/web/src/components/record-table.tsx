@@ -54,19 +54,24 @@ export function RecordTable({
   const names = (columns ?? columnsOf(type)).join();
   if (!title) return null;
   const fields = fieldsNamed(type, names);
-  const extra = extraColumns[type];
-  const width = fields.reduce(
-    (sum, field) => sum + widthOf(field),
-    TITLE_WIDTH + (extra?.width ?? 0),
-  );
-  const extraHead = extra && (
-    <TableHead
-      className={cn("text-muted-foreground", extra.isAmount && "text-right")}
-      style={{ width: `${extra.width}rem` }}
-    >
-      {extra.title}
-    </TableHead>
-  );
+  const extra = extraColumns[type] ?? [];
+  const width =
+    TITLE_WIDTH +
+    fields.reduce((sum, field) => sum + widthOf(field), 0) +
+    extra.reduce((sum, column) => sum + column.width, 0);
+  const extraHeads = (isFirst: boolean) =>
+    extra
+      .filter((column) => Boolean(column.isFirst) === isFirst)
+      .map((column) => (
+        <TableHead
+          key={column.title}
+          // Where there are no columns, the head is only there to sort.
+          className={cn("text-muted-foreground @max-lg:hidden", column.isAmount && "text-right")}
+          style={{ width: `${column.width}rem` }}
+        >
+          {column.title}
+        </TableHead>
+      ));
 
   return (
     <div className="@container flex w-full min-w-0 flex-col items-start gap-2">
@@ -83,7 +88,7 @@ export function RecordTable({
           >
             <TableRow className="@max-lg:flex @max-lg:min-w-max @max-lg:*:h-10 @max-lg:*:content-center">
               <ColumnHead field={title} width={undefined} sorting={sorting} />
-              {extra?.isFirst && extraHead}
+              {extraHeads(true)}
               {fields.map((field) => (
                 <ColumnHead
                   key={field.name}
@@ -92,7 +97,7 @@ export function RecordTable({
                   sorting={sorting}
                 />
               ))}
-              {!extra?.isFirst && extraHead}
+              {extraHeads(false)}
             </TableRow>
           </TableHeader>
           <TableBody className="@max-lg:block">
@@ -137,7 +142,9 @@ const widths: Record<Field["kind"], number> = {
   text: 13,
   "long text": 16,
 };
-const widthOf = ({ kind }: Field) => widths[kind];
+/** What is always shorter than others of its kind. */
+const shorter: Record<string, number> = { companyId: 11, role: 9, email: 11, phone: 8.5 };
+const widthOf = ({ kind, name }: Field) => shorter[name] ?? widths[kind];
 
 interface ColumnHeadProps {
   field: Field;
@@ -209,18 +216,20 @@ interface RowProps {
 
 const Row = memo(function Row(props: RowProps) {
   const { entity, title, columns, search, depth, onStart, onFinish } = props;
-  const extra = extraColumns[entity.type];
-  const Extra = extra?.Cell;
-  const extraCell = Extra && (
-    <TableCell
-      className={cn(
-        "@max-lg:max-w-full @max-lg:p-0",
-        extra?.isAmount ? "text-right tabular-nums" : "@max-lg:order-2",
-      )}
-    >
-      <Extra entity={entity} />
-    </TableCell>
-  );
+  const extraCells = (isFirst: boolean) =>
+    (extraColumns[entity.type] ?? [])
+      .filter((column) => Boolean(column.isFirst) === isFirst)
+      .map(({ title: name, isAmount: isNumber, Cell: Extra }) => (
+        <TableCell
+          key={name}
+          className={cn(
+            "@max-lg:max-w-full @max-lg:p-0 @max-lg:empty:hidden",
+            isNumber ? "text-right tabular-nums" : "@max-lg:order-2",
+          )}
+        >
+          <Extra entity={entity} />
+        </TableCell>
+      ));
   return (
     // Where columns do not fit, the title and the amount are above everything else there is to say.
     <TableRow
@@ -247,7 +256,7 @@ const Row = memo(function Row(props: RowProps) {
           <MainTask entity={entity} />
         </span>
       </TableCell>
-      {extra?.isFirst && extraCell}
+      {extraCells(true)}
       {fieldsNamed(entity.type, columns).map((field) => (
         <TableCell
           key={field.name}
@@ -261,7 +270,7 @@ const Row = memo(function Row(props: RowProps) {
           <Cell entity={entity} field={field} onStart={onStart} onFinish={onFinish} />
         </TableCell>
       ))}
-      {!extra?.isFirst && extraCell}
+      {extraCells(false)}
     </TableRow>
   );
 });

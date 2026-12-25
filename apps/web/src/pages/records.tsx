@@ -14,6 +14,7 @@ import { RecordBoard } from "@/components/record-board";
 import { RecordTable } from "@/components/record-table";
 import { RecurringNote } from "@/components/recurring-note";
 import { Toolbar, Views } from "@/components/toolbar";
+import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { useSorting } from "@/hooks/use-sorting";
 import { useList } from "@/hooks/use-sync";
@@ -25,6 +26,7 @@ import { sectionOf } from "@/lib/links";
 import { arrange, boardOf, filterOf, type ListFilter, QUIET, viewsOf } from "@/lib/lists";
 import { type PlaceName, places } from "@/lib/navigation";
 import { setQuery, useAddress } from "@/lib/route";
+import { searchFor } from "@/lib/search";
 import { cn } from "@/lib/utils";
 
 /** What belongs into each list, for as long as it is empty. */
@@ -87,6 +89,13 @@ export function RecordsPage({ type }: { type: EntityType }) {
       actions={<CreateButton type={type} />}
     >
       {everything.length > 0 && <ListToolbar type={type} filter={filter} isBoard={isBoard} />}
+      {view === QUIET && !find && (
+        <p className="text-muted-foreground text-sm">
+          {t(
+            "Whom nobody met for six weeks, or ever, and with whom nothing is planned. Calls count, too, once they are noted.",
+          )}
+        </p>
+      )}
       {everything.length === 0 ? (
         <Nothing
           icon={icon}
@@ -113,9 +122,20 @@ export function RecordsPage({ type }: { type: EntityType }) {
           sorting={sorting}
         />
       ) : (
-        <Nothing icon={SearchXIcon} title={t("Nothing here")}>
-          {view === QUIET && !find
-            ? t("Whoever you have met is here after six weeks without a meeting.")
+        <Nothing
+          icon={SearchXIcon}
+          title={t("Nothing here")}
+          action={
+            find && (
+              <Button variant="outline" onClick={() => searchFor(find)}>
+                <SearchIcon data-icon="inline-start" />
+                {t("Search for “{text}” in everything", { text: find })}
+              </Button>
+            )
+          }
+        >
+          {find
+            ? t("Only the names were searched, not what is inside.")
             : t("Nothing in this list matches what you are looking for.")}
         </Nothing>
       )}

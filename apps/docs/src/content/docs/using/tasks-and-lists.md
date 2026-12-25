@@ -59,7 +59,13 @@ unite notes when a task or project was done, an opportunity was won or lost, and
 Opening it again removes that.
 
 A [meeting](/docs/using/meetings/) is `created`, then `prepared`, and `debriefed` once its result and the tasks from it are done. People
-and agents set that themselves: unite does not guess it from the date.
+and agents set that themselves. In between, a meeting that is over and not `debriefed` yet is shown as _held_: that follows from the clock,
+and the status stays what somebody set.
+
+**Contacts** say when somebody last met them and when the next meeting is. _Not met for long_ are those nobody met for six weeks, or ever, and
+with whom nothing is planned. _Note a call_ on the page of a contact makes a meeting out of a call: it counts, too, and has room for notes.
+
+_Filter by name_ only looks at the names. If it finds nothing, one click searches for the same words in everything.
 
 Attendees can be members, contacts, or just a name. Members are shown with their face and lead to your messages with them,
 contacts have a frame and lead to their page.

@@ -16,7 +16,12 @@ enough.
 | **Result**      | What was decided, and below that everything that came of it |
 | **Transcript**  | What was said, word for word, with who said it and when     |
 
-Before a meeting, the preparation is in front. Once it is `debriefed`, it is the result.
+Before a meeting, the preparation is in front. Once it has begun, it is the notes, and once it is `debriefed`, the result.
+
+## Once it is over
+
+Nobody has to say that a meeting took place: once it is over, lists show it as _held_ by themselves. On its page, a note
+leads from the notes to the result, where you add the tasks. _Everything is written down_ makes it `debriefed`, and the note is gone.
 
 What you decided is in the result, and so is every question that is still open. The search finds both.
 

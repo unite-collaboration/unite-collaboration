@@ -212,6 +212,9 @@ export interface ListFilter {
   find: string;
 }
 
+/** Two that weigh nothing at all are the same, although no number comes out of it. */
+const compareWeights = (a: number, b: number) => (a === b ? 0 : b - a);
+
 /** The records of a list, as somebody wants to see them. */
 export function arrange(
   type: EntityType,
@@ -237,7 +240,7 @@ export function arrange(
       .map(({ item, depth }) => ({ entity: item as LocalEntity, depth: words.length ? 0 : depth }));
   }
   const sorted = all.filter(isWanted).toSorted(orders[type] ?? byTitle);
-  if (weightOf) sorted.sort((a, b) => weightOf(b) - weightOf(a));
+  if (weightOf) sorted.sort((a, b) => compareWeights(weightOf(a), weightOf(b)));
   if (reversed.has(view)) sorted.reverse();
   return sorted.map((entity) => ({ entity, depth: 0 }));
 }

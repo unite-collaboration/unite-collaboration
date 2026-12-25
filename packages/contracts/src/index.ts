@@ -5,6 +5,7 @@ export * from "./closing.js";
 export * from "./entities.js";
 export * from "./evolution.js";
 export * from "./live.js";
+export * from "./meetings.js";
 export * from "./mentions.js";
 export * from "./money.js";
 export * from "./order.js";

@@ -124,7 +124,8 @@ export const german = {
   Contractors: "Freie Mitarbeit",
   Created: "Angelegt",
   Customer: "Kunde",
-  Debriefed: "Nachbereitet",
+  Debriefed: "Ausgewertet",
+  Held: "Geführt",
   Declined: "Abgelehnt",
   Done: "Erledigt",
   Draft: "Entwurf",
@@ -573,8 +574,22 @@ export const german = {
   Everybody: "Alle",
   "Not met for long": "Lange nicht gesprochen",
   "Last meeting": "Letztes Meeting",
-  "Whoever you have met is here after six weeks without a meeting.":
-    "Wen du schon getroffen hast, steht hier nach sechs Wochen ohne Meeting.",
+  "Next meeting": "Nächstes Meeting",
+  Never: "Noch nie",
+  Call: "Telefonat",
+  "Whom nobody met for six weeks, or ever, and with whom nothing is planned. Calls count, too, once they are noted.":
+    "Wen seit sechs Wochen oder noch nie jemand getroffen hat und mit wem nichts geplant ist. Auch Telefonate zählen, sobald sie notiert sind.",
+  "Note a call": "Telefonat notieren",
+  "Call with {name}": "Telefonat mit {name}",
+  "Only the names were searched, not what is inside.":
+    "Durchsucht wurden nur die Namen, nicht der Inhalt.",
+  "Search for “{text}” in everything": "„{text}“ überall suchen",
+  "This meeting is over. What is to be done now?":
+    "Dieses Meeting ist vorbei. Was ist jetzt zu tun?",
+  "Make tasks from the notes": "Aufgaben aus den Notizen anlegen",
+  "Write down what was decided, and add the tasks that came of it.":
+    "Halte fest, was entschieden wurde, und leg die Aufgaben an, die daraus entstanden sind.",
+  "Everything is written down": "Alles festgehalten",
   "Open the settings of the device": "Einstellungen des Geräts öffnen",
   "Only for this account. Each has a switch of its own.":
     "Nur für diesen Account. Jeder hat einen eigenen Schalter.",
