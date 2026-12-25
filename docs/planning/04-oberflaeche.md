@@ -31,6 +31,7 @@ Dokumente.
 ## Navigation
 
 Die Seitenleiste zeigt nur Orte, keine Einträge: Projekte und Dokumente direkt darin haben wir ausprobiert und verworfen.
+Papierkorb und Einstellungen stehen fest unten, auch wenn der Rest nicht ganz auf den Bildschirm passt.
 
 | Gruppe        | Orte                                          | Frage dahinter                       |
 | ------------- | --------------------------------------------- | ------------------------------------ |
@@ -71,7 +72,7 @@ Im eigenen Menü gibt es nur das Konto und das Abmelden: Alles andere steht in d
   Spalte, auf die jemand zeigt, erscheint eine leere Karte zum Losschreiben. Eine Unteraufgabe steht nur für sich da, wo ihre
   Hauptaufgabe nicht zu sehen ist, und nach Datum und unter Today immer, wenn sie einen Tag hat. Dann steht die Hauptaufgabe
   daneben. Sonst sagt ein kleines „2/4“ an Aufgaben und Projekten, wie weit sie sind.
-- **Projects, Opportunities und Proposals:** Board nach Status oder Phase, mit der Summe je Spalte, wo es um
+- **Projects, Opportunities und Proposals:** Board nach Status oder Phase (am Telefon springt es beim Filtern zur ersten Spalte mit einem Treffer), mit der Summe je Spalte, wo es um
   Geld geht. Daneben dieselbe Tabelle wie überall.
 - **Listen** ohne Board zeigen zuerst, was offen ist; Erledigtes ist ein Reiter weiter. In der
   Tabelle ändert man nur Status oder Phase, alles andere auf der Seite des Eintrags. Jede Spalte sortiert.
@@ -84,7 +85,7 @@ Im eigenen Menü gibt es nur das Konto und das Abmelden: Alles andere steht in d
 - **Files** erkennt man am Bild, deshalb eine Galerie.
 - **Tabellen am Telefon:** werden zu Listen. Oben Titel und Betrag, darunter, was ausgefüllt ist. Der Kopf
   bleibt zum Sortieren.
-- **Liquidity:** Kontostand, tiefster Punkt (auch ohne überfällige Einnahmen), Ein- und Ausgänge, dann der Verlauf über 13 Wochen. Jede Woche klappt auf und nennt ihre Zahlungen; mit Überfälligem ist sie von Anfang an offen. Die
+- **Liquidity:** Kontostand, tiefster Punkt (auch ohne überfällige Einnahmen), Ein- und Ausgänge, dann der Verlauf über 13 Wochen. Ein- und Ausgänge sind nach Wahrscheinlichkeit gewichtet; wo das etwas ausmacht, steht der volle Betrag dabei. Jede Woche klappt auf und nennt ihre Zahlungen; mit Überfälligem ist sie von Anfang an offen. Die
   schwächste Woche ist markiert.
 - **Settings:** eine eigene Leiste mit zwei Gruppen: _Personal_ (nur für mich) und _Workspace_ (für alle).
 - **Trash:** eine Tabelle mit Typ, wer gelöscht hat und wie lange noch Zeit ist.
@@ -101,9 +102,10 @@ Teilnehmende eines Meetings, nächste Termine einer wiederkehrenden Zahlung) und
   und ein ruhiger Hinweis führt zu den Aufgaben. Eine Warnung ist er bewusst nicht. Unter dem Ergebnis steht von selbst, was daraus wurde. Der Reiter und die Stelle im Transkript stehen in der Adresse.
   Ohne Transkript lässt sich dort eine Textdatei (.txt, .vtt, .srt) ablegen. Die Datei selbst wird nicht aufgehoben.
 - **Opportunity:** Stand, nächster Schritt, Angebote, wer mitredet. Gewonnen: ein Hinweis, der zum Projekt führt oder es anlegt.
-- **Company und Contact:** was sie gesagt haben und was daraus wurde. „Telefonat notieren“ am Kontakt legt ein Meeting an: Dafür gibt es keine eigene Art.
+- **Project:** oben das Ziel mit ganzem Text („Zahlt ein auf“), dann der neueste offene Kommentar: das, was man vor einem Anruf sucht. Auch Company, Contact und Opportunity zeigen ihn.
+- **Company und Contact:** auf einen Blick Projekte mit Stand, offene Verkaufschancen, Angebote und was noch nicht bezahlt ist, höchstens vier je Art. Dann was sie gesagt haben und was daraus wurde. „Telefonat notieren“ am Kontakt legt ein Meeting an: Dafür gibt es keine eigene Art.
 - **Idea:** Bedarf, wohin sie führt samt Fortschritt, und alle Aussagen dazu. Ist sie noch offen, obwohl schon etwas daraus wurde, bietet ein Hinweis „Angenommen“ an. **Goal:** der Stand in eigenen Worten, erledigte Aufgaben der Projekte und die Zeit bis zum Termin, dann was dazu beiträgt. Ob es auf Kurs ist, beurteilt unite nicht.
-- **Proposal:** Positionen mit Rhythmus, darunter die Summen: einmalig und je Rhythmus eine eigene, nie zusammengezählt.
+- **Proposal:** Weicht der Betrag nach dem Annehmen von der Verkaufschance ab, lässt er sich übernehmen; netto und brutto gelten beide als richtig. Positionen mit Rhythmus, darunter die Summen: einmalig und je Rhythmus eine eigene, nie zusammengezählt.
   Versendet: ein Hinweis, solange kein Nachfassen geplant ist. Angenommen: Knöpfe für Verkaufschance, Zahlungen und Projekt, bis alles da ist, und für jede offene Zahlung „Rechnung schicken“ als Task.
   Was vor dem Projekt geplant wurde, kommt beim Start mit.
 
@@ -115,7 +117,7 @@ Rechts, hinter einer Linie von ganz oben bis ganz unten, was jeder Eintrag hat, 
 - **Details:** die eigenen Felder, auch wozu der Eintrag gehört.
 - **Links:** alles andere rundherum, ohne zu wiederholen, was in den Details steht, von beiden Seiten: was dazugehört, worum es geht und wo es vorkommt. Eine Suche über alle
   Arten verknüpft Bestehendes oder legt Neues an.
-- **Comments** und **Files:** alle Dateien, mit dem Hinweis, welche im Text stehen. Wozu eine Datei gehört, ändert sich nicht.
+- **Comments** und **Files:** alle Dateien, mit dem Hinweis, welche im Text stehen. Wozu eine Datei gehört, ändert sich nicht. Darum fragt die Seite Files danach, bevor sie eine hinzufügt; leer lassen geht.
 
 Der Verlauf ist hinter den drei Punkten und dem Rechtsklick.
 

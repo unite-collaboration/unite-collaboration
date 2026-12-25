@@ -572,6 +572,21 @@ export const german = {
   "and at": "und bei",
   "at {time}": "bei {time}",
   Everybody: "Alle",
+  "Latest comment": "Neuester Kommentar",
+  "At a glance": "Auf einen Blick",
+  "Not paid yet": "Noch nicht bezahlt",
+  "{n} more under Links": "{n} weitere unter „Verknüpft“",
+  "Contributes to": "Zahlt ein auf",
+  "What does this file belong to?": "Wozu gehört diese Datei?",
+  "What do these {n} files belong to?": "Wozu gehören diese {n} Dateien?",
+  "It is then on the page of that, too. You can also leave it empty.":
+    "Dann ist es auch dort zu finden. Du kannst es auch leer lassen.",
+  "Set the opportunity to {amount}": "Verkaufschance auf {amount} ändern",
+  "The opportunity still says {amount}.": "Bei der Verkaufschance stehen noch {amount}.",
+  "Each as far as it is likely. {amount} if all of it comes":
+    "Gewichtet, je nachdem wie sicher es ist. {amount}, wenn alles kommt",
+  "Each as far as it is likely. {amount} if all of it is due":
+    "Gewichtet, je nachdem wie sicher es ist. {amount}, wenn alles anfällt",
   "Not met for long": "Lange nicht gesprochen",
   "Last meeting": "Letztes Meeting",
   "Next meeting": "Nächstes Meeting",

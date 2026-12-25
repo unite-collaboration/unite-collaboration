@@ -1,8 +1,8 @@
-import { hasBody } from "@unite/contracts";
+import { type EntityType, hasBody } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { CheckIcon, PhoneIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { Draft } from "@/hooks/use-comments";
+import { type Draft, NOWHERE } from "@/hooks/use-comments";
 import { useNoteCall } from "@/hooks/use-note-call";
 import { useClient } from "@/hooks/use-sync";
 import { today } from "@/hooks/use-today";
@@ -10,13 +10,16 @@ import { useOwnAgent } from "@/lib/agent";
 import { t } from "@/lib/i18n";
 import { BodyEditor } from "./body-editor";
 import { CallStatus } from "./call-status";
+import { CustomerOverview } from "./customer-overview";
 import { FeedbackContent } from "./feedback-content";
 import { FileActions, FileContent } from "./file-content";
 import { GoalContent } from "./goal-content";
 import { IdeaContent } from "./idea-content";
+import { LatestComment } from "./latest-comment";
 import { LineItems } from "./line-items";
 import { MeetingContent } from "./meeting-content";
 import { OpportunityContent } from "./opportunity-content";
+import { ProjectGoal } from "./project-goal";
 import { ProjectTasks } from "./project-tasks";
 import { ProposalStep } from "./proposal-step";
 import { LongField, TitleField } from "./record-fields";
@@ -53,6 +56,9 @@ export function RecordActions({ entity }: { entity: LocalEntity }) {
   return null;
 }
 
+/** What people look at to know where things are with a customer. Elsewhere, a comment is about the text. */
+const hasLatest = new Set<EntityType>(["project", "company", "contact", "opportunity"]);
+
 /** The most important first. */
 function Content({ entity, draft, onComment }: RecordContentProps) {
   const { id, type } = entity;
@@ -70,13 +76,22 @@ function Content({ entity, draft, onComment }: RecordContentProps) {
   }
   return (
     <>
+      {type === "project" && <ProjectGoal project={entity as LocalEntity<"project">} />}
+      {hasLatest.has(type) && (
+        <LatestComment targetId={id} onOpen={() => onComment({ ...NOWHERE })} />
+      )}
       {type === "opportunity" && (
         <OpportunityContent opportunity={entity as LocalEntity<"opportunity">} />
       )}
       {type === "idea" && <IdeaContent entity={entity} />}
       {type === "feedback" && <FeedbackContent feedback={entity as LocalEntity<"feedback">} />}
       {type === "goal" && <GoalContent goal={entity as LocalEntity<"goal">} />}
-      {(type === "company" || type === "contact") && <WhatTheySaid entity={entity} />}
+      {(type === "company" || type === "contact") && (
+        <>
+          <CustomerOverview entity={entity} />
+          <WhatTheySaid entity={entity} />
+        </>
+      )}
       {type === "proposal" && (
         <>
           <ProposalStep proposal={entity as LocalEntity<"proposal">} />

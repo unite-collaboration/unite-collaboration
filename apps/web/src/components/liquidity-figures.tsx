@@ -43,11 +43,21 @@ export function LiquidityFigures({ weeks }: { weeks: number }) {
       title: t("Coming in"),
       value: money(total.in, 0),
       note: t("In the next {n} weeks", { n: weeks }),
+      ...(total.inAtMost > total.in && {
+        doubt: t("Each as far as it is likely. {amount} if all of it comes", {
+          amount: money(total.inAtMost, 0),
+        }),
+      }),
     },
     {
       title: t("Going out"),
       value: money(total.out, 0),
       note: t("In the next {n} weeks", { n: weeks }),
+      ...(total.outAtMost > total.out && {
+        doubt: t("Each as far as it is likely. {amount} if all of it is due", {
+          amount: money(total.outAtMost, 0),
+        }),
+      }),
     },
   ];
   return (

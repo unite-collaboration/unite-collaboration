@@ -36,6 +36,8 @@ interface RecordTableProps {
   search?: string;
   /** How far to indent each record. */
   depths?: ReadonlyMap<string, number> | undefined;
+  /** Next to the panel of a record, where there is less room than on a page of its own. */
+  isNarrow?: boolean;
   /** How the list is sorted, if people can choose that. */
   sorting?: Sorting;
 }
@@ -47,6 +49,7 @@ export function RecordTable({
   columns,
   search = "",
   depths,
+  isNarrow = false,
   sorting,
 }: RecordTableProps) {
   const { shown, hidden, showMore, hold, release } = useSteady(entities);
@@ -55,8 +58,10 @@ export function RecordTable({
   if (!title) return null;
   const fields = fieldsNamed(type, names);
   const extra = extraColumns[type] ?? [];
+  const widthOf = (field: Field) =>
+    (isNarrow ? narrow[field.kind] : undefined) ?? usualWidthOf(field);
   const width =
-    TITLE_WIDTH +
+    (isNarrow ? NARROW_TITLE_WIDTH : TITLE_WIDTH) +
     fields.reduce((sum, field) => sum + widthOf(field), 0) +
     extra.reduce((sum, column) => sum + column.width, 0);
   const extraHeads = (isFirst: boolean) =>
@@ -127,6 +132,8 @@ export function RecordTable({
 
 /** In rem. The title has whatever is left. */
 const TITLE_WIDTH = 16;
+const NARROW_TITLE_WIDTH = 11;
+const narrow: Partial<Record<Field["kind"], number>> = { choice: 8.75, actor: 10 };
 const widths: Record<Field["kind"], number> = {
   choice: 10,
   choices: 14,
@@ -152,7 +159,7 @@ const shorter: Record<string, number> = {
   measuredBy: 11,
   summary: 13.5,
 };
-const widthOf = ({ kind, name }: Field) => shorter[name] ?? widths[kind];
+const usualWidthOf = ({ kind, name }: Field) => shorter[name] ?? widths[kind];
 
 interface ColumnHeadProps {
   field: Field;

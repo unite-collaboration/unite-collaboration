@@ -79,6 +79,7 @@ export function RecordsPage({ type }: { type: EntityType }) {
   const { query } = useAddress();
   const search = query && `?${query}`;
   const isBoard = boardOf(type) !== undefined && !view;
+  const isNowhere = find !== "" && entities.length === 0;
   const { sorted, sorting } = useSorting(type, entities);
   const isOutline = type === "document" && !view;
 
@@ -109,7 +110,7 @@ export function RecordsPage({ type }: { type: EntityType }) {
             </p>
           )}
         </Nothing>
-      ) : isBoard ? (
+      ) : isBoard && !isNowhere ? (
         <RecordBoard type={type} entities={entities} search={search} />
       ) : isOutline && entities.length > 0 ? (
         <Documents entities={entities} depths={depths} search={search} isFound={find !== ""} />

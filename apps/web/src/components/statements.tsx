@@ -1,4 +1,6 @@
 import type { LocalEntity } from "@unite/sync";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { useClient, useList } from "@/hooks/use-sync";
 import { t } from "@/lib/i18n";
 import { companyBehind, ideasFrom, outcomesOf } from "@/lib/statements";
@@ -8,9 +10,13 @@ import { RecordRow } from "./record-rows";
 import { Section } from "./section";
 import { TableFrame } from "./table-frame";
 
+/** The latest ones. */
+const MAX = 3;
+
 /** What a company or a contact said about the product, and what became of it. */
 export function WhatTheySaid({ entity: { id, type } }: { entity: LocalEntity }) {
   const client = useClient();
+  const [isWhole, setIsWhole] = useState(false);
   // What became of it changes with any of these.
   for (const each of ["contact", "reference", "idea", "task", "project"] as const) useList(each);
   const all = useList("feedback")
@@ -33,7 +39,7 @@ export function WhatTheySaid({ entity: { id, type } }: { entity: LocalEntity }) 
       {all.length > 0 && (
         <TableFrame>
           <ul className="flex flex-col divide-y">
-            {all.map((each) => (
+            {(isWhole ? all : all.slice(0, MAX)).map((each) => (
               <RecordRow
                 key={each.id}
                 entity={each as LocalEntity}
@@ -44,6 +50,11 @@ export function WhatTheySaid({ entity: { id, type } }: { entity: LocalEntity }) 
             ))}
           </ul>
         </TableFrame>
+      )}
+      {!isWhole && all.length > MAX && (
+        <Button variant="ghost" size="sm" className="self-start" onClick={() => setIsWhole(true)}>
+          {t("Show more ({n})", { n: all.length - MAX })}
+        </Button>
       )}
     </Section>
   );
