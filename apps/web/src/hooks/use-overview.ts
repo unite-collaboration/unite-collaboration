@@ -1,13 +1,22 @@
-import { addDays, isOverdue, matchesTask, timeOfTask } from "@unite/contracts";
+import {
+  addDays,
+  compareTasks,
+  isOverdue,
+  matchesTask,
+  tasksToShow,
+  timeOfTask,
+} from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { useMemo } from "react";
 import { startOfMeeting } from "@/lib/meetings";
 import { rememberedActor } from "@/lib/session";
+import { useChange } from "./use-change";
 import { useClient, useList } from "./use-sync";
 import { useTasks } from "./use-tasks";
 import { dayOf, useToday } from "./use-today";
 
 const MEETING_DAYS = 7;
+const SOON_DAYS = 7;
 
 /** What this person should know at the start of the day. */
 export function useOverview() {
@@ -15,7 +24,9 @@ export function useOverview() {
   const today = useToday();
   const me = rememberedActor()?.id ?? null;
   const { tasks } = useTasks({ assigneeId: me }, true);
+  const all = useList("task");
   const meetings = useList("meeting");
+  const change = useChange();
 
   const groups = useMemo(() => {
     const isDue = (task: LocalEntity<"task">) => matchesTask(task, { dueWithin: 0 }, today);
@@ -30,6 +41,17 @@ export function useOverview() {
       next: tasks.filter(({ data }) => data.status === "next" && data.dueOn === null),
     };
   }, [tasks, today]);
+
+  /** Would otherwise be under nobody's day, and only be found by chance. */
+  const unclaimed = useMemo(
+    () =>
+      tasksToShow(all, { assigneeId: null, dueWithin: SOON_DAYS }, today, true)
+        .filter(({ data }) => data.status !== "done")
+        .toSorted(
+          (a, b) => (a.data.dueOn ?? "").localeCompare(b.data.dueOn ?? "") || compareTasks(a, b),
+        ),
+    [all, today],
+  );
 
   const upcoming = useMemo(() => {
     const now = new Date().toISOString();
@@ -50,8 +72,11 @@ export function useOverview() {
   return {
     today,
     ...groups,
+    unclaimed,
     meetings: upcoming,
     finish: (id: string, done: boolean) =>
       void client.update("task", id, { status: done ? "done" : "next" }),
+    /** Whoever takes a task means to do it. */
+    take: (id: string) => void change({ id, type: "task" }, { assigneeId: me, status: "next" }),
   };
 }

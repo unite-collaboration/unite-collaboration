@@ -176,6 +176,13 @@
       "when": 1798181936934,
       "tag": "0024_nasty_wolfpack",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798185719353,
+      "tag": "0025_tearful_luminals",
+      "breakpoints": true
     }
   ]
 }

@@ -115,7 +115,7 @@ marked open there is not decided.
 - User interface: shadcn with Base UI, preset `bbVJxYW`. Add components with
   `pnpm dlx shadcn@latest add <name>` in `apps/web`, and use theme colours, not fixed ones.
   Its skill is in `.claude/skills/shadcn`. Stay close to its official blocks.
-- Whatever people move by hand goes through `useBoard` or `SortableRows`, so that mouse, touch and keyboard work alike.
+- Whatever people move by hand goes through `useBoard`, `SortableRows`, or, onto another day, `DayPlanner`, so that mouse, touch and keyboard work alike.
   Light and dark are decided in `public/theme.js` and changed only through `theme.ts`.
 - `apps/apple` is a shell: it shows the page of the server and has no logic of the workspace. Each account has a
   `WKWebsiteDataStore` of its own. Which address stays in the app is decided only in `Route.swift`, and what a

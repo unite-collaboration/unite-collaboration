@@ -75,7 +75,7 @@ function Content({ entity, draft, onComment }: RecordContentProps) {
       )}
       {type === "idea" && <IdeaContent entity={entity} />}
       {type === "feedback" && <FeedbackContent feedback={entity as LocalEntity<"feedback">} />}
-      {type === "goal" && <GoalContent entity={entity} />}
+      {type === "goal" && <GoalContent goal={entity as LocalEntity<"goal">} />}
       {(type === "company" || type === "contact") && <WhatTheySaid entity={entity} />}
       {type === "proposal" && (
         <>

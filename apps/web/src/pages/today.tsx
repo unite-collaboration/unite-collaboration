@@ -7,14 +7,18 @@ import {
   ListTodoIcon,
   type LucideIcon,
   SunIcon,
+  UserRoundXIcon,
 } from "lucide-react";
 import { CreateButton } from "@/components/create-record";
+import { DayPlanner, PlannedTask } from "@/components/day-planner";
 import { NewsList } from "@/components/news-list";
 import { Nothing } from "@/components/nothing";
 import { Page } from "@/components/page";
 import { Visitors } from "@/components/presence";
-import { TaskItem } from "@/components/task-item";
+import { RecordRows } from "@/components/record-rows";
 import { Topic, TopicPart } from "@/components/topic";
+import { Button } from "@/components/ui/button";
+import { useGoalsToReview } from "@/hooks/use-goals";
 import { useInbox } from "@/hooks/use-inbox";
 import { useOverview } from "@/hooks/use-overview";
 import { dayOf } from "@/hooks/use-today";
@@ -34,7 +38,8 @@ const belongsTo = ["parentId", "aboutId", "projectId"];
 /** The start: what this person has to do, whom they meet, and what is new. */
 export function TodayPage() {
   const overview = useOverview();
-  const { today, overdue, due, soon, next, meetings, finish } = overview;
+  const { today, overdue, due, soon, next, unclaimed, meetings, finish, take } = overview;
+  const goals = useGoalsToReview();
   const { items } = useInbox();
   const day = new Date(`${today}T00:00:00`).toLocaleDateString(locale, {
     weekday: "long",
@@ -73,21 +78,47 @@ export function TodayPage() {
               {t("Tasks that are due, or that are on your list of what comes next, appear here.")}
             </Nothing>
           )}
-          {shown.map(({ title, icon, tone, tasks }) => (
-            <TopicPart key={title} title={title} icon={icon} tone={tone} count={tasks.length}>
-              <ul className="flex flex-col divide-y">
-                {tasks.map((task) => (
-                  <TaskItem
-                    key={task.id}
-                    task={task}
-                    // The day does not have to be said again.
-                    fields={[...belongsTo, ...(tasks === due ? [] : ["dueOn"])]}
-                    onFinish={finish}
-                  />
-                ))}
-              </ul>
-            </TopicPart>
-          ))}
+          <DayPlanner tasks={[...shown.flatMap(({ tasks }) => tasks), ...unclaimed]}>
+            {shown.map(({ title, icon, tone, tasks }) => (
+              <TopicPart key={title} title={title} icon={icon} tone={tone} count={tasks.length}>
+                <ul className="flex flex-col divide-y">
+                  {tasks.map((task) => (
+                    <PlannedTask
+                      key={task.id}
+                      task={task}
+                      // The day does not have to be said again.
+                      fields={[...belongsTo, ...(tasks === due ? [] : ["dueOn"])]}
+                      onFinish={finish}
+                    />
+                  ))}
+                </ul>
+              </TopicPart>
+            ))}
+            {unclaimed.length > 0 && (
+              <TopicPart
+                title={t("Nobody has taken it yet")}
+                icon={UserRoundXIcon}
+                tone="gray"
+                count={unclaimed.length}
+              >
+                <ul className="flex flex-col divide-y">
+                  {unclaimed.map((task) => (
+                    <PlannedTask
+                      key={task.id}
+                      task={task}
+                      fields={[...belongsTo, "dueOn"]}
+                      onFinish={finish}
+                      action={
+                        <Button variant="outline" size="xs" onClick={() => take(task.id)}>
+                          {t("I do it")}
+                        </Button>
+                      }
+                    />
+                  ))}
+                </ul>
+              </TopicPart>
+            )}
+          </DayPlanner>
         </Topic>
         <div className="flex min-w-0 flex-col gap-6">
           <Topic
@@ -99,6 +130,16 @@ export function TodayPage() {
             {meetings.length === 0 && <Empty>{t("None in the next seven days.")}</Empty>}
             <Agenda meetings={meetings.slice(0, MAX_MEETINGS)} today={today} />
           </Topic>
+          {goals.length > 0 && (
+            <Topic
+              icon={places.goals.icon}
+              title={t("Goals to look at again")}
+              count={goals.length}
+              href="/goals"
+            >
+              <RecordRows entities={goals as readonly LocalEntity[]} fields={["reviewOn"]} />
+            </Topic>
+          )}
           <Topic icon={places.inbox.icon} title={t("Inbox")} count={items.length} href="/inbox">
             {items.length === 0 && <Empty>{t("Nothing new.")}</Empty>}
             <div className="px-4 has-[ul:empty]:hidden">

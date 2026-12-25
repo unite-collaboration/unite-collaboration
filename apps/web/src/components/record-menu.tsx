@@ -33,6 +33,7 @@ import { useClient } from "@/hooks/use-sync";
 import { t } from "@/lib/i18n";
 import { ChoiceIcon } from "./choice";
 import { CreateDialog } from "./create-record";
+import { DayDialog, type DayToChoose } from "./day-dialog";
 import { HistoryDrawer } from "./history-drawer";
 import { Person } from "./presence";
 
@@ -107,7 +108,7 @@ function Actions({ groups, kit }: { groups: RecordAction[][]; kit: Kit }) {
 }
 
 function Choices({ action, kit }: { action: RecordAction; kit: Kit }) {
-  const { RadioGroup, RadioItem, Sub, SubContent, SubTrigger } = kit;
+  const { Item, RadioGroup, RadioItem, Separator, Sub, SubContent, SubTrigger } = kit;
   const { choose, icon: Icon, label } = action;
   if (!choose) return null;
   return (
@@ -126,6 +127,12 @@ function Choices({ action, kit }: { action: RecordAction; kit: Kit }) {
             </RadioItem>
           ))}
         </RadioGroup>
+        {choose.more && (
+          <>
+            <Separator />
+            <Item onClick={() => void choose.more?.run()}>{choose.more.label}</Item>
+          </>
+        )}
       </SubContent>
     </Sub>
   );
@@ -135,13 +142,15 @@ function Choices({ action, kit }: { action: RecordAction; kit: Kit }) {
 function useActions() {
   const [adding, setAdding] = useState<NewRecord>();
   const [past, setPast] = useState<LocalEntity>();
+  const [day, setDay] = useState<DayToChoose>();
   return {
-    actionsOf: useRecordActions(setAdding, setPast),
+    actionsOf: useRecordActions(setAdding, setPast, setDay),
     drawers: (
       <>
         {adding && (
           <CreateDialog {...adding} open onOpenChange={(open) => !open && setAdding(undefined)} />
         )}
+        {day && <DayDialog {...day} onClose={() => setDay(undefined)} />}
         {past && <HistoryDrawer id={past.id} onClose={() => setPast(undefined)} />}
       </>
     ),

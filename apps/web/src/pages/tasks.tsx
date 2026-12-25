@@ -14,6 +14,7 @@ import { Nothing } from "@/components/nothing";
 import { Page } from "@/components/page";
 import { RecordTable } from "@/components/record-table";
 import { TasksByDate } from "@/components/tasks-by-date";
+import { TasksGiven } from "@/components/tasks-given";
 import { Toolbar, Views } from "@/components/toolbar";
 import { Button } from "@/components/ui/button";
 import { useSorting } from "@/hooks/use-sorting";
@@ -26,7 +27,7 @@ import { t } from "@/lib/i18n";
 /** What there is to do: as a board to plan with, or as a table to work through. */
 export function TasksPage() {
   const { current, filter, search, change } = useTaskView();
-  const { tasks, add, place } = useTasks(filter, current.view === "days");
+  const { tasks, given, add, place } = useTasks(filter, current.view === "days");
   const listed = tasks.filter(({ data }) => !current.status || data.status === current.status);
   const hasAny = useList("task").length > 0;
   const { sorted, sorting } = useSorting("task", listed as readonly LocalEntity[]);
@@ -59,6 +60,8 @@ export function TasksPage() {
         />
       ) : current.view === "days" ? (
         <TasksByDate tasks={tasks} search={search} />
+      ) : current.view === "given" ? (
+        <TasksGiven tasks={given()} search={search} />
       ) : listed.length ? (
         <RecordTable type="task" entities={sorted} search={search} sorting={sorting} />
       ) : (
@@ -86,6 +89,7 @@ function Filters({ current, onChange }: FiltersProps) {
           { id: "board", title: t("Board") },
           { id: "days", title: t("By date") },
           { id: "table", title: t("Table") },
+          { id: "given", title: t("Given to others") },
         ]}
         current={current.view}
         onChange={(view) => onChange({ view: view as TaskView["view"] })}

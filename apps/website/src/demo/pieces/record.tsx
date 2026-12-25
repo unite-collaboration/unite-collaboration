@@ -50,7 +50,7 @@ function Details({ entity }: { entity: LocalEntity }) {
         <OpportunityContent opportunity={entity as LocalEntity<"opportunity">} />
       )}
       {type === "idea" && <IdeaContent entity={entity} />}
-      {type === "goal" && <GoalContent entity={entity} />}
+      {type === "goal" && <GoalContent goal={entity as LocalEntity<"goal">} />}
       {(type === "company" || type === "contact") && <WhatTheySaid entity={entity} />}
       <RecordFields entity={entity} />
       {(subjects as readonly string[]).includes(type) && (

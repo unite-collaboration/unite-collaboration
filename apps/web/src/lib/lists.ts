@@ -9,7 +9,7 @@ import { startOfMeeting } from "./meetings";
 const columns: Partial<Record<EntityType, string[]>> = {
   task: ["status", "assigneeId", "dueOn", "projectId"],
   project: ["status", "area", "ownerId", "companyId", "goalId", "dueOn"],
-  goal: ["status", "measuredBy", "targetOn", "ownerId"],
+  goal: ["status", "measuredBy", "summary", "targetOn", "ownerId"],
   meeting: ["startsAt", "type", "status", "companyId", "projectId"],
   idea: ["status", "product", "goalId"],
   feedback: ["companyId", "contactId", "meetingId", "saidOn", "important"],

@@ -806,6 +806,27 @@ export const german = {
   "Another name": "Anderer Name",
   Area: "Bereich",
   "Ask again": "Nachhaken",
+  "Another day…": "Anderer Tag …",
+  "Move to another day": "Auf einen anderen Tag legen",
+  "Given to others": "Abgegeben",
+  "Nothing is with others": "Nichts liegt bei anderen",
+  "Tasks you made for somebody else are here until they are done.":
+    "Aufgaben, die du für andere angelegt hast, stehen hier, bis sie erledigt sind.",
+  "Nobody has taken it yet": "Hat noch niemand übernommen",
+  "I do it": "Mach ich",
+  "Until somebody takes it, everybody sees it under Today from a week before":
+    "Bis es jemand übernimmt, steht es ab einer Woche davor bei allen unter „Heute“",
+  "Goals to look at again": "Ziele wieder ansehen",
+  "Done, again on {day}": "Angesehen, wieder am {day}",
+  "You wanted to look at this again on {day}. Is what it says about where it stands still right?":
+    "Dieses Ziel wolltet ihr am {day} wieder ansehen. Stimmt der Stand noch?",
+  "How far it is today, for example 12 of 20": "Wie weit es heute ist, zum Beispiel 12 von 20",
+  "{done} of {all} tasks of its projects are done":
+    "{done} von {all} Aufgaben der Projekte erledigt",
+  "{n} day left": "Noch {n} Tag",
+  "{n} days left": "Noch {n} Tage",
+  "{n} day over the date": "{n} Tag über dem Termin",
+  "{n} days over the date": "{n} Tage über dem Termin",
   At: "Zeitpunkt",
   "Back to the inbox": "Zurück in den Eingang",
   Unread: "Ungelesen",

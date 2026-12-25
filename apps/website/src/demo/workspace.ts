@@ -98,6 +98,7 @@ export function makeWorkspace(): { entities: Entity[]; landmarks: Landmarks } {
     title: "Half of what we earn comes from regular customers",
     status: "active",
     measuredBy: "Payments of the last twelve months",
+    summary: "38 of 100 euros, up from 31 in spring.",
     targetOn: day(190),
     ownerId: robin.id,
   });

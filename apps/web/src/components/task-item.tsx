@@ -1,4 +1,6 @@
+import type { DraggableSyntheticListeners } from "@dnd-kit/core";
 import type { LocalEntity } from "@unite/sync";
+import type { ReactNode } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { lookOf, textTones } from "@/lib/choices";
 import { opensLink } from "@/lib/click";
@@ -15,10 +17,23 @@ interface TaskItemProps {
   /** Names of the fields worth knowing besides the title. */
   fields: readonly string[];
   onFinish: (id: string, done: boolean) => void;
+  /** At the end, such as a button. */
+  action?: ReactNode;
+  /** Set by `PlannedTask`, which can be dragged. */
+  drag?: Drag;
+}
+
+interface Drag {
+  ref: (element: HTMLElement | null) => void;
+  /** What has the focus when it is moved with the keyboard, and how that works. */
+  linkRef: (element: HTMLElement | null) => void;
+  describedBy: string;
+  listeners: DraggableSyntheticListeners;
+  isDragging: boolean;
 }
 
 /** Ticks off a task right where it is listed. */
-export function TaskCheckbox({ task, onFinish }: Omit<TaskItemProps, "fields">) {
+export function TaskCheckbox({ task, onFinish }: Pick<TaskItemProps, "task" | "onFinish">) {
   return (
     <Checkbox
       checked={task.data.status === "done"}
@@ -29,7 +44,7 @@ export function TaskCheckbox({ task, onFinish }: Omit<TaskItemProps, "fields">) 
 }
 
 /** The link to a task, with what matters about it. */
-export function TaskLink({ task, fields }: Omit<TaskItemProps, "onFinish">) {
+export function TaskLink({ task, fields, drag }: Pick<TaskItemProps, "task" | "fields" | "drag">) {
   const isWaiting = task.data.status === "waiting";
   const shown = fields
     .filter((name) => !isWaiting || name !== "dueOn")
@@ -37,6 +52,12 @@ export function TaskLink({ task, fields }: Omit<TaskItemProps, "onFinish">) {
   return (
     <a
       href={hrefOf(task)}
+      // The browser would drag the address instead of the task.
+      {...(drag && {
+        ref: drag.linkRef,
+        "aria-describedby": drag.describedBy,
+        draggable: false,
+      })}
       className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 rounded-lg py-2.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
     >
       <span
@@ -83,15 +104,27 @@ function Waiting({ task }: Pick<TaskItemProps, "task">) {
 }
 
 /** A task to tick off, in a list. */
-export function TaskItem({ task, fields, onFinish }: TaskItemProps) {
+export function TaskItem({ task, fields, onFinish, action, drag }: TaskItemProps) {
+  const { onMouseDown, ...listeners } = drag?.listeners ?? {};
   return (
     <li
+      ref={drag?.ref}
       data-record={task.id}
       {...opensLink}
-      className="flex cursor-pointer items-center gap-3 px-4 transition-colors hover:bg-muted/50"
+      {...listeners}
+      onMouseDown={(event) => {
+        opensLink.onMouseDown(event);
+        onMouseDown?.(event);
+      }}
+      className={cn(
+        "flex cursor-pointer items-center gap-3 px-4 transition-colors hover:bg-muted/50",
+        drag && "touch-manipulation select-none [-webkit-touch-callout:none]",
+        drag?.isDragging && "opacity-40",
+      )}
     >
       <TaskCheckbox task={task} onFinish={onFinish} />
-      <TaskLink task={task} fields={fields} />
+      <TaskLink task={task} fields={fields} {...(drag && { drag })} />
+      {action}
     </li>
   );
 }

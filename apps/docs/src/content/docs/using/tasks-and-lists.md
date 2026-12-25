@@ -34,7 +34,8 @@ back with it. To make it a task on its own, empty _Main task_ in its details. Th
 
 ## Board, dates or table
 
-Tasks are shown as a board, by date, or as a table. _By date_ has four parts: today and overdue, the next 7 days,
+Tasks are shown as a board, by date, as a table, or as what you have _given to others_: every open task that you or your Claude made for
+somebody else, by person. _By date_ has four parts: today and overdue, the next 7 days,
 later, and without a date. Nobody has to plan that by hand: on its day, a task is under today by itself. All of them can be limited to a person, a project, and what is due today
 or in the next 7 days, including everything overdue. The table can also show just one status. Point at a column and an empty card appears: click it and
 type. A task you add there gets the same person, project
@@ -123,3 +124,9 @@ who is in it. Agents look the same.
 
 _Today_ puts together what matters to you: tasks that are overdue, due today or in the next 7 days, and those that come next without a date (if you wait for somebody, it says for whom, and when to ask again), meetings of the next
 seven days, and what is new in your inbox.
+
+A task that is due within a week and that nobody has taken yet is there for everybody. _I do it_ makes it yours.
+
+Drag a task to put it on another day: as long as you hold it, the next seven days are at the bottom of the screen. On a phone, hold it for a moment
+first. With the keyboard, press Space on it, choose the day with the arrows, and press Space again. A right click on any task also offers
+_Another day_.

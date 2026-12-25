@@ -14,6 +14,20 @@ export const canAssignTo = (
 ): boolean => !assignee.ownerId || assignee.ownerId === (by.ownerId ?? by.id);
 
 /**
+ * Whether somebody made a task for somebody else to do, themselves or through their Claude. What others made does
+ * not count, also if somebody passed it on.
+ */
+export function isGivenBy(
+  { createdBy, data }: Pick<Entity<"task">, "createdBy" | "data">,
+  by: Pick<Actor, "id">,
+  actors: readonly Pick<Actor, "id" | "ownerId">[],
+): boolean {
+  const { assigneeId } = data;
+  if (!assigneeId || assigneeId === by.id || assigneeId === createdBy) return false;
+  return createdBy === by.id || actors.find(({ id }) => id === createdBy)?.ownerId === by.id;
+}
+
+/**
  * The task each one is a step of, by its id. One whose main task is in the trash stands on its own until that
  * comes back.
  */

@@ -154,6 +154,7 @@ const goalFields = z.strictObject({
   title: line,
   status: z.enum(goalStatuses),
   measuredBy: shortText.describe("How everybody can tell that it is reached"),
+  summary: text(5_000).describe("Where it stands today, in the same terms as measuredBy"),
   targetOn: day.nullable().describe("When it should be reached"),
   reviewOn: day.nullable().describe("When to look at it again"),
   ownerId: id.nullable().describe("Actor responsible for it"),
@@ -550,6 +551,7 @@ export const entityDefinitions = {
     defaults: {
       status: "active",
       measuredBy: "",
+      summary: "",
       targetOn: null,
       reviewOn: null,
       ownerId: null,

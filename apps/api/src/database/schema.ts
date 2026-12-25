@@ -450,13 +450,17 @@ export const goal = pgTable(
     title: text().notNull(),
     status: goalStatus().notNull(),
     measuredBy: text("measured_by").notNull(),
+    summary: text().notNull().default(""),
     targetOn: day("target_on"),
     reviewOn: day("review_on"),
     ownerId: uuid("owner_id").references(() => actor.id),
   },
   (table) => [
     isNamed("goal", table.title),
-    fits("goal", [[table.measuredBy, SHORT]]),
+    fits("goal", [
+      [table.measuredBy, SHORT],
+      [table.summary, 5_000],
+    ]),
     areDays("goal", [table.targetOn, table.reviewOn]),
   ],
 );
