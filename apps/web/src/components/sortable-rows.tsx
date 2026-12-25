@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { useAnnouncements, useDragSensors } from "@/hooks/use-drag";
+import { opensLink } from "@/lib/click";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -92,7 +93,7 @@ interface SortableRowProps {
   children: ReactNode;
 }
 
-/** A row with a handle in front. */
+/** A row with a handle in front. A click anywhere else opens what its link leads to, if it has one. */
 export function SortableRow({ id, name, className, children }: SortableRowProps) {
   const { attributes, listeners, transform, transition, isDragging, ...sortable } = useSortable({
     id,
@@ -101,6 +102,7 @@ export function SortableRow({ id, name, className, children }: SortableRowProps)
     <TableRow
       ref={sortable.setNodeRef}
       data-record={id}
+      {...opensLink}
       className={cn("group/row", className, isDragging && "relative z-10 bg-muted!")}
       // Rows only go up and down. How far to the side is told by the indentation.
       style={{ transform: CSS.Translate.toString(transform && { ...transform, x: 0 }), transition }}

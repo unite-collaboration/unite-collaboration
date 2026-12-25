@@ -11,6 +11,7 @@ import {
 } from "@dnd-kit/core";
 import { arrayMove } from "@dnd-kit/sortable";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { holdClicks, isSlowTap } from "./use-drag";
 
 /** Which cards are in which column, by their ids. */
 type Cards = Record<string, string[]>;
@@ -20,6 +21,8 @@ interface BoardOptions {
   /** Whether people decide about the order within a column. */
   isOrdered: boolean;
   onMove: (id: string, columnId: string, afterId: string | null) => Promise<unknown>;
+  /** For a finger that stayed on a card for a moment without moving it. */
+  onOpen: (id: string) => void;
 }
 
 const columnOf = (cards: Cards, id: UniqueIdentifier) =>
@@ -29,13 +32,14 @@ const columnOf = (cards: Cards, id: UniqueIdentifier) =>
  * Dragging cards across columns. As long as somebody does, the board shows what it would be like, and
  * nothing changes for others.
  */
-export function useBoard({ cards: actual, isOrdered, onMove }: BoardOptions) {
+export function useBoard({ cards: actual, isOrdered, onMove, onOpen }: BoardOptions) {
   const [held, setHeld] = useState<Cards>();
   const [activeId, setActiveId] = useState<string>();
   const cards = held ?? actual;
   const lastOver = useRef<UniqueIdentifier | null>(null);
   /** Right after a card changed the column, everything is still moving, and nothing is where it seems. */
   const hasJustMoved = useRef(false);
+  const letClicksGo = useRef<() => void>(undefined);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -68,6 +72,8 @@ export function useBoard({ cards: actual, isOrdered, onMove }: BoardOptions) {
   );
 
   const reset = () => {
+    letClicksGo.current?.();
+    letClicksGo.current = undefined;
     setHeld(undefined);
     setActiveId(undefined);
     lastOver.current = null;
@@ -92,8 +98,13 @@ export function useBoard({ cards: actual, isOrdered, onMove }: BoardOptions) {
     });
   }
 
-  async function end({ active, over }: DragEndEvent) {
+  async function end(event: DragEndEvent) {
+    const { active, over } = event;
     const id = String(active.id);
+    if (isSlowTap(event)) {
+      reset();
+      return onOpen(id);
+    }
     const column = held && columnOf(held, id);
     if (!over || !held || !column) return reset();
     let order = held[column] ?? [];
@@ -119,6 +130,7 @@ export function useBoard({ cards: actual, isOrdered, onMove }: BoardOptions) {
     handlers: {
       collisionDetection: findPlace,
       onDragStart: ({ active }: DragStartEvent) => {
+        letClicksGo.current = holdClicks();
         setHeld(actual);
         setActiveId(String(active.id));
       },

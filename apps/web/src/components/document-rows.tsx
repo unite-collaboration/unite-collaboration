@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/table";
 import { useSteady } from "@/hooks/use-steady";
 import { useClient, useEntity } from "@/hooks/use-sync";
+import { opensLink } from "@/lib/click";
 import { fieldOf } from "@/lib/fields";
 import { t } from "@/lib/i18n";
 import { hrefOf, titleOf, typeNames } from "@/lib/links";
@@ -121,7 +122,7 @@ interface DocumentRowProps {
 /** Deeper ones are not indented any further, so that there is room for the title. */
 const MAX_INDENT = 10;
 
-const rowStyle = "[&>td]:py-1";
+const rowStyle = "cursor-pointer [&>td]:py-1";
 
 const DocumentRow = memo(function DocumentRow(props: DocumentRowProps) {
   const { document, search, isFound, depth, hasInside, isFolded, onFold, onAdd } = props;
@@ -191,7 +192,7 @@ const DocumentRow = memo(function DocumentRow(props: DocumentRowProps) {
   );
   if (isFound)
     return (
-      <TableRow data-record={id} className={cn("group/row", rowStyle)}>
+      <TableRow data-record={id} {...opensLink} className={cn("group/row", rowStyle)}>
         {cells}
       </TableRow>
     );

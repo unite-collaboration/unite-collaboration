@@ -13,12 +13,16 @@ const colors = [
   "#1d4ed8",
   "#be123c",
   "#0f766e",
-  "#b45309",
+  // No orange: that is Claude.
+  "#713f12",
   "#6d28d9",
   "#4d7c0f",
   "#a21caf",
   "#0e7490",
 ];
+
+/** Every agent, whoever it belongs to and whenever it joined, so that people know it at once. */
+const AGENT_COLOR = "#d97757";
 
 /**
  * Members get colours in the order they joined: the same on every device, and different for as long
@@ -26,6 +30,7 @@ const colors = [
  */
 export function colorOf(actors: readonly Actor[], actorId: string): string {
   const index = actors.findIndex(({ id }) => id === actorId);
+  if (actors[index]?.kind === "agent") return AGENT_COLOR;
   return colors[index % colors.length] ?? "#525252";
 }
 
@@ -44,7 +49,7 @@ const outlineOf = (color: string) => ({
   outlineOffset: 1,
 });
 
-/** Outlines a value in an overview as long as somebody edits it. Their flag is at the record. */
+/** Outlines a value in an overview as long as somebody edits it. Their face is at the record. */
 export function Live({ id, field, children }: { id: string; field: string; children: ReactNode }) {
   const style = useOutline(id, field);
   return (
@@ -115,95 +120,115 @@ function shortNameOf(actor: Actor, actors: readonly Actor[]) {
   return isShared ? displayName(actor, actors, language) : first;
 }
 
-export function nameOnFlag(actors: readonly Actor[], actorId: string) {
+/** What it says at their cursor in a text. */
+export function nameAtCursor(actors: readonly Actor[], actorId: string) {
   const actor = actors.find(({ id }) => id === actorId);
   return actor ? shortNameOf(actor, actors) : "";
 }
 
-const flagStyle =
-  "person-flag inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[5px] font-medium text-white";
-const flagSizes = {
-  /** Only the initials, where there is room for no more than an icon. */
-  xs: "h-3.5 rounded-[4px] px-1 text-[0.5625rem] leading-none",
-  sm: "h-4 px-1.5 text-[0.6875rem] leading-none",
-  default: "h-6 rounded-lg px-2 text-xs",
+/** The ring lies around these, and a gap between the two keeps it in sight around a face of the same colour. */
+const hereSizes = {
+  /** In the corner of an icon. */
+  xs: "size-3.5 text-[0.5rem]",
+  /** Lower than a line of text, so that nothing moves when somebody comes. */
+  sm: "size-4.5 text-[0.5625rem]",
+  default: "size-6 text-[0.6875rem]",
+  /** The same as the faces in a list of people. */
+  lg: "size-8 text-sm",
 };
+const iconSizes = { xs: "size-2.5", sm: "size-3", default: "size-3.5", lg: "size-4.5" };
 
-interface FlagProps {
-  presence: Presence;
-  size?: keyof typeof flagSizes;
+const ringOf = (color: string) => ({
+  boxShadow: `0 0 0 1px var(--background), 0 0 0 3px ${toneOf(color)}`,
+});
+
+interface HereProps {
+  actor: Actor;
+  focus?: Presence["focus"];
+  size?: keyof typeof hereSizes;
 }
 
 /**
- * The one sign that somebody is here right now: their name on their colour, the same as at their cursor in
- * a text. A face always means something else, such as whose task it is.
+ * The one sign that somebody is here right now: their face, with a ring in their colour around it. A face without
+ * one always means something else, such as whose task it is.
  */
-export function Flag({ presence: { actorId, focus }, size = "sm" }: FlagProps) {
+export function Here({ actor, focus, size = "sm" }: HereProps) {
   const actors = useActors();
-  const actor = actors.find(({ id }) => id === actorId);
-  if (!actor) return null;
+  const color = colorOf(actors, actor.id);
   const isEditing = focus?.activity === "editing";
   const place = focus?.field ? ` ${labelOf(focus.field)}` : "";
-  const note = isEditing ? t(" is editing{place}", { place }) : t(" is here");
+  const name = displayName(actor, actors, language);
+  const note = name + (isEditing ? t(" is editing{place}", { place }) : t(" is here"));
   return (
-    <span
-      data-flag={actor.id}
-      title={displayName(actor, actors, language) + note}
-      className={cn(flagStyle, flagSizes[size])}
-      style={{ backgroundColor: toneOf(colorOf(actors, actor.id)) }}
-    >
-      {isEditing && size !== "xs" && (
-        <PencilIcon aria-hidden="true" className="size-2.5 shrink-0" />
-      )}
-      <span className="max-w-28 truncate">
-        {size === "xs" ? initialsOf(actor.name) : shortNameOf(actor, actors)}
-      </span>
-      <span className="sr-only">{note}</span>
-    </span>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <span
+            data-here={actor.id}
+            className={cn(
+              "person-here pointer-events-auto relative inline-flex shrink-0 rounded-full",
+              hereSizes[size],
+            )}
+            style={ringOf(color)}
+          />
+        }
+      >
+        <Avatar aria-hidden="true" className="size-full after:hidden">
+          {actor.photo && <AvatarImage src={photoUrl(actor)} alt="" />}
+          <AvatarFallback
+            className="font-medium text-[length:inherit] text-white leading-none"
+            style={{ backgroundColor: color }}
+          >
+            {actor.kind === "agent" ? (
+              <BotIcon className={iconSizes[size]} />
+            ) : (
+              initialsOf(actor.name)
+            )}
+          </AvatarFallback>
+        </Avatar>
+        {isEditing && size !== "xs" && (
+          <span
+            className="absolute -right-1 -bottom-1 flex size-3 items-center justify-center rounded-full text-white ring-1 ring-background"
+            style={{ backgroundColor: toneOf(color) }}
+          >
+            <PencilIcon aria-hidden="true" className="size-2" />
+          </span>
+        )}
+        <span className="sr-only">{note}</span>
+      </TooltipTrigger>
+      <TooltipContent>{note}</TooltipContent>
+    </Tooltip>
   );
 }
 
-/** In a list of people, the name itself is the flag of those who are here. */
-export function NameFlag({ actor }: { actor: Actor }) {
-  const actors = useActors();
-  return (
-    <span
-      data-flag={actor.id}
-      className={cn(flagStyle, "h-5 min-w-0 max-w-full shrink px-1.5 text-sm")}
-      style={{ backgroundColor: toneOf(colorOf(actors, actor.id)) }}
-    >
-      <span className="truncate">{displayName(actor, actors, language)}</span>
-      <span className="sr-only">{t(" is here")}</span>
-    </span>
-  );
-}
-
-interface FlagsProps extends Pick<FlagProps, "size"> {
+interface CirclesProps extends Pick<HereProps, "size"> {
   present: readonly Presence[];
   /** More are only counted. */
   max?: number;
   className?: string;
 }
 
-/** The flags of several people, next to each other. */
-export function Flags({ present, size = "sm", max = 2, className }: FlagsProps) {
-  const others = useOthers(present);
+/** Several people who are here, next to each other. */
+export function Circles({ present, size = "sm", max = 2, className }: CirclesProps) {
+  const actors = useActors();
+  const others = useOthers(present).flatMap(({ actorId, focus }) => {
+    const actor = actors.find(({ id }) => id === actorId);
+    return actor ? [{ actor, focus }] : [];
+  });
   if (!others.length) return null;
   return (
-    <span className={cn("inline-flex shrink-0 items-center gap-1", className)}>
-      {others.slice(0, max).map((each) => (
-        <Flag key={each.actorId} presence={each} size={size} />
+    <span className={cn("inline-flex shrink-0 items-center gap-2 px-0.75", className)}>
+      {others.slice(0, max).map(({ actor, focus }) => (
+        <Here key={actor.id} actor={actor} focus={focus} size={size} />
       ))}
       {others.length > max && (
-        <span className={cn(flagStyle, flagSizes[size], "bg-muted-foreground")}>
-          +{others.length - max}
-        </span>
+        <span className="font-medium text-muted-foreground text-xs">+{others.length - max}</span>
       )}
     </span>
   );
 }
 
-interface VisitorsProps extends Omit<FlagsProps, "present"> {
+interface VisitorsProps extends Omit<CirclesProps, "present"> {
   id: string;
   field?: string;
   /** Fields that say themselves who edits them. */
@@ -215,11 +240,11 @@ export function Visitors({ id, field, except, ...props }: VisitorsProps) {
   const present = usePresence(id, field).filter(
     ({ focus }) => !(focus?.field && except?.includes(focus.field)),
   );
-  return <Flags present={present} {...props} />;
+  return <Circles present={present} {...props} />;
 }
 
 /**
- * Around a field somebody edits, with their flag on top, like the cell of a spreadsheet. It lies over what
+ * Around a field somebody edits, with their face on top, like the cell of a spreadsheet. It lies over what
  * is there, so that nothing moves, and needs something `relative` around it.
  */
 export function Mark({ id, field }: { id: string; field: string }) {

@@ -13,6 +13,7 @@ import { badgeTones, columnTones, type Look, textTones } from "@/lib/choices";
 import { type Field, fieldOf, isWorthShowing } from "@/lib/fields";
 import { t } from "@/lib/i18n";
 import { hrefOf } from "@/lib/links";
+import { navigate } from "@/lib/route";
 import { cn } from "@/lib/utils";
 import { NextStep } from "./next-step";
 import { useOutline, Visitors } from "./presence";
@@ -60,6 +61,10 @@ export function Board(props: BoardProps) {
     cards: Object.fromEntries(columns.map((each) => [each.id, each.entities.map(({ id }) => id)])),
     isOrdered,
     onMove,
+    onOpen: (id) => {
+      const entity = entities.get(id);
+      if (entity) navigate(hrefOf(entity) + search);
+    },
   });
   const names = details.join();
   const active = activeId === undefined ? undefined : entities.get(activeId);

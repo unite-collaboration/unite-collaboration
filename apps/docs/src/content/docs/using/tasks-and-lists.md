@@ -40,7 +40,7 @@ press Space again; Escape puts it back.
 
 Click the head of a column to sort a table by it, again to turn the order around, and once more to go back.
 
-In any table, click a status or stage to change it, or use Tab and Enter. The title opens the record, where you change
+In any table, click a status or stage to change it, or use Tab and Enter. A click anywhere else in the row opens the record, where you change
 everything else. Nothing changes its place while you are choosing.
 
 unite notes when a task or project was done, an opportunity was won or lost, and a proposal was answered.
@@ -86,17 +86,18 @@ The arrows at its top turn it into a page.
 
 ## See what others are doing
 
-Whoever is somewhere right now is shown by a small flag: their name on their colour. It looks the same everywhere, also
-at their cursor in a text. A face means something else, such as who is responsible.
+Whoever is somewhere right now is shown by a small circle: their face with a ring in their colour. Point at it to see their
+name. A face without a ring means something else, such as who is responsible. Claude is always orange. Only a cursor in a text
+has the name on it.
 
-- **In the sidebar**, next to the part of the app they have open. When it is folded, by their initials.
-- **In your messages**, the name of whoever is here.
+- **In the sidebar**, next to the part of the app they have open.
+- **In your messages**, around the face of whoever is here.
 - **At the top of a page**, if they have the same page open.
 - **At a record** in lists and on the board, as soon as they click it, open it or move it. A card gets a frame in their
   colour, too.
 - **At a field** they are editing, with a frame around it. What they type appears while they type it.
 
-A pencil in the flag means that they are editing. After a minute without typing, they only count as looking. Somebody who
+A pencil at the circle means that they are editing. After a minute without typing, they only count as looking. Somebody who
 closes unite or goes to another tab of the browser disappears. Of a private conversation, only those who take part see
 who is in it. Agents look the same.
 

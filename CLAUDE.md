@@ -76,9 +76,10 @@ marked open there is not decided.
 - Old versions in the history are never rewritten. `modernize` makes them fit when they are restored, and
   devices load everything anew by themselves when fields change (`dataShape`).
 - Presence belongs to an entity and a field, and to a `place`: the part of the app somebody has open, such as
-  `liquidity`, which names no record. It looks the same everywhere: the `Flag` of a person, their name on their
-  colour, never a face, which means whose something is. Use `Visitors` at a record, `Mark` around an input, `Live`
-  around a value and `Flags` for a place. Every input goes through `useField`.
+  `liquidity`, which names no record. It looks the same everywhere: `Here`, a small circle with the face or icon and a ring in
+  the colour of the person, orange for every agent. A face without a ring means whose something is. Only a cursor in a text has a
+  name on it. Use `Visitors` at a record, `Mark` around an input, `Live` around a value and `Circles` for a place. Every input goes
+  through `useField`.
 - Whatever is about something else without belonging to it is connected by a `reference`, which has no direction: use
   `useLinks`. Another record is always shown as a `RecordBadge` or a `Chip` with its `RecordIcon`.
 - Show values in overviews with `Value`, and records in tables with `RecordTable`. There, only a status or a stage can be changed. Filters belong in the address.
@@ -106,7 +107,8 @@ marked open there is not decided.
   `lib/german.ts`. The colour and the icon of a status are decided only in `lib/choices.ts`.
 - Links to pages are ordinary `<a href="/tasks">`. In code, use `navigate` from `lib/route.ts`, never `location` or `history`:
   the website shows the same components under an address of its own.
-- Whatever shows a record has `data-record={id}`, which gives it the menu of a right click.
+- Whatever shows a record has `data-record={id}`, which gives it the menu of a right click. All of a row or card opens it: where not
+  all of it can be a link, spread `opensLink` (`lib/click.ts`), never links inside of links.
 - User interface: shadcn with Base UI, preset `bbVJxYW`. Add components with
   `pnpm dlx shadcn@latest add <name>` in `apps/web`, and use theme colours, not fixed ones.
   Its skill is in `.claude/skills/shadcn`. Stay close to its official blocks.

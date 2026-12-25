@@ -6,7 +6,7 @@ import {
   createRelativePositionFromJSON,
   type Doc,
 } from "yjs";
-import { colorOf, nameOnFlag, toneOf } from "@/components/presence";
+import { colorOf, nameAtCursor, toneOf } from "@/components/presence";
 
 /** Moving the cursor should not send a message per pixel. */
 const SEND_MS = 80;
@@ -62,7 +62,7 @@ export function connectAwareness(client: SyncClient, doc: Doc, entityId: string,
       // It stays where it was until then.
       const cursor = isKnown(focus.cursor) ? focus.cursor : before;
       if (!cursor) continue;
-      const name = nameOnFlag(client.actors, actorId);
+      const name = nameAtCursor(client.actors, actorId);
       present.set(number, { user: { name, color: colorOf(client.actors, actorId) }, cursor });
     }
     const changes = { added: [] as number[], updated: [] as number[], removed: [] as number[] };
@@ -114,7 +114,7 @@ export function connectAwareness(client: SyncClient, doc: Doc, entityId: string,
   };
 }
 
-/** The cursor of somebody else, with the same flag that shows them everywhere. It is always there. */
+/** The cursor of somebody else, with their name on their colour. It is always there: in a text, a face would be too small to tell people apart. */
 export function drawCursor({ name, color }: { name: string; color: string }): HTMLElement {
   const cursor = document.createElement("span");
   cursor.className = "person-cursor";
@@ -122,10 +122,10 @@ export function drawCursor({ name, color }: { name: string; color: string }): HT
   const line = document.createElement("span");
   line.className = "person-cursor-line";
   line.contentEditable = "false";
-  const flag = document.createElement("span");
-  flag.className = "person-flag person-cursor-flag";
-  flag.textContent = name;
-  line.append(flag);
+  const label = document.createElement("span");
+  label.className = "person-here person-cursor-name";
+  label.textContent = name;
+  line.append(label);
   // Without letters around it, browsers put their own cursor in the wrong place.
   cursor.append("\u2060", line, "\u2060");
   return cursor;
