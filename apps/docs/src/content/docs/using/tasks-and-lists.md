@@ -115,5 +115,5 @@ who is in it. Agents look the same.
 
 ## Your day
 
-_Today_ puts together what matters to you: tasks that are overdue, due today or in the next 7 days, and those that come next without a date, meetings of the next
+_Today_ puts together what matters to you: tasks that are overdue, due today or in the next 7 days, and those that come next without a date (if you wait for somebody, it says for whom, and when to ask again), meetings of the next
 seven days, and what is new in your inbox.

@@ -9,7 +9,7 @@ import { insertEntity } from "../sync/insert.js";
 import { viewersOf } from "../sync/visibility.js";
 import { noteAlert } from "./note-alert.js";
 
-type News = Omit<EntityDataByType["notification"], "recipientId" | "byId" | "done">;
+type News = Omit<EntityDataByType["notification"], "recipientId" | "byId" | "readAt" | "done">;
 
 /**
  * Tells people about a change that concerns them, in the same transaction as the change. Nobody hears
@@ -75,7 +75,7 @@ async function tellPeople(
   for (const recipientId of recipientIds) {
     // Nobody hears of a conversation they are not part of.
     if (!reached.has(recipientId) || (viewers && !viewers.has(recipientId))) continue;
-    await deliver(tx, { ...news, recipientId, byId: actorId, done: false });
+    await deliver(tx, { ...news, recipientId, byId: actorId, readAt: null, done: false });
   }
 }
 

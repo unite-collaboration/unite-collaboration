@@ -19,7 +19,7 @@ the tools.
 | `search`    | `text`, `type`                                                                                                 | Searches everything, also inside documents and files                                                                   |
 | `outline`   | `id`                                                                                                           | Documents in their order, indented by what they are inside of                                                          |
 | `read_file` | `id`, `offset`                                                                                                 | The text in a file, and a picture of it. Long texts come in parts                                                      |
-| `forecast`  | `weeks`                                                                                                        | The bank balance week by week, in cents                                                                                |
+| `forecast`  | `weeks`                                                                                                        | The bank balance week by week, in cents, and what is overdue                                                           |
 
 ## Write
 

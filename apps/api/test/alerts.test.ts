@@ -9,7 +9,7 @@ import {
 import { createServer, type Server } from "node:http";
 import { createServer as createHttp2Server } from "node:http2";
 import type { AddressInfo } from "node:net";
-import type { PushMessage } from "@unite/contracts";
+import { isNewsUnread, type PushMessage } from "@unite/contracts";
 import { decrypt } from "http_ece";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { AccountsService } from "../src/accounts/accounts.service.js";
@@ -251,6 +251,36 @@ it("follows with one email for everything that was not opened for an hour", asyn
   await letTimePass();
   await quiet();
   expect(mailbox.mails).toHaveLength(1);
+});
+
+it("knows what was read, and that more news makes it new again", async () => {
+  const task = await assign("Read, not done");
+  const entry = () => b.client.list("notification").find(({ data }) => data.aboutId === task);
+  await eventually(() => expect(entry()).toBeDefined());
+  const isNew = () => {
+    const found = entry();
+    return found && isNewsUnread(found);
+  };
+  const before = entry();
+  expect(isNew()).toBe(true);
+  await b.client.update("notification", before?.id ?? "", { readAt: before?.updatedAt ?? null });
+  await eventually(() => expect(b.client.pendingCount).toBe(0));
+  await eventually(() => expect(entry()?.data.readAt).toBe(before?.updatedAt));
+  // Reading is no news. It would be on top otherwise, as if something had happened.
+  expect(entry()).toMatchObject({ updatedAt: before?.updatedAt, data: { done: false } });
+  expect(isNew()).toBe(false);
+  await letTimePass();
+  await quiet();
+  expect(mailbox.mails).toEqual([]);
+
+  // The same entry is used again, as long as it is not done.
+  await a.client.update("task", task, { assigneeId: null });
+  await a.client.update("task", task, { assigneeId: ben.actor.id });
+  await eventually(() => expect(entry()?.updatedAt).not.toBe(before?.updatedAt));
+  expect(entry()?.id).toBe(before?.id);
+  expect(isNew()).toBe(true);
+  await letTimePass();
+  await eventually(() => expect(mailbox.mails).toHaveLength(1));
 });
 
 it("sends no email to somebody who was added and has never been here", async () => {

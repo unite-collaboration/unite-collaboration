@@ -1,5 +1,5 @@
 import { displayName } from "@unite/contracts";
-import { CheckIcon } from "lucide-react";
+import { CheckIcon, Undo2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Item,
@@ -12,46 +12,66 @@ import {
 import { useInbox } from "@/hooks/use-inbox";
 import { useActors } from "@/hooks/use-sync";
 import { language, t } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import { Ago } from "./ago";
 import { Person } from "./presence";
+import { RecordBadge } from "./record-badge";
 
 type News = ReturnType<typeof useInbox>["items"];
 
 /** What happened, who did it, and where it leads. */
 export function NewsList({ items }: { items: News }) {
-  const { done } = useInbox();
+  const { read, done } = useInbox();
   const actors = useActors();
   return (
     <ul aria-label={t("Notifications")} className="-mx-3 flex flex-col empty:hidden">
-      {items.map(({ id, by, reason, title, href, text, at }) => (
-        <li key={id} className="relative">
-          <Item size="xs" className="pr-12" render={<a href={href} onClick={() => done([id])} />}>
-            {by && (
-              <ItemMedia>
-                <Person actor={by} />
-              </ItemMedia>
-            )}
-            <ItemContent className="min-w-0">
-              <ItemTitle className="line-clamp-2 block font-normal">
-                <span className="font-medium">{by && displayName(by, actors, language)}</span>{" "}
-                {reason} <span className="font-medium">{title}</span>
-              </ItemTitle>
-              {text && <ItemDescription className="line-clamp-1">{text}</ItemDescription>}
-              <Ago at={at} className="text-muted-foreground text-xs" />
-            </ItemContent>
-          </Item>
-          <ItemActions className="absolute top-1/2 right-2 -translate-y-1/2">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t("Done")}
-              onClick={() => done([id])}
-            >
-              <CheckIcon />
-            </Button>
-          </ItemActions>
-        </li>
-      ))}
+      {items.map((item) => {
+        const { id, by, reason, title, href, text, at, whole, isUnread, isDone } = item;
+        const Icon = isDone ? Undo2Icon : CheckIcon;
+        return (
+          <li key={id} className="relative">
+            <Item size="xs" className="pr-12" render={<a href={href} onClick={() => read(item)} />}>
+              {by && (
+                <ItemMedia>
+                  <Person actor={by} />
+                </ItemMedia>
+              )}
+              <ItemContent className="min-w-0">
+                <ItemTitle
+                  className={cn(
+                    "line-clamp-2 block font-normal",
+                    !isUnread && "text-muted-foreground",
+                  )}
+                >
+                  <span className="font-medium">{by && displayName(by, actors, language)}</span>{" "}
+                  {reason} <span className="font-medium">{title}</span>
+                </ItemTitle>
+                {text && <ItemDescription className="line-clamp-1">{text}</ItemDescription>}
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground text-xs">
+                  {isUnread && !isDone && (
+                    <span className="size-2 rounded-full bg-tone-blue">
+                      <span className="sr-only">{t("Unread")}</span>
+                    </span>
+                  )}
+                  <Ago at={at} />
+                  {whole && <RecordBadge entity={whole} />}
+                </span>
+              </ItemContent>
+            </Item>
+            <ItemActions className="absolute top-1/2 right-2 -translate-y-1/2">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={isDone ? t("Back to the inbox") : t("Done")}
+                title={isDone ? t("Back to the inbox") : t("Done")}
+                onClick={() => done([id], !isDone)}
+              >
+                <Icon />
+              </Button>
+            </ItemActions>
+          </li>
+        );
+      })}
     </ul>
   );
 }

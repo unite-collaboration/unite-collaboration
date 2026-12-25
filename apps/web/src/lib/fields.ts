@@ -263,6 +263,9 @@ const dateOf = (date: Date) =>
     ...(date.getFullYear() !== new Date().getFullYear() && { year: "numeric" }),
   });
 
+/** A day as a date, for sentences in which "Today" would not fit. */
+export const dateOfDay = (day: string) => dateOf(new Date(`${day}T00:00:00`));
+
 /** Only the time, for where the day is known. */
 export const timeOf = (moment: Date | string) =>
   new Date(moment).toLocaleTimeString(locale, { timeStyle: "short" });
@@ -274,7 +277,7 @@ export function describeDay(day: string, today: string): string {
   if (day === today) return translate("Today");
   if (day === addDays(today, 1)) return translate("Tomorrow");
   if (day === addDays(today, -1)) return translate("Yesterday");
-  return dateOf(new Date(`${day}T00:00:00`));
+  return dateOfDay(day);
 }
 
 /** Words that mean something else on a button. */

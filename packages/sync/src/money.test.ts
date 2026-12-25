@@ -5,6 +5,7 @@ import {
   findMentions,
   forecast,
   mentionsIn,
+  overdueIncomeOf,
   totalOf,
 } from "@unite/contracts";
 import { describe, expect, it } from "vitest";
@@ -48,8 +49,10 @@ const balances = [
   { on: "2025-12-31", amount: 10_000 },
   { on: "2026-02-01", amount: 99 },
 ];
+const withIds = (payments: Payment[]) =>
+  payments.map((data, index) => ({ id: `payment ${index}`, data }));
 const ends = (payments: Payment[], weeks = 4) =>
-  forecast(balances, payments, [], today, weeks).map(({ balance }) => balance);
+  forecast(balances, withIds(payments), [], today, weeks).map(({ balance }) => balance);
 
 describe("forecast", () => {
   it("starts from the newest known balance", () => {
@@ -78,8 +81,37 @@ describe("forecast", () => {
     ).toEqual([11_007, 11_007, 11_007, 11_007]);
   });
 
+  it("says what a week is made of, and what of it is overdue", () => {
+    const payments = [
+      payment({ title: "Later", dueOn: "2026-01-06", probability: 50 }),
+      payment({ title: "Late", dueOn: "2025-11-01" }),
+      payment({ title: "Today", dueOn: today, direction: "out" }),
+      payment({ title: "Late as well", dueOn: "2025-12-20", direction: "out", amount: 10 }),
+      payment({ title: "Paid ahead", dueOn: "2025-12-20", paidOn: "2026-01-02", amount: 20 }),
+      payment({ title: "Skipped", amount: 0 }),
+    ];
+    const weeks = forecast(balances, withIds(payments), [{ id: "rent", data: rent }], today);
+    expect(weeks[0]?.items.map(({ title, amount }) => [title, amount])).toEqual([
+      ["Late", 1_000],
+      ["Late as well", 10],
+      ["Today", 1_000],
+      ["Paid ahead", 20],
+      ["Later", 500],
+    ]);
+    const late = weeks.flatMap(({ items }) => items.filter(({ isOverdue }) => isOverdue));
+    expect(late.map(({ id }) => id)).toEqual(["payment 1", "payment 3"]);
+    // What is still to be paid stays part of it: leaving it out would only look better.
+    expect(overdueIncomeOf(weeks)).toBe(1_000);
+    for (const { in: income, out, items } of weeks) {
+      const sum = (direction: string) =>
+        items.reduce((all, each) => all + (each.direction === direction ? each.amount : 0), 0);
+      expect([sum("in"), sum("out")]).toEqual([income, out]);
+    }
+    expect(weeks[4]?.items).toMatchObject([{ id: "rent", on: "2026-01-31", isOverdue: false }]);
+  });
+
   const paidOut = (data: Partial<Recurring>, payments: Payment[] = []) =>
-    forecast(balances, payments, [{ id: "rent", data: { ...rent, ...data } }], today, 13)
+    forecast(balances, withIds(payments), [{ id: "rent", data: { ...rent, ...data } }], today, 13)
       .map((week) => week.out)
       .filter(Boolean);
 

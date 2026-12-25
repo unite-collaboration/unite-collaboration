@@ -996,6 +996,7 @@ export const notification = pgTable(
     byId: uuid("by_id")
       .notNull()
       .references(() => actor.id),
+    readAt: isoMoment("read_at"),
     done: boolean().notNull(),
   },
   (table) => [

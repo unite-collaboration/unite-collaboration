@@ -1,11 +1,11 @@
 import { ChartLineIcon, LandmarkIcon } from "lucide-react";
 import { type FormEvent, lazy, Suspense, useState } from "react";
+import { ForecastWeekRows } from "@/components/forecast-week";
 import { LiquidityFigures } from "@/components/liquidity-figures";
 import { Nothing } from "@/components/nothing";
 import { Page } from "@/components/page";
 import { Section } from "@/components/section";
 import { TableFrame } from "@/components/table-frame";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -19,21 +19,12 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useForecast } from "@/hooks/use-forecast";
-import { useMoney } from "@/hooks/use-settings";
 import { useClient } from "@/hooks/use-sync";
 import { today } from "@/hooks/use-today";
-import { fieldOf, fromInput, shortDay } from "@/lib/fields";
+import { fieldOf, fromInput } from "@/lib/fields";
 import { t } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 
 /** Drawing charts takes a lot of code, so it only comes with this page. */
 const BalanceChart = lazy(() => import("@/components/balance-chart"));
@@ -42,7 +33,6 @@ const WEEKS = 13;
 
 /** Whether the money lasts: today, at the lowest point, and week by week. */
 export function LiquidityPage() {
-  const money = useMoney();
   const { latest, lowest, weeks, ...total } = useForecast(WEEKS);
   const isEmpty = !latest && !total.in && !total.out;
   if (isEmpty) {
@@ -68,34 +58,22 @@ export function LiquidityPage() {
             <TableHeader>
               <TableRow>
                 <TableHead className="text-muted-foreground">{t("Week from")}</TableHead>
-                <TableHead className="text-right text-muted-foreground">{t("In")}</TableHead>
-                <TableHead className="text-right text-muted-foreground">{t("Out")}</TableHead>
+                <TableHead className="text-right text-muted-foreground max-sm:hidden">
+                  {t("In")}
+                </TableHead>
+                <TableHead className="text-right text-muted-foreground max-sm:hidden">
+                  {t("Out")}
+                </TableHead>
                 <TableHead className="text-right text-muted-foreground">{t("Balance")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="tabular-nums">
               {weeks.map((week) => (
-                <TableRow key={week.from}>
-                  <TableCell>
-                    {shortDay(week.from)}
-                    {week.from === lowest.from && (
-                      <Badge variant="secondary" className="ml-2">
-                        {t("Lowest")}
-                      </Badge>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {week.in ? `+${money(week.in)}` : ""}
-                  </TableCell>
-                  <TableCell className="text-right text-muted-foreground">
-                    {week.out ? `−${money(week.out)}` : ""}
-                  </TableCell>
-                  <TableCell
-                    className={cn("text-right font-medium", week.balance < 0 && "text-destructive")}
-                  >
-                    {money(week.balance)}
-                  </TableCell>
-                </TableRow>
+                <ForecastWeekRows
+                  key={week.from}
+                  week={week}
+                  isLowest={week.from === lowest.from}
+                />
               ))}
             </TableBody>
           </Table>

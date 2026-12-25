@@ -461,6 +461,9 @@ const notificationFields = z.strictObject({
   aboutId: id.describe("Record to open"),
   commentId: id.nullable().describe("Comment or message that caused it"),
   byId: id.describe("Actor who caused it"),
+  readAt: moment
+    .nullable()
+    .describe("`updatedAt` of the entry when this person last opened it. Never moves back."),
   done: z.boolean().describe("Dealt with, no longer in the inbox"),
 });
 
@@ -773,9 +776,9 @@ export const entityDefinitions = {
     },
   },
   notification: {
-    create: notificationFields.partial({ commentId: true, done: true }),
-    update: notificationFields.pick({ done: true }).partial(),
-    defaults: { commentId: null, done: false },
+    create: notificationFields.partial({ commentId: true, readAt: true, done: true }),
+    update: notificationFields.pick({ readAt: true, done: true }).partial(),
+    defaults: { commentId: null, readAt: null, done: false },
   },
 } as const;
 

@@ -1,4 +1,4 @@
-import { describeTime, type EntityType, subjects } from "@unite/contracts";
+import { describeTime, type EntityDataByType, type EntityType, subjects } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { AtSignIcon, Link2Icon, PlusIcon } from "lucide-react";
 import { useState } from "react";
@@ -15,13 +15,14 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { type Connection, fieldBetween, type useLinks } from "@/hooks/use-links";
 import { useClient } from "@/hooks/use-sync";
 import { stateOf } from "@/lib/choices";
-import { fieldOf } from "@/lib/fields";
+import { type Field, fieldOf } from "@/lib/fields";
 import { t } from "@/lib/i18n";
 import { hrefOf, hrefOfTime, newNameOf, sectionOf, titleOf } from "@/lib/links";
 import { type PlaceName, places } from "@/lib/navigation";
 import { findRecords } from "@/lib/records";
 import { Chip } from "./chip";
 import { CreateDialog } from "./create-record";
+import { PaymentFact } from "./payment-fact";
 import { kindOf, RecordIcon, StateName } from "./record-badge";
 import { Value } from "./value";
 
@@ -71,6 +72,13 @@ export function Links({ entity, connections, ...links }: LinksProps) {
   );
 }
 
+const Fact = ({ entity, field }: { entity: LocalEntity; field: Field }) =>
+  entity.type === "payment" ? (
+    <PaymentFact data={entity.data as EntityDataByType["payment"]} />
+  ) : (
+    <Value entity={entity} field={field} />
+  );
+
 const byNewest = (a: Connection, b: Connection) => dateOf(b).localeCompare(dateOf(a));
 const dateOf = ({ entity: { data, createdAt } }: Connection) =>
   ("startsAt" in data && data.startsAt) || createdAt;
@@ -96,7 +104,7 @@ function Linked({ connection, onUnlink }: LinkedProps) {
         at != null ? (
           t("at {time}", { time: describeTime(at) })
         ) : fact ? (
-          <Value entity={entity} field={fact} />
+          <Fact entity={entity} field={fact} />
         ) : saysState(entity.type) && stateOf(entity) ? (
           <StateName entity={entity} />
         ) : (
@@ -216,7 +224,7 @@ function Offered({ entity, onSelect }: { entity: LocalEntity; onSelect: () => vo
       <span className="truncate">{titleOf(entity) || t("Untitled")}</span>
       <span className="ml-auto shrink-0 text-muted-foreground text-xs empty:hidden">
         {fact ? (
-          <Value entity={entity} field={fact} />
+          <Fact entity={entity} field={fact} />
         ) : (
           saysState(entity.type) && <StateName entity={entity} />
         )}
