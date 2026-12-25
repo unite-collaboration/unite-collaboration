@@ -213,6 +213,7 @@ extension Notifications: UNUserNotificationCenterDelegate {
 
 /// The system tells only this about the token.
 #if os(macOS)
+  @MainActor
   final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_: Notification) { Notifications.shared.start() }
     /// It stays connected without a window, and says what is new.

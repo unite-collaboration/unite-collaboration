@@ -13,6 +13,10 @@ final class FlowTests: XCTestCase {
     let language = ["-AppleLanguages", "(en)", "-AppleLocale", "en_GB"]
     // Without what an earlier try has left behind.
     app.launchArguments = language + ["--without-accounts"]
+    #if os(iOS)
+      // Most people hold a tablet across. Only then, the sidebar is always there.
+      if !isPhone { XCUIDevice.shared.orientation = .landscapeLeft }
+    #endif
     app.launch()
     app.launchArguments = language
     #if os(macOS)
@@ -128,6 +132,13 @@ final class FlowTests: XCTestCase {
       press(entry)
       XCTAssert(entry.waitForNonExistence(timeout: 10))
       picture("task")
+
+      if !isPhone {
+        XCUIDevice.shared.orientation = .portrait
+        picture("upright")
+        press(app.webViews.buttons.matching(named("Toggle Sidebar")).firstMatch, until: menu(of: "Mira"))
+        picture("sidebar over the page")
+      }
     #else
       // From the menus of the Mac.
       app.typeKey("n", modifierFlags: .command)
