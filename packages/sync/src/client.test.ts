@@ -1,7 +1,9 @@
 import "fake-indexeddb/auto";
+import type { EntityData } from "@unite/contracts";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SyncClient } from "./client.js";
 import { Store } from "./store.js";
+import { UndoSteps, valuesToSet } from "./undo.js";
 
 const options = {
   url: "http://unite.test",
@@ -137,4 +139,68 @@ it("stays signed out when the connection breaks after that", async () => {
 it("no longer waits for an answer when the server cannot be reached", async () => {
   await vi.waitFor(() => expect(client.isChecking).toBe(false));
   expect(client.status).toBe("offline");
+});
+
+it("takes back several steps, but nothing that somebody else has changed since", async () => {
+  const id = await client.create("task", { title: "Book the room" });
+  const pause = () => vi.advanceTimersByTime(10_000);
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    const dataOf = () => client.get(id)?.data;
+    pause();
+    // Typing is one step.
+    await client.update("task", id, { title: "Book a room" });
+    await client.update("task", id, { title: "Book a big room" });
+    pause();
+    await client.update("task", id, { status: "done" });
+    pause();
+    await client.delete("task", id);
+    expect(dataOf()).toBeUndefined();
+
+    // The server has never seen it, so it has nothing to bring back.
+    await client.undo();
+    expect(dataOf()).toBeUndefined();
+    const other = await client.create("project", { name: "Office" });
+    pause();
+    await client.update("project", other, { name: "New office" });
+    pause();
+    await client.update("project", other, { status: "done" });
+    const project = () => client.get(other)?.data;
+    await client.undo();
+    expect(project()).toMatchObject({ name: "New office", status: "active" });
+    await client.undo();
+    expect(project()).toMatchObject({ name: "Office" });
+    await client.redo();
+    expect(project()).toMatchObject({ name: "New office" });
+    await client.undo();
+    await client.undo();
+    expect(project()).toBeUndefined();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("sees typing as one step, and leaves alone what is different by now", () => {
+  const steps = new UndoSteps();
+  const typed = (before: string, after: string) =>
+    ({
+      op: "update",
+      type: "task",
+      entityId: "1",
+      before: { title: before },
+      after: { title: after },
+    }) as const;
+  steps.note(typed("", "A"), 10_000);
+  steps.note(typed("A", "An"), 11_000);
+  steps.note({ op: "delete", type: "task", entityId: "2" }, 30_000);
+  steps.note({ op: "create", type: "comment", entityId: "3" }, 60_000);
+  expect(steps.back()).toMatchObject([{ op: "delete" }]);
+  expect(steps.back()).toMatchObject([{ before: { title: "" }, after: { title: "An" } }]);
+  expect(steps.back()).toEqual([]);
+  expect(steps.again()).toHaveLength(1);
+  const data = { title: "Of somebody else", status: "done" } as unknown as EntityData;
+  expect(valuesToSet(data, { title: "An" }, { title: "" })).toBeUndefined();
+  expect(valuesToSet(data, { title: "An", status: "done" }, { title: "", status: "next" })).toEqual(
+    { status: "next" },
+  );
 });

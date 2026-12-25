@@ -39,7 +39,7 @@ export function FilesTarget({ files, onAdd, onClose }: FilesTargetProps) {
   };
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
+      <DialogContent showCloseButton={false}>
         <form onSubmit={submit} className="flex min-w-0 flex-col gap-6">
           <DialogHeader>
             <DialogTitle>

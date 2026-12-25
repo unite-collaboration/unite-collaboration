@@ -20,9 +20,9 @@ export function Topic({ icon: Icon, title, count, href, children }: TopicProps) 
       aria-label={title}
       className="flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-card text-sm"
     >
-      <header className="flex h-12 items-center gap-2 px-4">
-        <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
-        <h2 className="truncate font-medium text-base">{title}</h2>
+      <header className="flex min-h-12 flex-wrap items-center gap-x-2 px-4 py-1.5">
+        <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+        <h2 className="wrap-anywhere font-medium text-base">{title}</h2>
         {count > 0 && <span className="text-muted-foreground tabular-nums">{count}</span>}
         <a
           href={href}

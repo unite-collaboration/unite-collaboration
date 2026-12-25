@@ -32,6 +32,8 @@ import { McpToolsService } from "./mcp/mcp-tools.service.js";
 import { RecordWriter } from "./mcp/record-writer.service.js";
 import { TranscriptToolsService } from "./mcp/transcript-tools.service.js";
 import { AlertsService } from "./notifications/alerts.service.js";
+import { InboxController } from "./notifications/inbox.controller.js";
+import { InboxService } from "./notifications/inbox.service.js";
 import { PushController } from "./push/push.controller.js";
 import { PushService } from "./push/push.service.js";
 import { ModelService } from "./search/model.service.js";
@@ -50,6 +52,7 @@ import { SyncService } from "./sync/sync.service.js";
     AccountController,
     PhotosController,
     PushController,
+    InboxController,
     SyncController,
     FilesController,
     SearchController,
@@ -68,6 +71,7 @@ import { SyncService } from "./sync/sync.service.js";
     MailService,
     PushService,
     AlertsService,
+    InboxService,
     SyncService,
     EntitiesService,
     DocumentsService,

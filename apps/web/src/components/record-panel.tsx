@@ -45,7 +45,7 @@ export function RecordPanel(props: RecordPanelProps) {
   return (
     <aside aria-label={t("About {name}", { name: nameWithin(entity.type) })} className={className}>
       <Tabs value={open} onValueChange={(value) => show(String(value), isBeside)} className="gap-5">
-        <TabsList className="w-full *:gap-1 *:px-1.5 max-sm:*:gap-0.5 max-sm:*:px-1 max-sm:*:text-xs">
+        <TabsList className="no-scrollbar w-full justify-start overflow-x-auto *:gap-1 *:px-1.5 max-sm:*:gap-0.5 max-sm:*:px-1 max-sm:*:text-xs">
           <TabsTrigger value="details">{t("Details")}</TabsTrigger>
           {canBeLinked(entity.type) && (
             <TabsTrigger value="links">
@@ -99,7 +99,7 @@ const Count = ({ value }: { value: number }) =>
   value > 0 && (
     <Badge
       variant="secondary"
-      className="h-4 min-w-4 bg-foreground/8 px-1 text-[0.625rem] text-muted-foreground leading-none tabular-nums"
+      className="h-4 min-w-4 bg-foreground/8 px-1 text-[0.6875rem] text-foreground/75 leading-none tabular-nums"
     >
       {value}
     </Badge>

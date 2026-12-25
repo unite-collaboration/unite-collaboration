@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Language } from "./account.js";
 
 const key = z
   .string()
@@ -41,4 +42,11 @@ export interface PushMessage {
   id: string;
   title: string;
   text: string;
+  /** How many entries of the inbox are open, for the icon of the app. */
+  badge: number;
+  language: Language;
 }
+
+/** Somebody answers from a notification, see `POST /api/inbox/:id/reply`. */
+export const inboxReplySchema = z.strictObject({ text: z.string().trim().min(1).max(10_000) });
+export type InboxReply = z.infer<typeof inboxReplySchema>;

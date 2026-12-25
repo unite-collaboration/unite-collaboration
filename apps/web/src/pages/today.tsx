@@ -63,7 +63,7 @@ export function TodayPage() {
       }
     >
       <div className="flex flex-col gap-1">
-        <p className="font-semibold text-2xl tracking-tight">{day}</p>
+        <p className="font-semibold text-2xl tracking-tight max-md:text-lg">{day}</p>
         <p className="text-muted-foreground text-sm">{summaryOf(overview)}</p>
       </div>
       <div className="grid flex-1 content-start items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

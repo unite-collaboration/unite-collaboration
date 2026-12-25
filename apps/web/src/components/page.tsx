@@ -16,8 +16,11 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Spinner } from "@/components/ui/spinner";
 import { useLoading } from "@/hooks/use-loading";
 import { usePeopleHere } from "@/hooks/use-presence";
+import { useIsScrolled } from "@/hooks/use-scrolled";
 import { useSync } from "@/hooks/use-sync";
 import { t, translate } from "@/lib/i18n";
+import { isTab, places, tabOf } from "@/lib/navigation";
+import { goBack, useAddress } from "@/lib/route";
 import { cn } from "@/lib/utils";
 import { LinkButton } from "./link-button";
 import { Circles } from "./presence";
@@ -67,7 +70,14 @@ export function Page(props: PageProps) {
     children,
   } = props;
   const meetingPoint = entity?.id ?? props.meetingPoint;
-  const parent = parents.at(-1);
+  const { section, id } = useAddress();
+  const isTop = isTab(section) && !id && !parents.length;
+  // On a phone, where the sidebar would be.
+  const above = tabOf(section, id);
+  const isScrolled = useIsScrolled();
+  const parent = isTop
+    ? undefined
+    : (parents.at(-1) ?? { title: places[above].title, href: `/${above}` });
   useEffect(() => {
     document.title = title ? `${title} – unite` : "unite";
   }, [title]);
@@ -77,7 +87,7 @@ export function Page(props: PageProps) {
     >
       {bar && (
         <div className="hidden w-72 shrink-0 border-r md:block">
-          <div className="sticky top-0 flex h-svh flex-col">
+          <div className="sticky top-0 flex h-svh flex-col pt-(--top)">
             <div data-bar="" className="app-drag flex h-16 shrink-0 items-center gap-2 px-4">
               <FoldSidebar />
               <h2 className="truncate text-sm">{bar.title}</h2>
@@ -95,19 +105,23 @@ export function Page(props: PageProps) {
       >
         <header
           data-beside={bar && ""}
-          className="app-drag sticky top-0 z-10 flex h-16 shrink-0 items-center gap-2 bg-background px-4"
+          className="app-drag sticky top-0 z-10 flex h-[calc(var(--header)+var(--top))] shrink-0 items-center gap-2 px-4 pt-(--top) md:bg-background"
         >
-          <div className={cn("flex items-center gap-2", bar && "md:hidden")}>
+          <div className={cn("hidden items-center gap-2", !bar && "md:flex")}>
             <FoldSidebar />
           </div>
           {parent && (
             // Where there is no room for the whole way.
             <LinkButton
               variant="ghost"
-              size="icon-sm"
-              className="-ml-2 md:hidden"
+              size="icon"
+              className="glass md:hidden"
               aria-label={t("Back to {title}", { title: parent.title })}
               href={parent.href}
+              onClick={(event) => {
+                // Not always the list: many open a task where they start the day.
+                if (goBack()) event.preventDefault();
+              }}
             >
               <ChevronLeftIcon />
             </LinkButton>
@@ -116,8 +130,9 @@ export function Page(props: PageProps) {
             <BreadcrumbList className="flex-nowrap">
               {(bar ? [] : parents).map((parent) => (
                 <Fragment key={parent.href}>
-                  <BreadcrumbItem className="hidden min-w-0 md:block">
-                    <BreadcrumbLink href={parent.href} className="block truncate">
+                  {/* The way back stays readable. Only a long title gets shorter. */}
+                  <BreadcrumbItem className="hidden max-w-48 shrink-0 md:block">
+                    <BreadcrumbLink href={parent.href} className="relative block truncate">
                       {parent.title}
                     </BreadcrumbLink>
                   </BreadcrumbItem>
@@ -125,20 +140,46 @@ export function Page(props: PageProps) {
                 </Fragment>
               ))}
               <BreadcrumbItem className="min-w-0">
-                <h1 className={cn("truncate", bar?.title === title && "md:sr-only")}>
-                  <BreadcrumbPage>{title}</BreadcrumbPage>
+                <h1
+                  className={cn(
+                    "truncate transition-opacity",
+                    bar?.title === title && "md:sr-only",
+                    // It is right below, as long as nobody has scrolled.
+                    entity && !isScrolled && "max-md:opacity-0",
+                  )}
+                >
+                  <BreadcrumbPage
+                    className={cn(
+                      "transition-[font-size] max-md:font-semibold max-md:text-base",
+                      isTop &&
+                        !isScrolled &&
+                        "max-md:text-[min(1.875rem,9vw)] max-md:tracking-tight",
+                    )}
+                  >
+                    {title}
+                  </BreadcrumbPage>
                 </h1>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
           <SavingState entity={entity} />
           <Present recordId={meetingPoint} />
-          {actions}
+          {actions && (
+            <div
+              className={cn(
+                "flex shrink-0 items-center gap-2",
+                entity && "max-md:glass max-md:rounded-full max-md:p-0.5 max-md:empty:hidden",
+              )}
+            >
+              {actions}
+            </div>
+          )}
         </header>
         <Notices />
         <div
+          data-slot="page-content"
           className={cn(
-            "flex w-full flex-1 flex-col gap-6 p-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]",
+            "flex w-full flex-1 flex-col gap-6 p-4 pt-2 pb-[max(1rem,var(--bottom))]",
             layout === "narrow" && "mx-auto max-w-3xl",
             layout === "screen" && "min-h-0",
           )}
@@ -148,8 +189,8 @@ export function Page(props: PageProps) {
       </div>
       {panel && (
         // The line goes from the top to the bottom, however long either side is.
-        <div className="w-full shrink-0 border-t lg:w-[26rem] lg:border-t-0 lg:border-l">
-          <div className="p-4 lg:sticky lg:top-0 lg:h-svh lg:overflow-y-auto lg:overflow-x-hidden">
+        <div className="w-full shrink-0 border-t lg:w-88 lg:border-t-0 lg:border-l xl:w-[26rem]">
+          <div className="p-4 lg:sticky lg:top-0 lg:h-svh lg:overflow-y-auto lg:pt-[max(1rem,var(--top))] lg:overflow-x-hidden">
             {panel}
           </div>
         </div>

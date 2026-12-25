@@ -15,15 +15,22 @@ final class Session: NSObject {
   let webView: PageView
   /// The page could not be loaded.
   private(set) var isUnreachable = false
-  /// Of the sidebar and of the page, so that what is around them looks the same.
-  private(set) var barColor: Color?
+  /// So that what is beside the page looks the same.
   private(set) var pageColor: Color?
+  /// None before the page has said so. Only on iOS.
+  private(set) var tabs: Tabs?
+  /// What somebody has chosen for this account, also while the page loads again.
+  private(set) var scheme: ColorScheme?
   /// A file somebody opened.
   var preview: URL? {
     didSet { if preview == nil, let oldValue { Self.forget(oldValue) } }
   }
 
   @ObservationIgnored var onPerson: (String?) -> Void = { _ in }
+  /// Where they are now. Nothing after they have signed out.
+  @ObservationIgnored var onPage: (String?) -> Void = { _ in }
+  /// Somebody wants to see a page in another window. Only on a Mac.
+  @ObservationIgnored var onWindow: (String) -> Void = { _ in }
   @ObservationIgnored var onChoose: () -> Void = {}
   /// Whether another account shows this address. Otherwise it is for the browser.
   @ObservationIgnored var onLeave: (URL) -> Bool = { _ in false }
@@ -35,9 +42,15 @@ final class Session: NSObject {
   /// A page somebody wants to see, until it is there.
   @ObservationIgnored private var wanted: URL?
   @ObservationIgnored private var isSignedIn = false
+  /// Where to start.
+  @ObservationIgnored private var page: String?
+  /// What the page does once it is there.
+  @ObservationIgnored private var command: Command?
 
-  init(account: Account) {
+  /// `isExtra` is a further window for the same account. What is new, the first one says.
+  init(account: Account, isExtra: Bool = false) {
     self.account = account
+    page = account.page
     let configuration = WKWebViewConfiguration()
     configuration.websiteDataStore = WKWebsiteDataStore(forIdentifier: account.id)
     // After the name of the browser. The list of devices shows it.
@@ -50,7 +63,7 @@ final class Session: NSObject {
     super.init()
     configuration.userContentController.add(MessageReceiver(session: self), name: "unite")
     configuration.userContentController.addScriptMessageHandler(
-      NotificationReceiver(account: account.id), contentWorld: .page, name: "uniteNotifications")
+      NotificationReceiver(account: account.id, isExtra: isExtra), contentWorld: .page, name: "uniteNotifications")
     webView.navigationDelegate = self
     webView.uiDelegate = self
     webView.allowsBackForwardNavigationGestures = true
@@ -61,9 +74,7 @@ final class Session: NSObject {
       webView.isInspectable = true
     #endif
     #if os(iOS)
-      webView.publisher(for: \.themeColor).sink { [weak self] color in
-        self?.barColor = color.map { Color(uiColor: $0) }
-      }.store(in: &watching)
+      configuration.userContentController.add(MessageReceiver(session: self), name: "uniteTabs")
       webView.publisher(for: \.underPageBackgroundColor).sink { [weak self] color in
         self?.pageColor = color.map { Color(uiColor: $0) }
       }.store(in: &watching)
@@ -82,14 +93,12 @@ final class Session: NSObject {
   func open() {
     isUnreachable = false
     triedCopy = false
-    webView.load(URLRequest(url: wanted ?? account.server.page("/")))
+    webView.load(URLRequest(url: wanted ?? page.flatMap(address(of:)) ?? account.server.page("/")))
   }
 
   /// Goes to a page of the app. If it is open already, nothing is loaded again, so that nobody loses what they are writing.
   func open(_ page: String) {
-    guard let url = URL(string: page, relativeTo: account.server.url)?.absoluteURL,
-      account.server.contains(url)
-    else { return }
+    guard let url = address(of: page) else { return }
     wanted = url
     guard !webView.isLoading, !isUnreachable, account.person != nil || isSignedIn else { return open() }
     Task {
@@ -101,6 +110,35 @@ final class Session: NSObject {
         wanted = nil
       } catch { open() }
     }
+  }
+
+  private func address(of page: String) -> URL? {
+    guard let url = URL(string: page, relativeTo: account.server.url)?.absoluteURL,
+      account.server.contains(url)
+    else { return nil }
+    return url
+  }
+
+  /// If the page is not there yet, it does that as soon as it is.
+  func run(_ command: Command) {
+    self.command = command
+    if !webView.isLoading, !isUnreachable { tellCommand() }
+  }
+
+  private func tellCommand() {
+    guard let command else { return }
+    self.command = nil
+    webView.callAsyncJavaScript(
+      "globalThis.uniteCommand = command; dispatchEvent(new Event('unite:command'))",
+      arguments: ["command": command.rawValue], in: nil, in: .page)
+  }
+
+  /// What is open here, in another window.
+  func openWindow() { page.map(onWindow) }
+
+  fileprivate func show(_ tabs: Tabs) {
+    self.tabs = tabs
+    scheme = tabs.scheme
   }
 
   func reload() {
@@ -126,18 +164,32 @@ final class Session: NSObject {
   /// Ends the session on the server. Works without the page, which may never have been opened.
   /// Says whether the server knows it now.
   static func signOut(of server: ServerAddress, cookies: WKHTTPCookieStore) async -> Bool {
+    guard await !own(cookies, for: server).isEmpty else { return true }
+    // Anything else may come from something in between, such as the network of a hotel.
+    return await ask(server, cookies: cookies, "DELETE", "/api/session") == 204
+  }
+
+  private static func own(_ cookies: WKHTTPCookieStore, for server: ServerAddress) async -> [HTTPCookie] {
     let host = server.url.host()
-    let own = await cookies.allCookies().filter { $0.domain == host }
-    guard !own.isEmpty else { return true }
-    var request = URLRequest(url: server.page("/api/session"), timeoutInterval: 10)
-    request.httpMethod = "DELETE"
-    request.allHTTPHeaderFields = HTTPCookie.requestHeaderFields(with: own)
+    return await cookies.allCookies().filter { $0.domain == host }
+  }
+
+  /// Asks the server without the page. Nothing if it does not answer.
+  static func ask(
+    _ server: ServerAddress, cookies: WKHTTPCookieStore, _ method: String, _ path: String, body: [String: String]? = nil
+  ) async -> Int? {
+    var request = URLRequest(url: server.page(path), timeoutInterval: 10)
+    request.httpMethod = method
+    request.allHTTPHeaderFields = HTTPCookie.requestHeaderFields(with: await own(cookies, for: server))
     request.httpShouldHandleCookies = false
+    if let body {
+      request.setValue("application/json", forHTTPHeaderField: "content-type")
+      request.httpBody = try? JSONEncoder().encode(body)
+    }
     let session = URLSession(configuration: .ephemeral, delegate: NoRedirects(), delegateQueue: nil)
     defer { session.finishTasksAndInvalidate() }
     let answer = try? await session.data(for: request).1
-    // Anything else may come from something in between, such as the network of a hotel.
-    return (answer as? HTTPURLResponse)?.statusCode == 204
+    return (answer as? HTTPURLResponse)?.statusCode
   }
 
   private final class NoRedirects: NSObject, URLSessionTaskDelegate {
@@ -155,6 +207,11 @@ final class Session: NSObject {
     else { return }
     isSignedIn = found is String
     onPerson(found as? String)
+    // The way to Google and back is no place to go on.
+    let path = url.path()
+    if ["/api/", "/sign-in", "/signed-in"].contains(where: path.hasPrefix) { return }
+    page = isSignedIn ? path + (url.query().map { "?\($0)" } ?? "") : nil
+    onPage(page)
   }
 
   private func signIn(_ url: URL) async {
@@ -173,16 +230,23 @@ final class Session: NSObject {
   }
 }
 
-/// The page may ask for the overview of accounts, and learns nothing about it. WebKit would keep the session alive.
+/// The page may ask for the overview of accounts, and learns nothing about it. On iOS it also says what is in its tabs. WebKit would keep the session alive.
 private final class MessageReceiver: NSObject, WKScriptMessageHandler {
   weak var session: Session?
   init(session: Session) { self.session = session }
 
   func userContentController(_: WKUserContentController, didReceive message: WKScriptMessage) {
     guard message.frameInfo.isMainFrame else { return }
+    if message.name == "uniteTabs" {
+      (message.body as? String).flatMap(Tabs.init).map { session?.show($0) }
+      return
+    }
     switch message.body as? String {
     case "accounts": session?.onChoose()
-    #if os(macOS)
+    #if os(iOS)
+      case "press" where session?.webView.isShown == true:
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+    #else
       case "drag": session?.webView.moveWindow()
     #endif
     default: break
@@ -198,6 +262,10 @@ extension Session: WKNavigationDelegate {
     // A new window is decided on below, and what is embedded in a page by the policy of the server.
     guard let url = action.request.url, action.targetFrame?.isMainFrame == true else { return .allow }
     switch Route(url, from: account.server) {
+    #if os(macOS)
+      case .stay where action.navigationType == .linkActivated && action.modifierFlags.contains(.command):
+        openWindow(for: url)
+    #endif
     case .stay: return .allow
     case .signIn(let start): webView.load(URLRequest(url: start))
     case .askGoogle(let page): Task { await signIn(page) }
@@ -217,6 +285,7 @@ extension Session: WKNavigationDelegate {
     isUnreachable = false
     triedCopy = false
     wanted = nil
+    tabs = nil
   }
 
   func webView(_: WKWebView, didFinish _: WKNavigation!) {
@@ -226,6 +295,7 @@ extension Session: WKNavigationDelegate {
     #else
       self.webView.tellVisibility()
     #endif
+    tellCommand()
     Task { await readPerson() }
   }
 
@@ -272,7 +342,11 @@ extension Session: WKUIDelegate {
     switch Route(url, from: account.server) {
     case .stay where url.path().hasPrefix("/api/"):
       Task { await webView.startDownload(using: action.request).delegate = self }
-    case .stay: webView.load(action.request)
+    #if os(macOS)
+      case .stay: openWindow(for: url)
+    #else
+      case .stay: webView.load(action.request)
+    #endif
     case .leave(let page): leave(to: page)
     case .signIn, .askGoogle, .refuse: break
     }
@@ -280,6 +354,10 @@ extension Session: WKUIDelegate {
   }
 
   #if os(macOS)
+    private func openWindow(for url: URL) {
+      onWindow(url.path() + (url.query().map { "?\($0)" } ?? ""))
+    }
+
     func webView(
       _: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame _: WKFrameInfo
     ) async -> [URL]? {

@@ -139,9 +139,14 @@ function SettlePayment({ payment: { id, data } }: { payment: LocalEntity<"paymen
   const client = useClient();
   if (data.paidOn) return null;
   return (
-    <Button size="sm" onClick={() => void client.update("payment", id, { paidOn: today() })}>
+    <Button
+      size="sm"
+      aria-label={t("Mark as paid")}
+      onClick={() => void client.update("payment", id, { paidOn: today() })}
+    >
       <CheckIcon data-icon="inline-start" />
-      {t("Mark as paid")}
+      <span className="max-sm:hidden">{t("Mark as paid")}</span>
+      <span className="sm:hidden">{t("Paid")}</span>
     </Button>
   );
 }

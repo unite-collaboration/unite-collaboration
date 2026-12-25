@@ -12,8 +12,10 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { ClaudeSettings } from "@/components/claude-settings";
+import { DeleteAccount } from "@/components/delete-account";
 import { Message } from "@/components/form";
 import { GoogleAccess } from "@/components/google-access";
+import { MenuEntry, MenuList } from "@/components/menu-list";
 import { Page } from "@/components/page";
 import { PhotoSettings } from "@/components/photo-settings";
 import { Person } from "@/components/presence";
@@ -43,6 +45,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { useAction } from "@/hooks/use-action";
 import { useLoaded } from "@/hooks/use-loaded";
+import { useIsPhone } from "@/hooks/use-mobile";
 import { usePush } from "@/hooks/use-push";
 import { useActors, useList } from "@/hooks/use-sync";
 import { accountApi } from "@/lib/account";
@@ -52,8 +55,6 @@ import { nameOfOption } from "@/lib/fields";
 import { chosenLanguage, setLanguage, t } from "@/lib/i18n";
 import { braveHint, isBrave } from "@/lib/push";
 import { setTheme, type Theme, themes, useTheme } from "@/lib/theme";
-
-import { cn } from "@/lib/utils";
 
 interface SettingsSection {
   id: string;
@@ -95,35 +96,54 @@ const groups: { title: string; note: string; sections: SettingsSection[] }[] = [
   },
 ];
 
+/** Also on the page about oneself on a phone. */
+export const personalSettings = groups[0]?.sections ?? [];
+
 export function SettingsPage({ section }: { section?: string | undefined }) {
-  const all = groups.flatMap((group) => group.sections.map((each) => ({ ...each, group })));
+  const isPhone = useIsPhone();
+  const all = groups.flatMap(({ sections }) => sections);
   const open = all.find(({ id }) => id === section) ?? all[0];
   if (!open) return null;
+  // On a phone, there is no room for them at the side, so they come first.
+  if (isPhone && !section) return <AllSettings />;
   const Content = open.content;
   return (
     <Page
       title={open.title}
-      parents={[{ title: `${t("Settings")}: ${open.group.title}`, href: "/settings" }]}
       layout="narrow"
-      bar={{ title: t("Settings"), content: <Sections open={open.id} className="px-2" /> }}
+      // What is about oneself is on the page about oneself.
+      parents={personalSettings.includes(open) ? [] : [{ title: t("Settings"), href: "/settings" }]}
+      bar={{ title: t("Settings"), content: <Sections open={open.id} /> }}
     >
-      {/* On a phone, there is no room for them at the side. */}
-      <Sections open={open.id} className="md:hidden" />
       <Content />
     </Page>
   );
 }
 
-function Sections({ open, className }: { open: string; className?: string }) {
+const AllSettings = () => (
+  <Page title={t("Settings")} layout="narrow">
+    <nav aria-label={t("Settings")} className="flex flex-col gap-6">
+      {groups.map(({ title, sections }) => (
+        <MenuList key={title} title={title}>
+          {sections.map(({ id, title, icon }) => (
+            <MenuEntry key={id} title={title} icon={icon} href={`/settings/${id}`} />
+          ))}
+        </MenuList>
+      ))}
+    </nav>
+  </Page>
+);
+
+function Sections({ open }: { open: string }) {
   return (
-    <nav aria-label={t("Settings")} className={cn("flex flex-col gap-5", className)}>
+    <nav aria-label={t("Settings")} className="flex flex-col gap-5 px-2">
       {groups.map(({ title, note, sections }) => (
         <section key={title} aria-label={title}>
           <header className="flex items-baseline gap-2 px-3 pb-1.5 text-sm">
             <h3 className="font-medium">{title}</h3>
             <span className="text-muted-foreground text-xs">{note}</span>
           </header>
-          <ul className="flex flex-col gap-0.5 max-md:flex-row max-md:flex-wrap">
+          <ul className="flex flex-col gap-0.5">
             {sections.map(({ id, title, icon: Icon }) => (
               <li key={id}>
                 <a
@@ -151,12 +171,13 @@ function AccountSection() {
       <PhotoSettings account={account ?? null} onChange={reload} />
       {account !== undefined && <GoogleAccess account={account} />}
       <Message message={action.message} />
+      {account && <DeleteAccount />}
     </>
   );
 }
 
 const languages: { id: Language | ""; title: string; note?: string }[] = [
-  { id: "", title: t("Automatic"), note: t("Like the browser") },
+  { id: "", title: t("Automatic"), note: t("Like the rest of this device") },
   { id: "de", title: "Deutsch" },
   { id: "en", title: "English" },
 ];

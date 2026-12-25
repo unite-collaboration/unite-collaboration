@@ -12,6 +12,8 @@ export interface Sorting {
   isDescending: boolean;
   /** Upwards, downwards, and back to the usual order. */
   toggle: (field: string) => void;
+  /** Without a field, the usual order. */
+  sort: (field: string, isDescending?: boolean) => void;
 }
 
 /** Lists can be sorted by any column. Like a filter, that is part of the address. */
@@ -27,6 +29,7 @@ export function useSorting(type: EntityType, entities: readonly LocalEntity[]) {
   const sorting: Sorting = {
     by: field?.name,
     isDescending,
+    sort: (name, isDown = false) => setQuery({ sort: name && isDown ? `-${name}` : name }),
     toggle: (name) => {
       if (name !== field?.name) setQuery({ sort: name });
       else setQuery({ sort: isDescending ? "" : `-${name}` });

@@ -64,7 +64,7 @@ export function FilesPage() {
         {all.length > 0 && files.length === 0 && (
           <Nothing icon={SearchXIcon} title={t("No file is called that")} />
         )}
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-4 empty:hidden">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-4 empty:hidden">
           {files.map((file) => (
             <li key={file.id} data-record={file.id}>
               <FileCard file={file} hasTarget />

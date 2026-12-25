@@ -19,17 +19,15 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { useActors } from "@/hooks/use-sync";
+import { useOwnActor } from "@/hooks/use-own-actor";
 import { appLink, canOpenApp, isInApp, showAccounts } from "@/lib/app";
 import { t } from "@/lib/i18n";
-import { rememberedActor } from "@/lib/session";
 import { Person } from "./presence";
 import { SignOutDialog, useSignOut } from "./sign-out-dialog";
 
 export function NavUser() {
   const { isMobile, setOpenMobile } = useSidebar();
-  const remembered = rememberedActor();
-  const user = useActors().find(({ id }) => id === remembered?.id) ?? remembered;
+  const user = useOwnActor();
   const signOut = useSignOut();
   if (!user) return null;
   return (

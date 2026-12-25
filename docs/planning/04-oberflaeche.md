@@ -1,27 +1,42 @@
 # Oberfläche
 
-Stand: 23. Dezember 2026.
+Stand: 25. Dezember 2026.
 
 ## Regeln für jede Seite
 
 1. **Ein Rahmen.** Links die Seitenleiste: wo bin ich. Oben die Kopfzeile: der Weg hierher, wer da ist und ganz
-   rechts, was ich tun kann. „Neu“ steht immer an derselben Stelle.
+   rechts, was ich tun kann. „Neu“ steht immer an derselben Stelle. Am Telefon gibt es statt der Seitenleiste Tabs, siehe unten.
 2. **Zwei Arten von Seiten.** Eine Liste oder ein Eintrag. Wer eine Liste kennt, kennt alle; ebenso bei Einträgen.
 3. **Ein Name pro Ort.** Seitenleiste, Kopfzeile und Suche lesen ihn aus `navigation.ts`.
 4. **Die Adresse weiß alles.** Filter, Ansicht und offener Reiter stehen darin, ohne `#`: `/tasks?who=me`. Alte Adressen mit `#`
    führen weiter ans Ziel. Zurück führt zur Liste, wie sie war.
 5. **Leere Seiten erklären sich** und bieten an, das Erste anzulegen.
 6. **Nur Ungewöhnliches meldet sich.** „Online“ steht nirgends, „Offline“ schon.
-7. **Löschen fragt nicht,** denn der Papierkorb hebt es auf. Endgültiges fragt.
-8. **Anlegen in einer Schublade von rechts,** nie in einem kleinen Fenster: alle Felder, Text und Dateien auf einmal. Die
-   Seite dahinter bleibt sichtbar. Was in einem Verknüpfungsfeld fehlt, legt man dort an und kehrt zurück.
-9. **Rechtsklick** auf jeden Eintrag, wo immer er steht, bietet das Häufigste an. Dasselbe steht auf seiner Seite hinter
+7. **Löschen fragt nicht,** denn der Papierkorb hebt es auf und ⌘Z holt es zurück. Endgültiges fragt.
+8. **Anlegen in einer Schublade von rechts, am Telefon von unten,** nie in einem kleinen Fenster: alle Felder, Text und Dateien auf einmal. Die
+   Seite dahinter bleibt sichtbar. Wer sie schließt, obwohl etwas drinsteht, wird gefragt. Was in einem Verknüpfungsfeld fehlt, legt man dort an und kehrt zurück.
+9. **Rechtsklick** auf jeden Eintrag, wo immer er steht, am Telefon ein ruhender Finger, bietet das Häufigste an. Dasselbe steht auf seiner Seite hinter
    den drei Punkten.
    Ein Klick öffnet die Seite, irgendwo auf der Zeile oder Karte, nicht nur auf dem Titel. Der Status bleibt für sich
    anklickbar. „In der Seitenleiste öffnen“ zeigt denselben Eintrag in einer Schublade über der Liste.
    Nichts verlässt sich auf Tabs oder Fenster des Browsers, denn unite soll auch in einer eigenen App laufen.
 10. **Jeder Status hat eine Farbe und ein Symbol,** überall dieselben. Grau: nicht begonnen. Blau: läuft. Bernstein: wartet.
     Grün: gelungen. Rot: nicht. Festgelegt in `choices.ts`.
+
+## Nach den Richtlinien von Apple, im Stil von shadcn
+
+Die Regeln zum Bauen stehen in `DESIGN.md`, hier das Warum. Ein Aussehen für alle Geräte, keine eigene Gestaltung für iOS. Was die Human Interface Guidelines verlangen, gilt überall:
+
+- **Finger** treffen auf mindestens 44 Punkte, auch wo etwas kleiner aussieht. Mit der Maus bleibt es dicht.
+- **Schrift** folgt der Größe, die am Gerät eingestellt ist. Wird es eng, bricht um statt abzuschneiden: Bezeichnung über dem Feld.
+- **Kontrast** mindestens 4,5 zu 1, hell und dunkel.
+- **Bewegung** antwortet, sie schmückt nicht: Was sich öffnet, kommt von dort, wo jemand gedrückt hat, Karten heben sich unter der Maus um einen Punkt,
+  Knöpfe geben nach, das Häkchen federt. Höchstens eine Viertelsekunde, alles in `motion.css`. Wer am Gerät weniger Bewegung will, bekommt keine.
+- **Rückgängig** geht mit ⌘Z überall, und nach Abhaken und Löschen als Knopf.
+- **Das Konto löschen** kann jeder selbst.
+
+Bewusst anders: Schrift (Inter) und Symbole (Lucide) sind überall dieselben, und hell oder dunkel lässt sich auch in unite einstellen. Die
+Seitenleiste ist deckend und hat eine feste Breite. Noch nicht dabei: Widgets und Inhalte in Spotlight.
 
 ## Tabellen
 
@@ -83,8 +98,8 @@ Im eigenen Menü gibt es nur das Konto und das Abmelden: Alles andere steht in d
 - **Ideas** stehen nach der Zahl der verschiedenen Unternehmen, die dahinterstehen.
 - **Payments** nennen darunter die wiederkehrenden, mit Anzahl und Summe: Wer zusammenzählt, darf sie nicht übersehen.
 - **Files** erkennt man am Bild, deshalb eine Galerie.
-- **Tabellen am Telefon:** werden zu Listen. Oben Titel und Betrag, darunter, was ausgefüllt ist. Der Kopf
-  bleibt zum Sortieren.
+- **Tabellen am Telefon:** werden zu Listen. Oben Titel und Betrag, darunter, was ausgefüllt ist. Sortiert und gefiltert wird
+  dort hinter einem Knopf.
 - **Liquidity:** Kontostand, tiefster Punkt (auch ohne überfällige Einnahmen), Ein- und Ausgänge, dann der Verlauf über 13 Wochen. Ein- und Ausgänge sind nach Wahrscheinlichkeit gewichtet; wo das etwas ausmacht, steht der volle Betrag dabei. Jede Woche klappt auf und nennt ihre Zahlungen; mit Überfälligem ist sie von Anfang an offen. Die
   schwächste Woche ist markiert.
 - **Settings:** eine eigene Leiste mit zwei Gruppen: _Personal_ (nur für mich) und _Workspace_ (für alle).
@@ -172,6 +187,23 @@ die Person, und verschwindet beim Abmelden. Farben kommen immer aus dem Theme, n
 Deutsch oder Englisch, von sich aus wie der Browser, umstellbar in den Settings. Jeder Text steht im Code auf Englisch in
 `t()`, die Übersetzung in `german.ts`. Fehlt eine, schlägt die Typprüfung an. Wir sagen „du“.
 
+## Am Telefon
+
+Unten sind vier Tabs, **Profil, Heute, Nachrichten, Inhalte**, und die **Suche**. Es sind nur Symbole: Der Name erscheint darüber, solange ein Finger darauf
+liegt oder darüber gleitet. Der offene Tab ist gefüllt. In der App ist die Suche ein eigener runder Knopf daneben, wie bei iOS üblich, im Browser der letzte Platz in der Leiste. „Profil“ ist das eigene Gesicht, und in Rot, wie viel im Eingang neu ist. Dort
+sind der Eingang, die persönlichen Einstellungen und der Account. „Inhalte“ ist eine Seite mit allem Übrigen, in den Gruppen der
+Seitenleiste. Oben rechts bleibt Platz für das, was man auf der Seite tun kann; Eingang und Profil dort hatten wir ausprobiert und verworfen.
+
+- Auf allem anderen steht oben links ein Pfeil. Er führt dorthin, woher jemand kam, sonst zur Liste.
+- Die Tabs bleiben auch auf einem Eintrag, unter dem Feld für einen Kommentar. Nur ein Gespräch hat den ganzen Bildschirm.
+- Die Überschrift eines Tabs ist groß und wird beim Scrollen klein.
+- Nach links wischen hakt eine Aufgabe oder einen Eintrag im Eingang ab. Dasselbe geht immer auch anders.
+- Was über der Seite schwebt, ist aus Glas (`glass` in `index.css`). Die Kopfzeile hat keine Kante, der Inhalt läuft unter ihr aus, auch unter
+  der Statusleiste des Systems.
+- In der App für iOS zeichnet das System die Tabs, im Browser die Seite, an derselben Stelle. Was darin steht, sagt immer die Seite.
+- Ab der Breite eines Tablets gibt es die Seitenleiste. Im Querformat steht sie fest und lässt sich einklappen, im Hochformat liegt sie über der
+  Seite und geht nach der Wahl wieder zu.
+
 ## Fenster als App
 
 Installiert reicht unite bis an den oberen Rand des Fensters. Wo das nicht geht, trennt eine Linie Fenster und App.
@@ -189,11 +221,11 @@ auf der Seite. Wer abbricht, ändert nichts.
 
 ## Verschieben
 
-Mit der Maus, am Telefon nach kurzem Halten, mit der Tastatur über Leertaste und Pfeile. Ein Klick öffnet
+Mit der Maus, am Telefon nach kurzem Halten und erst, wenn sich der Finger bewegt (ruht er weiter, öffnet sich das Menü), mit der Tastatur über Leertaste und Pfeile. Ein Klick öffnet
 weiterhin.
 
 - **Board:** in eine andere Spalte ändert Status oder Phase. Nur bei Tasks zählt auch der Platz in der Spalte,
-  alle anderen ordnen sich nach Datum. Ein langsamer Tipp, der nichts bewegt, öffnet die Karte.
+  alle anderen ordnen sich nach Datum.
 - **Dokumente:** nach oben und unten der Platz, zur Seite die Ebene. Was darin liegt, kommt mit.
 - **Positionen:** die Reihenfolge im Proposal. Wo es eng ist, stehen die Zahlen unter dem Titel.
 

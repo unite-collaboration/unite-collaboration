@@ -16,8 +16,9 @@ import { useSearch } from "@/hooks/use-search";
 import { useClient } from "@/hooks/use-sync";
 import { t } from "@/lib/i18n";
 import { hrefOfPlace, newNameOf, sections, typeNames } from "@/lib/links";
-import { type PlaceName, places, typeIcons } from "@/lib/navigation";
+import { onlyOnPhones, type PlaceName, places, typeIcons } from "@/lib/navigation";
 import { navigate } from "@/lib/route";
+import { cn } from "@/lib/utils";
 import { CreateDialog } from "./create-record";
 import { Nothing } from "./nothing";
 import { Thumbnail } from "./thumbnail";
@@ -39,7 +40,7 @@ export function Search({ open, words = "", onOpenChange }: SearchProps) {
         onOpenChange={onOpenChange}
         title={t("Search")}
         description={t("Search in everything, go to a page or make something new.")}
-        className="top-4 sm:top-24 sm:max-w-3xl"
+        className="top-[calc(var(--top)+0.5rem)] sm:top-24 sm:max-w-3xl"
       >
         <Results words={words} onDone={() => onOpenChange(false)} onCreate={setCreating} />
       </CommandDialog>
@@ -54,7 +55,9 @@ export function Search({ open, words = "", onOpenChange }: SearchProps) {
   );
 }
 
-const pages = Object.entries(places) as [PlaceName, (typeof places)[PlaceName]][];
+const pages = (Object.entries(places) as [PlaceName, (typeof places)[PlaceName]][]).filter(
+  ([name]) => !onlyOnPhones.includes(name),
+);
 /** Files are added, not written. */
 const creatable = Object.values(sections).filter((type) => type !== "file");
 
@@ -99,8 +102,9 @@ function Results({ words: start, onDone, onCreate }: ResultsProps) {
       />
       {/* Never much smaller than before somebody typed, so that the window does not jump. */}
       <CommandList className="max-h-[min(70vh,36rem)] min-h-[min(50vh,24rem)]">
+        {/* On a phone, there is a page with all of them. */}
         {goTo.length > 0 && (
-          <CommandGroup heading={t("Go to")} className={tiles}>
+          <CommandGroup heading={t("Go to")} className={cn(tiles, !text && "max-md:hidden")}>
             {goTo.map(([name, { title, icon: Icon }]) => (
               <CommandItem key={name} value={`go ${name}`} onSelect={() => open(`/${name}`)}>
                 <Icon className="text-muted-foreground" />

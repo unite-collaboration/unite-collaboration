@@ -9,10 +9,8 @@ import type { LocalEntity } from "@unite/sync";
 import { useRef, useState } from "react";
 import { describeDay } from "@/lib/fields";
 import { locale, t } from "@/lib/i18n";
-import { hrefOf } from "@/lib/links";
-import { navigate } from "@/lib/route";
 import { useChange } from "./use-change";
-import { holdClicks, isSlowTap, useAnnouncements, useDragSensors } from "./use-drag";
+import { holdClicks, useAnnouncements, useDragSensors } from "./use-drag";
 import { useToday } from "./use-today";
 
 const DAYS = 7;
@@ -88,13 +86,10 @@ export function useDayPlanner(tasks: readonly LocalEntity<"task">[]) {
     letClicksGo.current = undefined;
     setActiveId(undefined);
   };
-  const end = (event: DragEndEvent) => {
-    const { active, over } = event;
+  const end = ({ active, over }: DragEndEvent) => {
     const task = tasks.find(({ id }) => id === active.id);
     reset();
-    if (!task) return;
-    if (isSlowTap(event)) return navigate(hrefOf(task));
-    if (!over) return;
+    if (!task || !over) return;
     const dueOn = over.id === UNDATED ? null : String(over.id);
     if (dueOn !== task.data.dueOn) void change(task, { dueOn });
   };

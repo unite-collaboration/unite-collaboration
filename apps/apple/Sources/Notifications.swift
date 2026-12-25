@@ -13,6 +13,16 @@ final class Notifications: NSObject {
   /// Somebody has clicked on one before anybody listened: the account and the page.
   private var missed: (UUID, String)?
   private var onOpen: ((UUID, String) -> Void)?
+  private var onAct: ((Act, UUID) async -> Bool)?
+
+  /// What somebody does with an entry of their inbox right from its notification.
+  struct Act: Sendable {
+    let id: UUID
+    /// Without one, they have dealt with it.
+    var reply: String?
+  }
+  /// The same as in `apple-channel.ts`.
+  nonisolated private static let category = "news"
 
   /// What Apple calls this device. Nothing if the app was signed without the right to it.
   private var token: String?
@@ -23,14 +33,22 @@ final class Notifications: NSObject {
   /// Before the app has started, or a click that has started it gets lost.
   func start() {
     center.delegate = self
+    let done = UNNotificationAction(identifier: "done", title: String(localized: "Done"))
+    let reply = UNTextInputNotificationAction(
+      identifier: "reply", title: String(localized: "Reply…"), options: .authenticationRequired,
+      textInputButtonTitle: String(localized: "Send"), textInputPlaceholder: "")
+    center.setNotificationCategories([
+      UNNotificationCategory(identifier: Self.category, actions: [reply, done], intentIdentifiers: [])
+    ])
   }
 
   /// What the page asks, see `apps/web/src/lib/app.ts`.
   func answer(_ message: [String: Any], for account: UUID, isLookedAt: Bool) async -> [String: Any] {
     switch message["do"] as? String {
     case "allow":
-      _ = try? await center.requestAuthorization(options: [.alert, .sound])
+      _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
       await register()
+    case "badge": await count(message["count"] as? Int ?? 0, for: account)
     case "show" where isLookedAt: Self.log.notice("Not shown: somebody is looking")
     case "show":
       if let id = message["id"] as? String, let title = message["title"] as? String {
@@ -69,6 +87,7 @@ final class Notifications: NSObject {
     content.title = title
     content.body = text
     content.sound = .default
+    content.categoryIdentifier = Self.category
     content.threadIdentifier = account.uuidString.lowercased()
     content.userInfo = ["id": id, "account": account.uuidString.lowercased()]
     // More about the same thing replaces what was there.
@@ -85,6 +104,19 @@ final class Notifications: NSObject {
       .filter { $0.request.content.threadIdentifier == account.uuidString.lowercased() }
       .map(\.request.identifier)
     center.removeDeliveredNotifications(withIdentifiers: own)
+    await count(0, for: account)
+  }
+
+  // MARK: The number on the icon
+
+  private static let counts = "badges"
+
+  /// Of all accounts together. Those that were not opened since the start count with what they had.
+  private func count(_ number: Int, for account: UUID) async {
+    var counts = UserDefaults.standard.dictionary(forKey: Self.counts) as? [String: Int] ?? [:]
+    counts[account.uuidString] = number > 0 ? number : nil
+    UserDefaults.standard.set(counts, forKey: Self.counts)
+    try? await center.setBadgeCount(counts.values.reduce(0, +))
   }
 
   private func openSettings() {
@@ -138,9 +170,20 @@ final class Notifications: NSObject {
     if let onOpen { onOpen(account, page) } else { missed = (account, page) }
   }
 
+  private func act(account: String?, id: String?, reply: String?) async {
+    guard let account = account.flatMap(UUID.init), let id = id.flatMap(UUID.init) else { return }
+    if await onAct?(Act(id: id, reply: reply), account) == true { return }
+    // What somebody has written must not get lost.
+    let title = String(localized: "This did not reach the server. Open unite to try again.")
+    await show(id: id.uuidString.lowercased(), title: title, text: reply ?? "", for: account)
+  }
+
   /// Somebody clicks on one: which account it is about, and the page.
-  func listen(_ onOpen: @escaping (UUID, String) -> Void) {
+  func listen(
+    _ onOpen: @escaping (UUID, String) -> Void, onAct: @escaping (Act, UUID) async -> Bool
+  ) {
     self.onOpen = onOpen
+    self.onAct = onAct
     if let (account, page) = missed { onOpen(account, page) }
     missed = nil
   }
@@ -151,7 +194,7 @@ extension Notifications: UNUserNotificationCenterDelegate {
   nonisolated func userNotificationCenter(
     _: UNUserNotificationCenter, willPresent _: UNNotification
   ) async -> UNNotificationPresentationOptions {
-    [.banner, .list, .sound]
+    [.banner, .list, .sound, .badge]
   }
 
   nonisolated func userNotificationCenter(
@@ -159,16 +202,31 @@ extension Notifications: UNUserNotificationCenterDelegate {
   ) async {
     let info = response.notification.request.content.userInfo
     let (account, id) = (info["account"] as? String, info["id"] as? String)
-    await MainActor.run { open(account: account, id: id) }
+    switch response.actionIdentifier {
+    case "done": await act(account: account, id: id, reply: nil)
+    case "reply": await act(account: account, id: id, reply: (response as? UNTextInputNotificationResponse)?.userText ?? "")
+    case UNNotificationDefaultActionIdentifier: await open(account: account, id: id)
+    default: break
+    }
   }
 }
 
 /// The system tells only this about the token.
 #if os(macOS)
+  @MainActor
   final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_: Notification) { Notifications.shared.start() }
     /// It stays connected without a window, and says what is new.
     func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool { false }
+    /// The menu of its icon in the Dock.
+    func applicationDockMenu(_: NSApplication) -> NSMenu? {
+      let menu = NSMenu()
+      menu.addItem(withTitle: String(localized: "New task"), action: #selector(newTask), keyEquivalent: "").target = self
+      menu.addItem(withTitle: String(localized: "Search"), action: #selector(search), keyEquivalent: "").target = self
+      return menu
+    }
+    @objc private func newTask() { Actions.shared.run(.newTask) }
+    @objc private func search() { Actions.shared.run(.search) }
     func application(_: NSApplication, didRegisterForRemoteNotificationsWithDeviceToken token: Data) {
       Notifications.shared.settle(token)
     }
@@ -182,7 +240,24 @@ extension Notifications: UNUserNotificationCenterDelegate {
       _: UIApplication, willFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
       Notifications.shared.start()
+      // What a finger that rests on the icon finds.
+      UIApplication.shared.shortcutItems = [
+        UIApplicationShortcutItem(
+          type: Command.newTask.rawValue, localizedTitle: String(localized: "New task"), localizedSubtitle: nil,
+          icon: UIApplicationShortcutIcon(systemImageName: "plus.circle")),
+        UIApplicationShortcutItem(
+          type: Command.search.rawValue, localizedTitle: String(localized: "Search"), localizedSubtitle: nil,
+          icon: UIApplicationShortcutIcon(systemImageName: "magnifyingglass")),
+      ]
       return true
+    }
+    func application(
+      _: UIApplication, configurationForConnecting session: UISceneSession, options: UIScene.ConnectionOptions
+    ) -> UISceneConfiguration {
+      options.shortcutItem.flatMap { Command(rawValue: $0.type) }.map(Actions.shared.run)
+      let configuration = UISceneConfiguration(name: nil, sessionRole: session.role)
+      configuration.delegateClass = SceneDelegate.self
+      return configuration
     }
     func application(_: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken token: Data) {
       Notifications.shared.settle(token)
@@ -193,10 +268,27 @@ extension Notifications: UNUserNotificationCenterDelegate {
   }
 #endif
 
+#if os(iOS)
+  /// The system tells only this about the icon while the app runs.
+  final class SceneDelegate: NSObject, UIWindowSceneDelegate {
+    func windowScene(
+      _: UIWindowScene, performActionFor item: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void
+    ) {
+      let command = Command(rawValue: item.type)
+      command.map(Actions.shared.run)
+      completionHandler(command != nil)
+    }
+  }
+#endif
+
 /// Lets the page of an account ask, and wait for the answer.
 final class NotificationReceiver: NSObject, WKScriptMessageHandlerWithReply {
   private let account: UUID
-  init(account: UUID) { self.account = account }
+  private let isExtra: Bool
+  init(account: UUID, isExtra: Bool) {
+    self.account = account
+    self.isExtra = isExtra
+  }
 
   func userContentController(
     _: WKUserContentController, didReceive message: WKScriptMessage
@@ -204,7 +296,8 @@ final class NotificationReceiver: NSObject, WKScriptMessageHandlerWithReply {
     guard message.frameInfo.isMainFrame, let body = message.body as? [String: Any] else {
       return (nil, "Not for this page")
     }
-    let isLookedAt = message.webView.map(isLookedAt) ?? false
+    // The first window of the account says what is new.
+    let isLookedAt = isExtra || (message.webView.map(isLookedAt) ?? false)
     return (await Notifications.shared.answer(body, for: account, isLookedAt: isLookedAt), nil)
   }
 

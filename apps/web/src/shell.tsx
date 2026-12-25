@@ -1,23 +1,29 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { AppCommands } from "@/components/app-commands";
 import { AppSidebar } from "@/components/app-sidebar";
 import { Questions } from "@/components/questions";
 import { RecordDrawer } from "@/components/record-drawer";
 import { Search } from "@/components/search";
+import { TabBar } from "@/components/tab-bar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { useBadge } from "@/hooks/use-badge";
 import { useChecking } from "@/hooks/use-checking";
 import { useKeepLanguage } from "@/hooks/use-keep-language";
 import { useLoading } from "@/hooks/use-loading";
 import { useWhereabouts } from "@/hooks/use-presence";
 import { useKeepPush, useNotifyWhileOpen } from "@/hooks/use-push";
 import { useSync } from "@/hooks/use-sync";
+import { useUndoKeys } from "@/hooks/use-undo";
 import { sections } from "@/lib/links";
-import { useAddress } from "@/lib/route";
+import { useAddress, useRoute } from "@/lib/route";
 import { onSearchWanted } from "@/lib/search";
+import { ContentPage } from "@/pages/content";
 import { FilesPage } from "@/pages/files";
 import { InboxPage, OpenNews } from "@/pages/inbox";
 import { LiquidityPage } from "@/pages/liquidity";
 import { LoadingPage } from "@/pages/loading";
 import { MessagesPage } from "@/pages/messages";
+import { ProfilePage } from "@/pages/profile";
 import { RecordPage } from "@/pages/record";
 import { RecordsPage } from "@/pages/records";
 import { SettingsPage } from "@/pages/settings";
@@ -41,28 +47,37 @@ export function Shell() {
 
 function Frame() {
   const [search, setSearch] = useState({ open: false, words: "" });
+  const route = useRoute();
+  const openSearch = useCallback(() => setSearch({ open: true, words: "" }), []);
   useNotifyWhileOpen();
+  useBadge();
+  useUndoKeys();
   useWhereabouts();
 
   useEffect(() => onSearchWanted((words) => setSearch({ open: true, words })), []);
+
+  // Whoever gets somewhere else meanwhile, such as with a notification, wants to see that.
+  useEffect(() => setSearch((current) => ({ ...current, open: false })), [route]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey)) return;
       event.preventDefault();
-      setSearch({ open: true, words: "" });
+      openSearch();
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, []);
+  }, [openSearch]);
 
   return (
     <Questions>
       <SidebarProvider defaultOpen={!document.cookie.includes("sidebar_state=false")}>
-        <AppSidebar onSearch={() => setSearch({ open: true, words: "" })} />
+        <AppSidebar onSearch={openSearch} />
+        <AppCommands onSearch={openSearch} />
         <SidebarInset className="min-w-0">
           <CurrentPage />
         </SidebarInset>
+        <TabBar />
         <RecordDrawer />
         <Search
           open={search.open}
@@ -83,13 +98,14 @@ function CurrentPage() {
       return <MessagesPage id={id} />;
     case "liquidity":
       return <LiquidityPage />;
+    case "content":
+      return <ContentPage />;
     case "trash":
       return <TrashPage />;
     case "settings":
       return <SettingsPage section={id} />;
-    // Where the settings used to be. Emails that were sent still lead there.
     case "profile":
-      return <SettingsPage />;
+      return <ProfilePage />;
   }
   const type = section && section in sections && sections[section as keyof typeof sections];
   if (!type) return <TodayPage />;

@@ -4,35 +4,10 @@ import type { ReactNode } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useActors, useClient, usePresence } from "@/hooks/use-sync";
+import { colorOf, initialsOf } from "@/lib/faces";
 import { labelOf } from "@/lib/fields";
 import { language, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-
-/** The only fixed colours in the app: they stand for people, also in the text they write together. */
-const colors = [
-  "#1d4ed8",
-  "#be123c",
-  "#0f766e",
-  // No orange: that is Claude.
-  "#713f12",
-  "#6d28d9",
-  "#4d7c0f",
-  "#a21caf",
-  "#0e7490",
-];
-
-/** Every agent, whoever it belongs to and whenever it joined, so that people know it at once. */
-const AGENT_COLOR = "#d97757";
-
-/**
- * Members get colours in the order they joined: the same on every device, and different for as long
- * as there are enough colours.
- */
-export function colorOf(actors: readonly Actor[], actorId: string): string {
-  const index = actors.findIndex(({ id }) => id === actorId);
-  if (actors[index]?.kind === "agent") return AGENT_COLOR;
-  return colors[index % colors.length] ?? "#525252";
-}
 
 /** The colour of a person for lines and areas. Lighter where the background is dark. */
 export const toneOf = (color: string) => `color-mix(in oklab, ${color}, white var(--person-light))`;
@@ -58,14 +33,6 @@ export function Live({ id, field, children }: { id: string; field: string; child
     </span>
   );
 }
-
-const initialsOf = (name: string) =>
-  name
-    .split(/\s+/)
-    .map((word) => [...word][0] ?? "")
-    .filter((_, index, all) => index === 0 || index === all.length - 1)
-    .join("")
-    .toUpperCase();
 
 interface PersonProps {
   actor: Actor;

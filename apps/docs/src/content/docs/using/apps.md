@@ -6,6 +6,13 @@ description: One app for all your servers and accounts.
 
 The app shows the same unite as the browser. What it adds: several servers and accounts next to each other.
 
+On an iPhone, your face, _Today_, _Messages_, _Content_ and the search are at the bottom. Put a finger on one to see its name, and slide to
+the one you want. Your face leads to your _Profile_. It has your inbox, with the number of what is new, your
+settings and your account, and _Content_ everything else. In the browser of any phone it is the same. An iPad and a
+Mac have the sidebar. Where an iPad is held upright, it lies over the page and goes away once you have chosen.
+
+Text follows the size you have set on the device.
+
 :::note
 The app is new and not in the App Store yet. To try it, [build it yourself](/docs/development/apps/).
 :::
@@ -19,13 +26,33 @@ The server has to be up to date. If it is too old, the app says so.
 
 ## Several accounts
 
-_Switch account_ in the menu with your name opens the overview of all accounts on this device, on a Mac in a window of its own.
-There, you add more: on another server, or as somebody else on the same one. On a Mac, they are also in the menu _Accounts_, with
+_Switch account_ in the menu with your name, on an iPhone under _Profile_, opens the overview of all accounts on this device, on a Mac in a window of its own.
+There, you add more: on another server, or as somebody else on the same one. Before you have signed in, _Another server or account_
+leads there. On a Mac, they are also in the menu _Accounts_, with
 a shortcut for each. The app starts with the account you used last.
 
 Accounts share nothing. Each has its own copy of its workspace, and no server learns which others you use.
 
-**Removing an account** signs you out and deletes its copy from the device, also changes that were not sent yet.
+**Removing an account** (swipe it to the left, on a Mac use the menu next to it) signs you out and deletes its copy from the device, also changes that were not sent yet.
+
+## With the keyboard, and from outside
+
+On a Mac and an iPad with a keyboard, the menus have what is needed most:
+
+| Shortcut  | What it does                                      |
+| --------- | ------------------------------------------------- |
+| ⌘N        | A new task. Other records are in the menu below   |
+| ⇧⌘N       | The same page in a window of its own, on a Mac    |
+| ⌘F or ⌘K  | Search                                            |
+| ⌘Z, ⇧⌘Z   | [Undo](/docs/using/history-and-trash/#undo), redo |
+| ⌘[ and ⌘] | Back and forward                                  |
+| ⌘1 to ⌘9  | One of your accounts                              |
+| ⌘,        | Settings                                          |
+
+On a Mac, a click with ⌘ on a link opens it in a new window, too.
+
+Hold the icon of the app on an iPhone or iPad to start with a new task or the search. In _Shortcuts_ and with Siri, there are
+actions for the same.
 
 ## Links into the app
 
@@ -39,5 +66,7 @@ have there.
 
 ## Notifications
 
-Turn them on under _Settings_, _Notifications_, for each account. A click leads to the entry in the inbox of the right account.
+Turn them on under _Settings_, _Notifications_, for each account. A click leads to the entry in the inbox of the right account. Hold
+a notification, or point at it on a Mac, to answer it or to tick it off without opening unite. The number at the icon says how much is new, in all accounts
+together.
 Whether they also come when the app is closed depends on [your server](/docs/self-hosting/people/#notifications).

@@ -18,7 +18,7 @@ export function TranscriptDrop({ meetingId }: { meetingId: string }) {
         <>
           <DropZone
             label={t("Drop the transcript here")}
-            hint={t("or click to choose it: .txt, .vtt or .srt")}
+            types=".txt, .vtt, .srt"
             accept=".txt,.vtt,.srt,.md,text/plain,text/vtt"
             isSingle
             onFiles={([file]) => {

@@ -12,6 +12,7 @@ import {
   FolderIcon,
   GoalIcon,
   InboxIcon,
+  LayoutGridIcon,
   LightbulbIcon,
   type LucideIcon,
   MessageCircleIcon,
@@ -23,6 +24,7 @@ import {
   SunIcon,
   TargetIcon,
   Trash2Icon,
+  UserRoundIcon,
 } from "lucide-react";
 import { t } from "./i18n";
 
@@ -56,6 +58,9 @@ export const places = {
   "recurring-payments": { title: t("Recurring payments"), icon: RepeatIcon },
   trash: { title: t("Trash"), icon: Trash2Icon },
   settings: { title: t("Settings"), icon: SettingsIcon },
+  /** The other two are only on a phone: what is about oneself, and everything that has no tab. */
+  profile: { title: t("Profile"), icon: UserRoundIcon },
+  content: { title: t("Content"), icon: LayoutGridIcon },
 } as const satisfies Record<string, Place>;
 
 export type PlaceName = keyof typeof places;
@@ -72,6 +77,42 @@ export const navigation: { label?: string; places: PlaceName[] }[] = [
 
 /** Out of the way at the bottom, or after everything else where there is no room. */
 export const secondary: PlaceName[] = ["trash", "settings"];
+
+/**
+ * On a phone, at the bottom instead of the sidebar. The search is next to them.
+ * `symbol` is what an app for iOS shows that has no picture for a tab, by its name in SF Symbols.
+ */
+export const tabs: { place: PlaceName; symbol: string }[] = [
+  { place: "profile", symbol: "person.crop.circle.fill" },
+  { place: "today", symbol: "sun.max.fill" },
+  { place: "messages", symbol: "bubble.left.and.bubble.right.fill" },
+  { place: "content", symbol: "square.grid.2x2.fill" },
+];
+export const isTab = (section = "today") => tabs.some(({ place }) => place === section);
+
+export const onlyOnPhones: PlaceName[] = ["profile", "content"];
+
+/** The inbox is on the page about oneself. */
+const hasOwnWay = (place: PlaceName) => place === "inbox" || isTab(place);
+
+/** What is behind the last tab. */
+export const restOfTabs = [...navigation, { label: undefined, places: secondary }]
+  .map(({ label, places }) => ({ label, places: places.filter((place) => !hasOwnWay(place)) }))
+  .filter(({ places }) => places.length > 0);
+
+/** The settings that are not about oneself. */
+const forEveryone = new Set(["people", "workspace"]);
+
+/** Which tab a page belongs to. */
+export const tabOf = (section = "today", id?: string): PlaceName => {
+  if (section === "inbox" || (section === "settings" && id && !forEveryone.has(id)))
+    return "profile";
+  return isTab(section) ? (section as PlaceName) : "content";
+};
+
+/** Only a conversation has the whole screen: people write at the bottom of it. */
+export const hasTabs = (section: string | undefined, id: string | undefined) =>
+  !id || section !== "messages";
 
 export const typeIcons: Partial<Record<EntityType, LucideIcon>> = {
   task: CircleCheckIcon,

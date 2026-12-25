@@ -1,19 +1,13 @@
 import type { LocalEntity } from "@unite/sync";
 import { Maximize2Icon } from "lucide-react";
 import { useState } from "react";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
 import { type Draft, NOWHERE } from "@/hooks/use-comments";
 import { useEntity, useViewing } from "@/hooks/use-sync";
 import { t } from "@/lib/i18n";
 import { hrefOf, titleOf, typeNames } from "@/lib/links";
 import { closeBeside, useAddress } from "@/lib/route";
 import { LinkButton } from "./link-button";
+import { Panel, PanelContent, PanelDescription, PanelHeader, PanelTitle } from "./panel";
 import { Visitors } from "./presence";
 import { QuickComment } from "./quick-comment";
 import { RecordActions, RecordContent } from "./record-content";
@@ -29,11 +23,11 @@ export function RecordDrawer() {
   if (beside && beside !== last) setLast(beside);
   const entity = useEntity(last);
   return (
-    <Sheet open={Boolean(beside && entity)} onOpenChange={(open) => !open && closeBeside()}>
-      <SheetContent className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-2xl">
+    <Panel open={Boolean(beside && entity)} onOpenChange={(open) => !open && closeBeside()}>
+      <PanelContent isTall className="data-[side=right]:sm:max-w-2xl">
         {entity && <Details key={entity.id} entity={entity} />}
-      </SheetContent>
-    </Sheet>
+      </PanelContent>
+    </Panel>
   );
 }
 
@@ -44,11 +38,11 @@ function Details({ entity }: { entity: LocalEntity }) {
   return (
     <>
       {/* The button to close it is at the right. */}
-      <SheetHeader className="flex-row items-center gap-1 pr-14 pb-2 sm:pl-10">
-        <SheetTitle className="min-w-0 flex-1 truncate font-normal text-muted-foreground text-sm">
+      <PanelHeader className="flex-row items-center gap-1 pr-14 pb-2 sm:pl-10">
+        <PanelTitle className="min-w-0 flex-1 truncate font-normal text-muted-foreground text-sm">
           {typeNames[entity.type]}
-        </SheetTitle>
-        <SheetDescription className="sr-only">{titleOf(entity)}</SheetDescription>
+        </PanelTitle>
+        <PanelDescription className="sr-only">{titleOf(entity)}</PanelDescription>
         <Visitors id={entity.id} size="default" />
         <SavingState entity={entity} />
         <RecordActions entity={entity} />
@@ -62,7 +56,7 @@ function Details({ entity }: { entity: LocalEntity }) {
           <Maximize2Icon />
         </LinkButton>
         <RecordMenu entity={entity} />
-      </SheetHeader>
+      </PanelHeader>
       <RecordMenuArea className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overflow-x-hidden px-6 pb-6 sm:px-10">
         <RecordContent entity={entity} draft={draft} onComment={setDraft} />
         <RecordPanel

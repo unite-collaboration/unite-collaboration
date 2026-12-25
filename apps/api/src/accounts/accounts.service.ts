@@ -136,6 +136,21 @@ export class AccountsService {
 
   /** Ends everything somebody could still get in with, and what they allowed at Google. */
   async disable(actorId: string) {
+    await this.end(actorId, async () => {});
+  }
+
+  /**
+   * Somebody deletes their own account. Everything about them goes that nobody else needs. What they made belongs to the workspace, so
+   * it stays, with their name. Whoever signs in again later is somebody new.
+   */
+  async remove(actorId: string) {
+    await this.end(actorId, async (tx) => {
+      await tx.delete(actorPhoto).where(eq(actorPhoto.actorId, actorId));
+      await tx.delete(account).where(eq(account.actorId, actorId));
+    });
+  }
+
+  private async end(actorId: string, andThen: (tx: Transaction) => Promise<void>) {
     const refreshToken = await this.db.transaction(async (tx) => {
       await lockAccounts(tx);
       await tx.update(actor).set({ disabledAt: sql`now()` }).where(eq(actor.id, actorId));
@@ -146,9 +161,11 @@ export class AccountsService {
       const [found] = await tx.select().from(account).where(eq(account.actorId, actorId));
       const nothing = { refreshToken: null, permissions: [] };
       await tx.update(account).set(nothing).where(eq(account.actorId, actorId));
+      await andThen(tx);
       return found?.refreshToken;
     });
     this.access.announceEnd();
+    this.sync.announce();
     if (refreshToken) await this.google.giveBack(refreshToken);
   }
 

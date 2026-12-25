@@ -120,6 +120,13 @@ export async function notifyHere(message: { id: string; title: string; text: str
   };
 }
 
+/** On the icon, where the system can do that. The app adds up all of its accounts. */
+export function showBadge(count: number) {
+  if (isInApp()) void notifications({ do: "badge", count });
+  // Without the permission to show notifications, there is no number either.
+  else if ("setAppBadge" in navigator) navigator.setAppBadge(count).catch(() => {});
+}
+
 export async function turnPushOff() {
   localStorage.removeItem(OPEN_KEY);
   await (await (await manager())?.getSubscription())?.unsubscribe();
@@ -142,6 +149,7 @@ async function keepApp() {
 /** Part of removing the copy on this device: what was shown says what is in the workspace. */
 export async function forgetPush() {
   localStorage.removeItem(OPEN_KEY);
+  showBadge(0);
   if (isInApp()) return void (await notifications({ do: "forget" }));
   if (!canPush()) return;
   const registration = await navigator.serviceWorker.getRegistration();

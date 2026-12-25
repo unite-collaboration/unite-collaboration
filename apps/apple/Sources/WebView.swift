@@ -63,20 +63,15 @@ import WebKit
     }
   }
 #else
-  struct WebView: UIViewRepresentable {
+  struct WebView: UIViewControllerRepresentable {
     let webView: PageView
+    let tabs: Tabs?
 
-    func makeUIView(context _: Context) -> PageFrame {
-      let frame = PageFrame()
-      webView.show(in: frame)
-      return frame
-    }
-    func updateUIView(_: PageFrame, context _: Context) {}
-    static func dismantleUIView(_ frame: PageFrame, coordinator _: ()) {
+    func makeUIViewController(context _: Context) -> PageController { PageController(webView: webView) }
+    func updateUIViewController(_ controller: PageController, context _: Context) { controller.update(tabs) }
+    static func dismantleUIViewController(_ controller: PageController, coordinator _: ()) {
       // Afterwards: whatever changes the window makes SwiftUI draw at once, while it is still busy with this.
-      Task {
-        for case let page as PageView in frame.subviews { page.keepAwake() }
-      }
+      Task { controller.releasePage() }
     }
   }
 

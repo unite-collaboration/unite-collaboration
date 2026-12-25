@@ -1,9 +1,11 @@
 import type { EntityType } from "@unite/contracts";
 import { useEffect } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
+import { TabBar } from "@/components/tab-bar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { toast } from "@/components/ui/toast";
 import { sections } from "@/lib/links";
+import { ContentPage } from "@/pages/content";
 import { InboxPage } from "@/pages/inbox";
 import { LiquidityPage } from "@/pages/liquidity";
 import { RecordsPage } from "@/pages/records";
@@ -34,6 +36,7 @@ export default function AppPiece() {
           <SidebarInset className="min-w-0 overflow-y-auto">
             <CurrentPage section={section} />
           </SidebarInset>
+          <TabBar />
         </SidebarProvider>
       </div>
     </Stage>
@@ -43,6 +46,7 @@ export default function AppPiece() {
 function CurrentPage({ section }: { section: string }) {
   if (section === "inbox") return <InboxPage />;
   if (section === "liquidity") return <LiquidityPage />;
+  if (section === "content") return <ContentPage />;
   if (section === "tasks") return <TasksPage />;
   const type: EntityType | undefined = sections[section as keyof typeof sections];
   return type ? <RecordsPage key={type} type={type} /> : <TodayPage />;

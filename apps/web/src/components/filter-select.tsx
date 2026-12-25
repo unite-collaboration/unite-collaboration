@@ -24,6 +24,7 @@ import { language, locale, t } from "@/lib/i18n";
 import { titleOf } from "@/lib/links";
 import { cn } from "@/lib/utils";
 import { Choice } from "./choice";
+import { FilterField } from "./filter-menu";
 import { Person } from "./presence";
 import { RecordBadge } from "./record-badge";
 
@@ -50,14 +51,32 @@ const MAX_WITHOUT_SEARCH = 9;
 const lookOf = ({ look, label }: FilterOption) => look ?? <span className="truncate">{label}</span>;
 
 /** What a list is narrowed down to. The options look the way they do in the list. */
-export const FilterSelect = (props: FilterSelectProps) =>
-  props.options.length > MAX_WITHOUT_SEARCH ? <Searched {...props} /> : <Listed {...props} />;
+export const FilterSelect = (props: FilterSelectProps) => (
+  <FilterField label={props.label}>
+    {(id) =>
+      props.options.length > MAX_WITHOUT_SEARCH ? (
+        <Searched id={id} {...props} />
+      ) : (
+        <Listed id={id} {...props} />
+      )
+    }
+  </FilterField>
+);
 
-function Listed({ label, all, value, options, onChange, className }: FilterSelectProps) {
+function Listed({
+  id,
+  label,
+  all,
+  value,
+  options,
+  onChange,
+  className,
+}: FilterSelectProps & { id: string }) {
   const chosen = options.find((option) => option.value === value);
   return (
     <Select value={value || null} onValueChange={(next) => onChange(next ?? "")}>
       <SelectTrigger
+        id={id}
         size="sm"
         aria-label={label}
         className={cn("min-w-0 max-w-56", chosen?.look && "pl-1.5", className)}
@@ -80,7 +99,15 @@ function Listed({ label, all, value, options, onChange, className }: FilterSelec
   );
 }
 
-function Searched({ label, all, value, options, onChange, className }: FilterSelectProps) {
+function Searched({
+  id,
+  label,
+  all,
+  value,
+  options,
+  onChange,
+  className,
+}: FilterSelectProps & { id: string }) {
   const [isOpen, setIsOpen] = useState(false);
   const everything: FilterOption = { value: "", label: all };
   const chosen = options.find((option) => option.value === value);
@@ -96,6 +123,7 @@ function Searched({ label, all, value, options, onChange, className }: FilterSel
       autoHighlight
     >
       <ComboboxTrigger
+        id={id}
         aria-label={label}
         render={
           <Button

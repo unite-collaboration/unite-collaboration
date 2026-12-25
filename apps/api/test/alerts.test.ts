@@ -176,7 +176,13 @@ it("tells every device of a person at once, and nobody else", async () => {
   await assign("Call the printer");
   await eventually(() =>
     expect(phone.messages).toEqual([
-      { id: expect.any(String), title: "Anna assigned you", text: "Call the printer" },
+      {
+        id: expect.any(String),
+        title: "Anna assigned you",
+        text: "Call the printer",
+        badge: expect.any(Number),
+        language: "en",
+      },
     ]),
   );
   // It leads to the entry in the inbox.
@@ -512,6 +518,36 @@ it("sends no emails in the clear over the internet", () => {
   process.env.SMTP_URL = SMTP_URL;
 });
 
+it("lets people deal with something from the notification, and nobody else", async () => {
+  const phone = await subscribe(ben);
+  const task = await assign("From the lock screen");
+  await eventually(() => expect(phone.messages).toHaveLength(1));
+  const [{ id, badge } = { id: "", badge: 0 }] = phone.messages;
+  const entry = () => b.client.list("notification").find((each) => each.id === id);
+  await eventually(() => expect(entry()).toBeDefined());
+  const open = () => b.client.list("notification").filter(({ data }) => !data.done).length;
+  expect(badge).toBe(open());
+
+  expect((await call(anna, "POST", `inbox/${id}/done`)).status).toBe(404);
+  expect((await call(ben, "POST", `inbox/${randomUUID()}/done`)).status).toBe(404);
+  expect((await call(ben, "POST", `inbox/${id}/reply`, { text: "  " })).status).toBe(400);
+  expect((await call(ben, "POST", `inbox/${id}/reply`, { text: "On it" })).status).toBe(204);
+  await eventually(() => expect(entry()?.data.done).toBe(true));
+  await eventually(() => {
+    const [comment] = a.client.list("comment").filter(({ data }) => data.targetId === task);
+    expect(comment).toMatchObject({ createdBy: ben.actor.id, data: { body: "On it" } });
+  });
+
+  await assign("Another one");
+  await eventually(() => expect(phone.messages).toHaveLength(2));
+  const next = phone.messages[1]?.id;
+  expect(phone.messages[1]?.badge).toBe(badge);
+  expect((await call(ben, "POST", `inbox/${next}/done`)).status).toBe(204);
+  await eventually(() =>
+    expect(b.client.list("notification").find((each) => each.id === next)?.data.done).toBe(true),
+  );
+});
+
 it("reaches the app through Apple, which learns who did something, but not what it is about", async () => {
   const [first, second] = [randomUUID(), randomUUID()];
   expect(await (await call(ben, "GET", "push")).json()).toMatchObject({ apple: true, on: false });
@@ -523,7 +559,13 @@ it("reaches the app through Apple, which learns who did something, but not what 
   await eventually(() => expect(atApple).toHaveLength(1));
   const [{ headers, body } = { headers: {}, body: {} }] = atApple;
   expect(body).toEqual({
-    aps: { alert: { title: "Anna assigned you" }, sound: "default", "thread-id": first },
+    aps: {
+      alert: { title: "Anna assigned you" },
+      badge: expect.any(Number),
+      category: "news",
+      sound: "default",
+      "thread-id": first,
+    },
     id: expect.any(String),
     account: first,
   });

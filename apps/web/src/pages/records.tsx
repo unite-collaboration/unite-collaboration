@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { CreateButton } from "@/components/create-record";
 import { DocumentRows } from "@/components/document-rows";
 import { DocumentTable } from "@/components/document-table";
+import { FilterField, FilterMenu, SortField } from "@/components/filter-menu";
 import { ChoiceFilter } from "@/components/filter-select";
 import { ImportHint } from "@/components/import-hint";
 import { Nothing } from "@/components/nothing";
@@ -16,7 +17,7 @@ import { RecurringNote } from "@/components/recurring-note";
 import { Toolbar, Views } from "@/components/toolbar";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
-import { useSorting } from "@/hooks/use-sorting";
+import { type Sorting, useSorting } from "@/hooks/use-sorting";
 import { useList } from "@/hooks/use-sync";
 import { useToday } from "@/hooks/use-today";
 import { useQuiet, useWeight } from "@/hooks/use-weight";
@@ -27,7 +28,6 @@ import { arrange, boardOf, filterOf, type ListFilter, QUIET, viewsOf } from "@/l
 import { type PlaceName, places } from "@/lib/navigation";
 import { setQuery, useAddress } from "@/lib/route";
 import { searchFor } from "@/lib/search";
-import { cn } from "@/lib/utils";
 
 /** What belongs into each list, for as long as it is empty. */
 const purposes: Partial<Record<EntityType, string>> = {
@@ -89,7 +89,15 @@ export function RecordsPage({ type }: { type: EntityType }) {
       layout={isBoard && everything.length > 0 ? "screen" : "wide"}
       actions={<CreateButton type={type} />}
     >
-      {everything.length > 0 && <ListToolbar type={type} filter={filter} isBoard={isBoard} />}
+      {everything.length > 0 && (
+        <ListToolbar
+          type={type}
+          filter={filter}
+          sorting={sorting}
+          isBoard={isBoard}
+          isTable={!isBoard && !isOutline}
+        />
+      )}
       {view === QUIET && !find && (
         <p className="text-muted-foreground text-sm">
           {t(
@@ -171,48 +179,47 @@ function Documents({ entities, isFound, ...props }: DocumentsProps) {
 interface ListToolbarProps {
   type: EntityType;
   filter: ListFilter;
+  sorting: Sorting;
   isBoard: boolean;
+  isTable: boolean;
 }
 
-function ListToolbar({ type, filter, isBoard }: ListToolbarProps) {
+function ListToolbar({ type, filter, sorting, isBoard, isTable }: ListToolbarProps) {
   const views = viewsOf(type);
   const field = fieldOf(type, filterOf(type) ?? "");
   const hasChoice = !isBoard && field?.kind === "choice";
-  // On a phone, the search is then in a row of its own.
-  const isCrowded = hasChoice && views.length > 0;
   return (
     <Toolbar>
       {views.length > 0 && (
         <Views views={views} current={filter.view} onChange={(view) => setQuery({ view })} />
       )}
-      <div className="flex flex-1 items-center justify-end gap-2 max-sm:contents">
+      <FilterMenu
+        count={[hasChoice && filter.only, filter.find].filter(Boolean).length}
+        onClear={() => setQuery({ only: "", find: "" })}
+      >
         {/* A board shows every step next to the others. */}
         {hasChoice && (
-          <ChoiceFilter
-            field={field}
-            className={cn(isCrowded && "max-sm:ml-auto")}
-            value={filter.only}
-            onChange={(only) => setQuery({ only })}
-          />
+          <ChoiceFilter field={field} value={filter.only} onChange={(only) => setQuery({ only })} />
         )}
-        <InputGroup
-          className={cn(
-            "h-8 min-w-32 flex-1 sm:w-56 sm:flex-none",
-            isCrowded && "max-sm:basis-full",
+        <FilterField label={t("Name")}>
+          {(id) => (
+            <InputGroup className="h-8 w-56">
+              <InputGroupInput
+                id={id}
+                type="search"
+                aria-label={t("Filter by name")}
+                placeholder={t("Filter by name")}
+                value={filter.find}
+                onChange={(event) => setQuery({ find: event.target.value })}
+              />
+              <InputGroupAddon>
+                <SearchIcon />
+              </InputGroupAddon>
+            </InputGroup>
           )}
-        >
-          <InputGroupInput
-            type="search"
-            aria-label={t("Filter by name")}
-            placeholder={t("Filter by name")}
-            value={filter.find}
-            onChange={(event) => setQuery({ find: event.target.value })}
-          />
-          <InputGroupAddon>
-            <SearchIcon />
-          </InputGroupAddon>
-        </InputGroup>
-      </div>
+        </FilterField>
+        {isTable && <SortField type={type} sorting={sorting} />}
+      </FilterMenu>
     </Toolbar>
   );
 }

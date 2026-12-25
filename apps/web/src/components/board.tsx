@@ -2,6 +2,7 @@ import { DndContext, DragOverlay, MeasuringStrategy, useDroppable } from "@dnd-k
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { LocalEntity } from "@unite/sync";
+import { PlusIcon } from "lucide-react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +14,6 @@ import { badgeTones, columnTones, type Look, textTones } from "@/lib/choices";
 import { type Field, fieldOf, isWorthShowing, labelFor, needsLabel } from "@/lib/fields";
 import { t } from "@/lib/i18n";
 import { hrefOf } from "@/lib/links";
-import { navigate } from "@/lib/route";
 import { cn } from "@/lib/utils";
 import { NextStep } from "./next-step";
 import { useOutline, Visitors } from "./presence";
@@ -64,10 +64,6 @@ export function Board(props: BoardProps) {
     cards: Object.fromEntries(columns.map((each) => [each.id, each.entities.map(({ id }) => id)])),
     isOrdered,
     onMove,
-    onOpen: (id) => {
-      const entity = entities.get(id);
-      if (entity) navigate(hrefOf(entity) + search);
-    },
   });
   // On a phone, only one column is in sight. What somebody looks for must not be in another one.
   const row = useRef<HTMLDivElement>(null);
@@ -134,10 +130,14 @@ function Column({ column, cards, details, search, isDragging, onAdd, addLabel }:
   const Icon = look.icon;
   const [count, setCount] = useState(STEP);
   const { setNodeRef, isOver } = useDroppable({ id });
+  const section = useRef<HTMLElement>(null);
   const shown = cards.slice(0, count);
   return (
     <section
-      ref={setNodeRef}
+      ref={(element) => {
+        section.current = element;
+        setNodeRef(element);
+      }}
       aria-label={title}
       className={cn(
         "group/column flex min-h-0 min-w-0 snap-start flex-col rounded-2xl transition-shadow",
@@ -156,6 +156,16 @@ function Column({ column, cards, details, search, isDragging, onAdd, addLabel }:
             {note}
           </span>
         )}
+        {/* In a long column, the outline of a new card is far below. */}
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          aria-label={t("{label} in {column}", { label: addLabel, column: title })}
+          className={cn("-mr-1.5", !note && "ml-auto")}
+          onClick={() => section.current?.querySelector("textarea")?.focus()}
+        >
+          <PlusIcon />
+        </Button>
       </header>
       <SortableContext items={shown.map((card) => card.id)} strategy={verticalListSortingStrategy}>
         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pt-2 pb-1">
@@ -206,7 +216,7 @@ function NewCard({ label, column, isAlone, onAdd }: NewCardProps) {
       placeholder={`+ ${label}`}
       autoComplete="off"
       className={cn(
-        "field-sizing-content sticky bottom-0 min-h-19 shrink-0 cursor-pointer resize-none rounded-2xl border border-muted-foreground/30 border-dashed bg-card/25 px-3 py-2.5 text-base leading-5 outline-none backdrop-blur-sm transition-opacity placeholder:text-muted-foreground hover:border-ring focus:cursor-text focus:border-ring focus:border-solid focus:bg-card focus:opacity-100 focus:ring-[3px] focus:ring-ring/50 md:text-sm",
+        "field-sizing-content min-h-19 shrink-0 cursor-pointer resize-none rounded-2xl border border-muted-foreground/30 border-dashed bg-card/60 px-3 py-2.5 text-base leading-5 outline-none transition-opacity placeholder:text-muted-foreground hover:border-ring focus:cursor-text focus:border-ring focus:border-solid focus:bg-card focus:opacity-100 focus:ring-[3px] focus:ring-ring/50 md:text-sm",
         // In the middle, until somebody writes where the title will be.
         "not-focus:placeholder-shown:py-6.75 not-focus:placeholder-shown:text-center",
         !isAlone && "pointer-fine:not-focus:opacity-0",
@@ -273,7 +283,7 @@ const Card = memo(function Card(props: CardProps) {
     <Item
       variant="outline"
       size="xs"
-      className="relative bg-card [-webkit-touch-callout:none]"
+      className="lifts relative bg-card [-webkit-touch-callout:none]"
       style={useOutline(id)}
       // The browser would drag the address instead of the card.
       render={

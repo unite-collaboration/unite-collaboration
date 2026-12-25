@@ -13,6 +13,10 @@ final class FlowTests: XCTestCase {
     let language = ["-AppleLanguages", "(en)", "-AppleLocale", "en_GB"]
     // Without what an earlier try has left behind.
     app.launchArguments = language + ["--without-accounts"]
+    #if os(iOS)
+      // Most people hold a tablet across. Only then, the sidebar is always there.
+      if !isPhone { XCUIDevice.shared.orientation = .landscapeLeft }
+    #endif
     app.launch()
     app.launchArguments = language
     #if os(macOS)
@@ -45,7 +49,7 @@ final class FlowTests: XCTestCase {
     XCTAssert(mira.waitForExistence(timeout: 10))
     picture("two accounts")
     press(mira)
-    showSidebar(of: "Mira")
+    waitForPage(of: "Mira")
     picture("switched back")
 
     #if os(macOS)
@@ -61,7 +65,7 @@ final class FlowTests: XCTestCase {
     // Starts with the account that was open last.
     app.terminate()
     app.launch()
-    showSidebar(of: "Mira")
+    waitForPage(of: "Mira")
     picture("started again")
     #if os(macOS)
       XCTAssertGreaterThanOrEqual(app.windows.firstMatch.frame.minX, 0, "The window starts beyond the edge of the screen")
@@ -70,6 +74,29 @@ final class FlowTests: XCTestCase {
     follow("/documents")
     XCTAssert(app.webViews.staticTexts["Documents"].firstMatch.waitForExistence(timeout: 60))
     picture("page of a link")
+
+    #if os(iOS)
+      // Only a phone has tabs, and they are those of the system.
+      if isPhone {
+        for tab in ["Profile", "Today", "Messages", "Content"] {
+          press(app.tabBars.buttons[tab])
+          XCTAssert(app.webViews.staticTexts[tab].firstMatch.waitForExistence(timeout: 20), "\(tab) did not open")
+          picture("tab \(tab)")
+        }
+        // The name is there as long as the finger is, so the picture is taken meanwhile.
+        let meanwhile = Timer.scheduledTimer(
+          timeInterval: 3, target: self, selector: #selector(pictureOfName), userInfo: nil, repeats: false)
+        app.tabBars.buttons["Today"].press(
+          forDuration: 0.5, thenDragTo: app.tabBars.buttons["Messages"], withVelocity: .default, thenHoldForDuration: 5)
+        XCTAssertFalse(meanwhile.isValid, "There was no time for a picture")
+        XCTAssert(app.webViews.staticTexts["Messages"].firstMatch.waitForExistence(timeout: 20), "Sliding did not open it")
+        press(app.tabBars.buttons["Search"])
+        let field = app.webViews.descendants(matching: .any)
+          .matching(NSPredicate(format: "label == 'Search' OR placeholderValue == 'Search in everything'")).firstMatch
+        XCTAssert(field.waitForExistence(timeout: 20), "The search did not open")
+        picture("search")
+      }
+    #endif
 
     follow("/settings/notifications")
     let toggle = app.webViews.switches.firstMatch
@@ -85,10 +112,10 @@ final class FlowTests: XCTestCase {
       picture("notifications on")
 
       // Something happens to Mira while Jonas uses the app.
-      if !menu(of: "Mira").exists { press(app.webViews.buttons["Toggle Sidebar"].firstMatch) }
+      if isPhone { press(app.tabBars.buttons["Profile"]) }
       openAccounts(of: "Mira")
       press(app.buttons.matching(named("Jonas Example", "BEGINSWITH")).firstMatch)
-      showSidebar(of: "Jonas")
+      waitForPage(of: "Jonas")
       // Long enough for the system to put the page of Mira to sleep, if it could.
       RunLoop.current.run(until: .now + 20)
       let assigned = expectation(description: "The task is assigned")
@@ -106,6 +133,42 @@ final class FlowTests: XCTestCase {
       XCTAssert(app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Order paper'")).firstMatch
         .waitForExistence(timeout: 30))
       picture("inbox of Mira")
+
+      follow("/tasks")
+      let card = app.webViews.links.matching(NSPredicate(format: "label CONTAINS 'Order paper'")).firstMatch
+      XCTAssert(card.waitForExistence(timeout: 30))
+      card.press(forDuration: 1)
+      let entry = app.webViews.descendants(matching: .any).matching(named("Open page")).firstMatch
+      XCTAssert(entry.waitForExistence(timeout: 10), "A finger that rests does not open the menu")
+      picture("menu of a task")
+      press(entry)
+      XCTAssert(entry.waitForNonExistence(timeout: 10))
+      picture("task")
+
+      if !isPhone {
+        XCUIDevice.shared.orientation = .portrait
+        picture("upright")
+        press(app.webViews.buttons.matching(named("Toggle Sidebar")).firstMatch, until: menu(of: "Mira"))
+        picture("sidebar over the page")
+      }
+    #else
+      // From the menus of the Mac.
+      app.typeKey("n", modifierFlags: .command)
+      let cancel = app.webViews.buttons.matching(named("Cancel")).firstMatch
+      XCTAssert(cancel.waitForExistence(timeout: 20), "The menu makes no new task")
+      picture("new task")
+      press(cancel)
+      XCTAssert(cancel.waitForNonExistence(timeout: 10))
+      let count = app.windows.count
+      app.typeKey("n", modifierFlags: [.command, .shift])
+      let isOpen = XCTNSPredicateExpectation(
+        predicate: NSPredicate { [app] _, _ in MainActor.assumeIsolated { app.windows.count > count } }, object: nil)
+      wait(for: [isOpen], timeout: 20)
+      XCTAssert(app.windows.firstMatch.webViews.switches.firstMatch.waitForExistence(timeout: 60))
+      picture("another window")
+      app.menuBars.menuBarItems["Go"].click()
+      picture("menu")
+      app.typeKey(.escape, modifierFlags: [])
     #endif
   }
 
@@ -186,7 +249,7 @@ final class FlowTests: XCTestCase {
       for _ in 1...2 where !link.waitForNonExistence(timeout: 20) { press(link) }
     #endif
     let first = String(name.prefix { $0 != " " })
-    showSidebar(of: first)
+    waitForPage(of: first)
   }
 
   /// "unite" wants to use "localhost" to sign in.
@@ -231,23 +294,28 @@ final class FlowTests: XCTestCase {
     app.webViews.descendants(matching: .any).matching(named("\(name) Example")).firstMatch
   }
 
-  /// On a phone it is closed at first.
-  private func showSidebar(of name: String) {
-    let toggle = app.webViews.buttons["Toggle Sidebar"].firstMatch
-    // While it is open, there is nothing else.
-    let end = Date.now.addingTimeInterval(60)
-    while Date.now < end, !toggle.exists, !menu(of: name).exists { RunLoop.current.run(until: .now + 0.5) }
-    if !menu(of: name).waitForExistence(timeout: 5) {
-      XCTAssert(toggle.exists, "Nobody is signed in")
-      picture("page of \(name)")
-      press(toggle)
-    }
-    XCTAssert(menu(of: name).waitForExistence(timeout: 20))
+  /// The account is in the sidebar, and on a phone behind the first tab.
+  private func waitForPage(of name: String) {
+    #if os(iOS)
+      if isPhone {
+        let profile = app.tabBars.buttons["Profile"]
+        XCTAssert(profile.waitForExistence(timeout: 60), "Nobody is signed in")
+        press(profile)
+      }
+    #endif
+    XCTAssert(menu(of: name).waitForExistence(timeout: 60), "\(name) is not signed in")
   }
+
+  #if os(iOS)
+    private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
+  #endif
 
   private func openAccounts(of name: String) {
     let item = app.webViews.descendants(matching: .any).matching(named("Switch account")).firstMatch
-    press(menu(of: name), until: item)
+    #if os(iOS)
+      if isPhone { press(app.tabBars.buttons["Profile"], until: item) }
+    #endif
+    if !item.exists { press(menu(of: name), until: item) }
     picture("menu of \(name)")
     press(item, until: app.buttons["add-account"])
   }
@@ -314,9 +382,11 @@ final class FlowTests: XCTestCase {
     #endif
   }
 
-  private func picture(_ name: String) {
+  @objc private func pictureOfName() { picture("name of a tab", quickly: true) }
+
+  private func picture(_ name: String, quickly: Bool = false) {
     // For what moves.
-    RunLoop.current.run(until: .now + 1)
+    if !quickly { RunLoop.current.run(until: .now + 1) }
     step += 1
     let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
     picture.name = String(format: "%02d %@", step, name)

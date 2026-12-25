@@ -70,8 +70,7 @@ export function RecordTable({
       .map((column) => (
         <TableHead
           key={column.title}
-          // Where there are no columns, the head is only there to sort.
-          className={cn("text-muted-foreground @max-lg:hidden", column.isAmount && "text-right")}
+          className={cn("text-muted-foreground", column.isAmount && "text-right")}
           style={{ width: `${column.width}rem` }}
         >
           {column.title}
@@ -87,11 +86,9 @@ export function RecordTable({
           className="min-w-(--width) table-fixed @max-lg:block @max-lg:min-w-0"
           style={{ "--width": `${width}rem` } as CSSProperties}
         >
-          {/* Without columns, the head is only there to sort. */}
-          <TableHeader
-            className={cn("@max-lg:block", sorting ? "@max-lg:overflow-x-auto" : "@max-lg:sr-only")}
-          >
-            <TableRow className="@max-lg:flex @max-lg:min-w-max @max-lg:*:h-10 @max-lg:*:content-center">
+          {/* Without columns, there is nothing to say about them. On a phone, `SortField` sorts. */}
+          <TableHeader className={sorting ? "@max-lg:hidden" : "@max-lg:sr-only"}>
+            <TableRow>
               <ColumnHead field={title} width={undefined} sorting={sorting} />
               {extraHeads(true)}
               {fields.map((field) => (
@@ -181,7 +178,7 @@ function ColumnHead({ field, width, sorting }: ColumnHeadProps) {
   const Icon = sorting.isDescending ? ArrowDownIcon : ArrowUpIcon;
   return (
     <TableHead
-      className={cn("text-muted-foreground @max-lg:w-auto!", className)}
+      className={cn("text-muted-foreground", className)}
       style={style}
       aria-sort={isSorted ? direction : "none"}
     >

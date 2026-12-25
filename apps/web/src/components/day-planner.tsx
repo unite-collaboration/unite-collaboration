@@ -31,7 +31,8 @@ export function DayPlanner({ tasks, children }: DayPlannerProps) {
           {active && (
             <section
               aria-label={t("Move to another day")}
-              className="fade-in slide-in-from-bottom-4 fixed inset-x-0 bottom-0 z-40 animate-in border-t bg-background/95 p-3 pb-[max(--spacing(3),env(safe-area-inset-bottom))] shadow-lg backdrop-blur-sm duration-150"
+              data-over-tabs=""
+              className="fade-in slide-in-from-bottom-4 fixed inset-x-0 bottom-0 z-40 animate-in border-t bg-background/95 p-3 pb-[max(--spacing(3),var(--bottom))] shadow-lg backdrop-blur-sm duration-150"
             >
               <ul className="mx-auto grid max-w-4xl grid-cols-4 gap-2 sm:grid-cols-8">
                 {days.map((day) => (

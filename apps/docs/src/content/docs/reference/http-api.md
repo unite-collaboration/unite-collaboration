@@ -34,6 +34,13 @@ An answer with status 401 and `{"accessEnded":true}` means that somebody took th
 | `GET /api/search?text=…`                 | Records that contain the words. Also `type`, `limit`  |
 | `GET /api/search/related?text=…`         | Records about something similar                       |
 
+Two more are for the buttons of a notification, and only for people:
+
+| Request                     | What it does                                                     |
+| --------------------------- | ---------------------------------------------------------------- |
+| `POST /api/inbox/:id/done`  | Ticks off an entry of your own inbox                             |
+| `POST /api/inbox/:id/reply` | Answers what it is about, with `{"text": "…"}`, and ticks it off |
+
 A change names its operation, `create`, `update`, `edit`, `delete`, `restore` or `erase`, and the record:
 
 ```bash

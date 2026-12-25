@@ -1,3 +1,5 @@
+import { ChevronRightIcon } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -5,7 +7,9 @@ import {
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
+import { useFoldedGroups } from "@/hooks/use-folded-groups";
 import { usePeopleByPlace } from "@/hooks/use-presence";
 import { opensLink } from "@/lib/click";
 import { t } from "@/lib/i18n";
@@ -22,17 +26,30 @@ interface NavMainProps {
 
 export function NavMain({ current, news }: NavMainProps) {
   const people = usePeopleByPlace();
+  const { state, isMobile } = useSidebar();
+  // Folded, there are only icons, and nothing to open a group with.
+  const hasLabels = isMobile || state === "expanded";
+  const { folded, setFolded } = useFoldedGroups();
   return (
     <nav aria-label={t("Main")}>
       {navigation.map(({ label, places: names }) => (
-        <SidebarGroup key={label ?? ""} className="py-1">
+        <Collapsible
+          key={label ?? ""}
+          open={!hasLabels || !label || !folded.includes(names[0] ?? "")}
+          onOpenChange={(isOpen) => setFolded(names[0] ?? "", !isOpen)}
+          render={<SidebarGroup className="py-1" />}
+        >
           {label && (
             // Low enough for everything to fit on a small laptop.
-            <SidebarGroupLabel className="h-6 group-data-[collapsible=icon]:-mt-6">
+            <SidebarGroupLabel
+              className="group/label h-6 w-full cursor-pointer hover:text-sidebar-accent-foreground group-data-[collapsible=icon]:-mt-6"
+              render={<CollapsibleTrigger />}
+            >
               {label}
+              <ChevronRightIcon className="ml-1 size-3! opacity-0 transition group-hover/label:opacity-100 group-focus-visible/label:opacity-100 group-aria-expanded/label:rotate-90 group-aria-[expanded=false]/label:opacity-100" />
             </SidebarGroupLabel>
           )}
-          <SidebarMenu className="gap-0">
+          <CollapsibleContent render={<SidebarMenu className="gap-0" />}>
             {names.map((name) => {
               const { title, icon: Icon } = places[name];
               const count = news[name] ?? 0;
@@ -80,8 +97,8 @@ export function NavMain({ current, news }: NavMainProps) {
                 </SidebarMenuItem>
               );
             })}
-          </SidebarMenu>
-        </SidebarGroup>
+          </CollapsibleContent>
+        </Collapsible>
       ))}
     </nav>
   );

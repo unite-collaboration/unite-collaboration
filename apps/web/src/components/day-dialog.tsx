@@ -36,7 +36,7 @@ export function DayDialog({ entity, field, onClose }: DayToChoose & { onClose: (
   };
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
+      <DialogContent showCloseButton={false}>
         <form onSubmit={submit} className="flex flex-col gap-6">
           <DialogHeader>
             <DialogTitle>{labelFor(field, entity.data)}</DialogTitle>

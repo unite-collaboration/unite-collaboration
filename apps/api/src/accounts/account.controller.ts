@@ -37,6 +37,13 @@ export class AccountController {
     await this.accounts.change(actor.id, settings);
   }
 
+  /** Deletes the account of whoever asks. */
+  @Delete()
+  @HttpCode(204)
+  async remove(@CurrentPerson() { actor }: Person) {
+    await this.accounts.remove(actor.id);
+  }
+
   /** For people only: agents have no use for the addresses of others. */
   @Get("joining")
   joining(@CurrentPerson() _: Person): Joining {

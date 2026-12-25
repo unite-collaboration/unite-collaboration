@@ -48,7 +48,7 @@ Within a list, tasks keep the order people give them, and new ones go to the end
 everyone. Agents can move tasks, too.
 
 Projects, opportunities and proposals have a board as well. Drag a card to another column to change its status
-or stage. On a phone, hold it for a moment first. With the keyboard, press Space, move with the arrows, and
+or stage. On a phone, hold it for a moment before you move it. With the keyboard, press Space, move with the arrows, and
 press Space again; Escape puts it back.
 
 Click the head of a column to sort a table by it, again to turn the order around, and once more to go back.
@@ -65,6 +65,8 @@ and the status stays what somebody set.
 
 **Contacts** say when somebody last met them and when the next meeting is. _Not met for long_ are those nobody met for six weeks, or ever, and
 with whom nothing is planned. _Note a call_ on the page of a contact makes a meeting out of a call: it counts, too, and has room for notes.
+
+On a phone, the filters and the order are behind one button, which says how many are set.
 
 _Filter by name_ only looks at the names. If it finds nothing, one click searches for the same words in everything.
 
@@ -87,8 +89,9 @@ At the top of a record, you see when it was changed last, and the face of who di
 
 ## New records
 
-_New_ opens a drawer on the right, with everything a record has: its fields, its text and its files. The page behind
-it stays where it was. Only the title is needed, and Ctrl+Enter (⌘Enter) saves.
+_New_ opens a drawer on the right, on a phone from below, with everything a record has: its fields, its text and its files. The page behind
+it stays where it was. Only the title is needed, and Ctrl+Enter (⌘Enter) saves. If you close it after
+you have written something, it asks first.
 
 Fields that lead to another record are for choosing and for making: if the company is not there yet, type its name
 and create it. Afterwards you are back where you were, with the new company chosen.
@@ -97,7 +100,7 @@ Every status has its own colour and icon, the same on boards, in tables and in l
 
 ## Right click
 
-A right click on a record, wherever it is shown, does what is needed most without opening it: change its status, its day or who is
+A right click on a record, or a finger that rests on it, wherever it is shown, does what is needed most without opening it: change its status, its day or who is
 responsible, copy its link, or delete it. The same is behind the three dots on its page.
 
 _Open at the side_ shows the record in a drawer, with everything that is on its page, while the list stays where it is.
@@ -109,7 +112,7 @@ Whoever is somewhere right now is shown by a small circle: their face with a rin
 name. A face without a ring means something else, such as who is responsible. Claude is always orange. Only a cursor in a text
 has the name on it.
 
-- **In the sidebar**, next to the part of the app they have open.
+- **In the sidebar**, next to the part of the app they have open. On a phone, that is under _Content_.
 - **In your messages**, around the face of whoever is here.
 - **At the top of a page**, if they have the same page open.
 - **At a record** in lists and on the board, as soon as they click it, open it or move it. A card gets a frame in their
@@ -124,6 +127,8 @@ who is in it. Agents look the same.
 
 _Today_ puts together what matters to you: tasks that are overdue, due today or in the next 7 days, and those that come next without a date (if you wait for somebody, it says for whom, and when to ask again), meetings of the next
 seven days, and what is new in your inbox.
+
+On a phone, pull a task to the left to tick it off. In the inbox, it is the same.
 
 A task that is due within a week and that nobody has taken yet is there for everybody. _I do it_ makes it yours.
 

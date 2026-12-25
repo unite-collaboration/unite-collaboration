@@ -108,9 +108,13 @@ marked open there is not decided.
   use `LinkButton`. Files in `components/ui` come from shadcn and stay as they are.
 - Every text people read goes through `t()` or `n()` from `lib/i18n.ts`, in English, with its German in
   `lib/german.ts`. The colour and the icon of a status are decided only in `lib/choices.ts`.
+- On a phone there are tabs instead of the sidebar: which ones, and what is behind "Content", is decided only in `navigation.ts`. A tab also needs its two icons in `Assets.xcassets`. The page
+  shows them (`TabBar`), and in the app for iOS the system does, told by `useTabs`. What is on top of a page has to be a dialog, a menu
+  or have `data-over-tabs`, or the tabs of the system stay in front of it.
+- A page goes from edge to edge: use `var(--top)` and `var(--bottom)`, never `env(safe-area-inset-…)`, and `glass` for what floats.
 - Links to pages are ordinary `<a href="/tasks">`. In code, use `navigate` from `lib/route.ts`, never `location` or `history`:
   the website shows the same components under an address of its own.
-- Whatever shows a record has `data-record={id}`, which gives it the menu of a right click. All of a row or card opens it: where not
+- Whatever shows a record has `data-record={id}`, which gives it the menu of a right click and of a finger that rests. All of a row or card opens it: where not
   all of it can be a link, spread `opensLink` (`lib/click.ts`), never links inside of links.
 - User interface: shadcn with Base UI, preset `bbVJxYW`. Add components with
   `pnpm dlx shadcn@latest add <name>` in `apps/web`, and use theme colours, not fixed ones.
@@ -120,17 +124,27 @@ marked open there is not decided.
 - `apps/apple` is a shell: it shows the page of the server and has no logic of the workspace. Each account has a
   `WKWebsiteDataStore` of its own. Which address stays in the app is decided only in `Route.swift`, and what a
   link from outside may open only in `DeepLink.swift`: pages, never `/api`. The overview of
-  accounts is native and apart from the page, which only asks for it (`lib/app.ts`) and never learns which others there are.
+  accounts is native (on iOS a sheet, on a Mac a window) and apart from the page, which only asks for it (`lib/app.ts`) and never learns which others there are.
   On iOS, a page that is not shown stays in the window behind everything else (`keepAwake`), or the system puts it to sleep
   and its account hears nothing.
   On a Mac the page goes up to the top of the window: `data-titlebar` in `index.css` makes room for its buttons. After a change, look at the pictures of all three devices. Texts go into
   `Localizable.xcstrings`, with their German.
 - Google refuses to be shown in an app, so that part happens in the browser of the system. The app needs no client of
   its own: `isFromApp` in `google.service.ts` marks the way, and the cookie with the verifier never leaves the app.
+- How everything people see has to look and behave is in `DESIGN.md`, below. It holds for every new screen and every change to one. A decision about
+  the design is written there in the same commit.
+- ⌘Z is in `packages/sync/src/undo.ts` and takes back every change made through the client by itself. What people should not get back that way
+  is excluded there. Where something disappears from sight, also call `offerUndo`.
+- What the menus, shortcuts and Siri can do in the app is a `Command` in `Commands.swift` and an `AppCommand` in `lib/app.ts`: the page does it. A button in a
+  notification calls `api/inbox`.
 - MIT license: do not copy code from GPL or AGPL projects, and do not use BlockNote's `xl-*` packages.
 - Entities and their fields are fixed on purpose. Do not add custom fields.
 - No TanStack libraries.
 - Versions used by several packages go into the `catalog` in `pnpm-workspace.yaml`.
+
+## Design
+
+@DESIGN.md
 
 ## Version constraints
 

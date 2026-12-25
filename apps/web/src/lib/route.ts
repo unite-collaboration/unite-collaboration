@@ -9,7 +9,13 @@ export interface AddressBar {
 
 let bar: AddressBar = {
   read: () => `${location.pathname}${location.search}`,
-  write: (href, isStep) => history[isStep ? "pushState" : "replaceState"](null, "", href),
+  write: (href, isStep) => {
+    if (!isStep) return history.replaceState(history.state, "", href);
+    const isSamePage = href.split("?")[0] === location.pathname;
+    history.pushState({ isStep }, "", href);
+    // Going back leads to where somebody was on the page before, and a new one starts at its top.
+    if (!isSamePage) scrollTo(0, 0);
+  },
 };
 const listeners = new Set<() => void>();
 const tell = () => {
@@ -41,6 +47,13 @@ export function navigate(to: string, { replace = false } = {}) {
   const href = withoutHash(to);
   bar.write(href, !replace && href !== bar.read());
   tell();
+}
+
+/** Goes back to where somebody came from. Says whether there is such a page: a link from outside has none. */
+export function goBack() {
+  if (!history.state?.isStep) return false;
+  history.back();
+  return true;
 }
 
 /** Of a link on a page, what to go to without loading the app again. */

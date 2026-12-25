@@ -4,20 +4,20 @@ import { ForecastWeekRows } from "@/components/forecast-week";
 import { LiquidityFigures } from "@/components/liquidity-figures";
 import { Nothing } from "@/components/nothing";
 import { Page } from "@/components/page";
+import {
+  Panel,
+  PanelClose,
+  PanelContent,
+  PanelDescription,
+  PanelFooter,
+  PanelHeader,
+  PanelTitle,
+} from "@/components/panel";
 import { Section } from "@/components/section";
 import { TableFrame } from "@/components/table-frame";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useForecast } from "@/hooks/use-forecast";
@@ -87,19 +87,21 @@ function EnterBalance() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button size="sm" onClick={() => setOpen(true)}>
+      <Button size="sm" aria-label={t("Enter balance")} onClick={() => setOpen(true)}>
         <LandmarkIcon data-icon="inline-start" />
-        {t("Enter balance")}
+        {/* On a phone, the title of the page needs the room. */}
+        <span className="max-sm:hidden">{t("Enter balance")}</span>
+        <span className="sm:hidden">{t("Balance")}</span>
       </Button>
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent>
-          <SheetHeader>
-            <SheetTitle>{t("Balance of the bank account")}</SheetTitle>
-            <SheetDescription>{t("The forecast starts from the latest one.")}</SheetDescription>
-          </SheetHeader>
+      <Panel open={open} onOpenChange={setOpen}>
+        <PanelContent hasClose={false}>
+          <PanelHeader>
+            <PanelTitle>{t("Balance of the bank account")}</PanelTitle>
+            <PanelDescription>{t("The forecast starts from the latest one.")}</PanelDescription>
+          </PanelHeader>
           <BalanceForm onDone={() => setOpen(false)} />
-        </SheetContent>
-      </Sheet>
+        </PanelContent>
+      </Panel>
     </>
   );
 }
@@ -120,7 +122,7 @@ function BalanceForm({ onDone }: { onDone: () => void }) {
 
   return (
     <form onSubmit={save} className="flex flex-1 flex-col">
-      <FieldGroup className="flex-1 px-6">
+      <FieldGroup className="flex-1 px-6 max-md:pt-4">
         <Field data-invalid={isWrong || undefined}>
           <FieldLabel htmlFor="balance-amount">{t("Amount")}</FieldLabel>
           <Input
@@ -137,10 +139,10 @@ function BalanceForm({ onDone }: { onDone: () => void }) {
           <Input id="balance-on" name="on" type="date" defaultValue={today()} />
         </Field>
       </FieldGroup>
-      <SheetFooter className="flex-row justify-end border-t py-4">
-        <SheetClose render={<Button variant="outline" />}>{t("Cancel")}</SheetClose>
+      <PanelFooter className="flex-row justify-end border-t py-4">
+        <PanelClose render={<Button variant="outline" />}>{t("Cancel")}</PanelClose>
         <Button type="submit">{t("Save")}</Button>
-      </SheetFooter>
+      </PanelFooter>
     </form>
   );
 }
