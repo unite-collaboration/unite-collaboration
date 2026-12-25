@@ -4,6 +4,14 @@ title: History and trash
 description: Go back to any version, and bring back what was deleted.
 ---
 
+## Undo
+
+⌘Z, or Ctrl+Z, takes back what you did last to a record: a status, a new task, something you moved or deleted. ⇧⌘Z or Ctrl+Y does it again.
+In a text or a field, it is about what you typed there. After you tick something off or delete it, a message offers the same.
+
+It only touches what is still as you left it. If somebody has changed the same field since, theirs stays. Comments and messages are not
+part of it, and it forgets everything when you close unite: for what is older, there is the history.
+
 ## History
 
 _History_ is behind the three dots at the top of a record, and in the menu of a right click.

@@ -33,4 +33,6 @@ Brave, that service is only switched off: turn on _Use Google services for push 
 In the [app](/docs/using/apps/), each account has its own switch. If your server is not set up to wake the app up, it tells you
 what is new as long as it is running. On a Mac, its window can be closed, and you hear from all your accounts.
 
+A notification has a button to tick it off right there, and the icon of unite shows how much is new, where the system allows it.
+
 Emails contain the title of a record, but never what somebody wrote.

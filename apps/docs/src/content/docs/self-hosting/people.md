@@ -28,6 +28,10 @@ On the server, you can do the rest:
 what they allowed at Google. To close or suspend their Google account is not enough: they could not sign in again, but
 would stay signed in where they are.
 
+**Anybody can delete their own account** under _Settings_, _Account_. That removes their address, their picture, what they allowed at Google and all access,
+also that of their Claude. What they made stays, with their name. Nobody can bring the account back: whoever signs in again
+starts as somebody new, as long as they are in `MEMBERS`.
+
 What somebody wrote stays when they are disabled. Open windows are signed out within half a minute.
 
 After a hundred failed attempts to sign in, the place they came from has to wait up to a quarter of an hour.

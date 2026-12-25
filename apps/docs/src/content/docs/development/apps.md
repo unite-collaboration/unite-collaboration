@@ -11,6 +11,10 @@ On an iPhone, the page goes from edge to edge and keeps clear of the bars of the
 page says what is in them, when they are shown and which one is open (`lib/app.ts`), and hears which one somebody has chosen. In a browser,
 the page shows its own in the same place.
 
+The menus, the shortcuts, the actions for Siri and those at the icon are native as well, but do nothing by themselves: `Commands.swift` tells the page
+what somebody wants, and the page does it (`hooks/use-commands.ts`). A button in a notification calls the server directly, because the page may
+not be running.
+
 ## Without a Mac
 
 GitHub builds and tests the app with every push that concerns it. A test goes through it like a person, on an iPhone, an
