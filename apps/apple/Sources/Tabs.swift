@@ -1,5 +1,8 @@
+import OSLog
 import SwiftUI
 import WebKit
+
+private let log = Logger(subsystem: Route.logs, category: "tabs")
 
 /// What the page says about its tabs, see `apps/web/src/hooks/use-tabs.ts`. The page decides what is in them and when they are
 /// there, the system what they look like.
@@ -108,26 +111,22 @@ struct Tabs: Decodable, Equatable {
     @objc private func followFinger(_ finger: UIGestureRecognizer) {
       switch finger.state {
       case .began, .changed:
-        guard let button = button(at: finger.location(in: tabBar)), let text = button.accessibilityLabel else { return }
+        guard let (text, frame) = tab(at: finger.location(in: view)) else { break }
         view.bringSubviewToFront(name)
-        name.show(text, above: button.convert(button.bounds, to: view), within: view.bounds.inset(by: view.layoutMargins))
+        name.show(text, above: frame, within: view.bounds.inset(by: view.layoutMargins))
       case .ended, .cancelled, .failed: name.hide()
       default: break
       }
     }
 
-    /// What the system has made of a tab. If that ever changes, there is no name, and everything else goes on.
-    private func button(at place: CGPoint) -> UIView? {
-      let names = Set((state?.tabs?.map(\.title) ?? []) + [state?.search].compactMap(\.self))
-      func find(in parent: UIView) -> UIView? {
-        for each in parent.subviews.reversed() where !each.isHidden && each.alpha > 0 {
-          if let found = find(in: each) { return found }
-          let isAt = each.convert(each.bounds, to: tabBar).contains(place)
-          if isAt, let label = each.accessibilityLabel, names.contains(label) { return each }
-        }
-        return nil
-      }
-      return find(in: tabBar)
+    private func tab(at place: CGPoint) -> (name: String, frame: CGRect)? {
+      let names = (state?.tabs?.map(\.title) ?? []) + [state?.search].compactMap(\.self)
+      let frames = (viewControllers ?? []).map { $0.tabBarItem.frame(in: view) }
+      if frames.contains(nil) { log.error("The system does not say where all tabs are") }
+      // Only across: a finger that has slid up a little still means the tab below.
+      return zip(names, frames)
+        .compactMap { name, frame in frame.map { (name, $0) } }
+        .first { $0.1.minX <= place.x && place.x <= $0.1.maxX }
     }
 
     /// Behind everything, once nobody sees it any more.

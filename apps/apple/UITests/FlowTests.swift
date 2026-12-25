@@ -83,9 +83,14 @@ final class FlowTests: XCTestCase {
           XCTAssert(app.webViews.staticTexts[tab].firstMatch.waitForExistence(timeout: 20), "\(tab) did not open")
           picture("tab \(tab)")
         }
-        // As long as the name of the tab is there.
-        press(app.tabBars.buttons["Messages"])
-        picture("name of a tab", quickly: true)
+        // The name is there as long as the finger is, so the picture is taken meanwhile.
+        let meanwhile = Timer.scheduledTimer(withTimeInterval: 3, repeats: false) { [self] _ in
+          MainActor.assumeIsolated { picture("name of a tab", quickly: true) }
+        }
+        app.tabBars.buttons["Today"].press(
+          forDuration: 0.5, thenDragTo: app.tabBars.buttons["Messages"], withVelocity: .default, thenHoldForDuration: 5)
+        XCTAssertFalse(meanwhile.isValid, "There was no time for a picture")
+        XCTAssert(app.webViews.staticTexts["Messages"].firstMatch.waitForExistence(timeout: 20), "Sliding did not open it")
         press(app.tabBars.buttons["Search"])
         let field = app.webViews.descendants(matching: .any)
           .matching(NSPredicate(format: "label == 'Search' OR placeholderValue == 'Search in everything'")).firstMatch
