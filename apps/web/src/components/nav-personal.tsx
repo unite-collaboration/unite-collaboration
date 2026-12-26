@@ -9,7 +9,6 @@ import { usePeopleByPlace } from "@/hooks/use-presence";
 import { opensLink } from "@/lib/click";
 import { t } from "@/lib/i18n";
 import { type PlaceName, personal, places } from "@/lib/navigation";
-import { cn } from "@/lib/utils";
 import { NewCount } from "./new-count";
 import { Circles } from "./presence";
 
@@ -20,20 +19,20 @@ interface NavPersonalProps {
   onSearch: () => void;
 }
 
-const look = "h-9 w-auto min-w-9 justify-center gap-0 px-2.5";
+const look = "size-9 justify-center";
 
 /**
- * What is about this person, and the search: icons in one row above the content. The one that is open unfolds and says its
- * name, the names of the others appear under the mouse. Folded, they are one below the other like everything else.
+ * What is about this person, and the search: icons side by side above the content, on a Mac in one line with the buttons of
+ * the window. They never move: what is open is marked and named in the header beside it, and all names appear under the
+ * mouse. Folded, they are one below the other like everything else.
  */
 export function NavPersonal({ current, news, onSearch }: NavPersonalProps) {
   const people = usePeopleByPlace();
   const { state, isMobile } = useSidebar();
   const isRow = isMobile || state === "expanded";
   const shortcut = /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘K" : "Ctrl K";
-  const nameOf = (title: string, isHidden = false) => ({
+  const nameOf = (title: string) => ({
     children: title,
-    hidden: isHidden,
     ...(isRow && { side: "bottom" as const }),
   });
   return (
@@ -47,22 +46,13 @@ export function NavPersonal({ current, news, onSearch }: NavPersonalProps) {
             <SidebarMenuItem key={name} {...opensLink}>
               <SidebarMenuButton
                 className={look}
-                tooltip={nameOf(title, isRow && isCurrent)}
+                tooltip={nameOf(title)}
                 isActive={isCurrent}
                 aria-current={isCurrent ? "page" : undefined}
                 render={<a href={`/${name}`} />}
               >
                 <Icon />
-                <span
-                  className={cn(
-                    "grid duration-200 motion-safe:transition-[grid-template-columns]",
-                    isRow && isCurrent ? "grid-cols-[1fr]" : "grid-cols-[0fr]",
-                  )}
-                >
-                  <span className="overflow-hidden whitespace-nowrap">
-                    <span className="pl-2">{title}</span>
-                  </span>
-                </span>
+                <span className="sr-only">{title}</span>
               </SidebarMenuButton>
               <Circles
                 present={people.get(name) ?? []}
@@ -79,7 +69,7 @@ export function NavPersonal({ current, news, onSearch }: NavPersonalProps) {
             </SidebarMenuItem>
           );
         })}
-        <SidebarMenuItem className="ml-auto group-data-[collapsible=icon]:order-first group-data-[collapsible=icon]:ml-0">
+        <SidebarMenuItem>
           <SidebarMenuButton
             className={look}
             tooltip={nameOf(`${t("Search")} ${shortcut}`)}
