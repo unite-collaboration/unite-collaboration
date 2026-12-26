@@ -338,9 +338,14 @@
   --bar-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
 }
 :root[data-titlebar="app"] {
-  --bar: 28px;
-  --bar-left: 80px;
+  --bar: 52px;
+  --bar-left: 84px;
   --bar-right: 0px;
+  /* The header of the page is in the same line. */
+  --header: var(--bar);
+  [data-bar] {
+    height: var(--bar);
+  }
 }
 :root[data-titlebar] {
   .app-drag,
@@ -354,10 +359,26 @@
     -webkit-app-region: no-drag;
     app-region: no-drag;
   }
-  /* Below the buttons of the window. */
+  /* In one line with the buttons of the window if they are on the left, otherwise with the header of the page. */
   [data-slot="sidebar-header"] {
-    min-height: 0;
-    padding-top: calc(var(--bar) + 0.375rem);
+    --row: max(2rem, calc(4rem - clamp(0px, var(--bar-left) * 100, 4rem - var(--bar))));
+    min-height: var(--row);
+    padding-block: 0;
+    padding-left: max(0.5rem, var(--bar-left));
+    [data-slot="sidebar-menu-button"] {
+      height: min(2.25rem, calc(var(--row) - 0.25rem));
+    }
+  }
+  /* Folded, it stays as wide as the buttons of the window, and there is only room below them. */
+  [data-slot="sidebar-wrapper"] {
+    --sidebar-width-icon: max(3rem, var(--bar-left)) !important;
+  }
+  [data-slot="sidebar"][data-state="collapsed"] [data-slot="sidebar-menu-item"] {
+    width: 2rem;
+    margin-inline: auto;
+  }
+  [data-slot="sidebar"][data-state="collapsed"] [data-slot="sidebar-header"] {
+    padding: calc(var(--bar) + 0.25rem) 0.5rem 0.5rem;
   }
   header.app-drag {
     padding-right: max(1rem, calc(var(--bar-right) + 0.5rem));

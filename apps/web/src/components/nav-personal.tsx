@@ -23,8 +23,9 @@ const item = "flex items-center";
 const look = "size-9 justify-center";
 
 /**
- * What is about this person, and the search: icons side by side above the content. They never move: what is open is marked,
- * and named in the header beside it. All names appear under the mouse. Folded, they are one below the other like everything else.
+ * What is about this person, and the search: icons side by side above the content, on a Mac in one line with the
+ * buttons of the window. They never move: what is open is marked, and named in the header beside it. All names appear under
+ * the mouse. Folded, they are one below the other like everything else.
  */
 export function NavPersonal({ current, news, onSearch }: NavPersonalProps) {
   const people = usePeopleByPlace();

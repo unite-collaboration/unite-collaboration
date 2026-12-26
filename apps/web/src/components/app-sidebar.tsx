@@ -34,7 +34,7 @@ export function AppSidebar({
       <SidebarHeader className="min-h-16 justify-center">
         <NavPersonal current={current} news={news} onSearch={onSearch} />
       </SidebarHeader>
-      <SidebarSeparator className="mx-4 data-horizontal:w-auto group-data-[collapsible=icon]:mx-2" />
+      <SidebarSeparator className="mx-4 my-1 data-horizontal:w-auto group-data-[collapsible=icon]:mx-2" />
       {/* Folded, it scrolls as well: otherwise the last places are out of reach on a small screen. */}
       <SidebarContent className="gap-0 group-data-[collapsible=icon]:overflow-x-hidden group-data-[collapsible=icon]:overflow-y-auto">
         <NavMain current={current} />
