@@ -8,7 +8,7 @@ Stand: 25. Dezember 2026.
    rechts, was ich tun kann. „Neu“ steht immer an derselben Stelle. Am Telefon gibt es statt der Seitenleiste Tabs, siehe unten.
 2. **Zwei Arten von Seiten.** Eine Liste oder ein Eintrag. Wer eine Liste kennt, kennt alle; ebenso bei Einträgen.
 3. **Ein Name pro Ort.** Seitenleiste, Kopfzeile und Suche lesen ihn aus `navigation.ts`.
-4. **Die Adresse weiß alles.** Filter, Ansicht und offener Reiter stehen darin, ohne `#`: `/tasks?who=me`. Alte Adressen mit `#`
+4. **Die Adresse weiß alles.** Filter, Ansicht und offener Reiter stehen darin (mit dem Lesezeichen neben den Filtern merkt sie sich jeder unter einem Namen), ohne `#`: `/tasks?who=me`. Alte Adressen mit `#`
    führen weiter ans Ziel. Zurück führt zur Liste, wie sie war.
 5. **Leere Seiten erklären sich** und bieten an, das Erste anzulegen.
 6. **Nur Ungewöhnliches meldet sich.** „Online“ steht nirgends, „Offline“ schon.

@@ -142,6 +142,8 @@ describe("a conversation", () => {
         for (const tool of ["get", "history", "read_file"]) answers.push(await use(tool, { id }));
         answers.push(await use("compare", { id, version: 1 }));
       }
+      const download = JSON.parse(await use("create_download", { ids: talk.all }));
+      expect(download).toMatchObject({ files: [], missing: talk.all });
       expect(answers.join("\n")).not.toContain(word);
       expect(answers.join("\n")).not.toContain(talk.conversationId);
       await close();
@@ -608,4 +610,46 @@ describe("chaos", () => {
     },
     60_000,
   );
+});
+
+describe("a saved view", () => {
+  it("belongs to one person, on all of their devices", async () => {
+    const link = "/tasks?view=table&who=me";
+    const id = await a.client.create("view", { title: "My table", link });
+    await settle();
+    expect(b.client.get(id)).toBeUndefined();
+    const second = await Device.start(workspace.url, anna);
+    await eventually(() =>
+      expect(second.client.get(id)?.data).toEqual({ title: "My table", link }),
+    );
+    second.crash();
+    for (const member of [ben, carla]) {
+      expect(JSON.stringify(await pullAll(member))).not.toContain(id);
+      expect(await (await ask(member, `entities/${id}/history`)).json()).toEqual([]);
+      const change = { type: "view", entityId: id };
+      expect(await push(member, { ...change, op: "update", data: { title: "Mine" } })).toBe(
+        "The record does not exist",
+      );
+    }
+  });
+
+  it("leads only to a page of the app", async () => {
+    const make = (link: string) =>
+      push(anna, {
+        op: "create",
+        type: "view",
+        entityId: randomUUID(),
+        data: { title: "X", link },
+      });
+    for (const link of [
+      "https://example.org",
+      "//example.org",
+      "/tasks/../api",
+      "/api/session",
+      "javascript:x",
+    ]) {
+      expect(await make(link), link).toContain("no page");
+    }
+    expect(await make("/companies?find=M%C3%BCller+%26+S%C3%B6hne")).toBe("applied");
+  });
 });

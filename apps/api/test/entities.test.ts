@@ -263,8 +263,8 @@ describe("every type", () => {
       const { shape } = create as unknown as { shape: Record<string, z.ZodType> };
       // A part may still have a choice of what it belongs to.
       if (kind === "part") continue;
-      // Only the server makes an invoice that cancels another one.
-      if (field === "cancelsId") continue;
+      // Only the server makes an invoice that cancels another one, or a task that comes again.
+      if (field === "cancelsId" || field === "previousId") continue;
       expect(shape[field]?.safeParse(null).success, `${type}.${field}`).toBe(true);
       expect(defaults, `${type}.${field}`).toHaveProperty(field, null);
     }
@@ -403,10 +403,12 @@ describe("every relation", () => {
   }
 
   it("is kept, emptied or taken along exactly as the contracts say", async () => {
-    // Only the server makes notifications, and invoices that cancel others. They have tests of their own.
+    // Only the server makes notifications, invoices that cancel others and tasks that come again. They
+    // have tests of their own.
     const cases = await Promise.all(
       allRelations
         .filter(({ type, field }) => type !== "notification" && field !== "cancelsId")
+        .filter(({ field }) => field !== "previousId")
         .flatMap(({ to, ...relation }) => to.map((wholeType) => ({ ...relation, wholeType })))
         // Whoever is in a conversation already is not added again.
         .filter(({ type }) => type !== "participant")

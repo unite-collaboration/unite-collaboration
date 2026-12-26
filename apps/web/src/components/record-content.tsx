@@ -111,7 +111,7 @@ function Content({ entity, draft, onComment }: RecordContentProps) {
         <BillOfForecast forecast={entity} />
       )}
       {isMovement(entity) && !isWaiting && <Bills entity={entity as LocalEntity} />}
-      {type === "project" && <ProjectTasks projectId={id} />}
+      {type === "project" && <ProjectTasks project={entity} />}
       {type === "task" && <Subtasks task={entity as LocalEntity<"task">} />}
       {hasBody(type) && (
         <BodyEditor entity={entity} type={type} draft={draft} onComment={onComment} />

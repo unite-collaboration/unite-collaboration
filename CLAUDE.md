@@ -77,6 +77,8 @@ marked open there is not decided.
   yourself: a device may see a loop until the server has decided.
 - A subtask is a task with a `parentId`. There is one level, decided in `completion.ts`. It has no project of its own. Lists show it
   only where its main task is not in sight (`tasksToShow`). How far tasks are is always a `TaskBar` or a `TaskCount`.
+- A task with a `rhythm` comes again when it is done: the server makes the next one in `sync/recurring.ts`, and never a second one. Changes
+  there need a test in `recurring`. A `view` is an address with a name, for one person: whatever a list can be set to belongs in its address.
 - `delete` puts something in the trash, `erase` removes it for good. Both take the parts along.
 - The database checks what the contracts promise. A new type, or a link to several types, needs a
   `check_types` trigger in its migration (see `0004`), a new type also a `_whole` trigger (see `0007`), and

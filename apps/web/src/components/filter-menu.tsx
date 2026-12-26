@@ -11,6 +11,7 @@ import { fieldOf, titleFieldOf } from "@/lib/fields";
 import { t } from "@/lib/i18n";
 import { columnsOf } from "@/lib/lists";
 import { FilterSelect } from "./filter-select";
+import { SavedViews } from "./saved-views";
 
 const IsInMenu = createContext(false);
 
@@ -34,33 +35,37 @@ export function FilterMenu({ count, onClear, children }: FilterMenuProps) {
       <div className="ml-auto flex items-center gap-2">
         {clear}
         {children}
+        <SavedViews />
       </div>
     );
   }
   return (
-    <Popover>
-      <PopoverTrigger
-        render={
-          <Button
-            variant="outline"
-            size="icon-sm"
-            aria-label={count ? t("Filter ({n})", { n: count }) : t("Filter")}
-            className="relative ml-auto"
-          />
-        }
-      >
-        <ListFilterIcon />
-        {count > 0 && (
-          <Badge aria-hidden="true" className="absolute -top-1.5 -right-1.5 h-4.5 min-w-4.5 px-1">
-            {count}
-          </Badge>
-        )}
-      </PopoverTrigger>
-      <PopoverContent align="end">
-        <IsInMenu value={true}>{children}</IsInMenu>
-        {clear}
-      </PopoverContent>
-    </Popover>
+    <div className="ml-auto flex shrink-0 items-center gap-2">
+      <SavedViews />
+      <Popover>
+        <PopoverTrigger
+          render={
+            <Button
+              variant="outline"
+              size="icon-sm"
+              aria-label={count ? t("Filter ({n})", { n: count }) : t("Filter")}
+              className="relative"
+            />
+          }
+        >
+          <ListFilterIcon />
+          {count > 0 && (
+            <Badge aria-hidden="true" className="absolute -top-1.5 -right-1.5 h-4.5 min-w-4.5 px-1">
+              {count}
+            </Badge>
+          )}
+        </PopoverTrigger>
+        <PopoverContent align="end">
+          <IsInMenu value={true}>{children}</IsInMenu>
+          {clear}
+        </PopoverContent>
+      </Popover>
+    </div>
   );
 }
 

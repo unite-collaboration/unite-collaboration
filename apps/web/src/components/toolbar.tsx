@@ -20,11 +20,19 @@ export function Views({ views, current, onChange }: ViewsProps) {
   const list = useRef<HTMLDivElement>(null);
   // Whoever comes from a link has to see where they are. Only sideways: the page stays where it is.
   useLayoutEffect(() => {
-    const chosen = list.current?.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (!list.current || !chosen) return;
-    const [frame, tab] = [list.current.getBoundingClientRect(), chosen.getBoundingClientRect()];
-    if (tab.left < frame.left) list.current.scrollLeft -= frame.left - tab.left;
-    else if (tab.right > frame.right) list.current.scrollLeft += tab.right - frame.right;
+    const element = list.current;
+    const chosen = element?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!element || !chosen) return;
+    const show = () => {
+      const [frame, tab] = [element.getBoundingClientRect(), chosen.getBoundingClientRect()];
+      if (tab.left < frame.left) element.scrollLeft -= frame.left - tab.left;
+      else if (tab.right > frame.right) element.scrollLeft += tab.right - frame.right;
+    };
+    show();
+    // What is next to it can take away some of the room later on.
+    const observer = new ResizeObserver(show);
+    observer.observe(element);
+    return () => observer.disconnect();
   }, [current]);
   return (
     // Where there is too little room, they can be moved sideways.

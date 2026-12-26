@@ -28,7 +28,7 @@ export const fieldBetween = (type: EntityType, whole: EntityType) =>
       relation.kind !== "part" &&
       relation.to.includes(whole) &&
       // Only together with a date, or with an invoice of a certain kind.
-      !["recurringId", "finalId", "cancelsId"].includes(relation.field),
+      !["recurringId", "previousId", "finalId", "cancelsId"].includes(relation.field),
   )?.field;
 
 export const canBeLinked = (type: EntityType) => (subjects as readonly EntityType[]).includes(type);

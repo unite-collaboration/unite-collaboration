@@ -16,6 +16,7 @@ import { type Actor, hashSchema } from "@unite/contracts";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { CurrentActor, Public } from "../actors/auth.guard.js";
+import { DownloadsService } from "./downloads.service.js";
 import { FilesService, StorageError, UploadError } from "./files.service.js";
 import type { StoredObject } from "./storage.service.js";
 import { UploadsService } from "./uploads.service.js";
@@ -29,6 +30,7 @@ export class FilesController {
   constructor(
     private readonly files: FilesService,
     private readonly uploads: UploadsService,
+    private readonly downloads: DownloadsService,
   ) {}
 
   @Put("blobs/:hash")
@@ -70,6 +72,20 @@ export class FilesController {
   @Get("uploads/:secret")
   progress(@Param("secret") secret: string) {
     return this.uploads.progressOf(secret);
+  }
+
+  /** For whoever was given an address by `create_download`. It is never shown, only saved. */
+  @Public()
+  @Get("downloads/:secret")
+  async download(@Param("secret") secret: string, @Res() reply: FastifyReply) {
+    const { name, length, content } = await this.downloads.open(secret);
+    if (length !== undefined) reply.header("content-length", length);
+    return reply
+      .header("content-type", "application/octet-stream")
+      .header("content-disposition", `attachment; filename*=UTF-8''${encodeFileName(name)}`)
+      .header("x-content-type-options", "nosniff")
+      .header("cache-control", "no-store")
+      .send(content);
   }
 
   @Get("files/:id/content")

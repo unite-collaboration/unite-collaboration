@@ -46,6 +46,7 @@ make something look different only on iOS.
 | A new record                           | `CreateDialog`. Only the title is needed. It asks before it throws away what was written                                    |
 | A short question                       | `AlertDialog`, only for what cannot be taken back. The button names the deed: _Delete account_                              |
 | Views and filters above a list         | `Toolbar`, `Views`, and `FilterField` in a `FilterMenu`: one button on a phone                                              |
+| A list with its filters, to keep       | `SavedViews`: comes with every `FilterMenu`                                                                                 |
 | A table                                | `RecordTable` or `TableFrame`. On a phone it becomes a list, without a head                                                 |
 | A board                                | `useBoard`, with `+` in the head of each column                                                                             |
 | Invoices, income and expenses          | `MoneyList`, by when it is due. How sure money is: full, half, `striped`, see `certaintyFills`, for expenses `expenseFills` |

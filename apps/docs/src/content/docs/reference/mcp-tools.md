@@ -23,18 +23,19 @@ the tools.
 
 ## Write
 
-| Tool            | Input                                                   | What it does                                                                       |
-| --------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `create_<type>` | the fields, `markdown`                                  | Creates a record. Most types can come with their text                              |
-| `update_<type>` | `id`, the fields                                        | Changes fields. Those left out stay as they are                                    |
-| `create_many`   | `records`, `onConflict`                                 | Up to 50 records of any type. They can point to each other with `ref` and `"$ref"` |
-| `update_many`   | `records`                                               | Changes up to 50 records, each by its `id` or `externalId`                         |
-| `create_member` | `email`, `name`                                         | Adds somebody who has not signed in yet. Gives no access                           |
-| `remove_import` | `importId`                                              | Puts everything that came in with one import into the trash                        |
-| `create_file`   | `name`, `mimeType`, and one of `text`, `base64`, `hash` | Adds a file                                                                        |
-| `create_upload` | `name`, `mimeType`, `targetId`, `purpose`               | An address to send one larger file to, without a token. Also a whole import        |
-| `edit_text`     | `id`, `changes`, `updatedAt`                            | Up to 50 changes to a text, in order                                               |
-| `move`          | `type`, `id`, `afterId`                                 | Puts a task, document or line item after another one, or at the top with `null`    |
+| Tool              | Input                                                   | What it does                                                                                   |
+| ----------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `create_<type>`   | the fields, `markdown`                                  | Creates a record. Most types can come with their text                                          |
+| `update_<type>`   | `id`, the fields                                        | Changes fields. Those left out stay as they are                                                |
+| `create_many`     | `records`, `onConflict`                                 | Up to 50 records of any type. They can point to each other with `ref` and `"$ref"`             |
+| `update_many`     | `records`                                               | Changes up to 50 records, each by its `id` or `externalId`                                     |
+| `create_member`   | `email`, `name`                                         | Adds somebody who has not signed in yet. Gives no access                                       |
+| `remove_import`   | `importId`                                              | Puts everything that came in with one import into the trash                                    |
+| `create_file`     | `name`, `mimeType`, and one of `text`, `base64`, `hash` | Adds a file                                                                                    |
+| `create_download` | `ids` of files or invoices                              | Addresses to save originals from, without a token, for 15 minutes. An invoice comes as its PDF |
+| `create_upload`   | `name`, `mimeType`, `targetId`, `purpose`               | An address to send one larger file to, without a token. Also a whole import                    |
+| `edit_text`       | `id`, `changes`, `updatedAt`                            | Up to 50 changes to a text, in order                                                           |
+| `move`            | `type`, `id`, `afterId`                                 | Puts a task, document or line item after another one, or at the top with `null`                |
 
 Both `create_…` and `update_…` take `createdAt` and `updatedAt` for what is older than its entry in unite, and `externalId`
 and `sourceUrl` for where it comes from. More about that is in [Move in from another tool](/docs/agents/import/).

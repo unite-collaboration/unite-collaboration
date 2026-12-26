@@ -5,8 +5,8 @@ import {
   lastPosition,
   SETTINGS_ID,
   settingsDefaults,
+  withFieldsOfMain,
   withMentions,
-  withProjectOfMain,
 } from "@unite/contracts";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import type { Database, Transaction } from "../database/database.js";
@@ -146,7 +146,7 @@ export async function tidy<T extends EntityData>(
   }
   if (isTask(data) && data.parentId) {
     const [main] = await tx.select().from(task).where(eq(task.id, data.parentId));
-    result = withProjectOfMain({ ...result, parentId: main?.parentId ?? data.parentId });
+    result = withFieldsOfMain({ ...result, parentId: main?.parentId ?? data.parentId });
   }
   if ("recurringId" in data && data.recurringId && !data.recurringOn) {
     throw new Rejection("recurringOn is missing: which date of the other one is this?");

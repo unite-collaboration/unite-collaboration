@@ -71,6 +71,7 @@ export const relations: Relations = {
     projectId: member("project"),
     // A subtask can also be taken out and stand alone.
     parentId: member("task"),
+    previousId: link("task"),
     aboutId: link(
       "company",
       "contact",
@@ -141,6 +142,7 @@ export const relations: Relations = {
   },
   line_item: { proposalId: part("proposal"), invoiceId: part("invoice") },
   settings: {},
+  view: {},
   conversation: {},
   participant: { conversationId: part("conversation") },
   message: { conversationId: part("conversation"), replyToId: link("message") },
@@ -178,6 +180,7 @@ const HIDDEN: readonly EntityType[] = [
   "participant",
   "notification",
   "settings",
+  "view",
 ];
 export const isSearchable = (type: EntityType) => !HIDDEN.includes(type);
 

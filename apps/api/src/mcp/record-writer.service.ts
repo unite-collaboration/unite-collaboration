@@ -36,8 +36,8 @@ export function textsOf(texts: Texts) {
 }
 
 const importable = entityTypes.filter(
-  (type) => type !== "file" && type !== "settings" && type !== "notification",
-);
+  (type) => !["file", "settings", "notification", "view"].includes(type),
+) as [EntityType, ...EntityType[]];
 export const fields = z.record(z.string(), z.unknown());
 /** One of many that come in at once. */
 export const newRecordSchema = z.strictObject({

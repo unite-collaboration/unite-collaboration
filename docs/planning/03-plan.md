@@ -147,7 +147,11 @@ Verlauf, Dateien, Anwesenheit, Benachrichtigungen und Agents fragen alle dort na
   der Hauptaufgabe. Sie werden mit ihr gelöscht und wiederhergestellt und haben kein eigenes Projekt, sondern das der
   Hauptaufgabe. Ein Projekt zählt nur Hauptaufgaben.
 
-Bei Bedarf später: wiederkehrende Tasks.
+- **Wiederkehrende Tasks** (`rhythm`): Der nächste entsteht am Server, sobald der letzte erledigt ist, mit Text und Unteraufgaben. Es gibt also nie
+  zwei davon, und niemand wird benachrichtigt. Wird der erledigte wieder geöffnet, geht der nächste wieder weg, solange ihn niemand
+  angefasst hat. `previousId` verbindet die beiden.
+- **Vorlagen gibt es nicht.** Jedes Projekt ist eine: Seine Tasks lassen sich in ein anderes kopieren.
+- **Gespeicherte Ansichten** (`view`) sind eine Adresse mit Namen und gehören einer Person. Geteilt wird ein Link.
 
 ## Anmeldung
 

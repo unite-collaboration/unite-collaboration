@@ -27,6 +27,7 @@ import {
   proposalStatuses,
   referenceKinds,
   SETTINGS_ID,
+  taskRhythms,
   taskStatuses,
   taxCases,
 } from "@unite/contracts";
@@ -65,6 +66,7 @@ const setNull = { onDelete: "set null" } as const;
 export const actorKind = pgEnum("actor_kind", ["human", "agent"]);
 export const entityType = pgEnum("entity_type", entityTypes);
 export const taskStatus = pgEnum("task_status", taskStatuses);
+export const taskRhythm = pgEnum("task_rhythm", taskRhythms);
 export const operation = pgEnum("operation", ["create", "update", "delete", "restore"]);
 
 /** A person or an agent. Both write, comment, get assigned and show presence in the same way. */
@@ -224,9 +226,9 @@ export const entity = pgTable(
     check(
       "entity_private",
       sql`case
-        when ${table.type} in ('conversation', 'participant', 'message', 'notification')
+        when ${table.type}::text in ('conversation', 'participant', 'message', 'notification', 'view')
           then ${table.audience} is not null
-        when ${table.type} in ('file', 'comment') then true
+        when ${table.type}::text in ('file', 'comment') then true
         else ${table.audience} is null end`,
     ),
     index("entity_audience").on(table.audience).where(sql`${table.audience} is not null`),
@@ -528,6 +530,10 @@ export const task = pgTable(
     assigneeId: uuid("assignee_id").references(() => actor.id),
     dueOn: day("due_on"),
     waitingFor: text("waiting_for").notNull().default(""),
+    /** Makes the next one when it is done, see `recurring.ts`. */
+    rhythm: taskRhythm(),
+    /** The one before it, if it comes again. */
+    previousId: uuid("previous_id").references((): AnyPgColumn => task.id, setNull),
     closedAt: closedAt(),
     position: position().notNull(),
   },
@@ -540,9 +546,10 @@ export const task = pgTable(
     closes("task", table.status, table.closedAt, closedStates.task),
     check(
       "task_inside",
-      sql`${table.parentId} is null or (${table.projectId} is null and ${table.parentId} <> ${table.id})`,
+      sql`${table.parentId} is null or (${table.projectId} is null and ${table.rhythm} is null and ${table.parentId} <> ${table.id})`,
     ),
     index("task_parent").on(table.parentId),
+    index("task_previous").on(table.previousId),
     index("task_project").on(table.projectId),
     index("task_about").on(table.aboutId),
   ],
@@ -1111,6 +1118,19 @@ export const comment = pgTable(
     check("comment_resolved", sql`${table.parentId} is null or ${table.resolvedAt} is null`),
     index("comment_target").on(table.targetId),
     index("comment_parent").on(table.parentId),
+  ],
+);
+
+/** A list with its filters, under a name. For one person: that is its audience. */
+export const view = pgTable(
+  "view",
+  { id: entityId(), title: text().notNull(), link: text().notNull() },
+  (table) => [
+    isNamed("view", table.title),
+    check(
+      "view_is_page",
+      sql`${table.link} ~ '^/[a-z]+(\\?[A-Za-z0-9_%&=.~*+-]*)?$' and char_length(${table.link}) <= ${sql.raw(String(SHORT))}`,
+    ),
   ],
 );
 

@@ -57,6 +57,15 @@ export type Mention = z.infer<typeof mentions>[number];
 
 export const taskStatuses = ["inbox", "next", "waiting", "someday", "done"] as const;
 export type TaskStatus = (typeof taskStatuses)[number];
+export const taskRhythms = [
+  "every_day",
+  "weekly",
+  "biweekly",
+  "monthly",
+  "quarterly",
+  "yearly",
+] as const;
+export type TaskRhythm = (typeof taskRhythms)[number];
 export const projectStatuses = ["planned", "active", "paused", "done"] as const;
 export const companyKinds = ["lead", "customer", "partner", "supplier", "other"] as const;
 export const opportunityStages = [
@@ -239,6 +248,15 @@ const taskFields = z.strictObject({
     .nullable()
     .describe("For status waiting: when to ask again. It appears under Today on that day."),
   waitingFor: shortText.describe("Whom or what it waits for, with status waiting"),
+  rhythm: z
+    .enum(taskRhythms)
+    .nullable()
+    .describe(
+      "How often it comes again. Once it is done, the next one is made by itself, with its text and subtasks, due on the next day after today. Never make it yourself. Always empty for a subtask.",
+    ),
+  previousId: id
+    .nullable()
+    .describe("The task before this one, if it comes again and again. Given by the server."),
   closedAt,
   position,
 });
@@ -558,6 +576,15 @@ const givenKind = z.enum(["invoice", "advance"]);
 /**
  * What applies everywhere. There is exactly one, with the id `SETTINGS_ID`, and it cannot be deleted.
  */
+/** A page of the app with its filters. Never an address of another site: people go there with one click. */
+const VIEW_LINK = /^\/[a-z]+(\?[\w%&=.~*+-]*)?$/;
+const viewFields = z.strictObject({
+  title: line,
+  link: shortText
+    .regex(VIEW_LINK, "This is no page with filters")
+    .describe("The page with its filters, such as /tasks?view=table&who=me"),
+});
+
 const settingsFields = z.strictObject({
   currency: z
     .string()
@@ -674,6 +701,8 @@ export interface EntityDataByType {
   expense: z.infer<typeof expenseFields>;
   invoice: z.infer<typeof invoiceFields>;
   settings: z.infer<typeof settingsFields>;
+  /** Belongs to the person who made it. Nobody else sees it. */
+  view: z.infer<typeof viewFields>;
   conversation: z.infer<typeof conversationFields>;
   participant: z.infer<typeof participantFields>;
   message: z.infer<typeof messageFields>;
@@ -808,8 +837,8 @@ export const entityDefinitions = {
     },
   },
   task: {
-    create: taskFields.partial().required({ title: true }),
-    update: taskFields.partial(),
+    create: taskFields.omit({ previousId: true }).partial().required({ title: true }),
+    update: taskFields.omit({ previousId: true }).partial(),
     defaults: {
       closedAt: null,
       status: "inbox",
@@ -819,6 +848,8 @@ export const entityDefinitions = {
       assigneeId: null,
       dueOn: null,
       waitingFor: "",
+      rhythm: null,
+      previousId: null,
       position: FIRST_POSITION,
     },
   },
@@ -1021,6 +1052,7 @@ export const entityDefinitions = {
       quote: "",
     },
   },
+  view: { create: viewFields, update: viewFields.partial(), defaults: {} },
   notification: {
     create: notificationFields.partial({ commentId: true, readAt: true, done: true }),
     update: notificationFields.pick({ readAt: true, done: true }).partial(),

@@ -99,6 +99,13 @@ Export the statement from your bank as CAMT.053, MT940 or CSV and choose _Match 
 the file. Claude marks as paid what it can match for certain, by number, amount and name. For everything else it makes a task for you. Doing
 it twice changes nothing.
 
+## For your tax adviser
+
+There is no export to click on. Ask your Claude, for example: _Put everything from March together for my tax adviser._ It fetches the PDF of
+every invoice and every bill, makes one ZIP of them with a list as CSV, and says which bills are missing.
+
+Bills that arrive by email work the same way: connect your mailbox to Claude as well, and ask it to enter new bills in unite.
+
 ## Is it enough?
 
 The _Overview_ compares income and expenses of this year, the next twelve months, or last year. All of it is without VAT, because that is not yours

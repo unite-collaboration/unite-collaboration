@@ -64,16 +64,16 @@ Project → erwartete Zahlung → Liquidität.**
 Stand 26. Dezember 2026, nach den Seiten der Anbieter ([Linear](https://linear.app/docs), [sevDesk](https://sevdesk.at/funktionen/),
 [Twenty](https://twenty.com/releases)). Was bringt etwas, was nicht: nach zwei Gesprächsrunden mit Personas.
 
-**Bringt etwas**, noch nicht entschieden. Eine Aufgabe käme erst wieder, wenn die letzte erledigt ist. Als Vorlage genügt es, eine Liste von Aufgaben zu kopieren.
+**Bringt etwas.** Eine Aufgabe kommt erst wieder, wenn die letzte erledigt ist. Als Vorlage genügt es, eine Liste von Aufgaben zu kopieren.
 
-| Funktion                           | Wer sie hat                                            | In unite heute                                             |
-| ---------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------- |
-| **Wiederkehrende Aufgaben**        | [Linear](https://linear.app/docs/creating-issues)      | Fehlt                                                      |
-| **Vorlagen für Aufgaben**          | [Linear](https://linear.app/docs/issue-templates)      | Fehlt                                                      |
-| **Gespeicherte Ansichten**         | [Linear](https://linear.app/docs/custom-views), Twenty | Filter stehen in der Adresse, merken lassen sie sich nicht |
-| **E-Mails und Termine am Kontakt** | Twenty                                                 | Fehlt, geplant für Phase 2                                 |
+| Funktion                           | Wer sie hat                                            | In unite heute                                       |
+| ---------------------------------- | ------------------------------------------------------ | ---------------------------------------------------- |
+| **Wiederkehrende Aufgaben**        | [Linear](https://linear.app/docs/creating-issues)      | Seit Dezember 2026                                   |
+| **Vorlagen für Aufgaben**          | [Linear](https://linear.app/docs/issue-templates)      | Seit Dezember 2026: Aufgaben eines Projekts kopieren |
+| **Gespeicherte Ansichten**         | [Linear](https://linear.app/docs/custom-views), Twenty | Seit Dezember 2026, jeder für sich                   |
+| **E-Mails und Termine am Kontakt** | Twenty                                                 | Fehlt, geplant für Phase 2                           |
 
-**Macht Claude über MCP,** ohne eigene Funktion (entschieden): Belege aus E-Mails eintragen und die Unterlagen für die Steuerberatung zusammenstellen.
+**Macht Claude über MCP,** ohne eigene Funktion (entschieden): Belege aus E-Mails eintragen und die Unterlagen für die Steuerberatung zusammenstellen (`create_download` gibt ihm die Dateien).
 
 **Nicht nötig** für ein kleines Team:
 
