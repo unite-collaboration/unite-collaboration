@@ -739,6 +739,8 @@ export const german = {
     "Es geht von selbst weiter, sobald es eine Verbindung gibt.",
   "Loading everything anew": "Alles wird neu geladen",
   "Loading your workspace": "Dein Workspace wird geladen",
+  "For you": "Für dich",
+  "Trash and settings": "Papierkorb und Einstellungen",
   Main: "Hauptnavigation",
   "Not everything is here yet": "Noch ist nicht alles da",
   Offline: "Offline",

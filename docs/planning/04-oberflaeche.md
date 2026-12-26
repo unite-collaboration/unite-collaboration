@@ -46,11 +46,12 @@ Dokumente.
 ## Navigation
 
 Die Seitenleiste zeigt nur Orte, keine Einträge: Projekte und Dokumente direkt darin haben wir ausprobiert und verworfen.
-Papierkorb und Einstellungen stehen fest unten, auch wenn der Rest nicht ganz auf den Bildschirm passt.
+Mit Namen steht dort nur der Inhalt. Heute, Eingang und Nachrichten sind oben eine Zeile aus Symbolen, Papierkorb und Einstellungen unten: So sind sie
+klar vom Inhalt getrennt. Ihr Name erscheint unter der Maus. Beide Zeilen stehen fest, auch wenn der Rest nicht ganz auf den Bildschirm passt.
 
 | Gruppe        | Orte                                          | Frage dahinter                       |
 | ------------- | --------------------------------------------- | ------------------------------------ |
-| (ohne Namen)  | Today, Inbox, Messages                        | Was betrifft mich?                   |
+| (oben)        | Today, Inbox, Messages                        | Was betrifft mich?                   |
 | **Work**      | Tasks, Projects, Goals, Meetings              | Woran arbeiten wir?                  |
 | **Knowledge** | Documents, Files                              | Was wissen wir?                      |
 | **Customers** | Companies, Contacts, Opportunities, Proposals | Für wen, und was kommt als Nächstes? |

@@ -68,9 +68,11 @@ export const places = {
 
 export type PlaceName = keyof typeof places;
 
-/** What is in the sidebar, from what is about this person to what is about the company. */
-export const navigation: { label?: string; places: PlaceName[] }[] = [
-  { places: ["today", "inbox", "messages"] },
+/** What is about this person, apart from the content: icons in one row at the top of the sidebar. */
+export const personal: PlaceName[] = ["today", "inbox", "messages"];
+
+/** The content, in the sidebar with its names. */
+export const navigation: { label: string; places: PlaceName[] }[] = [
   { label: t("Work"), places: ["tasks", "projects", "goals", "meetings"] },
   { label: t("Knowledge"), places: ["documents", "files"] },
   { label: t("Customers"), places: ["companies", "contacts", "opportunities", "proposals"] },
@@ -84,7 +86,7 @@ export function placeOf(section: string): PlaceName | undefined {
   return name in places ? (name as PlaceName) : undefined;
 }
 
-/** Out of the way at the bottom, or after everything else where there is no room. */
+/** Out of the way: icons in one row at the bottom of the sidebar, or after everything else where there is no room. */
 export const secondary: PlaceName[] = ["trash", "settings"];
 
 /**

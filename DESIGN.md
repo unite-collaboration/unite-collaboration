@@ -98,7 +98,8 @@ All of it is in `motion.css`. It is subtle and answers somebody:
 ## Decided, do not change without asking
 
 Inter and Lucide instead of the fonts and icons of the system. A setting for light and dark. An opaque sidebar with a fixed width. No tabs on tablets.
-No names below the icons in the tabs, as in Safari: labels were tried and rejected. No "More": it is called _Content_. No projects or documents inside the sidebar. New records in a panel, never in a small window.
+No names below the icons in the tabs, as in Safari: labels were tried and rejected. No "More": it is called _Content_. No projects or documents inside the sidebar. In the sidebar, only
+content has names: _Today_, _Inbox_ and _Messages_ are icons in one row above it, _Trash_ and _Settings_ below. New records in a panel, never in a small window.
 
 ## Before you are done
 

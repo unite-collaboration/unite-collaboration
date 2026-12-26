@@ -14,10 +14,10 @@ import {
 } from "@/components/ui/sidebar";
 import { useNews } from "@/hooks/use-news";
 import { t } from "@/lib/i18n";
-import { placeOf } from "@/lib/navigation";
+import { personal, placeOf, secondary } from "@/lib/navigation";
 import { useAddress, useRoute } from "@/lib/route";
+import { NavIcons } from "./nav-icons";
 import { NavMain } from "./nav-main";
-import { NavSecondary } from "./nav-secondary";
 import { NavUser } from "./nav-user";
 
 /** After the block `sidebar-07` of shadcn, with the header and the second menu of `sidebar-08`. */
@@ -48,13 +48,16 @@ export function AppSidebar({
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
+      <div className="shrink-0 px-2 pb-2">
+        <NavIcons label={t("For you")} names={personal} current={current} news={news} />
+      </div>
       {/* Folded, it scrolls as well: otherwise the last places are out of reach on a small screen. */}
       <SidebarContent className="gap-0 group-data-[collapsible=icon]:overflow-x-hidden group-data-[collapsible=icon]:overflow-y-auto">
-        <NavMain current={current} news={news} />
+        <NavMain current={current} />
       </SidebarContent>
       <SidebarFooter>
         {/* Not where the rest scrolls: on a low screen, nobody would find the settings. */}
-        <NavSecondary current={current} className="p-0" />
+        <NavIcons label={t("Trash and settings")} names={secondary} current={current} />
         <NavUser />
       </SidebarFooter>
       <SidebarRail />
