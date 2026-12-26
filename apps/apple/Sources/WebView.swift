@@ -53,22 +53,7 @@ import WebKit
       watching.forEach(NotificationCenter.default.removeObserver)
       watching = []
       guard let window else { return }
-      // An empty one makes the top as high as in the apps of the system, and moves the buttons to the middle of it: next to
-      // them are the first places of the sidebar.
-      let isFull = window.styleMask.contains(.fullScreen)
-      window.toolbar = isFull ? nil : NSToolbar(identifier: "top")
-      window.toolbarStyle = .unified
-      window.titlebarSeparatorStyle = .none
       tellTitlebar()
-      watching.append(
-        // In full screen, it would be a bar of its own in front of the page.
-        NotificationCenter.default.addObserver(
-          forName: NSWindow.willEnterFullScreenNotification, object: window, queue: .main
-        ) { [weak window] _ in MainActor.assumeIsolated { window?.toolbar = nil } })
-      watching.append(
-        NotificationCenter.default.addObserver(
-          forName: NSWindow.didExitFullScreenNotification, object: window, queue: .main
-        ) { [weak window] _ in MainActor.assumeIsolated { window?.toolbar = NSToolbar(identifier: "top") } })
       for name in [NSWindow.didEnterFullScreenNotification, NSWindow.didExitFullScreenNotification] {
         watching.append(
           NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in

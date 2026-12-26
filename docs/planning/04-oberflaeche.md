@@ -46,9 +46,9 @@ Dokumente.
 ## Navigation
 
 Die Seitenleiste zeigt nur Orte, keine Einträge: Projekte und Dokumente direkt darin haben wir ausprobiert und verworfen.
-Mit Namen steht dort nur der Inhalt. Darüber ist eine einzige Zeile aus Symbolen, wie bei Notion: links Heute, Eingang und Nachrichten, rechts die
-Suche. Was offen ist, klappt auf und zeigt seinen Namen, bei den anderen erscheint er unter der Maus. Ein eigenes Suchfeld darüber und gleichmäßig verteilte
-Symbole haben wir ausprobiert: Sie wirkten verloren. Einstellungen und Papierkorb sind im eigenen Menü ganz unten.
+Mit Namen steht dort nur der Inhalt. Darüber stehen vier Symbole linksbündig nebeneinander: Heute, Eingang, Nachrichten und die Suche. Am Mac sind sie unter den Knöpfen des Fensters. Sie
+bleiben immer an ihrem Platz, der Name erscheint unter der Maus, und eine kurze Linie trennt sie vom Inhalt. Neun andere Anordnungen haben wir verglichen, etwa
+neben den Knöpfen des Fensters, als Liste mit Namen, als Kacheln oder mit einem Suchfeld. Dass das offene Symbol seinen Namen ausklappt und die Suche ganz rechts steht, haben wir verworfen. Einstellungen und Papierkorb sind im eigenen Menü ganz unten.
 
 | Gruppe         | Orte                                          | Frage dahinter                       |
 | -------------- | --------------------------------------------- | ------------------------------------ |

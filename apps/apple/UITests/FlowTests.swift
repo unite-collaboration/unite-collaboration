@@ -55,12 +55,8 @@ final class FlowTests: XCTestCase {
     #if os(macOS)
       let window = app.windows.firstMatch
       let before = window.frame.origin
-      // Next to the buttons of the window are the first places, and beyond them it can be moved.
-      let corner = window.coordinate(withNormalizedOffset: .zero)
-      corner.withOffset(CGVector(dx: 140, dy: 26)).click()
-      XCTAssert(app.webViews.staticTexts["Nothing new"].firstMatch.waitForExistence(timeout: 20), "The inbox did not open")
-      picture("inbox next to the buttons")
-      let bar = corner.withOffset(CGVector(dx: 600, dy: 26))
+      // Above the search, next to the buttons of the window.
+      let bar = window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 160, dy: 14))
       bar.click(forDuration: 0.3, thenDragTo: bar.withOffset(CGVector(dx: 40, dy: 30)))
       picture("moved")
       XCTAssertNotEqual(window.frame.origin, before, "The top of the page does not move the window")

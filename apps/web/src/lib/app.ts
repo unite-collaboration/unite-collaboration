@@ -84,7 +84,7 @@ export async function notifications(message: AboutNotifications): Promise<AppNot
   return (await handler?.postMessage(message)) ?? { permission: "denied" };
 }
 
-const TITLE_BAR = 52;
+const TITLE_BAR = 28;
 const PRESSABLE =
   'a, button, input, textarea, select, [contenteditable], [role="button"], [role="group"], [role^="menuitem"], [role="option"]';
 
