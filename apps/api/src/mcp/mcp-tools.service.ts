@@ -92,8 +92,8 @@ To bring in a lot at once, use create_many with an externalId for each record, s
 Every create and update takes createdAt and updatedAt, for records that are older than their entry here. Without them it is now. createdById says who really made something, and needs an importId if that is somebody else. What is created with createdAt, createdById or importId, or changed with updatedAt, puts nothing into inboxes and calls no agent. The history always says when something was done here.
 Amounts of money are in cents, in the currency of the settings (find with type settings). Days are written as 2026-01-31.
 Deleting moves a record to the trash for ${TRASH_DAYS} days, together with what belongs to it, and restoring brings all of it back.
-Money that comes in is an income, money that goes out an expense, both including tax, with the VAT in it as tax. What comes again and again is one record with a rhythm. If one of its dates turns out differently, or has a bill of its own, create another one for just that date with recurringId and recurringOn. Payments of VAT to the tax office have the category vat, because they are no cost.
-A bill or a receipt is an expense with that file attached: read it with read_file, look with find whether it is there already, create the expense, and set targetId of the file to it. Say in a comment what you could not read, and never guess an amount.
+Money that comes in is an income, money that goes out an expense, both including tax, with the VAT in it as tax. What comes again and again is one record with a rhythm. If one of its dates turns out differently, or has a bill of its own, create another one for just that date with recurringId and recurringOn. What somebody only expects to pay, about so much, is an expense with isForecast, once or with a rhythm. It counts until its bill is there. Payments of VAT to the tax office have the category vat, because they are no cost.
+A bill or a receipt is an expense with that file attached: read it with read_file, look with find whether it is there already, create the expense, and set targetId of the file to it. If there is a forecast for it (isForecast), such as for the servers of every month, the new expense takes its place: give it the forecast as recurringId, and as recurringOn the date it is for, or the dueOn of a forecast for one time. Say in a comment what you could not read, and never guess an amount.
 What customers owe is an invoice with line items. An income is for money without an invoice, or for what is planned until there is one: then the invoice names it as incomeId. Write an invoice as a draft, and get says under missing what the law still wants on it. Setting its status to issued gives it a number and cannot be undone, so do that only if somebody asks for exactly that. A mistake in an issued invoice is corrected by setting its status to cancelled and writing a new one.
 To compare an export from the bank (CSV, CAMT.053 or MT940) with what is open, read it with read_file. For money that came in, look for the number of the invoice, then for the amount and the name. If it is certain, add it to payments of the invoice and set its status to paid once nothing is open. For money that went out, set paidOn of the expense, or settledUntil if it has a rhythm. Leave alone what is there already with the same day and amount. Whatever is not certain changes nothing: create one task for each, with what you have found, and assign it to the person you work for.
 finances shows what came in and went out, what is certain and what is only possible. get shows for a proposal what is paid, planned and not charged yet.
@@ -239,13 +239,14 @@ export class McpToolsService {
           today,
         );
         const short = (entries: OutlookEntry[]) =>
-          entries.map(({ id, type, title, direction, amount, probability, on }) => ({
+          entries.map(({ id, type, title, direction, amount, probability, isForecast, on }) => ({
             id,
             type,
             title,
             direction,
             amount,
             ...(probability < 100 && { probability }),
+            ...(isForecast && { isForecast }),
             ...(on && { on }),
           }));
         return json({
@@ -254,6 +255,8 @@ export class McpToolsService {
           months: result.months,
           overdue: short(result.entries.filter(({ isOverdue }) => isOverdue)),
           undated: short(result.entries.filter(({ on }) => on === null)),
+          /** What has been estimated. Those whose day is over have no bill yet. */
+          forecasts: short(result.entries.filter(({ isForecast }) => isForecast)),
         });
       },
     );

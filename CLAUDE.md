@@ -67,7 +67,8 @@ marked open there is not decided.
   electronic invoice inside it (`apps/api/src/invoices`) are made from `issued`, never from the records of today. A change there needs a test in `invoices`
   and has to pass a validator for EN 16931 and PDF/A-3, such as Mustang.
 - What is received, fixed or only possible is decided only in `outlook` (`packages/contracts/src/outlook.ts`), without VAT and with nothing counted twice. Nobody
-  enters a bank balance. Whether money comes once or again and again is a field (`rhythm`), never another type.
+  enters a bank balance. Whether money comes once or again and again is a field (`rhythm`), never another type. A forecast
+  (`isForecast`) is an expense without a bill: the bill is a record of its own that points to it with `recurringId`, and takes its place.
 - What the server fills in (`complete`) or keeps consistent (`tidy`) is in `apps/api/src/sync/completion.ts`. What
   a change means is in `combine` in the contracts, used by the server and the devices.
 - Lists people put in order have a `position`: compare with `comparePositions`, never `localeCompare`, and get

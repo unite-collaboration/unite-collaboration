@@ -1,5 +1,7 @@
+import { isForecast } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
-import { CheckIcon } from "lucide-react";
+import { CheckIcon, ReceiptTextIcon } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   type MoneyGroup,
@@ -15,12 +17,21 @@ import { useToday } from "@/hooks/use-today";
 import { textTones } from "@/lib/choices";
 import { opensLink } from "@/lib/click";
 import { nameOfOption, shortDay } from "@/lib/fields";
-import { canBePaid, isInvoice, isMovement, markAsPaid, standingOf } from "@/lib/finances";
+import {
+  canBePaid,
+  isInvoice,
+  isMovement,
+  type Movement,
+  markAsPaid,
+  standingOf,
+  standingOfForecast,
+} from "@/lib/finances";
 import { t } from "@/lib/i18n";
 import { hrefOf, titleOf } from "@/lib/links";
 import { cn } from "@/lib/utils";
 import { Live, Visitors } from "./presence";
 import { RecordIcon, RecordTitle } from "./record-badge";
+import { SingleDateDialog } from "./single-date-dialog";
 import { TableFrame } from "./table-frame";
 
 /** Invoices and other money in one list, by when it is due or came. Each part says what it adds up to. */
@@ -71,7 +82,7 @@ function Group({
   );
 }
 
-function Row({ row: { entity, amount }, view }: { row: MoneyRow; view: MoneyView }) {
+function Row({ row: { entity, amount, day }, view }: { row: MoneyRow; view: MoneyView }) {
   const client = useClient();
   const money = useMoney();
   const today = useToday();
@@ -85,6 +96,7 @@ function Row({ row: { entity, amount }, view }: { row: MoneyRow; view: MoneyView
     isMovement(entity) && entity.data.category && nameOfOption(entity.data.category),
   ].filter(Boolean);
   const canPay = canBePaid(record) && view !== "done";
+  const isGuess = isMovement(entity) && isForecast(entity.data);
   const title = titleOf(entity) || t("Untitled");
   return (
     <li
@@ -108,12 +120,14 @@ function Row({ row: { entity, amount }, view }: { row: MoneyRow; view: MoneyView
         <span className="truncate text-muted-foreground empty:hidden @max-2xl:text-xs">
           {about.join(" · ")}
         </span>
-        <Standing entity={entity} view={view} today={today} />
+        <Standing entity={entity} day={day} view={view} today={today} />
       </span>
       <span className="shrink-0 @max-3xs:grow self-start text-right font-medium tabular-nums @2xl:w-28 @2xl:self-center">
-        {money(amount)}
+        {isGuess ? t("about {amount}", { amount: money(amount) }) : money(amount)}
       </span>
-      {canPay ? (
+      {view === "forecast" && isMovement(entity) ? (
+        <EnterBill forecast={entity} on={day} />
+      ) : canPay ? (
         <Button
           variant="outline"
           size="icon"
@@ -131,17 +145,43 @@ function Row({ row: { entity, amount }, view }: { row: MoneyRow; view: MoneyView
   );
 }
 
+/** The bill has come: it takes the place of this forecast, or of this one date. */
+function EnterBill({ forecast, on }: { forecast: Movement; on: string }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const label = t("Enter the bill for “{title}”", { title: titleOf(forecast) || t("Untitled") });
+  return (
+    <>
+      <Button
+        variant="outline"
+        size="icon"
+        className="size-8"
+        aria-label={label}
+        title={t("Enter bill")}
+        onClick={() => setIsOpen(true)}
+      >
+        <ReceiptTextIcon />
+      </Button>
+      <SingleDateDialog entity={forecast} on={on} open={isOpen} onOpenChange={setIsOpen} />
+    </>
+  );
+}
+
 interface StandingProps {
   entity: MoneyRow["entity"];
+  day: string;
   view: MoneyView;
   today: string;
 }
 
-function Standing({ entity, view, today }: StandingProps) {
+function Standing({ entity, day, view, today }: StandingProps) {
   const replaced = useReplacedDates(isMovement(entity) ? entity.type : "income");
   if (view === "regular" && isMovement(entity)) {
     const next = nextDateOf(entity, replaced, today);
     if (!next) return null;
+    if (isForecast(entity.data)) {
+      const { text, tone } = standingOfForecast(next, today);
+      return <span className={cn("@max-2xl:text-xs", textTones[tone])}>{text}</span>;
+    }
     const isLate = next < today;
     return (
       <span className={cn("text-muted-foreground @max-2xl:text-xs", isLate && "text-tone-red")}>
@@ -151,6 +191,7 @@ function Standing({ entity, view, today }: StandingProps) {
       </span>
     );
   }
-  const { text, tone } = standingOf(entity, today);
+  const { text, tone } =
+    view === "forecast" ? standingOfForecast(day, today) : standingOf(entity, today);
   return <span className={cn("@max-2xl:text-xs", textTones[tone])}>{text}</span>;
 }

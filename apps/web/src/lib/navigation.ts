@@ -12,6 +12,7 @@ import {
   FileTextIcon,
   FolderIcon,
   GoalIcon,
+  HouseIcon,
   InboxIcon,
   LayoutGridIcon,
   LightbulbIcon,
@@ -22,7 +23,6 @@ import {
   PaperclipIcon,
   ReceiptTextIcon,
   SettingsIcon,
-  SunIcon,
   TargetIcon,
   Trash2Icon,
   UserRoundIcon,
@@ -39,7 +39,7 @@ export interface Place {
  * menu all read it from here, so that a place is called the same everywhere.
  */
 export const places = {
-  today: { title: t("Today"), icon: SunIcon },
+  today: { title: t("Today"), icon: HouseIcon },
   inbox: { title: t("Inbox"), icon: InboxIcon },
   messages: { title: t("Messages"), icon: MessageCircleIcon },
   tasks: { title: t("Tasks"), icon: CircleCheckIcon },
@@ -68,9 +68,11 @@ export const places = {
 
 export type PlaceName = keyof typeof places;
 
-/** What is in the sidebar, from what is about this person to what is about the company. */
-export const navigation: { label?: string; places: PlaceName[] }[] = [
-  { places: ["today", "inbox", "messages"] },
+/** What is about this person, apart from the content: icons in one row at the top of the sidebar. */
+export const personal: PlaceName[] = ["today", "inbox", "messages"];
+
+/** The content, in the sidebar with its names. */
+export const navigation: { label: string; places: PlaceName[] }[] = [
   { label: t("Work"), places: ["tasks", "projects", "goals", "meetings"] },
   { label: t("Knowledge"), places: ["documents", "files"] },
   { label: t("Customers"), places: ["companies", "contacts", "opportunities", "proposals"] },
@@ -84,8 +86,8 @@ export function placeOf(section: string): PlaceName | undefined {
   return name in places ? (name as PlaceName) : undefined;
 }
 
-/** Out of the way at the bottom, or after everything else where there is no room. */
-export const secondary: PlaceName[] = ["trash", "settings"];
+/** Seldom needed: in the menu of whoever is signed in, or after everything else where there is no room. */
+export const secondary: PlaceName[] = ["settings", "trash"];
 
 /**
  * On a phone, at the bottom instead of the sidebar. The search is next to them.
@@ -93,7 +95,7 @@ export const secondary: PlaceName[] = ["trash", "settings"];
  */
 export const tabs: { place: PlaceName; symbol: string }[] = [
   { place: "profile", symbol: "person.crop.circle.fill" },
-  { place: "today", symbol: "sun.max.fill" },
+  { place: "today", symbol: "house.fill" },
   { place: "messages", symbol: "bubble.left.and.bubble.right.fill" },
   { place: "content", symbol: "square.grid.2x2.fill" },
 ];

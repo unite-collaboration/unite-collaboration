@@ -195,6 +195,19 @@ describe("every type", () => {
       recurringId,
       recurringOn: "2026-02-28",
     });
+    const forecastId = await make("expense", {
+      title: "Consulting",
+      isForecast: true,
+      amount: 400_000,
+      dueOn: "2026-05-15",
+    });
+    await make("expense", {
+      title: "Consulting, as charged",
+      amount: 385_000,
+      dueOn: "2026-05-20",
+      recurringId: forecastId,
+      recurringOn: "2026-05-15",
+    });
     await make("income", {
       title: "First half",
       amount: 750_000,

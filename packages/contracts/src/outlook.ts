@@ -15,7 +15,8 @@ export interface OutlookData {
 
 /**
  * How sure it is. `done`: the money has come or gone. `fixed`: it was agreed on, such as an invoice, a contract or
- * the rent. `possible`: it may become something, and counts as far as it is likely.
+ * the rent. `possible`: it may become something, and counts as far as it is likely. An expense is only `possible` as long
+ * as it is a forecast.
  */
 export type Certainty = "done" | "fixed" | "possible";
 
@@ -38,6 +39,8 @@ export interface OutlookEntry {
   isOverdue: boolean;
   /** Comes again and again. */
   isRecurring: boolean;
+  /** Nobody has sent a bill for it yet. */
+  isForecast: boolean;
   category: string | null;
   companyId: string | null;
 }
@@ -121,8 +124,29 @@ export function outlook(
 }
 
 /** What is late can only come from now on. */
-export const dayThatCounts = ({ on, certainty }: OutlookEntry, today: string) =>
-  on === null || (certainty !== "done" && on < today) ? today : on;
+export const dayThatCounts = (
+  { on, certainty, isForecast, isRecurring }: OutlookEntry,
+  today: string,
+) => {
+  if (on === null) return today;
+  // What a month costs is spent in that month, also if its bill is missing. Otherwise all of them would pile up now.
+  if (isForecast && isRecurring) return on;
+  return certainty !== "done" && on < today ? today : on;
+};
+
+/** A guess that still stands: what was paid is none any more. */
+export const isForecast = (data: Row<"income" | "expense">["data"]) =>
+  "isForecast" in data && data.isForecast && !data.paidOn;
+
+/** Forecasts for one time that have a bill by now, whatever day it is for. */
+export const billedForecasts = (expenses: readonly Row<"expense">[]): ReadonlySet<string> => {
+  const billed = new Set(expenses.flatMap(({ data }) => data.recurringId ?? []));
+  return new Set(
+    expenses
+      .filter(({ id, data }) => isForecast(data) && !data.rhythm && billed.has(id))
+      .map(({ id }) => id),
+  );
+};
 
 /** A draft is worth only as much as what it is for: nobody has agreed to it yet if it stands alone. */
 function isAgreed({ proposalId, incomeId }: Row<"invoice">["data"], data: OutlookData) {
@@ -146,6 +170,7 @@ function entriesOfInvoices(all: OutlookData, today: string): OutlookEntry[] {
       title: data.title,
       probability: 100,
       isRecurring: false,
+      isForecast: false,
       category: null,
       companyId: data.companyId,
     };
@@ -221,6 +246,7 @@ export function invoicedIncomes(invoices: readonly Row<"invoice">[]): ReadonlySe
 
 function entriesOfMovements(data: OutlookData, end: string, today: string): OutlookEntry[] {
   const invoiced = invoicedIncomes(data.invoice);
+  const billed = billedForecasts(data.expense);
   return (["income", "expense"] as const).flatMap((type) => {
     const rows: readonly (Row<"income"> | Row<"expense">)[] = data[type];
     const replaced = new Set([
@@ -233,23 +259,25 @@ function entriesOfMovements(data: OutlookData, end: string, today: string): Outl
       if (passesThrough(data.category)) return [];
       const full = data.amount - data.tax;
       const { probability, rhythm, settledUntil } = data;
+      const isGuess = isForecast(data);
       const entryOf = (on: string, isPaid: boolean): OutlookEntry => ({
         id,
         type,
         direction: type === "income" ? "in" : "out",
         title: data.title,
-        certainty: isPaid ? "done" : probability === 100 ? "fixed" : "possible",
+        certainty: isPaid ? "done" : probability === 100 && !isGuess ? "fixed" : "possible",
         amount: isPaid ? full : Math.round((full * probability) / 100),
         full,
         probability,
         on,
-        isOverdue: !isPaid && on < today,
+        isOverdue: !isPaid && !isGuess && on < today,
         isRecurring: rhythm !== null || data.recurringId !== null,
+        isForecast: !isPaid && isGuess,
         category: data.category,
         companyId: data.companyId,
       });
       if (!rhythm) {
-        if (type === "income" && invoiced.has(id)) return [];
+        if (invoiced.has(id) || billed.has(id)) return [];
         return [entryOf(data.paidOn ?? data.dueOn, data.paidOn !== null)];
       }
       return datesOf({ startsOn: data.dueOn, endsOn: data.endsOn, rhythm }, end)
@@ -352,6 +380,7 @@ const chancesOf = ({ once, times, ...chance }: Chance): OutlookEntry[] =>
       on,
       isOverdue: false,
       isRecurring,
+      isForecast: false,
       category: null,
     }),
   );

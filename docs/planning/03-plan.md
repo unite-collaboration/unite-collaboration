@@ -124,12 +124,15 @@ Verlauf, Dateien, Anwesenheit, Benachrichtigungen und Agents fragen alle dort na
 - **Einnahmen und Ausgaben:** `income` und `expense`, einmalig oder mit `rhythm`. Eine Regel speichert keine einzelnen Termine. Nur ein
   Termin, der anders ausfällt, bekommt einen eigenen Eintrag und ersetzt ihn. Betrag 0 lässt ihn aus. Der Kontostand ist entfallen: Er sagt
   nichts darüber, ob die Einnahmen reichen, und niemand trägt ihn regelmäßig ein.
+- **Prognosen:** Womit gerechnet wird, ist eine Ausgabe mit `isForecast`, einmal oder regelmäßig. Die Rechnung ist ein eigener Eintrag und ersetzt sie, bei
+  Regelmäßigem nur diesen einen Termin. So bleibt sichtbar, was geplant war, und ohne die Rechnung gilt wieder die Prognose. Bei Einnahmen
+  übernehmen das Chancen und Angebote.
 - **Belege:** eine Ausgabe und eine angehängte Datei. Einlesen und mit der Bank abgleichen macht Claude über MCP, ohne eigene Funktion. Was sich nicht
   zuordnen lässt, wird eine Aufgabe.
 - **Rechnungen (Österreich):** Pflichtangaben nach § 11 UStG, Nummern lückenlos vom Server beim Stellen, danach unveränderlich, Storno statt
   Löschen, sieben Jahre aufbewahrt (§ 132 BAO). E-Rechnung nach EN 16931 im PDF/A-3 (Factur-X, auch ZUGFeRD). Verpflichtend ist sie derzeit nur gegenüber
-  dem Bund, innerhalb der EU ab Juli 2030 (ViDA). Verschickt wird selbst, nicht aus unite. Eine Registrierkasse und ein Export für die Steuerberatung
-  gehören vorerst nicht dazu.
+  dem Bund, innerhalb der EU ab Juli 2030 (ViDA). Verschickt wird selbst, nicht aus unite. Eine Registrierkasse gehört
+  nicht dazu. Die Unterlagen für die Steuerberatung stellt Claude über MCP zusammen, eine eigene Funktion gibt es dafür nicht.
 - **Kategorien:** fest wie alle Felder, dürfen leer sein.
 - **IDs** sind UUIDs. Geräte vergeben sie offline selbst, die Datenbank speichert 16 Byte.
 - **Proposals:** Fortlaufende Nummer vom Server, Lücken werden nie gefüllt. Rabatt in Prozent auf alle

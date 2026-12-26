@@ -1,25 +1,29 @@
 import {
   amountsOfInvoice,
+  billedForecasts,
   datesOf,
   invoicedIncomes,
+  isForecast,
   openOf,
   paymentRhythms,
   receivedOf,
 } from "@unite/contracts";
 import { useMemo } from "react";
 import { nameOfOption } from "@/lib/fields";
-import { dayOfMoney, type Invoice, isInvoice, type Movement } from "@/lib/finances";
+import { dayOfMoney, type Invoice, isInvoice, isMovement, type Movement } from "@/lib/finances";
 import { locale, t } from "@/lib/i18n";
 import { titleOf } from "@/lib/links";
 import { useList } from "./use-sync";
 import { useToday } from "./use-today";
 
-export type MoneyView = "" | "done" | "regular" | "invoices";
+export type MoneyView = "" | "done" | "regular" | "forecast" | "invoices";
 
 export interface MoneyRow {
   entity: Movement | Invoice;
   /** With VAT, because that is what is on the account. */
   amount: number;
+  /** The day it is about: of a forecast, the first one without a bill. */
+  day: string;
 }
 
 export interface MoneyGroup {
@@ -46,6 +50,11 @@ export function useMoneyList(
   const items = useList("line_item");
   const groups = useMemo(() => {
     const invoiced = invoicedIncomes(invoices);
+    const billed = type === "expense" ? billedForecasts(expensesIn(movements)) : new Set<string>();
+    const replaced = replacedDates(movements);
+    const dayIn = (entity: Movement | Invoice) =>
+      (view === "forecast" && isMovement(entity) && nextDateOf(entity, replaced, today)) ||
+      dayOf(entity, view);
     const amountOf = (entity: Movement | Invoice) => {
       if (!isInvoice(entity)) return entity.data.amount;
       const { data } = entity;
@@ -64,7 +73,11 @@ export function useMoneyList(
       }
       const { rhythm, paidOn } = entity.data;
       if (view === "regular") return rhythm !== null;
-      if (rhythm !== null || view === "invoices") return false;
+      if (view === "forecast") {
+        if (!isForecast(entity.data) || billed.has(entity.id)) return false;
+        return !rhythm || nextDateOf(entity, replaced, today) !== undefined;
+      }
+      if (rhythm !== null || view === "invoices" || isForecast(entity.data)) return false;
       // Its invoice stands for it.
       if (view === "") return !paidOn && !invoiced.has(entity.id);
       return paidOn !== null;
@@ -79,13 +92,13 @@ export function useMoneyList(
         const text = `${titleOf(entity)} ${number}`.toLowerCase();
         return words.every((word) => text.includes(word));
       })
-      .map((entity) => ({ entity, amount: amountOf(entity), day: dayOf(entity, view) }));
+      .map((entity) => ({ entity, amount: amountOf(entity), day: dayIn(entity) }));
     const isNewestFirst = view === "done" || view === "invoices";
     rows.sort((a, b) => (isNewestFirst ? b.day.localeCompare(a.day) : a.day.localeCompare(b.day)));
 
     const found = new Map<string, MoneyGroup>();
-    for (const { day, ...row } of rows) {
-      const { id, title, isLate = false } = groupOf(row.entity, day, view, today);
+    for (const row of rows) {
+      const { id, title, isLate = false } = groupOf(row.entity, row.day, view, today);
       const group = found.get(id) ?? { id, title, isLate, rows: [], sum: 0 };
       group.rows.push(row);
       group.sum += row.amount;
@@ -95,7 +108,7 @@ export function useMoneyList(
     if (view !== "regular") return all;
     const rank = ({ id }: MoneyGroup) => (paymentRhythms as readonly string[]).indexOf(id);
     return all.sort((a, b) => rank(a) - rank(b));
-  }, [movements, invoices, items, view, category, find, today]);
+  }, [type, movements, invoices, items, view, category, find, today]);
   return { groups, isEmpty: !movements.length && !invoices.length };
 }
 
@@ -116,10 +129,21 @@ function groupOf(entity: Movement | Invoice, day: string, view: MoneyView, today
   }
   if (isInvoice(entity) && entity.data.status === "draft")
     return { id: "draft", title: t("Drafts") };
+  if (view === "forecast" && day <= today) return { id: "missing", title: t("Bill is missing") };
   if (view === "" && day < today) return { id: "late", title: t("Overdue"), isLate: true };
   const month = day.slice(0, 7);
   return { id: month, title: monthName(`${month}-01`) };
 }
+
+const expensesIn = (movements: readonly Movement[]) =>
+  movements.filter((each) => each.type === "expense");
+
+const replacedDates = (movements: readonly Movement[]): ReadonlySet<string> =>
+  new Set(
+    movements.flatMap(({ data }) =>
+      data.recurringId ? [`${data.recurringId} ${data.recurringOn}`] : [],
+    ),
+  );
 
 /** Dates that have an invoice or an entry of their own: that says how it stands with them. */
 export function useReplacedDates(type: "income" | "expense"): ReadonlySet<string> {
@@ -129,9 +153,7 @@ export function useReplacedDates(type: "income" | "expense"): ReadonlySet<string
     () =>
       new Set([
         ...(type === "income" ? invoicedIncomes(invoices) : []),
-        ...movements.flatMap(({ data }) =>
-          data.recurringId ? [`${data.recurringId} ${data.recurringOn}`] : [],
-        ),
+        ...replacedDates(movements),
       ]),
     [type, movements, invoices],
   );

@@ -22,10 +22,12 @@ import {
 import { useOwnActor } from "@/hooks/use-own-actor";
 import { appLink, canOpenApp, isInApp, showAccounts } from "@/lib/app";
 import { t } from "@/lib/i18n";
+import { type PlaceName, places, secondary } from "@/lib/navigation";
 import { Person } from "./presence";
 import { SignOutDialog, useSignOut } from "./sign-out-dialog";
 
-export function NavUser() {
+/** Who is signed in, and behind it whatever is seldom needed. */
+export function NavUser({ current }: { current: PlaceName }) {
   const { isMobile, setOpenMobile } = useSidebar();
   const user = useOwnActor();
   const signOut = useSignOut();
@@ -35,7 +37,14 @@ export function NavUser() {
       <SidebarMenuItem>
         <DropdownMenu>
           <DropdownMenuTrigger
-            render={<SidebarMenuButton size="lg" className="aria-expanded:bg-muted" />}
+            render={
+              <SidebarMenuButton
+                size="lg"
+                // As these places are in here, it says where somebody is.
+                isActive={secondary.includes(current)}
+                className="aria-expanded:bg-muted"
+              />
+            }
           >
             <Person actor={user} size="default" />
             <span className="flex-1 truncate font-medium">{user.name}</span>
@@ -53,6 +62,20 @@ export function NavUser() {
                 <UserIcon />
                 {t("Account")}
               </DropdownMenuItem>
+              {secondary.map((name) => {
+                const { title, icon: Icon } = places[name];
+                return (
+                  <DropdownMenuItem
+                    key={name}
+                    render={
+                      <a href={`/${name}`} aria-current={name === current ? "page" : undefined} />
+                    }
+                  >
+                    <Icon />
+                    {title}
+                  </DropdownMenuItem>
+                );
+              })}
               {canOpenApp() && (
                 <DropdownMenuItem onClick={() => location.assign(appLink())}>
                   <AppWindowIcon />

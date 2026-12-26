@@ -32,6 +32,7 @@ const expenseViews: View[] = [
   { id: "", title: t("Outstanding") },
   { id: "done", title: t("Paid") },
   { id: "regular", title: t("Regular") },
+  { id: "forecast", title: t("Forecast") },
 ];
 
 /** The rest of an invoice is on its page. */
@@ -61,22 +62,37 @@ export function IncomePage() {
 }
 
 /** What has to be paid, once or again and again. The bill is attached to it. */
-export const ExpensesPage = () => (
-  <MoneyPage
-    type="expense"
-    views={expenseViews}
-    usual=""
-    actions={
-      <>
-        <AskClaude about="receipts" />
-        <CreateButton type="expense" />
-      </>
-    }
-    empty={t(
-      "Note what you pay, once or every month, and attach the bill. With Claude, it is enough to give it the files.",
-    )}
-  />
-);
+export function ExpensesPage() {
+  const isForecast = new URLSearchParams(useAddress().query).get("view") === "forecast";
+  return (
+    <MoneyPage
+      type="expense"
+      views={expenseViews}
+      usual=""
+      actions={
+        <>
+          <AskClaude about="receipts" />
+          {isForecast ? (
+            <CreateButton
+              key="forecast"
+              type="expense"
+              title={t("New forecast")}
+              description={t(
+                "About what it will cost, once or again and again. It counts until the bill is there.",
+              )}
+              suggest={{ isForecast: "true" }}
+            />
+          ) : (
+            <CreateButton type="expense" />
+          )}
+        </>
+      }
+      empty={t(
+        "Note what you pay, once or every month, and attach the bill. With Claude, it is enough to give it the files.",
+      )}
+    />
+  );
+}
 
 function CreateOther() {
   const [isOpen, setIsOpen] = useState(false);
@@ -173,12 +189,16 @@ const nothing: Record<"income" | "expense", Record<MoneyView, string>> = {
     "": t("Nobody owes you anything right now."),
     done: t("Nothing has come in yet."),
     regular: t("Nothing comes in again and again. Choose how often when you add an income."),
+    forecast: "",
     invoices: t("No invoices yet."),
   },
   expense: {
     "": t("Everything is paid."),
     done: t("Nothing has been paid yet."),
     regular: t("Nothing has to be paid again and again. Choose how often when you add an expense."),
+    forecast: t(
+      "Nothing is expected. Add what you will spend, such as about 200 every month for servers. Each bill then takes the place of its forecast.",
+    ),
     invoices: "",
   },
 };

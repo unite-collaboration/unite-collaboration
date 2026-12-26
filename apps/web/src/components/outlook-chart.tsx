@@ -5,7 +5,8 @@ import { type ChartConfig, ChartContainer, ChartTooltip } from "@/components/ui/
 import { add } from "@/hooks/use-outlook";
 import { useMoney } from "@/hooks/use-settings";
 import { useToday } from "@/hooks/use-today";
-import { locale, t } from "@/lib/i18n";
+import { nameOfMonth as nameOf } from "@/lib/fields";
+import { t } from "@/lib/i18n";
 
 const chartConfig = {
   out: { label: t("Expenses"), color: "var(--muted-foreground)" },
@@ -36,20 +37,12 @@ function LineKey({ name }: { name: Series }) {
 }
 const DASHES = "3 5";
 
-const nameOf = (day: string, month: "short" | "long") =>
-  new Date(`${day}T00:00:00`).toLocaleDateString(locale, {
-    month,
-    ...(month === "long" && { year: "numeric" }),
-  });
-
-interface OutlookChartProps {
-  months: readonly OutlookMonth[];
-  /** Whether each month also has everything before it, so that the lines show if it is enough so far. */
-  isSum?: boolean;
-}
-
-/** What is sure to come in and what may, against what goes out. After the block `chart-area-interactive` of shadcn. */
-export default function OutlookChart({ months, isSum = false }: OutlookChartProps) {
+/**
+ * What is sure to come in and what may, against what goes out. Each month also has everything before it, so that the
+ * lines show if it is enough so far: from one month to the next, single amounts would only jump. After the block
+ * `chart-area-interactive` of shadcn.
+ */
+export default function OutlookChart({ months }: { months: readonly OutlookMonth[] }) {
   const id = useId();
   const money = useMoney();
   const thisMonth = `${useToday().slice(0, 7)}-01`;
@@ -57,7 +50,7 @@ export default function OutlookChart({ months, isSum = false }: OutlookChartProp
   const rows = months.map(({ from, in: income, out }) => {
     const fixed = income.done + income.fixed;
     const row = { fixed, all: fixed + income.possible, out: add(out) };
-    if (isSum) for (const name of names) row[name] = before[name] += row[name];
+    for (const name of names) row[name] = before[name] += row[name];
     return { from, ...row };
   });
   return (

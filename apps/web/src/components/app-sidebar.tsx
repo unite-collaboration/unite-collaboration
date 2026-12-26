@@ -1,26 +1,20 @@
-import { SearchIcon } from "lucide-react";
 import { type ComponentProps, useEffect } from "react";
-import { Kbd } from "@/components/ui/kbd";
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
 import { useNews } from "@/hooks/use-news";
-import { t } from "@/lib/i18n";
 import { placeOf } from "@/lib/navigation";
 import { useAddress, useRoute } from "@/lib/route";
 import { NavMain } from "./nav-main";
-import { NavSecondary } from "./nav-secondary";
+import { NavPersonal } from "./nav-personal";
 import { NavUser } from "./nav-user";
 
-/** After the block `sidebar-07` of shadcn, with the header and the second menu of `sidebar-08`. */
+/** After the block `sidebar-07` of shadcn, with a row of icons at the top as in Notion. */
 export function AppSidebar({
   onSearch,
   ...props
@@ -35,27 +29,16 @@ export function AppSidebar({
   const news = useNews();
   return (
     <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader className="h-16 justify-center">
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton variant="outline" tooltip={t("Search")} onClick={onSearch}>
-              <SearchIcon />
-              <span>{t("Search")}</span>
-              <Kbd className="ml-auto group-data-[collapsible=icon]:hidden">
-                {/Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘K" : "Ctrl K"}
-              </Kbd>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+      {/* As high as the header of the page beside it, or as high as it needs where they are one below the other. */}
+      <SidebarHeader className="min-h-16 justify-center">
+        <NavPersonal current={current} news={news} onSearch={onSearch} />
       </SidebarHeader>
       {/* Folded, it scrolls as well: otherwise the last places are out of reach on a small screen. */}
       <SidebarContent className="gap-0 group-data-[collapsible=icon]:overflow-x-hidden group-data-[collapsible=icon]:overflow-y-auto">
-        <NavMain current={current} news={news} />
+        <NavMain current={current} />
       </SidebarContent>
       <SidebarFooter>
-        {/* Not where the rest scrolls: on a low screen, nobody would find the settings. */}
-        <NavSecondary current={current} className="p-0" />
-        <NavUser />
+        <NavUser current={current} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

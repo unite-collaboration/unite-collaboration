@@ -1,4 +1,4 @@
-import { addDays, datesOf } from "@unite/contracts";
+import { addDays, datesOf, isForecast } from "@unite/contracts";
 import type { Movement } from "@/lib/finances";
 import { useClient, useList } from "./use-sync";
 import { useToday } from "./use-today";
@@ -22,14 +22,16 @@ export function useDates({ id, type, data }: Movement) {
   const dates = rhythm ? datesOf({ rhythm, startsOn, endsOn }, addDays(today, AHEAD_DAYS)) : [];
   const open = dates
     .filter((on) => !data.settledUntil || on > data.settledUntil)
-    .slice(0, MAX_DATES)
     .map((on) => ({
       on,
       isDue: on <= today,
       /** What replaces this date. */
       single: own.find((each) => each.data.recurringOn === on),
       invoice: invoices.find((each) => each.data.incomeOn === on),
-    }));
+    }))
+    // A forecast is done with a date as soon as there is a bill, which is a record of its own.
+    .filter(({ isDue, single }) => !(isDue && single && isForecast(data)))
+    .slice(0, MAX_DATES);
   return {
     open,
     /** Dates are settled one after the other, so this is about the first one that is open. */

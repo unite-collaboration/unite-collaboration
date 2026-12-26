@@ -399,7 +399,9 @@ const movement = {
     ),
   recurringId: id
     .nullable()
-    .describe("The one with a rhythm of which this is a single date, with its own bill or amount"),
+    .describe(
+      "The one with a rhythm of which this is a single date, with its own bill or amount. Or the forecast that this bill takes the place of",
+    ),
   recurringOn: day
     .nullable()
     .describe("The date of the other one that this one replaces. Amount 0 skips it."),
@@ -422,6 +424,11 @@ const expenseFields = z.strictObject({
   title: line,
   category: z.enum(expenseCategories).nullable(),
   ...movement,
+  isForecast: z
+    .boolean()
+    .describe(
+      "Only a guess of what it will cost, once or again and again, until there is a bill. The bill is an expense of its own, with this one as recurringId and its dueOn, or one of its dates, as recurringOn, and takes its place.",
+    ),
   billedOn: day.nullable().describe("Date on the bill"),
   reference: shortText.describe("Number of the bill"),
   companyId: id.nullable().describe("Who gets the money"),
@@ -912,7 +919,7 @@ export const entityDefinitions = {
   expense: {
     create: expenseFields.partial().required({ title: true, amount: true, dueOn: true }),
     update: expenseFields.partial(),
-    defaults: { ...movementDefaults, billedOn: null, reference: "" },
+    defaults: { ...movementDefaults, isForecast: false, billedOn: null, reference: "" },
   },
   invoice: {
     // It has no line items yet, so it cannot be more than a draft.

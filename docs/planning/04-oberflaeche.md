@@ -46,20 +46,21 @@ Dokumente.
 ## Navigation
 
 Die Seitenleiste zeigt nur Orte, keine Einträge: Projekte und Dokumente direkt darin haben wir ausprobiert und verworfen.
-Papierkorb und Einstellungen stehen fest unten, auch wenn der Rest nicht ganz auf den Bildschirm passt.
+Mit Namen steht dort nur der Inhalt. Darüber ist eine einzige Zeile aus Symbolen, wie bei Notion: links Heute, Eingang und Nachrichten, rechts die
+Suche. Was offen ist, klappt auf und zeigt seinen Namen, bei den anderen erscheint er unter der Maus. Ein eigenes Suchfeld darüber und gleichmäßig verteilte
+Symbole haben wir ausprobiert: Sie wirkten verloren. Einstellungen und Papierkorb sind im eigenen Menü ganz unten.
 
-| Gruppe        | Orte                                          | Frage dahinter                       |
-| ------------- | --------------------------------------------- | ------------------------------------ |
-| (ohne Namen)  | Today, Inbox, Messages                        | Was betrifft mich?                   |
-| **Work**      | Tasks, Projects, Goals, Meetings              | Woran arbeiten wir?                  |
-| **Knowledge** | Documents, Files                              | Was wissen wir?                      |
-| **Customers** | Companies, Contacts, Opportunities, Proposals | Für wen, und was kommt als Nächstes? |
-| **Finance**   | Overview, Income, Expenses                    | Reicht, was hereinkommt?             |
-| **Product**   | Ideas, Feedback                               | Was sollen wir bauen, und für wen?   |
-| (unten)       | Trash, Settings                               | Selten gebraucht                     |
+| Gruppe         | Orte                                          | Frage dahinter                       |
+| -------------- | --------------------------------------------- | ------------------------------------ |
+| (oben)         | Today, Inbox, Messages                        | Was betrifft mich?                   |
+| **Work**       | Tasks, Projects, Goals, Meetings              | Woran arbeiten wir?                  |
+| **Knowledge**  | Documents, Files                              | Was wissen wir?                      |
+| **Customers**  | Companies, Contacts, Opportunities, Proposals | Für wen, und was kommt als Nächstes? |
+| **Finance**    | Overview, Income, Expenses                    | Reicht, was hereinkommt?             |
+| **Product**    | Ideas, Feedback                               | Was sollen wir bauen, und für wen?   |
+| (eigenes Menü) | Settings, Trash                               | Selten gebraucht                     |
 
-Trash und Settings stehen unten, wenn Platz ist. Sonst scrollen sie mit, nach allen anderen. Nur die Suche oben und der
-eigene Name unten bleiben immer stehen.
+Die Zeile oben und der eigene Name unten bleiben immer stehen, der Rest scrollt.
 
 Die Suche (⌘K) führt zu jedem Ort und jedem Eintrag und legt Neues an. Orte und Neues stehen als Raster
 nebeneinander, damit alles ohne Scrollen zu sehen ist; die Pfeiltasten gehen in alle Richtungen. Treffer stehen untereinander.
@@ -67,7 +68,7 @@ nebeneinander, damit alles ohne Scrollen zu sehen ist; die Pfeiltasten gehen in 
 Hat eine Seite links eine eigene Spalte (Messages, Settings), steht dort oben der Name des Ortes mit dem Knopf für die
 Seitenleiste. Daneben steht nur, was gewählt ist.
 
-Im eigenen Menü gibt es nur das Konto und das Abmelden: Alles andere steht in den Settings.
+Im eigenen Menü sind das Konto, die Settings, der Trash und das Abmelden.
 
 ## Seiten
 
@@ -98,12 +99,12 @@ Im eigenen Menü gibt es nur das Konto und das Abmelden: Alles andere steht in d
 - **Opportunities** zeigen in Liste und Board den nächsten Schritt: die früheste offene Aufgabe dazu. Fehlt er, fällt das auf.
 - **Ideas** stehen nach der Zahl der verschiedenen Unternehmen, die dahinterstehen.
 - **Income und Expenses:** je eine Liste nach Fälligkeit, Überfälliges zuerst, jede Gruppe mit Summe. Einmaliges und Regelmäßiges unterscheidet ein Reiter, kein
-  Menüpunkt. Rechnungen stehen bei den Einnahmen. Bankexport und Belege gehen von hier als Aufgabe an den eigenen Claude.
+  Menüpunkt. Bei den Ausgaben zeigt „Prognose“, womit gerechnet wird, zuerst wofür die Rechnung fehlt. Rechnungen stehen bei den Einnahmen. Bankexport und Belege gehen von hier als Aufgabe an den eigenen Claude.
 - **Files** erkennt man am Bild, deshalb eine Galerie.
 - **Tabellen am Telefon:** werden zu Listen. Oben Titel und Betrag, darunter, was ausgefüllt ist. Sortiert und gefiltert wird
   dort hinter einem Knopf.
 - **Overview (Finance):** zuerst ein Satz, der die Frage beantwortet („Fixe Einnahmen decken 73 % der Ausgaben“), darunter Einnahmen als Balken in drei
-  Stufen (erhalten, fix, Potenzial schraffiert) über den Ausgaben. Und was übrig bleibt. Mehr steht dort nicht: Vier Kacheln mit denselben Zahlen haben wir ausprobiert und verworfen. Dann der Verlauf als drei Flächen mit Verlauf wie im Dashboard von shadcn (Ausgaben, fixe Einnahmen, mit Potenzial gestrichelt), pro Monat oder summiert, oder als Tabelle, und woraus die Summen bestehen: Potenzial, Fixes, das noch
+  Stufen (erhalten, fix, Potenzial schraffiert) über den Ausgaben. Und was übrig bleibt. Mehr steht dort nicht: Vier Kacheln mit denselben Zahlen haben wir ausprobiert und verworfen. Dann der Verlauf als drei Flächen mit Verlauf wie im Dashboard von shadcn (Ausgaben, fixe Einnahmen, mit Potenzial gestrichelt), immer summiert. Pro Monat sind es Balken, weil Linien zwischen einzelnen Monaten nur springen. Dazu eine Tabelle, und woraus die Summen bestehen: Potenzial, Fixes, das noch
   nicht da ist, und Ausgaben nach Kategorie. Ein Entwurf ist nur fix, wenn er zu etwas Vereinbartem gehört. Alles ohne Umsatzsteuer. Gewonnenes ohne Rechnung oder Plan wird genannt, sonst fehlte es still.
 - **Settings:** eine eigene Leiste mit zwei Gruppen: _Personal_ (nur für mich) und _Workspace_ (für alle).
 - **Trash:** eine Tabelle mit Typ, wer gelöscht hat und wie lange noch Zeit ist.

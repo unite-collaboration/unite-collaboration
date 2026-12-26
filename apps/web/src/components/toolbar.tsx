@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { t } from "@/lib/i18n";
 
@@ -16,19 +16,31 @@ interface ViewsProps {
 }
 
 /** Which part of a list is shown, or how. */
-export const Views = ({ views, current, onChange }: ViewsProps) => (
-  // Where there is too little room, they can be moved sideways.
-  <Tabs
-    value={current}
-    onValueChange={(id) => onChange(String(id))}
-    className="no-scrollbar min-w-0 overflow-x-auto"
-  >
-    <TabsList aria-label={t("View")} className="max-sm:*:px-1.5">
-      {views.map(({ id, title }) => (
-        <TabsTrigger key={id} value={id}>
-          {title}
-        </TabsTrigger>
-      ))}
-    </TabsList>
-  </Tabs>
-);
+export function Views({ views, current, onChange }: ViewsProps) {
+  const list = useRef<HTMLDivElement>(null);
+  // Whoever comes from a link has to see where they are. Only sideways: the page stays where it is.
+  useLayoutEffect(() => {
+    const chosen = list.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!list.current || !chosen) return;
+    const [frame, tab] = [list.current.getBoundingClientRect(), chosen.getBoundingClientRect()];
+    if (tab.left < frame.left) list.current.scrollLeft -= frame.left - tab.left;
+    else if (tab.right > frame.right) list.current.scrollLeft += tab.right - frame.right;
+  }, [current]);
+  return (
+    // Where there is too little room, they can be moved sideways.
+    <Tabs
+      ref={list}
+      value={current}
+      onValueChange={(id) => onChange(String(id))}
+      className="no-scrollbar min-w-0 overflow-x-auto"
+    >
+      <TabsList aria-label={t("View")} className="max-sm:*:px-1.5">
+        {views.map(({ id, title }) => (
+          <TabsTrigger key={id} value={id}>
+            {title}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
+  );
+}

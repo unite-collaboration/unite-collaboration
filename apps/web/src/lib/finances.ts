@@ -1,4 +1,11 @@
-import { buyerOf, dueDayOf, openAfterIssue, openOf, usualTaxCase } from "@unite/contracts";
+import {
+  buyerOf,
+  dueDayOf,
+  isForecast,
+  openAfterIssue,
+  openOf,
+  usualTaxCase,
+} from "@unite/contracts";
 import type { LocalEntity, SyncClient } from "@unite/sync";
 import { today } from "@/hooks/use-today";
 import type { Tone } from "./choices";
@@ -20,7 +27,9 @@ export const pdfOf = (id: string, isDownload = false) =>
 /** Whether somebody can say with one click that the money has come or gone. */
 export function canBePaid(entity: LocalEntity): boolean {
   if (isInvoice(entity)) return openOf(entity.data) > 0 && entity.data.kind !== "cancellation";
-  return isMovement(entity) && !entity.data.paidOn && !entity.data.rhythm;
+  return (
+    isMovement(entity) && !entity.data.paidOn && !entity.data.rhythm && !isForecast(entity.data)
+  );
 }
 
 export function markAsPaid(client: SyncClient, entity: LocalEntity) {
@@ -75,9 +84,16 @@ export function standingOf(entity: Movement | Invoice, on: string): Standing {
         : t("Paid {day}", { day: shortDay(paidOn) });
     return { text, tone: "green" };
   }
+  if (isForecast(entity.data)) return standingOfForecast(day, on);
   if (day < on) return late;
   return probability < 100 ? { text: t("{n}% likely", { n: probability }), tone: "amber" } : due;
 }
+
+/** Where a forecast stands: it waits for its bill from its day on, and nobody is late before there is one. */
+export const standingOfForecast = (day: string, on: string): Standing =>
+  day <= on
+    ? { text: t("Missing since {day}", { day: shortDay(day) }), tone: "amber" }
+    : { text: t("Expected {day}", { day: shortDay(day) }), tone: "gray" };
 
 /** What was sent stays, and can only be taken back with another invoice. */
 export const canBeCancelled = (entity: LocalEntity): entity is Invoice =>
