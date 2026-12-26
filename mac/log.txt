@@ -1,0 +1,81 @@
+On the screen: [("Window Server", (499.0, 420.0, 32.0, 32.0)), ("AutomationModeUI", (0.0, 0.0, 1024.0, 768.0)), ("Control Center", (793.0, 0.0, 31.0, 30.0)), ("Control Center", (824.0, 0.0, 42.0, 30.0)), ("Control Center", (866.0, 0.0, 158.0, 30.0)), ("Window Server", (0.0, 0.0, 1024.0, 30.0)), ("Dock", (0.0, 0.0, 1024.0, 768.0)), ("unite", (0.0, 31.0, 1024.0, 677.0)), ("Safari", (0.0, 31.0, 1024.0, 674.0))]
+On the screen: [("Window Server", (507.0, 423.0, 28.0, 40.0)), ("UserNotificationCenter", (382.0, 119.0, 260.0, 234.0)), ("AutomationModeUI", (0.0, 0.0, 1024.0, 768.0)), ("Control Center", (793.0, 0.0, 31.0, 30.0)), ("Control Center", (824.0, 0.0, 42.0, 30.0)), ("Control Center", (866.0, 0.0, 158.0, 30.0)), ("Window Server", (0.0, 0.0, 1024.0, 30.0)), ("Dock", (0.0, 0.0, 1024.0, 768.0)), ("unite", (0.0, 31.0, 1024.0, 677.0)), ("Safari", (0.0, 31.0, 1024.0, 674.0))]
+✔ Test asksTheServerWhatItIs() passed after 0.001 seconds.
+✔ Suite AddressTests passed after 0.009 seconds.
+✔ Suite DeepLinkTests passed after 0.754 seconds.
+✔ Test staysOnTheServer() passed after 0.001 seconds.
+✔ Test saysThatAnAppAsks() passed after 0.001 seconds.
+✔ Test opensOnlyTheWayBackToThisServerInTheWindowForSigningIn() passed after 0.001 seconds.
+✔ Test takesTheAnswerBackToTheServer() passed after 0.001 seconds.
+✔ Suite RouteTests passed after 0.001 seconds.
+✔ Test keepsTwoPeopleOnOneServerApart() passed after 4.684 seconds.
+✔ Test signsOutLaterIfTheServerCannotBeReached() passed after 0.072 seconds.
+✔ Test followsLinksToTheRightAccount() passed after 1.467 seconds.
+✔ Test staysSignedOutIfSomebodyClosesTheWindow() passed after 0.569 seconds.
+✔ Suite ServerTests passed after 6.796 seconds.
+✔ Test saysWhenAServerCannotBeReached() passed after 10.232 seconds.
+✔ Test run with 14 tests in 4 suites passed after 17.798 seconds.
+Test Case '-[UniteUITests.FlowTests testTwoAccounts]' started (Iteration 1 of 2).
+Test Case '-[UniteUITests.FlowTests testTwoAccounts]' passed (112.648 seconds).
+** TEST SUCCEEDED **
+--- the end of the log
+    t =   102.36s     Synthesize event
+    t =   102.50s     Wait for com.unite-collaboration.app to idle
+    t =   102.51s Waiting 20.0s for Button (First Match) to exist
+    t =   103.55s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   103.55s         Checking existence of `Button (First Match)`
+    t =   104.85s Added attachment named '22 new task'
+    t =   104.85s Click Button (First Match)[0.50, 0.50]
+    t =   104.86s     Wait for com.unite-collaboration.app to idle
+    t =   104.86s     Find the Button (First Match)
+    t =   104.93s     Check for interrupting elements affecting "Cancel" Button
+    t =   104.96s     Synthesize event
+    t =   104.97s         Find the "Cancel" Button
+    t =   105.03s         Find the "Cancel" Button
+    t =   105.50s     Wait for com.unite-collaboration.app to idle
+    t =   105.55s Waiting 10.0s for "Cancel" Button to not exist
+    t =   106.58s     Checking `Expect predicate `existsNoRetry == 0` for object "Cancel" Button`
+    t =   106.58s         Checking existence of `"Cancel" Button`
+    t =   106.71s Get number of matches for: Descendants matching type Window
+    t =   106.79s Type 'n' key with modifiers '⌘⇧' (0x12)
+    t =   106.79s     Wait for com.unite-collaboration.app to idle
+    t =   106.79s     Find the Target Application 'com.unite-collaboration.app'
+    t =   106.85s     Check for interrupting elements affecting "unite" Application
+    t =   106.85s     Synthesize event
+    t =   107.28s     Wait for com.unite-collaboration.app to idle
+    t =   108.34s Get number of matches for: Descendants matching type Window
+    t =   108.48s Waiting 60.0s for Switch (First Match) to exist
+    t =   109.48s     Checking `Expect predicate `existsNoRetry == 1` for object Switch (First Match)`
+    t =   109.48s         Checking existence of `Switch (First Match)`
+    t =   110.56s Added attachment named '23 another window'
+    t =   110.56s Click "Go" MenuBarItem
+    t =   110.56s     Wait for com.unite-collaboration.app to idle
+    t =   110.57s     Find the "Go" MenuBarItem
+    t =   110.68s     Check for interrupting elements affecting "Go" MenuBarItem
+    t =   110.68s     Synthesize event
+    t =   111.14s     Wait for com.unite-collaboration.app to idle
+    t =   112.23s Added attachment named '24 menu'
+    t =   112.23s Type '⎋' key (XCUIKeyboardKeyEscape) with no modifiers
+    t =   112.23s     Wait for com.unite-collaboration.app to idle
+    t =   112.23s     Find the Target Application 'com.unite-collaboration.app'
+    t =   112.32s     Check for interrupting elements affecting "unite" Application
+    t =   112.32s     Synthesize event
+    t =   112.34s     Wait for com.unite-collaboration.app to idle
+    t =   112.35s Tear Down
+Test Case '-[UniteUITests.FlowTests testTwoAccounts]' passed (112.648 seconds).
+Test Suite 'FlowTests' passed at 2026-12-26 12:55:34.411.
+	 Executed 1 test, with 0 failures (0 unexpected) in 112.648 (112.649) seconds
+Test Suite 'UniteUITests.xctest' passed at 2026-12-26 12:55:34.411.
+	 Executed 1 test, with 0 failures (0 unexpected) in 112.648 (112.649) seconds
+Test Suite 'All tests' passed at 2026-12-26 12:55:34.412.
+	 Executed 1 test, with 0 failures (0 unexpected) in 112.648 (112.650) seconds
+2026-12-26 12:55:35.173 xcodebuild[3441:14007] [MT] IDETestOperationsObserverDebug: 142.345 elapsed -- Testing started completed.
+2026-12-26 12:55:35.173 xcodebuild[3441:14007] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-26 12:55:35.173 xcodebuild[3441:14007] [MT] IDETestOperationsObserverDebug: 142.345 sec, +142.345 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/unite-collaboration/unite-collaboration/apps/apple/build/tests.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started

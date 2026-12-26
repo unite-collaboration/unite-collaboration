@@ -1,0 +1,31 @@
+getpwuid_r did not find a match for uid 501
+Filtering the log data using "subsystem == "com.unite-collaboration.app""
+Timestamp               Ty Process[PID:TID]
+2026-12-26 13:03:50.252 Df Unite[21881:febb] [com.unite-collaboration.app:page] Loaded
+2026-12-26 13:03:59.104 Df Unite[21881:febb] [com.unite-collaboration.app:page] Could not load: WebKitErrorDomain 102
+2026-12-26 13:04:05.025 Df Unite[21881:febb] [com.unite-collaboration.app:page] Loaded
+2026-12-26 13:04:08.923 Df Unite[21881:febb] [com.unite-collaboration.app:page] Loaded
+2026-12-26 13:04:09.313 Df Unite[21881:febb] [com.unite-collaboration.app:page] Could not load: WebKitErrorDomain 102
+2026-12-26 13:04:10.961 Df Unite[21881:febb] [com.unite-collaboration.app:page] Loaded
+2026-12-26 13:04:13.243 Df Unite[21881:febb] [com.unite-collaboration.app:page] Loaded
+2026-12-26 13:04:13.692 Df Unite[21881:febb] [com.unite-collaboration.app:page] Could not load: WebKitErrorDomain 102
+2026-12-26 13:04:14.167 Df Unite[21881:febb] [com.unite-collaboration.app:page] Loaded
+2026-12-26 13:04:15.406 Df Unite[21881:febb] [com.unite-collaboration.app:page] Loaded
+2026-12-26 13:04:15.772 Df Unite[21881:febb] [com.unite-collaboration.app:page] Could not load: WebKitErrorDomain 102
+2026-12-26 13:04:20.318 Df Unite[21881:febb] [com.unite-collaboration.app:page] Could not load: NSURLErrorDomain -1004
+2026-12-26 13:04:30.348 Df Unite[21881:febb] [com.unite-collaboration.app:page] Could not load: NSURLErrorDomain -999
+2026-12-26 13:06:45.628 Df Unite[28058:13de9] [com.unite-collaboration.app:page] Loaded
+2026-12-26 13:06:49.194 Df Unite[28058:13de9] [com.unite-collaboration.app:sign-in] The system asks whether to open the page for signing in
+2026-12-26 13:06:49.196 Df Unite[28058:13de9] [com.unite-collaboration.app:page] Could not load: WebKitErrorDomain 102
+2026-12-26 13:07:11.282 Df Unite[28058:13de9] [com.unite-collaboration.app:page] Loaded
+2026-12-26 13:07:43.763 Df Unite[28058:13de9] [com.unite-collaboration.app:page] Loaded
+2026-12-26 13:07:46.776 Df Unite[28058:13de9] [com.unite-collaboration.app:sign-in] The system asks whether to open the page for signing in
+2026-12-26 13:07:46.856 Df Unite[28058:13de9] [com.unite-collaboration.app:page] Could not load: WebKitErrorDomain 102
+2026-12-26 13:07:55.806 Df Unite[28058:13de9] [com.unite-collaboration.app:page] Loaded
+2026-12-26 13:08:27.905 Df Unite[32641:16b87] [com.unite-collaboration.app:page] Loaded
+2026-12-26 13:08:39.524 Df Unite[32966:16f16] [com.unite-collaboration.app:page] Loaded
+2026-12-26 13:09:22.767 Df Unite[34328:17cda] [com.unite-collaboration.app:page] Loaded
+2026-12-26 13:09:43.948 Df Unite[34328:17cda] [com.unite-collaboration.app:page] Loaded
+2026-12-26 13:10:12.225 Df Unite[34328:17cda] [com.unite-collaboration.app:notifications] Shown
+2026-12-26 13:10:25.914 Df Unite[36557:19257] [com.unite-collaboration.app:page] Loaded
+Child process terminated with signal 15: Terminated

@@ -1,0 +1,80 @@
+✔ Test asksTheServerWhatItIs() passed after 0.006 seconds.
+✔ Suite AddressTests passed after 0.793 seconds.
+✔ Suite DeepLinkTests passed after 9.270 seconds.
+✔ Test staysOnTheServer() passed after 0.001 seconds.
+✔ Test saysThatAnAppAsks() passed after 0.001 seconds.
+✔ Test opensOnlyTheWayBackToThisServerInTheWindowForSigningIn() passed after 0.001 seconds.
+✔ Test takesTheAnswerBackToTheServer() passed after 0.001 seconds.
+✔ Suite RouteTests passed after 0.504 seconds.
+2026-12-26 13:04:08.140763+0000 Unite[21881:67918] [com.apple.WebKit.WebContent] WebContent[22829] makeImagePlus:3799: *** ERROR: 'WEBP'-_reader->initImage[0] failed err=-50
+✔ Test keepsTwoPeopleOnOneServerApart() passed after 30.263 seconds.
+✔ Test signsOutLaterIfTheServerCannotBeReached() passed after 0.858 seconds.
+✔ Test followsLinksToTheRightAccount() passed after 2.327 seconds.
+✔ Test staysSignedOutIfSomebodyClosesTheWindow() passed after 1.200 seconds.
+✔ Suite ServerTests passed after 34.721 seconds.
+✔ Test saysWhenAServerCannotBeReached() passed after 14.424 seconds.
+✔ Test run with 14 tests in 4 suites passed after 59.716 seconds.
+Test Case '-[UniteUITests.FlowTests testTwoAccounts]' started (Iteration 1 of 2).
+Test Case '-[UniteUITests.FlowTests testTwoAccounts]' passed (333.646 seconds).
+** TEST SUCCEEDED **
+--- the end of the log
+    t =   308.83s     Wait for com.apple.springboard to idle
+    t =   308.85s     Find the Any (First Match)
+    t =   308.89s     Check for interrupting elements affecting "NotificationShortLookView" BannerNotification
+    t =   308.95s         Wait for com.unite-collaboration.app to idle
+    t =   309.29s     Synthesize event
+    t =   309.78s     Wait for com.apple.springboard to idle
+    t =   310.85s Waiting 30.0s for StaticText (First Match) to exist
+    t =   311.89s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =   311.90s         Checking existence of `StaticText (First Match)`
+    t =   313.21s Added attachment named '26 inbox of Mira'
+    t =   313.22s Open com.unite-collaboration.app with URL unite://localhost:3000/tasks
+    t =   313.22s     Launch com.unite-collaboration.app
+2026-12-26 13:10:20.240 xcodebuild[11517:39840] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-26 13:10:20.241 xcodebuild[11517:39840] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =   315.11s         Setting up automation session
+    t =   316.62s         Wait for com.unite-collaboration.app to idle
+    t =   319.19s Waiting 30.0s for Link (First Match) to exist
+    t =   320.28s     Checking `Expect predicate `existsNoRetry == 1` for object Link (First Match)`
+    t =   320.28s         Checking existence of `Link (First Match)`
+    t =   322.19s Press Link (First Match) for 1.0 seconds
+    t =   322.19s     Wait for com.unite-collaboration.app to idle
+    t =   322.20s     Find the Link (First Match)
+    t =   322.89s     Check for interrupting elements affecting "Order paper
+
+
+Mira Example" Link
+    t =   323.05s     Synthesize event
+    t =   324.30s     Wait for com.unite-collaboration.app to idle
+    t =   324.31s Waiting 10.0s for Any (First Match) to exist
+    t =   325.36s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   325.36s         Checking existence of `Any (First Match)`
+    t =   326.88s Added attachment named '27 menu of a task'
+    t =   326.88s Tap Any (First Match)
+    t =   326.88s     Wait for com.unite-collaboration.app to idle
+    t =   326.88s     Find the Any (First Match)
+    t =   327.37s     Check for interrupting elements affecting "Open page" MenuItem
+    t =   327.51s     Synthesize event
+    t =   327.82s     Wait for com.unite-collaboration.app to idle
+    t =   328.19s Waiting 10.0s for "Open page" MenuItem to not exist
+    t =   329.19s     Checking `Expect predicate `existsNoRetry == 0` for object "Open page" MenuItem`
+    t =   329.19s         Checking existence of `"Open page" MenuItem`
+    t =   332.09s Added attachment named '28 task'
+    t =   332.10s Tear Down
+Test Case '-[UniteUITests.FlowTests testTwoAccounts]' passed (333.646 seconds).
+Test Suite 'FlowTests' passed at 2026-12-26 13:10:40.550.
+	 Executed 1 test, with 0 failures (0 unexpected) in 333.646 (333.652) seconds
+Test Suite 'UniteUITests.xctest' passed at 2026-12-26 13:10:40.551.
+	 Executed 1 test, with 0 failures (0 unexpected) in 333.646 (333.653) seconds
+Test Suite 'All tests' passed at 2026-12-26 13:10:40.551.
+	 Executed 1 test, with 0 failures (0 unexpected) in 333.646 (333.654) seconds
+2026-12-26 13:10:42.469 xcodebuild[11517:39840] [MT] IDETestOperationsObserverDebug: 525.579 elapsed -- Testing started completed.
+2026-12-26 13:10:42.469 xcodebuild[11517:39840] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-26 13:10:42.469 xcodebuild[11517:39840] [MT] IDETestOperationsObserverDebug: 525.579 sec, +525.579 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/unite-collaboration/unite-collaboration/apps/apple/build/tests.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started

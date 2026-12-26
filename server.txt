@@ -1,0 +1,74 @@
+Standing in for Google on http://localhost:3001
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:41 PM [32m    LOG[39m [38;5;3m[NestFactory] [39m[32mStarting Nest application...[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:41 PM [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mDatabaseModule dependencies initialized[39m[38;5;3m +29ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:41 PM [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mAppModule dependencies initialized[39m[38;5;3m +2ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[WebSocketsController] [39m[32mLiveGateway subscribed to the "focus" message[39m[38;5;3m +74ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[WebSocketsController] [39m[32mLiveGateway subscribed to the "place" message[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mHealthController {/api/health}:[39m[38;5;3m +1ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/health, GET} route[39m[38;5;3m +2ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mSessionController {/api/session}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/session, GET} route[39m[38;5;3m +2ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/session/google, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/session/google/callback, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/session, DELETE} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mAccountController {/api/account}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/account, GET} route[39m[38;5;3m +2ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/account, PATCH} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/account, DELETE} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/account/joining, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/account/sessions, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/account/sessions, DELETE} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/account/sessions/:id, DELETE} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mPhotosController {/api}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/actors/:id/photo, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/account/photo, PUT} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/account/photo, DELETE} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mCorrespondenceController {/api/correspondence}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/correspondence/:id, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mPushController {/api/push}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/push, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/push, PUT} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/push, DELETE} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mInboxController {/api/inbox/:id}:[39m[38;5;3m +1ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/inbox/:id/done, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/inbox/:id/reply, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mSyncController {/api}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/sync/push, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/sync/pull, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/entities/:id/history, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/entities/:id/history/:version, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mFilesController {/api}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/blobs/:hash, PUT} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/uploads/:secret, PUT} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/uploads/:secret, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/downloads/:secret, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/files/:id/content, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/files/:id/preview, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mInvoicesController {/api/invoices}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/invoices/:id/pdf, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mSearchController {/api/search}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/search, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/search/related, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mAgentsController {/api/agent}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/agent, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/agent, PUT} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/agent/webhook, DELETE} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/agent/token, DELETE} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/agent/grants/:grantId, DELETE} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/agent/test, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/agent/requests/:requestId/retry, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/agent, DELETE} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mOAuthController {/api/oauth}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/oauth/authorize, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/oauth/question, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/oauth/answer, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/oauth/token, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/oauth/revoke, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mMetadataController {/api/.well-known}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/.well-known/oauth-protected-resource, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/.well-known/oauth-protected-resource/api/mcp, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/.well-known/oauth-authorization-server, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mMcpController {/api/mcp}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/mcp, ALL} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 3120  - [39m12/26/2026, 12:51:42 PM [32m    LOG[39m [38;5;3m[NestApplication] [39m[32mNest application successfully started[39m[38;5;3m +23ms[39m
+The S3 bucket cannot be reached (Error). Check the S3_ settings.

@@ -1,0 +1,81 @@
+✔ Test takesWhatPeopleType(text:address:) with 5 test cases passed after 0.093 seconds.
+✔ Test asksTheServerWhatItIs() passed after 0.005 seconds.
+✔ Suite AddressTests passed after 1.258 seconds.
+✔ Suite DeepLinkTests passed after 0.119 seconds.
+✔ Test staysOnTheServer() passed after 0.001 seconds.
+✔ Test saysThatAnAppAsks() passed after 0.001 seconds.
+✔ Test opensOnlyTheWayBackToThisServerInTheWindowForSigningIn() passed after 0.001 seconds.
+✔ Test takesTheAnswerBackToTheServer() passed after 0.001 seconds.
+✔ Suite RouteTests passed after 0.001 seconds.
+2026-12-26 13:18:12.126424+0000 Unite[43510:126978] [com.apple.WebKit.WebContent] WebContent[44106] makeImagePlus:3799: *** ERROR: 'WEBP'-_reader->initImage[0] failed err=-50
+✔ Test keepsTwoPeopleOnOneServerApart() passed after 90.323 seconds.
+✔ Test signsOutLaterIfTheServerCannotBeReached() passed after 1.176 seconds.
+✔ Test followsLinksToTheRightAccount() passed after 2.658 seconds.
+✔ Test staysSignedOutIfSomebodyClosesTheWindow() passed after 2.576 seconds.
+✔ Suite ServerTests passed after 96.738 seconds.
+✔ Test saysWhenAServerCannotBeReached() passed after 0.755 seconds.
+✔ Test run with 14 tests in 4 suites passed after 98.887 seconds.
+Test Case '-[UniteUITests.FlowTests testTwoAccounts]' started (Iteration 1 of 2).
+Test Case '-[UniteUITests.FlowTests testTwoAccounts]' passed (248.417 seconds).
+** TEST SUCCEEDED **
+--- the end of the log
+    t =   234.94s     Wait for com.unite-collaboration.app to idle
+    t =   234.95s Waiting 10.0s for Any (First Match) to exist
+    t =   235.99s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   235.99s         Checking existence of `Any (First Match)`
+    t =   237.63s Added attachment named '21 menu of a task'
+    t =   237.64s Tap Any (First Match)
+    t =   237.64s     Wait for com.unite-collaboration.app to idle
+    t =   237.64s     Find the Any (First Match)
+    t =   237.79s     Check for interrupting elements affecting "Open page" MenuItem
+    t =   237.88s         Wait for com.apple.springboard to idle
+    t =   237.98s Ignoring failure to get hierarchy for remote element in process 54296 (Error getting main window kAXErrorServerNotFound)
+    t =   237.98s Ignoring failure to get hierarchy for remote element in process 54296 (Error getting main window kAXErrorServerNotFound)
+    t =   237.99s     Synthesize event
+    t =   238.28s     Wait for com.unite-collaboration.app to idle
+    t =   238.88s Waiting 10.0s for "Open page" MenuItem to not exist
+    t =   239.95s     Checking `Expect predicate `existsNoRetry == 0` for object "Open page" MenuItem`
+    t =   239.95s         Checking existence of `"Open page" MenuItem`
+    t =   241.50s Added attachment named '22 task'
+    t =   241.50s Setting device orientation to Portrait
+    t =   241.51s     Device orientation changed to Portrait
+    t =   241.72s     Interface orientation changed to Portrait
+    t =   241.88s     Wait for com.unite-collaboration.app to idle
+    t =   241.90s     Wait for com.apple.springboard to idle
+    t =   243.16s Added attachment named '23 upright'
+    t =   243.17s Checking existence of `Any (First Match)`
+    t =   243.65s Checking existence of `Button (First Match)`
+    t =   244.06s Tap Button (First Match)
+    t =   244.06s     Wait for com.unite-collaboration.app to idle
+    t =   244.06s     Find the Button (First Match)
+    t =   244.24s     Check for interrupting elements affecting "Toggle Sidebar" Button
+    t =   244.34s         Wait for com.apple.springboard to idle
+    t =   244.39s Ignoring failure to get hierarchy for remote element in process 54296 (Error getting main window kAXErrorServerNotFound)
+    t =   244.39s Ignoring failure to get hierarchy for remote element in process 54296 (Error getting main window kAXErrorServerNotFound)
+    t =   244.40s     Synthesize event
+    t =   244.73s     Wait for com.unite-collaboration.app to idle
+    t =   244.79s Waiting 10.0s for Any (First Match) to exist
+    t =   245.82s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   245.82s         Checking existence of `Any (First Match)`
+    t =   246.00s Checking existence of `Any (First Match)`
+    t =   246.16s Checking existence of `Any (First Match)`
+    t =   246.40s Checking existence of `Any (First Match)`
+    t =   247.85s Added attachment named '24 sidebar over the page'
+    t =   247.85s Tear Down
+Test Case '-[UniteUITests.FlowTests testTwoAccounts]' passed (248.417 seconds).
+Test Suite 'FlowTests' passed at 2026-12-26 13:22:49.387.
+	 Executed 1 test, with 0 failures (0 unexpected) in 248.417 (248.421) seconds
+Test Suite 'UniteUITests.xctest' passed at 2026-12-26 13:22:49.388.
+	 Executed 1 test, with 0 failures (0 unexpected) in 248.417 (248.423) seconds
+Test Suite 'All tests' passed at 2026-12-26 13:22:49.388.
+	 Executed 1 test, with 0 failures (0 unexpected) in 248.417 (248.425) seconds
+2026-12-26 13:22:51.351 xcodebuild[39019:111754] [MT] IDETestOperationsObserverDebug: 420.551 elapsed -- Testing started completed.
+2026-12-26 13:22:51.352 xcodebuild[39019:111754] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-26 13:22:51.352 xcodebuild[39019:111754] [MT] IDETestOperationsObserverDebug: 420.551 sec, +420.550 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/unite-collaboration/unite-collaboration/apps/apple/build/tests.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
