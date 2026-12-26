@@ -38,7 +38,7 @@ export function NavPersonal({ current, news, onSearch }: NavPersonalProps) {
   });
   return (
     <nav aria-label={t("For you")}>
-      <SidebarMenu className="flex-row items-center gap-0.75 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-0">
+      <SidebarMenu className="flex-row items-center gap-0.75 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:items-start group-data-[collapsible=icon]:gap-0">
         {personal.map((name) => {
           const { title, icon: Icon } = places[name];
           const count = news[name] ?? 0;
