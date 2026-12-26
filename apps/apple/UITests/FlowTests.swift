@@ -308,7 +308,7 @@ final class FlowTests: XCTestCase {
       if isPhone {
         let profile = app.tabBars.buttons["Profile"]
         XCTAssert(profile.waitForExistence(timeout: 60), "Nobody is signed in")
-        press(profile)
+        press(profile, until: menu(of: name))
       }
     #endif
     XCTAssert(menu(of: name).waitForExistence(timeout: 60), "\(name) is not signed in")

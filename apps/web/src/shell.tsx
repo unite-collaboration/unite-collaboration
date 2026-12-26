@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useState } from "react";
 import { AppCommands } from "@/components/app-commands";
 import { AppSidebar } from "@/components/app-sidebar";
 import { Questions } from "@/components/questions";
@@ -72,7 +72,10 @@ function Frame() {
 
   return (
     <Questions>
-      <SidebarProvider defaultOpen={!document.cookie.includes("sidebar_state=false")}>
+      <SidebarProvider
+        defaultOpen={!document.cookie.includes("sidebar_state=false")}
+        style={{ "--sidebar-width-icon": "var(--rail)" } as CSSProperties}
+      >
         <AppSidebar onSearch={openSearch} />
         <AppCommands onSearch={openSearch} />
         <SidebarInset className="min-w-0">
