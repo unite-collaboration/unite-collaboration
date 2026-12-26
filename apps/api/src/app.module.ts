@@ -14,9 +14,12 @@ import { AgentsController } from "./agents/agents.controller.js";
 import { AgentsService } from "./agents/agents.service.js";
 import { GrantsService } from "./agents/grants.service.js";
 import { MetadataController, OAuthController } from "./agents/oauth.controller.js";
+import { CorrespondenceController } from "./correspondence/correspondence.controller.js";
+import { CorrespondenceService } from "./correspondence/correspondence.service.js";
 import { DatabaseModule } from "./database/database.module.js";
 import { DocumentsService } from "./documents/documents.service.js";
 import { FormerNotesService } from "./documents/former-notes.service.js";
+import { DownloadsService } from "./files/downloads.service.js";
 import { FilesController } from "./files/files.controller.js";
 import { FilesService } from "./files/files.service.js";
 import { StorageService } from "./files/storage.service.js";
@@ -53,6 +56,7 @@ import { SyncService } from "./sync/sync.service.js";
     SessionController,
     AccountController,
     PhotosController,
+    CorrespondenceController,
     PushController,
     InboxController,
     SyncController,
@@ -70,6 +74,7 @@ import { SyncService } from "./sync/sync.service.js";
     GoogleService,
     AccountsService,
     PhotosService,
+    CorrespondenceService,
     Limiter,
     MailService,
     PushService,
@@ -83,6 +88,7 @@ import { SyncService } from "./sync/sync.service.js";
     FilesService,
     InvoicesService,
     UploadsService,
+    DownloadsService,
     ModelService,
     SearchIndexService,
     SearchService,

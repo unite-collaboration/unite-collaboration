@@ -147,7 +147,11 @@ Verlauf, Dateien, Anwesenheit, Benachrichtigungen und Agents fragen alle dort na
   der Hauptaufgabe. Sie werden mit ihr gelöscht und wiederhergestellt und haben kein eigenes Projekt, sondern das der
   Hauptaufgabe. Ein Projekt zählt nur Hauptaufgaben.
 
-Bei Bedarf später: wiederkehrende Tasks.
+- **Wiederkehrende Tasks** (`rhythm`): Der nächste entsteht am Server, sobald der letzte erledigt ist, mit Text und Unteraufgaben. Es gibt also nie
+  zwei davon, und niemand wird benachrichtigt. Wird der erledigte wieder geöffnet, geht der nächste wieder weg, solange ihn niemand
+  angefasst hat. `previousId` verbindet die beiden.
+- **Vorlagen gibt es nicht.** Jedes Projekt ist eine: Seine Tasks lassen sich in ein anderes kopieren.
+- **Gespeicherte Ansichten** (`view`) sind eine Adresse mit Namen und gehören einer Person. Geteilt wird ein Link.
 
 ## Anmeldung
 
@@ -161,7 +165,9 @@ Bei Bedarf später: wiederkehrende Tasks.
 - **Der Name kommt von Google,** bei jeder Anmeldung neu.
 - **Eine Sitzung pro Gerät.** Geräte lassen sich einzeln abmelden und leeren dabei ihre Kopie.
 - **Beim Anmelden fragt Google auch nach E-Mail und Kalender:** E-Mails lesen, Kalender lesen, Termine mit Meet anlegen.
-  Jede Person kann davon weglassen, was sie will. Genutzt wird es erst in Phase 2.
+  Jede Person kann davon weglassen, was sie will. Gelesen wird erst, wenn
+  jemand einen Kontakt oder eine Firma öffnet, und nur mit den Adressen, die dort stehen. Gespeichert wird nichts, nicht einmal der Betreff. Jeder sieht zuerst nur das Eigene und
+  entscheidet selbst, ob die anderen es auch sehen. Was zwischen Mitgliedern ist, zeigt unite nie.
 - **Wer geht, wird mit `disable` gesperrt.** Ein gesperrtes Google-Konto allein beendet bestehende Sitzungen noch nicht.
 
 ## Benachrichtigungen

@@ -1,14 +1,25 @@
+import type { LocalEntity } from "@unite/sync";
+import { ListPlusIcon } from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { useList } from "@/hooks/use-sync";
 import { searchOf, useTasks } from "@/hooks/use-tasks";
 import { t } from "@/lib/i18n";
 import { countDone } from "@/lib/subtasks";
 import { AddTask } from "./add-task";
+import { CopyTasks } from "./copy-tasks";
 import { LinkButton } from "./link-button";
 import { RecordTable } from "./record-table";
 import { Section } from "./section";
 import { TaskBar } from "./task-progress";
 
 /** What there is to do in a project, and how far it has got. */
-export function ProjectTasks({ projectId }: { projectId: string }) {
+export function ProjectTasks({ project }: { project: LocalEntity }) {
+  const projectId = project.id;
+  const [isCopying, setIsCopying] = useState(false);
+  const hasOthers = useList("task").some(
+    ({ data }) => data.projectId && data.projectId !== projectId,
+  );
   const { tasks, add } = useTasks({ projectId });
   const done = countDone(tasks);
   return (
@@ -33,7 +44,22 @@ export function ProjectTasks({ projectId }: { projectId: string }) {
           />
         </>
       )}
-      <AddTask onAdd={add} />
+      <div className="flex flex-wrap gap-2">
+        <AddTask onAdd={add} />
+        {/* Later on, it is in the menu. */}
+        {tasks.length === 0 && hasOthers && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground"
+            onClick={() => setIsCopying(true)}
+          >
+            <ListPlusIcon data-icon="inline-start" />
+            {t("Copy from another project")}
+          </Button>
+        )}
+      </div>
+      {isCopying && <CopyTasks project={project} onClose={() => setIsCopying(false)} />}
     </Section>
   );
 }

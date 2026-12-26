@@ -55,8 +55,10 @@ export async function audienceOf(
   type: EntityType,
   id: string,
   data: EntityData,
+  author: Actor,
 ): Promise<string | null> {
   if (type === "conversation") return id;
+  if (type === "view") return personOf(author);
   if ("recipientId" in data) return data.recipientId;
   const wholes = linksOf({ type, data }).filter(({ kind }) => kind !== "link");
   if (!wholes.length) return null;

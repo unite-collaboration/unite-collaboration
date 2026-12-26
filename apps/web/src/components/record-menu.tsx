@@ -43,6 +43,7 @@ import type { Invoice } from "@/lib/finances";
 import { t } from "@/lib/i18n";
 import { CancelInvoice } from "./cancel-invoice";
 import { ChoiceIcon } from "./choice";
+import { CopyTasks } from "./copy-tasks";
 import { CreateDialog } from "./create-record";
 import { DayDialog, type DayToChoose } from "./day-dialog";
 import { HistoryDrawer } from "./history-drawer";
@@ -155,8 +156,9 @@ function useActions() {
   const [past, setPast] = useState<LocalEntity>();
   const [day, setDay] = useState<DayToChoose>();
   const [wrong, setWrong] = useState<Invoice>();
+  const [target, setTarget] = useState<LocalEntity>();
   return {
-    actionsOf: useRecordActions(setAdding, setPast, setDay, setWrong),
+    actionsOf: useRecordActions(setAdding, setPast, setDay, setWrong, setTarget),
     drawers: (
       <>
         {adding && (
@@ -164,6 +166,7 @@ function useActions() {
         )}
         {day && <DayDialog {...day} onClose={() => setDay(undefined)} />}
         {wrong && <CancelInvoice invoice={wrong} onClose={() => setWrong(undefined)} />}
+        {target && <CopyTasks project={target} onClose={() => setTarget(undefined)} />}
         {past && <HistoryDrawer id={past.id} onClose={() => setPast(undefined)} />}
       </>
     ),

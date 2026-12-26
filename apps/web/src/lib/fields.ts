@@ -115,6 +115,7 @@ const labelsOfType: Record<string, string> = {
 
 /** Where nothing says something as well. */
 const noneOf: Record<string, string> = {
+  "task.rhythm": "Once",
   "line_item.rhythm": "Once",
   "income.rhythm": "Once",
   "expense.rhythm": "Once",
@@ -198,9 +199,9 @@ export function isUseful({ name }: Pick<Field, "name">, data: EntityData): boole
       return !values.isForecast;
     case "isForecast":
       return !values.recurringId && !values.paidOn && !values.billedOn;
-    // One date of something that comes again and again.
+    // One date of something that comes again and again, or a step of a task that does.
     case "rhythm":
-      return !values.recurringId;
+      return !values.recurringId && !values.parentId;
     case "endsOn":
     case "settledUntil":
       return Boolean(values.rhythm);
@@ -243,7 +244,9 @@ export function isWorthShowing({ name }: Pick<Field, "name">, data: EntityData):
 export function labelFor({ name, label }: Field, data: EntityData) {
   if (name !== "dueOn") return label;
   if ("waitingFor" in data && data.status === "waiting") return translate("Ask again");
-  return "rhythm" in data && data.rhythm ? translate("First time") : label;
+  return "rhythm" in data && !("waitingFor" in data) && data.rhythm
+    ? translate("First time")
+    : label;
 }
 
 /** Whether a day needs its name next to it, where there is no column: only of a task or a project, everybody knows. */
@@ -375,6 +378,8 @@ export function describeDay(day: string, today: string): string {
 /** Words that mean something else on a button. */
 const optionNames: Record<string, string> = {
   open: "Not decided yet",
+  every_day: "Every day",
+  biweekly: "Every two weeks",
   vat: "VAT",
   standard: "With VAT",
   reverse_charge: "Reverse charge",

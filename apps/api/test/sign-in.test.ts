@@ -142,6 +142,7 @@ describe("signing in with Google", () => {
         email: user.email,
         permissions: ["read_mail", "read_calendars", "write_events"],
         emailAlerts: true,
+        sharesCorrespondence: false,
         language: "en",
         hasOwnPhoto: false,
         hasGooglePhoto: false,

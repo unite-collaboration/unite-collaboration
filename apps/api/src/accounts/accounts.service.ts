@@ -1,6 +1,6 @@
 import { ConflictException, Injectable } from "@nestjs/common";
 import { type Account, type AccountSettings, type Actor, personNameSchema } from "@unite/contracts";
-import { eq, inArray, or, sql } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { ActorsService } from "../actors/actors.service.js";
 import type { Database, Transaction } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
@@ -10,6 +10,9 @@ import { AccessService, revokeSessions } from "./access.service.js";
 import { type GoogleAccount, GoogleService, type Question, SignInError } from "./google.service.js";
 import { mayJoin } from "./members.js";
 import { PhotosService } from "./photos.service.js";
+
+/** Whoever comes back later decides anew what others see. */
+const NOTHING_ALLOWED = { refreshToken: null, permissions: [], sharesCorrespondence: false };
 
 /**
  * Who belongs to which Google account. Whoever `MEMBERS` lets in joins by signing in for the first time.
@@ -92,7 +95,7 @@ export class AccountsService {
   async find(actorId: string): Promise<Account | null> {
     const [found] = await this.db.select().from(account).where(eq(account.actorId, actorId));
     if (!found) return null;
-    const { email, googleId, permissions, emailAlerts, language } = found;
+    const { email, googleId, permissions, emailAlerts, sharesCorrespondence, language } = found;
     const photos = await this.db
       .select({ isOwn: actorPhoto.isOwn })
       .from(actorPhoto)
@@ -101,6 +104,7 @@ export class AccountsService {
       email,
       permissions: googleId ? permissions : null,
       emailAlerts,
+      sharesCorrespondence,
       language,
       hasOwnPhoto: photos.some(({ isOwn }) => isOwn),
       hasGooglePhoto: photos.some(({ isOwn }) => !isOwn),
@@ -124,7 +128,7 @@ export class AccountsService {
         throw new ConflictException("Somebody else uses this address");
       }
       const [found] = await tx.select().from(account).where(eq(account.actorId, actorId));
-      const change = { email, googleId: null, refreshToken: null, permissions: [] };
+      const change = { email, googleId: null, ...NOTHING_ALLOWED };
       await tx
         .insert(account)
         .values({ actorId, ...change })
@@ -132,6 +136,17 @@ export class AccountsService {
       return found?.refreshToken;
     });
     if (before) await this.google.giveBack(before);
+  }
+
+  /** They took back at Google what they had allowed. What they allowed again meanwhile stays. */
+  async forgetAccess(actorId: string, refreshToken: string) {
+    await this.db.transaction(async (tx) => {
+      await lockAccounts(tx);
+      await tx
+        .update(account)
+        .set({ refreshToken: null, permissions: [] })
+        .where(and(eq(account.actorId, actorId), eq(account.refreshToken, refreshToken)));
+    });
   }
 
   /** Ends everything somebody could still get in with, and what they allowed at Google. */
@@ -159,8 +174,7 @@ export class AccountsService {
       const agents = tx.select({ id: actor.id }).from(actor).where(eq(actor.ownerId, actorId));
       await tx.delete(agentGrant).where(inArray(agentGrant.agentId, agents));
       const [found] = await tx.select().from(account).where(eq(account.actorId, actorId));
-      const nothing = { refreshToken: null, permissions: [] };
-      await tx.update(account).set(nothing).where(eq(account.actorId, actorId));
+      await tx.update(account).set(NOTHING_ALLOWED).where(eq(account.actorId, actorId));
       await andThen(tx);
       return found?.refreshToken;
     });

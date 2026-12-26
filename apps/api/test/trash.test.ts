@@ -134,7 +134,7 @@ const pairs = allRelations
   )
   .filter(({ type, field }) => type !== "comment" || field === "targetId")
   // Only the server makes an invoice that cancels another one.
-  .filter(({ field }) => field !== "cancelsId");
+  .filter(({ field }) => field !== "cancelsId" && field !== "previousId");
 
 /**
  * They all follow one of three rules, so some of each are enough every day. `entities.test.ts` has a short

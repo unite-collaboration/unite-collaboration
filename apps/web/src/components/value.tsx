@@ -1,12 +1,13 @@
 import { displayName, type EntityDataByType, isOverdue, stepOfMeeting } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
-import { StarIcon } from "lucide-react";
+import { RepeatIcon, StarIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useActors, useClient, useEntity } from "@/hooks/use-sync";
 import { useNow, useToday } from "@/hooks/use-today";
-import { describeDay, describeValue, type Field } from "@/lib/fields";
+import { describeDay, describeValue, type Field, labelOf, nameOfOption } from "@/lib/fields";
 import { language, t } from "@/lib/i18n";
 import { readField } from "@/lib/lists";
+import { cn } from "@/lib/utils";
 import { Choice } from "./choice";
 import { Live, NamedPerson, Person } from "./presence";
 import { RecordBadge } from "./record-badge";
@@ -115,12 +116,18 @@ const Step = ({ meeting }: { meeting: Meeting }) => (
 const Day = ({ day }: { day: string }) => describeDay(day, useToday());
 
 function Due({ task, children }: { task: EntityDataByType["task"]; children: ReactNode }) {
-  return isOverdue(task, useToday()) ? (
-    <span className="text-destructive">
+  const isLate = isOverdue(task, useToday());
+  if (!isLate && !task.rhythm) return children;
+  return (
+    <span className={cn("whitespace-nowrap", isLate && "text-destructive")}>
       {children}
-      <span className="sr-only"> ({t("overdue")})</span>
+      {task.rhythm && (
+        <RepeatIcon
+          aria-label={`${labelOf("rhythm")}: ${nameOfOption(task.rhythm)}`}
+          className="ml-1 inline size-3.5 align-[-0.125em]"
+        />
+      )}
+      {isLate && <span className="sr-only"> ({t("overdue")})</span>}
     </span>
-  ) : (
-    children
   );
 }

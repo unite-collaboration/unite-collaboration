@@ -459,3 +459,42 @@ it("takes a file that was uploaded before", async () => {
   expect(await call("create_file", file)).toMatchObject({ data: { hash, size: 300_000 } });
   await expect(call("create_file", { ...file, text: "x" })).rejects.toThrow("exactly one");
 });
+
+it("gives out originals without a token, for as long as whoever asked may see them", async () => {
+  const { id } = await call<Entity>("create_file", {
+    name: "Beleg März.txt",
+    mimeType: "text/plain",
+    text: "27,40",
+  });
+  const draft = await call<Entity>("create_invoice", { title: "Poster" });
+  const task = await call<Entity>("create_task", { title: "Not a file" });
+  const plan = await call<{
+    files: { id: string; url: string; name?: string; mimeType: string }[];
+    missing: string[];
+  }>("create_download", { ids: [id, draft.id, task.id, id] });
+  expect(plan.missing).toEqual([task.id]);
+  expect(plan.files).toMatchObject([
+    { id, name: "Beleg März.txt", mimeType: "text/plain", size: 5 },
+    { id: draft.id, mimeType: "application/pdf" },
+  ]);
+  const [bill = "", pdf = ""] = plan.files.map(({ url }) => workspace.url + new URL(url).pathname);
+  // A connection may break, so it works again.
+  for (let time = 0; time < 2; time++) {
+    const answer = await fetch(bill);
+    expect(await answer.text()).toBe("27,40");
+    expect(answer.headers.get("content-disposition")).toContain("Beleg%20M%C3%A4rz.txt");
+  }
+  const printed = Buffer.from(await (await fetch(pdf)).arrayBuffer());
+  expect(printed.subarray(0, 5).toString()).toBe("%PDF-");
+  expect((await fetch(`${workspace.url}/api/downloads/guessed`)).status).toBe(404);
+
+  const disable = (at: string) =>
+    workspace.sql.query(`update actor set disabled_at = ${at} where id = $1`, [agent.actor.id]);
+  await disable("now()");
+  expect((await fetch(bill)).status).toBe(404);
+  await disable("null");
+  expect((await fetch(bill)).status).toBe(200);
+  await call("delete", { type: "file", id });
+  await call("erase", { type: "file", id });
+  expect((await fetch(bill)).status).toBe(404);
+});

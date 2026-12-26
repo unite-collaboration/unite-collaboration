@@ -6,8 +6,10 @@ import {
   CheckIcon,
   CircleDotIcon,
   CopyIcon,
+  CopyPlusIcon,
   HistoryIcon,
   LinkIcon,
+  ListPlusIcon,
   type LucideIcon,
   PanelRightOpenIcon,
   PanelTopOpenIcon,
@@ -19,6 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "@/components/ui/toast";
 import { canOpenWindows, isInApp } from "@/lib/app";
+import { copyTasks } from "@/lib/copy-tasks";
 import { describeDay, type Field, fieldOf, nameOfOption } from "@/lib/fields";
 import { canBeCancelled, canBePaid, type Invoice, isInvoice, markAsPaid } from "@/lib/finances";
 import { language, t } from "@/lib/i18n";
@@ -91,6 +94,8 @@ const additions: Partial<Record<EntityType, { type: EntityType; field?: string }
   proposal: [{ type: "task", field: "aboutId" }],
 };
 
+const isTask = (entity: LocalEntity): entity is LocalEntity<"task"> => entity.type === "task";
+
 export interface NewRecord {
   type: EntityType;
   preset?: Record<string, unknown>;
@@ -107,13 +112,15 @@ const icons: Partial<Record<Field["kind"], LucideIcon>> = {
 /**
  * What can be done with a record, in groups. The menu on its page and the one that opens with a right click
  * offer the same. `onNew` opens the drawer for something that belongs to it, `onHistory` that with its
- * earlier versions, `onDay` asks for any day, and `onCancel` whether an invoice should really be taken back.
+ * earlier versions, `onDay` asks for any day, `onCancel` whether an invoice should really be taken back,
+ * and `onCopyInto` from which other project tasks should be copied into this one.
  */
 export function useRecordActions(
   onNew: (record: NewRecord) => void,
   onHistory: (entity: LocalEntity) => void,
   onDay: (day: { entity: LocalEntity; field: Field }) => void,
   onCancel: (invoice: Invoice) => void,
+  onCopyInto: (project: LocalEntity) => void,
 ) {
   const client = useClient();
   const remove = useRemove();
@@ -176,6 +183,22 @@ export function useRecordActions(
   const copy = async (text: string, note: string) => {
     await navigator.clipboard.writeText(text);
     toast.add({ title: note });
+  };
+
+  const duplicate = async (task: LocalEntity<"task">) => {
+    const [made] = await copyTasks(client, [task], { days: 0 });
+    if (!made) return;
+    const note = toast.add({
+      type: "success",
+      title: t("“{title}” was duplicated", { title: titleOf(task) }),
+      actionProps: {
+        children: t("Show"),
+        onClick: () => {
+          navigate(hrefOf({ type: "task", id: made }));
+          toast.close(note);
+        },
+      },
+    });
   };
 
   /** `isOpen` leaves out what makes no sense on the page of the record itself. */
@@ -264,6 +287,26 @@ export function useRecordActions(
         }),
       ),
       [
+        ...(type === "project"
+          ? [
+              {
+                id: "copy-into",
+                label: t("Copy tasks from…"),
+                icon: ListPlusIcon,
+                run: () => onCopyInto(entity),
+              },
+            ]
+          : []),
+        ...(isTask(entity)
+          ? [
+              {
+                id: "duplicate",
+                label: t("Duplicate"),
+                icon: CopyPlusIcon,
+                run: () => duplicate(entity),
+              },
+            ]
+          : []),
         ...(type !== "conversation"
           ? [
               {

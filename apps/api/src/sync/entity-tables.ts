@@ -40,6 +40,7 @@ import {
   settings,
   task,
   transcript,
+  view,
 } from "../database/schema.js";
 
 export type EntityRow = typeof entity.$inferSelect;
@@ -66,6 +67,7 @@ const tables = {
   invoice,
   line_item: lineItem,
   settings,
+  view,
   conversation,
   participant,
   message,

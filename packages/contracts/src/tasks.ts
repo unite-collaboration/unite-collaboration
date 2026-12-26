@@ -1,5 +1,11 @@
-import { type Actor, type Entity, type EntityDataByType, taskStatuses } from "./entities.js";
-import { addDays } from "./money.js";
+import {
+  type Actor,
+  type Entity,
+  type EntityDataByType,
+  type TaskRhythm,
+  taskStatuses,
+} from "./entities.js";
+import { addDays, addMonths } from "./money.js";
 import { comparePositions } from "./order.js";
 
 type Task = Pick<Entity<"task">, "id" | "data">;
@@ -65,6 +71,8 @@ export function matchesTask(
   main?: Task,
 ): boolean {
   const { assigneeId, projectId, dueWithin } = filter;
+  // A step that was left open when something that comes again was done. The next time has the same one.
+  if (main?.data.rhythm && main.data.status === "done" && data.status !== "done") return false;
   if (assigneeId !== undefined && data.assigneeId !== assigneeId) return false;
   if (projectId !== undefined && (main ?? { data }).data.projectId !== projectId) return false;
   if (dueWithin === undefined) return true;
@@ -135,4 +143,29 @@ export function compareTasks(a: Task, b: Task): number {
     return (b.data.closedAt ?? "").localeCompare(a.data.closedAt ?? "");
   }
   return comparePositions(a, b);
+}
+
+const DAYS = { every_day: 1, weekly: 7, biweekly: 14 } as const;
+const MONTHS = { monthly: 1, quarterly: 3, yearly: 12 } as const;
+
+/**
+ * When something that comes again is due next: on the first of its days that is still ahead, so that nothing piles
+ * up after a holiday. Without a day, it counts from today. The last day of a month stays the last one.
+ */
+export function nextDueOn(dueOn: string | null, rhythm: TaskRhythm, today: string): string {
+  const from = dueOn ?? today;
+  const isLast = addDays(from, 1).endsWith("-01");
+  const dayAt = (count: number) => {
+    if (rhythm in DAYS) return addDays(from, count * DAYS[rhythm as keyof typeof DAYS]);
+    const months = count * MONTHS[rhythm as keyof typeof MONTHS];
+    if (!isLast) return addMonths(from, months);
+    return addDays(addMonths(`${from.slice(0, 7)}-01`, months + 1), -1);
+  };
+  let count = 1;
+  if (from < today && rhythm in DAYS) {
+    const passed = (Date.parse(today) - Date.parse(from)) / 86_400_000;
+    count = Math.floor(passed / DAYS[rhythm as keyof typeof DAYS]) + 1;
+  }
+  while (dayAt(count) <= today) count++;
+  return dayAt(count);
 }

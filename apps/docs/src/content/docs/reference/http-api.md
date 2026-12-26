@@ -69,15 +69,16 @@ cursor. Send back the `epoch` as well: if `reset` is true, drop what you have, b
 
 ## Files
 
-| Request                      | What it does                                                              |
-| ---------------------------- | ------------------------------------------------------------------------- |
-| `PUT /api/blobs/:hash`       | Uploads content as `application/octet-stream`, named by its SHA-256 hash  |
-| `PUT /api/uploads/:secret`   | Takes one file. The address is from `create_upload`, and is the access    |
-| `GET /api/uploads/:secret`   | How far an import is that was sent there                                  |
-| `GET /api/files/:id/content` | The content of a file. Parts of it with `Range`                           |
-| `GET /api/files/:id/preview` | A small picture of it                                                     |
-| `GET /api/invoices/:id/pdf`  | An invoice as a PDF, with the electronic one inside. `?download` saves it |
-| `GET /api/actors/:id/photo`  | The face of a member, if `photo` of the actor is not `null`               |
+| Request                      | What it does                                                                                 |
+| ---------------------------- | -------------------------------------------------------------------------------------------- |
+| `PUT /api/blobs/:hash`       | Uploads content as `application/octet-stream`, named by its SHA-256 hash                     |
+| `PUT /api/uploads/:secret`   | Takes one file. The address is from `create_upload`, and is the access                       |
+| `GET /api/downloads/:secret` | Gives one original. The address is from `create_download`, and is the access, for 15 minutes |
+| `GET /api/uploads/:secret`   | How far an import is that was sent there                                                     |
+| `GET /api/files/:id/content` | The content of a file. Parts of it with `Range`                                              |
+| `GET /api/files/:id/preview` | A small picture of it                                                                        |
+| `GET /api/invoices/:id/pdf`  | An invoice as a PDF, with the electronic one inside. `?download` saves it                    |
+| `GET /api/actors/:id/photo`  | The face of a member, if `photo` of the actor is not `null`                                  |
 
 Upload the content first, then create a record of the type `file` with its `hash` and `size`.
 

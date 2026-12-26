@@ -64,7 +64,7 @@ const DraftEditor = lazy(() => import("./draft-editor"));
 
 /** What people think of first. Everything else follows below. */
 const first: Partial<Record<EntityType, string[]>> = {
-  task: ["status", "assigneeId", "dueOn", "projectId"],
+  task: ["status", "assigneeId", "dueOn", "rhythm", "projectId"],
   meeting: ["type", "startsAt", "endsAt", "on", "location"],
   project: ["status", "ownerId", "area"],
   idea: ["need"],

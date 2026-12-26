@@ -32,6 +32,26 @@ it has a day, it is also under _Today_ and _By date_, next to the name of its ma
 There is one level: a subtask has no subtasks of its own. It is in the project of its main task, and goes to the trash and comes
 back with it. To make it a task on its own, empty _Main task_ in its details. The project counts only main tasks.
 
+## What comes again
+
+Choose under _Comes again_ how often: every day, weekly, every two weeks, monthly, quarterly or yearly. When you tick the task
+off, the next one is there, with its text, its subtasks and whoever does it, and nothing ticked off. So there is never more than
+one of them: what nobody has done yet does not pile up. Two arrows next to the day show that a task comes again.
+
+The next one is due on the first of its days after today. If you do the task for the 1st on the 20th, the next one is due on the 1st of
+the next month. What is due on the last day of a month stays there, however long the month is. If you open the task again, the next one
+goes away, unless somebody has already worked on it. To end it, empty _Comes again_.
+
+Nobody gets a notification for it, and Claude does not start on it by itself.
+
+## Do it once more
+
+Any project can be a template. In a new one, press _Copy from another project_, or later _Copy tasks from…_ behind the three dots:
+all tasks are made anew, with their subtasks, texts and people, and nothing is done yet. Say when the first one is due, and all others keep
+their distance. Of a task that comes again, only the last one is copied. Tasks of agents become yours, so that they do not all start at once.
+
+A single task, with its subtasks, is copied by _Duplicate_ in its menu.
+
 ## Board, dates or table
 
 Tasks are shown as a board, by date, as a table, or as what you have _given to others_: every open task that you or your Claude made for
@@ -43,6 +63,9 @@ and day. What you finish today stays in sight until tomorrow.
 
 The filters are part of the address, so you can bookmark "My tasks, today" or send a view to someone. "My
 tasks" always means the person looking.
+
+To keep one within unite, press the bookmark next to the filters and give it a name. It is there on all your devices, and only you see it.
+Every list with filters has its own.
 
 Within a list, tasks keep the order people give them, and new ones go to the end. The order is the same for
 everyone. Agents can move tasks, too.
@@ -64,7 +87,8 @@ and agents set that themselves. In between, a meeting that is over and not `debr
 and the status stays what somebody set.
 
 **Contacts** say when somebody last met them and when the next meeting is. _Not met for long_ are those nobody met for six weeks, or ever, and
-with whom nothing is planned. _Note a call_ on the page of a contact makes a meeting out of a call: it counts, too, and has room for notes.
+with whom nothing is planned. _Note a call_ on the page of a contact makes a meeting out of a call: it counts, too, and has room for notes. The page of a
+contact also shows [emails and appointments](/docs/using/contacts/).
 
 On a phone, the filters and the order are behind one button, which says how many are set.
 

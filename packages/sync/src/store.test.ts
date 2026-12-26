@@ -24,6 +24,8 @@ function page(cursor: number, title: string): PullResponse {
       projectId: null,
       aboutId: null,
       waitingFor: "",
+      rhythm: null,
+      previousId: null,
       closedAt: null,
       assigneeId: null,
       dueOn: null,

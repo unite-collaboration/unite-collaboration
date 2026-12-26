@@ -76,7 +76,7 @@ it("keeps the dates of every type, when creating and when changing", async () =>
     comment: { targetId: company.id, body: "A" },
   };
   const missing = entityTypes.filter((type) => !(type in fields));
-  expect(missing.toSorted()).toEqual(["notification", "settings"]);
+  expect(missing.toSorted()).toEqual(["notification", "settings", "view"]);
 
   for (const [type, data] of Object.entries(fields)) {
     const made = await call(`create_${type}`, { ...data, createdAt, updatedAt: "2022-05-01" });
@@ -182,7 +182,9 @@ it("imports with dates, in order, without calling anyone", async () => {
 
 it("offers the dates in every tool that writes records", async () => {
   const { tools } = await mcp.listTools();
-  const writing = tools.filter(({ name }) => /^(create|update)_(?!many|member)/.test(name));
+  const writing = tools.filter(({ name }) =>
+    /^(create|update)_(?!many|member|download)/.test(name),
+  );
   expect(writing.length).toBeGreaterThan(2 * (Object.keys(entityDefinitions).length - 3));
   for (const { name, inputSchema } of writing) {
     expect(Object.keys(inputSchema.properties ?? {}), name).toEqual(

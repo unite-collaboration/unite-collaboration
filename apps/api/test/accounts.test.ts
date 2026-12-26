@@ -323,6 +323,7 @@ describe("who may do what", () => {
   const routes = [
     ["GET", "account"],
     ["PATCH", "account", { emailAlerts: false }],
+    ["GET", `correspondence/${randomUUID()}`],
     ["GET", "account/sessions"],
     ["DELETE", "account/sessions"],
     ["DELETE", `account/sessions/${randomUUID()}`],

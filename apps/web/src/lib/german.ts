@@ -175,6 +175,35 @@ export const german = {
   Close: "Schließen",
   Copied: "Kopiert",
   Copy: "Kopieren",
+  "Copy tasks": "Aufgaben kopieren",
+  "Copy tasks from…": "Aufgaben kopieren …",
+  "Copy from another project": "Aus anderem Projekt kopieren",
+  "Copy tasks from another project": "Aufgaben aus einem anderen Projekt kopieren",
+  "Into “{title}”, with subtasks, texts and people. Nothing is ticked off, and the other project stays as it is.":
+    "Nach „{title}“, mit Unteraufgaben, Texten und Personen. Abgehakt ist noch nichts, und das andere Projekt bleibt, wie es ist.",
+  "The first one is due on": "Die erste ist fällig am",
+  "All others keep their distance. Leave it empty for tasks without a day.":
+    "Alle anderen behalten ihren Abstand. Lass es leer für Aufgaben ohne Tag.",
+  "{n} task": "{n} Aufgabe",
+  "{n} tasks": "{n} Aufgaben",
+  "{n} task was copied": "{n} Aufgabe kopiert",
+  "{n} tasks were copied": "{n} Aufgaben kopiert",
+  Duplicate: "Duplizieren",
+  "“{title}” was duplicated": "„{title}“ wurde dupliziert",
+  "Every day": "Jeden Tag",
+  "Saved view": "Gespeicherte Ansicht",
+  "Saved views": "Gespeicherte Ansichten",
+  "Saved view: {title}": "Gespeicherte Ansicht: {title}",
+  "Save this view": "Ansicht speichern",
+  "Save this view…": "Ansicht speichern …",
+  "Rename…": "Umbenennen …",
+  "Rename view": "Ansicht umbenennen",
+  "Delete this view": "Ansicht löschen",
+  "“{title}” was deleted": "„{title}“ wurde gelöscht",
+  "With all its filters, on all your devices. Only you see it.":
+    "Mit allen Filtern, auf all deinen Geräten. Nur du siehst sie.",
+  Weekly: "Wöchentlich",
+  "Every two weeks": "Alle zwei Wochen",
   "Copy {name}": "{name} kopieren",
   "Copy link": "Link kopieren",
   "Copy text": "Text kopieren",
@@ -583,8 +612,21 @@ export const german = {
   "Your Google account": "Dein Google-Konto",
   "From now on, everybody signs in with Google. Connect your account while you are still signed in here.":
     "Ab jetzt melden sich alle mit Google an. Verbinde dein Konto, solange du hier noch angemeldet bist.",
-  "You sign in with {email}, and your name comes from there. You decide what else unite may do with it. So far, nothing here uses it yet.":
-    "Du meldest dich mit {email} an, und dein Name kommt von dort. Was unite sonst noch darf, entscheidest du. Bisher wird hier noch nichts davon verwendet.",
+  "You sign in with {email}, and your name comes from there. You decide what else unite may do with it. Emails and appointments with a customer are then on the page of that contact or company. They stay at Google, and nothing of them is stored here.":
+    "Du meldest dich mit {email} an, und dein Name kommt von dort. Was unite sonst noch darf, entscheidest du. E-Mails und Termine mit einem Kunden stehen dann auf der Seite des Kontakts oder der Firma. Sie bleiben bei Google, hier wird nichts davon gespeichert.",
+  "Share emails and appointments with customers": "E-Mails und Termine mit Kunden teilen",
+  "Then everybody here sees them at the contact or company: subject, first lines and time, from everyone whose address is entered there. Emails with the label “Private” and private appointments never.":
+    "Dann sehen sie alle hier beim Kontakt oder bei der Firma: Betreff, Anfang und Zeit, von allen, deren Adresse dort eingetragen ist. E-Mails mit dem Label „Privat“ und private Termine nie.",
+  "Emails and appointments": "E-Mails und Termine",
+  "Yours are shared": "Deine sind geteilt",
+  "Only you see yours": "Deine siehst nur du",
+  "Next appointments": "Nächste Termine",
+  "Past appointments": "Vergangene Termine",
+  "Google did not answer for everybody, so something may be missing.":
+    "Google hat nicht für alle geantwortet. Es kann also etwas fehlen.",
+  "Without a subject": "Ohne Betreff",
+  "Without a title": "Ohne Titel",
+  Emails: "E-Mails",
 
   // Claude
   "Everything works": "Alles funktioniert",

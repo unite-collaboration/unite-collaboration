@@ -32,7 +32,7 @@ interface Referrer extends Record<string, unknown> {
  * Everything that points to one of the entities. All that was said in a conversation is part of it, also
  * a file whose message is gone: without the conversation, nobody could ever see it again.
  */
-async function referrersOf(tx: Transaction, ids: string[]): Promise<Referrer[]> {
+export async function referrersOf(tx: Transaction, ids: string[]): Promise<Referrer[]> {
   if (!ids.length) return [];
   const list = sql`${sql.param(ids)}::uuid[]`;
   const links = allRelations.map(

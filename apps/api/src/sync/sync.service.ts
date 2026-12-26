@@ -98,6 +98,7 @@ import { insertEntity } from "./insert.js";
 import { checkInvoiceCanGo, checkLineItem, isIssued, settleInvoice } from "./invoices.js";
 import { followMentions, mentionsIn } from "./mentions.js";
 import { checkOrigin, isAccepted, originChanges } from "./origin.js";
+import { followRhythm } from "./recurring.js";
 import { Rejection } from "./rejection.js";
 import { audienceOf, isVisibleTo, withdrawnFrom } from "./visibility.js";
 
@@ -515,7 +516,7 @@ export class SyncService {
     if (!(await isAccepted(tx, current.id, change.type, data, before))) {
       throw new Rejection("An accepted idea leads somewhere: connect it with a project or a task");
     }
-    await this.checkAudience(tx, current, data);
+    await this.checkAudience(tx, author, current, data);
     if (current.type === "task") await checkAssignee(tx, author, data, before);
     const fields = changedFields(before, data);
     const dates = datesAfter(current, change.dates, new Date(), fields.length > 0);
@@ -528,12 +529,19 @@ export class SyncService {
     await this.record(tx, actorId, current, { operation: "update", data, fields, dates, origin });
     // A date of its own means that it comes from elsewhere, which is not news.
     await this.tellOthers(tx, actorId, change, data, before, Boolean(change.dates?.updatedAt));
+    if (current.type === "task")
+      await followRhythm(tx, actorId, current, data as Task, before as Task);
   }
 
   /** What was said in private must not get out by hanging it on something else, nor the reverse. */
-  private async checkAudience(tx: Transaction, current: EntityRow, data: EntityData) {
+  private async checkAudience(
+    tx: Transaction,
+    author: Actor,
+    current: EntityRow,
+    data: EntityData,
+  ) {
     if (current.type !== "file") return;
-    const audience = await audienceOf(tx, current.type, current.id, data);
+    const audience = await audienceOf(tx, current.type, current.id, data, author);
     const isAlone = "targetId" in data && data.targetId === null;
     if (!isAlone && audience !== current.audience) {
       throw new Rejection("A file cannot move in or out of a conversation. Add it again there");
@@ -607,7 +615,7 @@ export class SyncService {
     if (current.type === "task") old = await keepAssignee(tx, author, old, before);
     const then = await checkLinks(tx, author, current.type, old);
     const data = await tidy(tx, withClosing(current.type, then, isoNow()), before);
-    await this.checkAudience(tx, current, data);
+    await this.checkAudience(tx, author, current, data);
     await checkLineItem(tx, current.type, data);
     const fields = changedFields(before, data);
     if (current.type === "message" && fields.length) {
@@ -633,6 +641,8 @@ export class SyncService {
     const mentioned = body && (await mentionsIn(tx, current, body));
     const origin = importId ? { importId } : {};
     await this.record(tx, actorId, current, { operation: "restore", data, fields, body, origin });
+    if (current.type === "task")
+      await followRhythm(tx, actorId, current, data as Task, before as Task);
     // Whoever was named back then has heard of it.
     if (mentioned) await followMentions(tx, actorId, current.id, mentioned, false);
     if (isBack) await conversations.joined(tx, data);
@@ -683,8 +693,8 @@ export class SyncService {
     if (isNews && !(await isAccepted(tx, id, type, data))) {
       throw new Rejection("An idea can be accepted once it is connected with a project or a task");
     }
-    const audience = await audienceOf(tx, type, id, data);
-    if (audience && origin?.createdById) {
+    const audience = await audienceOf(tx, type, id, data, author);
+    if (audience && origin?.createdById && type !== "view") {
       throw new Rejection("In a conversation, everybody speaks for themselves");
     }
     await checkOrigin(tx, id, origin, author);
@@ -775,6 +785,7 @@ interface Change {
   origin?: Omit<Origin, "createdById">;
 }
 
+type Task = EntityDataByType["task"];
 type Invoice = EntityDataByType["invoice"];
 type Participation = EntityDataByType["participant"];
 const isParticipation = ({ type }: EntityRow, _data: EntityData): _data is Participation =>

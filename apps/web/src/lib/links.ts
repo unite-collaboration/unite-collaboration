@@ -84,6 +84,7 @@ export const typeNames: Record<EntityType, string> = {
   income: t("Income"),
   expense: t("Expense"),
   settings: t("Settings"),
+  view: t("Saved view"),
   conversation: t("Conversation"),
   participant: t("Participant"),
   message: t("Message"),
