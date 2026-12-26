@@ -612,8 +612,21 @@ export const german = {
   "Your Google account": "Dein Google-Konto",
   "From now on, everybody signs in with Google. Connect your account while you are still signed in here.":
     "Ab jetzt melden sich alle mit Google an. Verbinde dein Konto, solange du hier noch angemeldet bist.",
-  "You sign in with {email}, and your name comes from there. You decide what else unite may do with it. So far, nothing here uses it yet.":
-    "Du meldest dich mit {email} an, und dein Name kommt von dort. Was unite sonst noch darf, entscheidest du. Bisher wird hier noch nichts davon verwendet.",
+  "You sign in with {email}, and your name comes from there. You decide what else unite may do with it. Emails and appointments with a customer are then on the page of that contact or company. They stay at Google, and nothing of them is stored here.":
+    "Du meldest dich mit {email} an, und dein Name kommt von dort. Was unite sonst noch darf, entscheidest du. E-Mails und Termine mit einem Kunden stehen dann auf der Seite des Kontakts oder der Firma. Sie bleiben bei Google, hier wird nichts davon gespeichert.",
+  "Share emails and appointments with customers": "E-Mails und Termine mit Kunden teilen",
+  "Then everybody here sees them at the contact or company: subject, first lines and time, from everyone whose address is entered there. Emails with the label “Private” and private appointments never.":
+    "Dann sehen sie alle hier beim Kontakt oder bei der Firma: Betreff, Anfang und Zeit, von allen, deren Adresse dort eingetragen ist. E-Mails mit dem Label „Privat“ und private Termine nie.",
+  "Emails and appointments": "E-Mails und Termine",
+  "Yours are shared": "Deine sind geteilt",
+  "Only you see yours": "Deine siehst nur du",
+  "Next appointments": "Nächste Termine",
+  "Past appointments": "Vergangene Termine",
+  "Google did not answer for everybody, so something may be missing.":
+    "Google hat nicht für alle geantwortet. Es kann also etwas fehlen.",
+  "Without a subject": "Ohne Betreff",
+  "Without a title": "Ohne Titel",
+  Emails: "E-Mails",
 
   // Claude
   "Everything works": "Alles funktioniert",

@@ -21,6 +21,9 @@ export class SignInError extends Error {
   }
 }
 
+/** Somebody took back at Google what they had allowed. */
+export class RevokedError extends Error {}
+
 /** What the browser keeps while somebody is at Google, to show that it is the one that went there. */
 export const questionSchema = z.strictObject({
   state: z.string().min(20),
@@ -72,6 +75,8 @@ export function googleAddresses() {
     return {
       signIn: "https://accounts.google.com/o/oauth2/v2/auth",
       api: "https://oauth2.googleapis.com/",
+      mail: "https://gmail.googleapis.com/",
+      calendar: "https://www.googleapis.com/",
       /** Only the stand-in has one place for them. */
       pictures: undefined,
     };
@@ -81,7 +86,13 @@ export function googleAddresses() {
     throw new Error("GOOGLE_STAND_IN is only for development on your own computer");
   }
   const { href, origin } = new URL("/", standIn);
-  return { signIn: new URL("/auth", standIn).href, api: href, pictures: origin };
+  return {
+    signIn: new URL("/auth", standIn).href,
+    api: href,
+    mail: href,
+    calendar: href,
+    pictures: origin,
+  };
 }
 
 /** Has to be entered at Google exactly like this. */
@@ -92,6 +103,7 @@ const answerSchema = z.object({
   refresh_token: z.string().optional(),
   scope: z.string(),
 });
+const accessSchema = z.object({ access_token: z.string(), expires_in: z.number() });
 const claimsSchema = z.object({
   iss: z.enum(["https://accounts.google.com", "accounts.google.com"]),
   aud: z.string(),
@@ -113,6 +125,9 @@ interface AskedBy {
 /** Talks to Google: OpenID Connect with a code, as described for web servers. */
 @Injectable()
 export class GoogleService {
+  /** In memory only. Each works for about an hour. */
+  private readonly access = new Map<string, { token: string; end: number }>();
+
   /** Where to send the browser, and what it has to keep meanwhile. */
   ask(
     { forApp, ...about }: Pick<Question, "actorId" | "previousHash" | "insisted"> & AskedBy,
@@ -184,8 +199,33 @@ export class GoogleService {
     };
   }
 
+  /** What opens the emails and the calendar of whoever allowed it, for a short time. */
+  async accessWith(refreshToken: string): Promise<string> {
+    const now = Date.now();
+    for (const [each, { end }] of this.access) if (end < now) this.access.delete(each);
+    const known = this.access.get(refreshToken);
+    if (known) return known.token;
+    const { id, secret } = googleClient();
+    const response = await this.post("token", {
+      grant_type: "refresh_token",
+      client_id: id,
+      client_secret: secret,
+      refresh_token: refreshToken,
+    });
+    if (!response.ok) {
+      const { error } = (await response.json().catch(() => ({}))) as { error?: string };
+      if (error === "invalid_grant") throw new RevokedError();
+      throw new Error(`Google gave no access: ${error ?? response.status}`);
+    }
+    const { access_token: token, expires_in } = accessSchema.parse(await response.json());
+    // A little early, so that it does not end on the way.
+    this.access.set(refreshToken, { token, end: now + (expires_in - 60) * 1_000 });
+    return token;
+  }
+
   /** Gives back what somebody allowed. If Google cannot be reached, it is at least forgotten here. */
   async giveBack(refreshToken: string) {
+    this.access.delete(refreshToken);
     await this.post("revoke", { token: refreshToken }).catch((error) =>
       console.error("Google was not told:", error instanceof Error ? error.message : error),
     );

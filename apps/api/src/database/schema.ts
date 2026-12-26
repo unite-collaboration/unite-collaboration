@@ -134,6 +134,8 @@ export const account = pgTable(
     /** What `refreshToken` is good for. */
     permissions: jsonb().$type<GooglePermission[]>().notNull().default([]),
     emailAlerts: boolean("email_alerts").notNull().default(true),
+    /** Whether others see what they write and arrange with customers. */
+    sharesCorrespondence: boolean("shares_correspondence").notNull().default(false),
     /** What emails and push messages are written in. */
     language: languageName().notNull().default("en"),
   },

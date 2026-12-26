@@ -15,6 +15,7 @@ import { BillOfForecast } from "./bill-of-forecast";
 import { Bills } from "./bills";
 import { BodyEditor } from "./body-editor";
 import { CallStatus } from "./call-status";
+import { CorrespondenceWith } from "./correspondence";
 import { CustomerOverview } from "./customer-overview";
 import { FeedbackContent } from "./feedback-content";
 import { FileActions, FileContent } from "./file-content";
@@ -96,6 +97,7 @@ function Content({ entity, draft, onComment }: RecordContentProps) {
       {(type === "company" || type === "contact") && (
         <>
           <CustomerOverview entity={entity} />
+          <CorrespondenceWith entity={entity as LocalEntity<"company" | "contact">} />
           <WhatTheySaid entity={entity} />
         </>
       )}

@@ -120,9 +120,79 @@ function token(input: URLSearchParams, origin: string) {
   };
   return {
     access_token: "development",
-    refresh_token: "development",
+    refresh_token: `${DEV_REFRESH}${encode({ email })}`,
     id_token: `${encode({ alg: "none" })}.${encode(claims)}.`,
     scope: chosen.scope,
+  };
+}
+
+const HOUR = 3_600_000;
+/** Whoever has this address has appointments as well. */
+const WITH_EVENTS = "anna@customer.example";
+const DEV_REFRESH = "development.";
+
+/** Emails with whoever is looked for, the same ones each time, so that every contact has some. */
+function mailsWith(address: string, own: string) {
+  const texts = [
+    ["The offer", "Thank you, that looks good. Two questions about the second part before we", 3],
+    [
+      "Re: Dates in January",
+      "The 21st works for us. Shall we meet at your office or at ours? We would",
+      28,
+    ],
+    [
+      "Access to the test system",
+      "Here is what you need to try it out. The password comes separately, please",
+      190,
+    ],
+  ] as const;
+  return texts.map(([subject, snippet, hours], index) => ({
+    id: encode({ address, own, index }),
+    threadId: `${index}`,
+    snippet,
+    internalDate: String(Date.now() - hours * HOUR),
+    payload: {
+      headers: [
+        { name: "From", value: index === 1 ? own : address },
+        { name: "To", value: index === 1 ? address : own },
+        { name: "Subject", value: subject },
+      ],
+    },
+  }));
+}
+
+/** What Google has of somebody. Undefined if there is nothing at this place. */
+function readAs(own: string, path: string, query: URLSearchParams) {
+  const list = "/gmail/v1/users/me/messages";
+  if (path === list) {
+    const addresses = [...(query.get("q") ?? "").matchAll(/from:([^\s}]+)/g)].flatMap(
+      ([, address]) => address ?? [],
+    );
+    return {
+      messages: addresses.flatMap((each) => mailsWith(each, own)).map(({ id }) => ({ id })),
+    };
+  }
+  if (path.startsWith(`${list}/`)) {
+    const { address, index } = JSON.parse(
+      Buffer.from(decodeURIComponent(path.slice(list.length + 1)), "base64url").toString(),
+    );
+    return mailsWith(address, own)[index];
+  }
+  if (path !== "/calendar/v3/calendars/primary/events") return undefined;
+  // On the hour, so that everybody has the same ones.
+  const day = Math.floor(Date.now() / (24 * HOUR)) * 24 * HOUR;
+  const events = [
+    ["Kick-off", 57],
+    ["Phone call about the offer", -39],
+  ] as const;
+  return {
+    items: events.map(([summary, hours]) => ({
+      id: summary,
+      summary,
+      start: { dateTime: new Date(day + hours * HOUR).toISOString() },
+      end: { dateTime: new Date(day + (hours + 1) * HOUR).toISOString() },
+      attendees: [{ email: WITH_EVENTS }],
+    })),
   };
 }
 
@@ -141,12 +211,22 @@ export async function startStandIn(port: number) {
       else if (pathname === "/token") {
         let body = "";
         for await (const chunk of request) body += chunk;
-        const answer = token(new URLSearchParams(body), `http://${request.headers.host}`);
+        const input = new URLSearchParams(body);
+        // Whoever has signed in here before keeps their access. It says who they are.
+        const answer =
+          input.get("grant_type") === "refresh_token"
+            ? { access_token: input.get("refresh_token"), expires_in: 3_600 }
+            : token(input, `http://${request.headers.host}`);
         json(answer ? 200 : 400, answer ?? { error: "invalid_grant" });
       } else if (pathname.startsWith("/photo/")) {
         response.writeHead(200, { "content-type": "image/svg+xml" }).end(portrait(pathname));
       } else if (pathname === "/revoke") json(200, {});
-      else json(404, { error: "not_found" });
+      else if (request.headers.authorization?.startsWith(`Bearer ${DEV_REFRESH}`)) {
+        const [, who = ""] = request.headers.authorization.split(DEV_REFRESH);
+        const { email } = JSON.parse(Buffer.from(who, "base64url").toString());
+        const found = readAs(email, pathname, searchParams);
+        json(found ? 200 : 404, found ?? {});
+      } else json(404, { error: "not_found" });
     } catch (error) {
       json(400, { error: "invalid_request", details: String(error) });
     }

@@ -87,7 +87,8 @@ and agents set that themselves. In between, a meeting that is over and not `debr
 and the status stays what somebody set.
 
 **Contacts** say when somebody last met them and when the next meeting is. _Not met for long_ are those nobody met for six weeks, or ever, and
-with whom nothing is planned. _Note a call_ on the page of a contact makes a meeting out of a call: it counts, too, and has room for notes.
+with whom nothing is planned. _Note a call_ on the page of a contact makes a meeting out of a call: it counts, too, and has room for notes. The page of a
+contact also shows [emails and appointments](/docs/using/contacts/).
 
 On a phone, the filters and the order are behind one button, which says how many are set.
 

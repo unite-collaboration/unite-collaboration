@@ -1,0 +1,1 @@
+ALTER TABLE "account" ADD COLUMN "shares_correspondence" boolean DEFAULT false NOT NULL;

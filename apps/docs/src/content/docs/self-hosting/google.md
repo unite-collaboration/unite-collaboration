@@ -70,5 +70,9 @@ When signing in, Google also asks whether unite may
 Everybody can leave out any of it and still sign in. _Settings_, _Account_ shows what somebody allowed. There, they can allow
 the rest later, or take it back at Google.
 
-**So far, unite only keeps this permission and does not use it.** It reads no emails and no calendars yet. The permission is
-in the database, and works only together with `GOOGLE_CLIENT_SECRET`. Keep the two apart in your backups.
+With the first two, the page of a contact or a company shows what was written and arranged with them, see
+[Contacts and companies](/docs/using/contacts/). unite looks for the addresses that are entered there, and only when somebody opens
+the page. The answers are kept in memory for a minute and never stored. Everybody sees only their own, until they decide to share them.
+unite does not create events yet.
+
+The permission is in the database, and works only together with `GOOGLE_CLIENT_SECRET`. Keep the two apart in your backups.

@@ -165,7 +165,9 @@ Verlauf, Dateien, Anwesenheit, Benachrichtigungen und Agents fragen alle dort na
 - **Der Name kommt von Google,** bei jeder Anmeldung neu.
 - **Eine Sitzung pro Gerät.** Geräte lassen sich einzeln abmelden und leeren dabei ihre Kopie.
 - **Beim Anmelden fragt Google auch nach E-Mail und Kalender:** E-Mails lesen, Kalender lesen, Termine mit Meet anlegen.
-  Jede Person kann davon weglassen, was sie will. Genutzt wird es erst in Phase 2.
+  Jede Person kann davon weglassen, was sie will. Gelesen wird erst, wenn
+  jemand einen Kontakt oder eine Firma öffnet, und nur mit den Adressen, die dort stehen. Gespeichert wird nichts, nicht einmal der Betreff. Jeder sieht zuerst nur das Eigene und
+  entscheidet selbst, ob die anderen es auch sehen. Was zwischen Mitgliedern ist, zeigt unite nie.
 - **Wer geht, wird mit `disable` gesperrt.** Ein gesperrtes Google-Konto allein beendet bestehende Sitzungen noch nicht.
 
 ## Benachrichtigungen

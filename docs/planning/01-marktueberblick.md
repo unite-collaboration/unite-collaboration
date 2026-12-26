@@ -71,7 +71,7 @@ Stand 26. Dezember 2026, nach den Seiten der Anbieter ([Linear](https://linear.a
 | **Wiederkehrende Aufgaben**        | [Linear](https://linear.app/docs/creating-issues)      | Seit Dezember 2026                                   |
 | **Vorlagen für Aufgaben**          | [Linear](https://linear.app/docs/issue-templates)      | Seit Dezember 2026: Aufgaben eines Projekts kopieren |
 | **Gespeicherte Ansichten**         | [Linear](https://linear.app/docs/custom-views), Twenty | Seit Dezember 2026, jeder für sich                   |
-| **E-Mails und Termine am Kontakt** | Twenty                                                 | Fehlt, geplant für Phase 2                           |
+| **E-Mails und Termine am Kontakt** | Twenty                                                 | Seit Dezember 2026, direkt aus Google, ohne Kopie    |
 
 **Macht Claude über MCP,** ohne eigene Funktion (entschieden): Belege aus E-Mails eintragen und die Unterlagen für die Steuerberatung zusammenstellen (`create_download` gibt ihm die Dateien).
 

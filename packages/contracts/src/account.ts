@@ -33,6 +33,8 @@ export interface Account {
   permissions: GooglePermission[] | null;
   /** Whether an email follows when something in the inbox stays unopened. */
   emailAlerts: boolean;
+  /** Whether the others see their emails and appointments with customers. Only once they say so themselves. */
+  sharesCorrespondence: boolean;
   /** For emails and push messages. Follows what they chose in the app. */
   language: Language;
   /** Whether they chose their picture themselves. Otherwise it is the one from Google. */
@@ -49,6 +51,7 @@ export interface Joining {
 
 export const accountSettingsSchema = z.strictObject({
   emailAlerts: z.boolean().optional(),
+  sharesCorrespondence: z.boolean().optional(),
   language: z.enum(languages).optional(),
 });
 export type AccountSettings = z.infer<typeof accountSettingsSchema>;
