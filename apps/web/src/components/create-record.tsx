@@ -35,6 +35,7 @@ import { useUrlsIn } from "@/hooks/use-text-files";
 import { today } from "@/hooks/use-today";
 import {
   type Field as AnyField,
+  fieldOf,
   fieldsOf,
   fromInput,
   isTitle,
@@ -70,7 +71,17 @@ const first: Partial<Record<EntityType, string[]>> = {
   feedback: ["companyId", "contactId", "meetingId", "at", "alsoAt"],
   invoice: ["companyId", "contactId", "servedFrom", "servedUntil", "projectId"],
   income: ["amount", "tax", "dueOn", "rhythm", "endsOn", "category", "probability", "paidOn"],
-  expense: ["amount", "tax", "dueOn", "rhythm", "endsOn", "category", "paidOn", "companyId"],
+  expense: [
+    "amount",
+    "tax",
+    "isForecast",
+    "dueOn",
+    "rhythm",
+    "endsOn",
+    "category",
+    "paidOn",
+    "companyId",
+  ],
 };
 
 /** Follow from something else, or make no sense before there is a record. */
@@ -214,9 +225,19 @@ function CreateForm(props: CreateFormProps) {
   /** While the drawer closes, the shortcut would still make the same thing again. */
   const isSent = useRef(false);
   const title = titleFieldOf(type);
+  /** As long as nobody has said otherwise, the same part of the amount is tax as was suggested. */
+  const [taxShare, setTaxShare] = useState(() => Number(suggest?.tax) / Number(suggest?.amount));
   const change = (name: string, value: string) => {
     onChange(true);
-    setValues((current) => ({ ...current, [name]: value }));
+    if (name === "tax") setTaxShare(0);
+    const field = name === "amount" && fieldOf(type, name);
+    const amount = field && fromInput(field, value);
+    const follows = taxShare > 0 && typeof amount === "number";
+    setValues((current) => ({
+      ...current,
+      [name]: value,
+      ...(follows && { tax: ((amount * taxShare) / 100).toFixed(2) }),
+    }));
   };
   const read = (field: AnyField) => fromInput(field, values[field.name] ?? "");
   /** All of it the way it would be made. */
@@ -322,6 +343,11 @@ function CreateForm(props: CreateFormProps) {
                     onChoose={(tax) => change("tax", tax)}
                   />
                 )}
+                {field.name === "isForecast" && (
+                  <FieldDescription className="pt-1 text-xs">
+                    {t("Only a guess. It counts until its bill is there")}
+                  </FieldDescription>
+                )}
                 {isAskingAgain(field, known) && (
                   <FieldDescription className="pt-1 text-xs">
                     {t("It will be under Today on that day")}
@@ -423,18 +449,19 @@ const isEmpty = (value: string | undefined) => !value?.trim();
 /** Always at the top right of a list. */
 export function CreateButton({
   type,
+  title = newNameOf(type),
   ...dialog
-}: Pick<CreateDialogProps, "type" | "preset" | "onCreated">) {
+}: Pick<CreateDialogProps, "type" | "preset" | "suggest" | "title" | "description" | "onCreated">) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button size="sm" aria-label={newNameOf(type)} onClick={() => setOpen(true)}>
+      <Button size="sm" aria-label={title} onClick={() => setOpen(true)}>
         <PlusIcon data-icon="inline-start" />
         {/* On a phone, the title of the page needs the room. */}
-        <span className="max-sm:hidden">{newNameOf(type)}</span>
+        <span className="max-sm:hidden">{title}</span>
         <span className="sm:hidden">{t("New")}</span>
       </Button>
-      <CreateDialog type={type} {...dialog} open={open} onOpenChange={setOpen} />
+      <CreateDialog type={type} title={title} {...dialog} open={open} onOpenChange={setOpen} />
     </>
   );
 }

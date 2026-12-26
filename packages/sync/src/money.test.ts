@@ -102,6 +102,50 @@ describe("outlook", () => {
   });
 
   const work = { title: "Work", unitPrice: 10_000, taxRate: 20 };
+  it("counts a forecast until its bill is there, date by date", () => {
+    const servers = {
+      title: "Servers",
+      isForecast: true,
+      amount: 200,
+      rhythm: "monthly",
+      dueOn: "2025-12-05",
+    } as const;
+    const { months } = look(expense(servers), "2025-12-01", 3);
+    // Without a bill, it stays in its own month instead of piling up in this one.
+    expect(months.map(({ out }) => out.possible)).toEqual([200, 200, 200]);
+    const { entries, out } = look(
+      expense(
+        servers,
+        { amount: 231, recurringId: "expense 0", recurringOn: "2026-01-05", dueOn: "2026-01-19" },
+        { amount: 0, recurringId: "expense 0", recurringOn: "2026-02-05" },
+      ),
+    );
+    expect(out).toEqual({ done: 0, fixed: 231, possible: 200 });
+    expect(entries.filter(({ isOverdue }) => isOverdue)).toEqual([]);
+    expect(entries.filter(({ isForecast }) => isForecast).map(({ on }) => on)).toEqual([
+      "2026-03-05",
+    ]);
+  });
+
+  it("lets a bill take the place of a forecast for one time, whatever it says", () => {
+    const consulting = { isForecast: true, amount: 4_000, dueOn: "2026-03-01" };
+    const bill = {
+      amount: 3_850,
+      dueOn: "2026-02-20",
+      recurringId: "expense 0",
+      recurringOn: "2026-03-01",
+    };
+    expect(look(expense(consulting)).out).toEqual({ done: 0, fixed: 0, possible: 4_000 });
+    expect(look(expense(consulting, bill)).out).toEqual({ done: 0, fixed: 3_850, possible: 0 });
+    // It was moved after the bill had come.
+    expect(look(expense({ ...consulting, dueOn: "2026-03-15" }, bill)).out.possible).toBe(0);
+    // Paid without a bill, it is no guess any more.
+    expect(look(expense({ ...consulting, paidOn: "2026-01-10" })).out.done).toBe(4_000);
+    // Nobody has done it yet, so it can only come from now on.
+    const [january] = look(expense({ ...consulting, dueOn: "2025-11-01" })).months;
+    expect(january?.out.possible).toBe(4_000);
+  });
+
   it("lets an invoice take the place of what was planned", () => {
     const plan = income(
       { amount: 12_000, tax: 2_000, dueOn: "2026-02-01" },

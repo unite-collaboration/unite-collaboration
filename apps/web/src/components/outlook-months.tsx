@@ -25,10 +25,11 @@ import { Views } from "./toolbar";
 
 /** Drawing charts takes a lot of code, so it only comes with this page. */
 const OutlookChart = lazy(() => import("./outlook-chart"));
+const OutlookBars = lazy(() => import("./outlook-bars"));
 
 const views = [
-  { id: "", title: t("Per month") },
-  { id: "sum", title: t("Added up") },
+  { id: "", title: t("Added up") },
+  { id: "months", title: t("Per month") },
   { id: "table", title: t("Table") },
 ];
 
@@ -64,7 +65,7 @@ export function OutlookMonths({
           <MonthTable months={months} />
         ) : (
           <Suspense fallback={<Skeleton className="h-64 rounded-xl" />}>
-            <OutlookChart months={months} isSum={view === "sum"} />
+            {view === "months" ? <OutlookBars months={months} /> : <OutlookChart months={months} />}
           </Suspense>
         )}
       </CardContent>

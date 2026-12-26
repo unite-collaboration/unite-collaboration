@@ -98,12 +98,12 @@ Im eigenen Menü gibt es nur das Konto und das Abmelden: Alles andere steht in d
 - **Opportunities** zeigen in Liste und Board den nächsten Schritt: die früheste offene Aufgabe dazu. Fehlt er, fällt das auf.
 - **Ideas** stehen nach der Zahl der verschiedenen Unternehmen, die dahinterstehen.
 - **Income und Expenses:** je eine Liste nach Fälligkeit, Überfälliges zuerst, jede Gruppe mit Summe. Einmaliges und Regelmäßiges unterscheidet ein Reiter, kein
-  Menüpunkt. Rechnungen stehen bei den Einnahmen. Bankexport und Belege gehen von hier als Aufgabe an den eigenen Claude.
+  Menüpunkt. Bei den Ausgaben zeigt „Prognose“, womit gerechnet wird, zuerst wofür die Rechnung fehlt. Rechnungen stehen bei den Einnahmen. Bankexport und Belege gehen von hier als Aufgabe an den eigenen Claude.
 - **Files** erkennt man am Bild, deshalb eine Galerie.
 - **Tabellen am Telefon:** werden zu Listen. Oben Titel und Betrag, darunter, was ausgefüllt ist. Sortiert und gefiltert wird
   dort hinter einem Knopf.
 - **Overview (Finance):** zuerst ein Satz, der die Frage beantwortet („Fixe Einnahmen decken 73 % der Ausgaben“), darunter Einnahmen als Balken in drei
-  Stufen (erhalten, fix, Potenzial schraffiert) über den Ausgaben. Und was übrig bleibt. Mehr steht dort nicht: Vier Kacheln mit denselben Zahlen haben wir ausprobiert und verworfen. Dann der Verlauf als drei Flächen mit Verlauf wie im Dashboard von shadcn (Ausgaben, fixe Einnahmen, mit Potenzial gestrichelt), pro Monat oder summiert, oder als Tabelle, und woraus die Summen bestehen: Potenzial, Fixes, das noch
+  Stufen (erhalten, fix, Potenzial schraffiert) über den Ausgaben. Und was übrig bleibt. Mehr steht dort nicht: Vier Kacheln mit denselben Zahlen haben wir ausprobiert und verworfen. Dann der Verlauf als drei Flächen mit Verlauf wie im Dashboard von shadcn (Ausgaben, fixe Einnahmen, mit Potenzial gestrichelt), immer summiert. Pro Monat sind es Balken, weil Linien zwischen einzelnen Monaten nur springen. Dazu eine Tabelle, und woraus die Summen bestehen: Potenzial, Fixes, das noch
   nicht da ist, und Ausgaben nach Kategorie. Ein Entwurf ist nur fix, wenn er zu etwas Vereinbartem gehört. Alles ohne Umsatzsteuer. Gewonnenes ohne Rechnung oder Plan wird genannt, sonst fehlte es still.
 - **Settings:** eine eigene Leiste mit zwei Gruppen: _Personal_ (nur für mich) und _Workspace_ (für alle).
 - **Trash:** eine Tabelle mit Typ, wer gelöscht hat und wie lange noch Zeit ist.

@@ -1,4 +1,4 @@
-import { type EntityType, hasBody } from "@unite/contracts";
+import { type EntityType, hasBody, isForecast } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { CheckIcon, PhoneIcon, ReceiptTextIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { t } from "@/lib/i18n";
 import { hrefOf } from "@/lib/links";
 import { invoiceForIncome } from "@/lib/proposals";
 import { navigate } from "@/lib/route";
+import { BillOfForecast } from "./bill-of-forecast";
 import { Bills } from "./bills";
 import { BodyEditor } from "./body-editor";
 import { CallStatus } from "./call-status";
@@ -67,6 +68,7 @@ const hasLatest = new Set<EntityType>(["project", "company", "contact", "opportu
 /** The most important first. */
 function Content({ entity, draft, onComment }: RecordContentProps) {
   const { id, type } = entity;
+  const isWaiting = isMovement(entity) && isForecast(entity.data);
   if (type === "file") {
     return (
       <>
@@ -105,7 +107,10 @@ function Content({ entity, draft, onComment }: RecordContentProps) {
       )}
       {isInvoice(entity) && <InvoiceContent invoice={entity} />}
       {isMovement(entity) && entity.data.rhythm && <RecurringDates entity={entity} />}
-      {isMovement(entity) && <Bills entity={entity as LocalEntity} />}
+      {isMovement(entity) && isWaiting && !entity.data.rhythm && (
+        <BillOfForecast forecast={entity} />
+      )}
+      {isMovement(entity) && !isWaiting && <Bills entity={entity as LocalEntity} />}
       {type === "project" && <ProjectTasks projectId={id} />}
       {type === "task" && <Subtasks task={entity as LocalEntity<"task">} />}
       {hasBody(type) && (

@@ -47,7 +47,8 @@ description: From an opportunity to a proposal, to an invoice that holds up, to 
 
 ## Income and expenses
 
-_Income_ and _Expenses_ are one list each, with the same views: what is outstanding, what is done, and what is regular.
+_Income_ and _Expenses_ are one list each, with the same views: what is outstanding, what is done, and what is regular. Expenses also have a
+_Forecast_.
 
 - **Income** is every invoice, and what comes in without one, such as a grant or a contract that pays every month.
 - **Expenses** are what you pay. Attach the bill to it. That is all there is to it: one record and one file.
@@ -56,6 +57,19 @@ _Income_ and _Expenses_ are one list each, with the same views: what is outstand
 - **How likely** an income is can be part of it. A grant at 50 % is potential and not fixed.
 - **With Claude** you do not have to type. _Read bills_ makes a task for your Claude with the files you attach: it enters an expense for each,
   with amount, VAT and due date.
+
+### What you will spend, before there is a bill
+
+A **forecast** is an expense nobody has sent a bill for yet: about 200 € for servers every month, or about 4,000 € for consulting in May. Add it under
+_Expenses_, _Forecast_. It counts in the overview, striped, until its bill is there.
+
+- **Enter bill** makes the bill an expense of its own, with what it really says and the file. It takes the place of the forecast. Of what
+  comes every month, only that month changes, and the other months keep the estimate.
+- **Bill is missing** lists every forecast whose day is over and that has no bill yet. An amount of 0 skips a month.
+- **Delete the bill** and the forecast counts again.
+- **Claude** does the same when it reads bills: it looks for the forecast first.
+
+What you expect to come in needs none of that: open opportunities and proposals count as potential by themselves.
 
 ## Invoices
 
@@ -95,10 +109,10 @@ to keep.
 | **Received**  | Money that has arrived                                                                                         |
 | **Fixed**     | Issued invoices, and what was agreed on: planned income that is certain                                        |
 | **Potential** | Open opportunities, proposals nobody has answered, income that is not certain, and drafts nobody has agreed to |
-| **Expenses**  | What was paid and what will have to be, with every date of what comes again                                    |
+| **Expenses**  | What was paid and what will have to be, with every date of what comes again, and forecasts                     |
 
-- **Over time**, three lines show expenses, fixed income, and income with the potential: per month, added up, or as a table. Added up, you see from
-  when on it is no longer enough: where the expenses cross the income.
+- **Over time**, three lines show expenses, fixed income, and income with the potential, added up from month to month. Where the expenses cross the
+  income, it is no longer enough. _Per month_ shows each month as bars, and there is a table, too.
 - **Potential is weighted:** 10,000 € at 25 % count as 2,500 €. What it would be in full is written next to it. An opportunity and its
   proposal count only once.
 - **What has no day yet** counts in the sums but in no month, and the page says how much that is.

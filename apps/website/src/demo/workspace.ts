@@ -416,8 +416,10 @@ export function makeWorkspace(): { entities: Entity[]; landmarks: Landmarks } {
     due: number,
     category: string,
     isMonthly = false,
+    isForecast = false,
   ) =>
     add("expense", {
+      isForecast,
       title,
       amount: euros * 100,
       dueOn: day(due),
@@ -427,6 +429,8 @@ export function makeWorkspace(): { entities: Entity[]; landmarks: Landmarks } {
   expense("Salaries", 14_200, 8, "personnel", true);
   expense("Studio rent", 1_950, 10, "rent", true);
   expense("Software", 340, 15, "software", true);
+  expense("Servers", 240, 12, "software", true, true);
+  expense("Consulting", 4_000, 120, "contractors", false, true);
   expense("Printer", 4_300, 34, "equipment");
   expense("Income tax", 5_200, 45, "taxes");
 

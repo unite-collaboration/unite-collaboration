@@ -11,10 +11,16 @@ export const certaintyFills = {
   possible: "striped text-tone-green/70",
 } as const;
 
+/** Expenses are no good or bad news, so they are grey. A forecast is striped, like all that is not certain. */
+export const expenseFills = {
+  sure: "bg-muted-foreground/55",
+  forecast: "striped text-muted-foreground/70",
+} as const;
+
 /** The one question of the page: is what comes in enough for what goes out? */
 export function Coverage({ finances }: { finances: Finances }) {
   const money = useMoney();
-  const { in: income, fixed, expenses, covered, coveredAtMost } = finances;
+  const { in: income, out, fixed, expenses, covered, coveredAtMost } = finances;
   const left = fixed - expenses;
   const whole = Math.max(fixed + income.possible, expenses, 1);
   const part = (amount: number) => `${(amount * 100) / whole}%`;
@@ -54,11 +60,22 @@ export function Coverage({ finances }: { finances: Finances }) {
           </div>
         </Line>
         <Line label={t("Expenses")} amount={money(expenses, 0)}>
-          <div
-            title={`${t("Expenses")}: ${money(expenses, 0)}`}
-            className="h-9 min-w-1 rounded-lg bg-muted-foreground/55"
-            style={{ width: part(expenses) }}
-          />
+          <div className="flex h-9 gap-0.5 overflow-hidden rounded-lg">
+            {[
+              { name: t("Expenses"), amount: expenses - out.possible, look: expenseFills.sure },
+              { name: t("Forecast"), amount: out.possible, look: expenseFills.forecast },
+            ].map(
+              ({ name, amount, look }) =>
+                amount > 0 && (
+                  <div
+                    key={name}
+                    title={`${name}: ${money(amount, 0)}`}
+                    className={cn("min-w-1", look)}
+                    style={{ width: part(amount) }}
+                  />
+                ),
+            )}
+          </div>
         </Line>
       </div>
       <dl className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
@@ -71,6 +88,15 @@ export function Coverage({ finances }: { finances: Finances }) {
             <dd className="font-medium tabular-nums">{money(amount, 0)}</dd>
           </div>
         ))}
+        {out.possible > 0 && (
+          <div className="flex flex-wrap items-center gap-x-2">
+            <dt className="flex items-center gap-2 text-muted-foreground">
+              <span aria-hidden="true" className={cn("size-3 rounded-sm", expenseFills.forecast)} />
+              {t("Expenses that are a forecast")}
+            </dt>
+            <dd className="font-medium tabular-nums">{money(out.possible, 0)}</dd>
+          </div>
+        )}
       </dl>
       <dl className="flex flex-wrap gap-x-10 gap-y-3 border-t pt-4">
         {results.map(({ name, amount }) => (

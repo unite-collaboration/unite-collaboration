@@ -1,0 +1,1 @@
+ALTER TABLE "expense" ADD COLUMN "is_forecast" boolean DEFAULT false NOT NULL;

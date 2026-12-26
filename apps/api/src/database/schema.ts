@@ -809,6 +809,7 @@ export const expense = pgTable(
     ...movement(),
     category: expenseCategory(),
     recurringId: uuid("recurring_id").references((): AnyPgColumn => expense.id, setNull),
+    isForecast: boolean("is_forecast").notNull().default(false),
     billedOn: day("billed_on"),
     reference: text().notNull(),
   },

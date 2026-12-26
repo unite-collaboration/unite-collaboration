@@ -78,6 +78,7 @@ const labels: Record<string, string> = {
   nextInvoiceNumber: "Next number",
   invoiceFooter: "Below every invoice",
   recurringOn: "Instead of",
+  isForecast: "Forecast",
   endsAt: "Ends",
   on: "Day",
   body: "Text",
@@ -184,11 +185,22 @@ export function isUseful({ name }: Pick<Field, "name">, data: EntityData): boole
   const values = data as unknown as Record<string, unknown>;
   // Only after the first place.
   if (name === "alsoAt") return values.at != null || (values.alsoAt as number[]).length > 0;
+  // What has to be paid is rarely uncertain.
+  if (name === "probability" && "billedOn" in values) return values.probability !== 100;
   if (values[name]) return true;
   switch (name) {
     // What comes again and again is settled date by date.
     case "paidOn":
-      return !values.rhythm;
+      return !values.rhythm && !values.isForecast;
+    // It has no bill yet, and a bill is none.
+    case "billedOn":
+    case "reference":
+      return !values.isForecast;
+    case "isForecast":
+      return !values.recurringId && !values.paidOn && !values.billedOn;
+    // One date of something that comes again and again.
+    case "rhythm":
+      return !values.recurringId;
     case "endsOn":
     case "settledUntil":
       return Boolean(values.rhythm);
@@ -205,9 +217,6 @@ export function isUseful({ name }: Pick<Field, "name">, data: EntityData): boole
       return false;
     case "waitingFor":
       return values.status === "waiting";
-    // What has to be paid is rarely uncertain.
-    case "probability":
-      return !("billedOn" in values) || values.probability !== 100;
     // Nobody can send what has no number yet.
     case "sentOn":
       return !("payments" in values) || values.status !== "draft";
@@ -325,6 +334,13 @@ export const formatMoney = (client: SyncClient, cents: number, digits = 2) =>
     currency: client.settings.currency,
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
+  });
+
+/** What to call a month below a chart, and in full. */
+export const nameOfMonth = (day: string, month: "short" | "long") =>
+  new Date(`${day}T00:00:00`).toLocaleDateString(locale, {
+    month,
+    ...(month === "long" && { year: "numeric" }),
   });
 
 /** A day without its year, for what is near. */

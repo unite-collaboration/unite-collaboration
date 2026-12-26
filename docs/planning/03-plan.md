@@ -124,6 +124,9 @@ Verlauf, Dateien, Anwesenheit, Benachrichtigungen und Agents fragen alle dort na
 - **Einnahmen und Ausgaben:** `income` und `expense`, einmalig oder mit `rhythm`. Eine Regel speichert keine einzelnen Termine. Nur ein
   Termin, der anders ausfällt, bekommt einen eigenen Eintrag und ersetzt ihn. Betrag 0 lässt ihn aus. Der Kontostand ist entfallen: Er sagt
   nichts darüber, ob die Einnahmen reichen, und niemand trägt ihn regelmäßig ein.
+- **Prognosen:** Womit gerechnet wird, ist eine Ausgabe mit `isForecast`, einmal oder regelmäßig. Die Rechnung ist ein eigener Eintrag und ersetzt sie, bei
+  Regelmäßigem nur diesen einen Termin. So bleibt sichtbar, was geplant war, und ohne die Rechnung gilt wieder die Prognose. Bei Einnahmen
+  übernehmen das Chancen und Angebote.
 - **Belege:** eine Ausgabe und eine angehängte Datei. Einlesen und mit der Bank abgleichen macht Claude über MCP, ohne eigene Funktion. Was sich nicht
   zuordnen lässt, wird eine Aufgabe.
 - **Rechnungen (Österreich):** Pflichtangaben nach § 11 UStG, Nummern lückenlos vom Server beim Stellen, danach unveränderlich, Storno statt

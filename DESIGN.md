@@ -40,22 +40,22 @@ make something look different only on iOS.
 
 ## Which part for what
 
-| For                                    | Use                                                                                            |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| A task of its own over the page        | `Panel`: from the right, on a phone from below. Never `Sheet` or `Drawer` directly             |
-| A new record                           | `CreateDialog`. Only the title is needed. It asks before it throws away what was written       |
-| A short question                       | `AlertDialog`, only for what cannot be taken back. The button names the deed: _Delete account_ |
-| Views and filters above a list         | `Toolbar`, `Views`, and `FilterField` in a `FilterMenu`: one button on a phone                 |
-| A table                                | `RecordTable` or `TableFrame`. On a phone it becomes a list, without a head                    |
-| A board                                | `useBoard`, with `+` in the head of each column                                                |
-| Invoices, income and expenses          | `MoneyList`, by when it is due. How sure money is: full, half, `striped`, see `certaintyFills` |
-| An overview by topic                   | `Topic`, `TopicPart`                                                                           |
-| A list of places or settings           | `MenuList`, `MenuEntry`                                                                        |
-| Another record                         | `RecordBadge` or `Chip`, with the icon of its list in the colour of its status                 |
-| Nothing there yet                      | `Nothing`: what will be here, and a button to make the first                                   |
-| Something was done and is out of sight | `offerUndo`                                                                                    |
-| A finger that pulls a row              | `useSwipe` with `SwipeHint`                                                                    |
-| How much is new                        | `NewCount`, always in the red of `--news`                                                      |
+| For                                    | Use                                                                                                                         |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| A task of its own over the page        | `Panel`: from the right, on a phone from below. Never `Sheet` or `Drawer` directly                                          |
+| A new record                           | `CreateDialog`. Only the title is needed. It asks before it throws away what was written                                    |
+| A short question                       | `AlertDialog`, only for what cannot be taken back. The button names the deed: _Delete account_                              |
+| Views and filters above a list         | `Toolbar`, `Views`, and `FilterField` in a `FilterMenu`: one button on a phone                                              |
+| A table                                | `RecordTable` or `TableFrame`. On a phone it becomes a list, without a head                                                 |
+| A board                                | `useBoard`, with `+` in the head of each column                                                                             |
+| Invoices, income and expenses          | `MoneyList`, by when it is due. How sure money is: full, half, `striped`, see `certaintyFills`, for expenses `expenseFills` |
+| An overview by topic                   | `Topic`, `TopicPart`                                                                                                        |
+| A list of places or settings           | `MenuList`, `MenuEntry`                                                                                                     |
+| Another record                         | `RecordBadge` or `Chip`, with the icon of its list in the colour of its status                                              |
+| Nothing there yet                      | `Nothing`: what will be here, and a button to make the first                                                                |
+| Something was done and is out of sight | `offerUndo`                                                                                                                 |
+| A finger that pulls a row              | `useSwipe` with `SwipeHint`                                                                                                 |
+| How much is new                        | `NewCount`, always in the red of `--news`                                                                                   |
 
 ## Sizes and text
 
