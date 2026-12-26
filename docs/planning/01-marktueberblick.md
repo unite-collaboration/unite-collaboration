@@ -62,22 +62,30 @@ Project → erwartete Zahlung → Liquidität.**
 ## Was Linear, sevDesk und Twenty können und unite nicht
 
 Stand 26. Dezember 2026, nach den Seiten der Anbieter ([Linear](https://linear.app/docs), [sevDesk](https://sevdesk.at/funktionen/),
-[Twenty](https://twenty.com/releases)). Die Reihenfolge ist ein Vorschlag, nichts davon ist entschieden.
+[Twenty](https://twenty.com/releases)). Was bringt etwas, was nicht: nach zwei Gesprächsrunden mit Personas.
 
-| Funktion                                 | Wer sie hat                                                                | In unite heute                                              |
-| ---------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| **1. E-Mails und Termine am Kontakt**    | Twenty                                                                     | Fehlt, geplant für Phase 2                                  |
-| **2. Regelmäßige Rechnungen von selbst** | [sevDesk](https://sevdesk.de/funktionen/)                                  | Ein Klick je Termin                                         |
-| **3. Rechnung senden, Mahnstufen**       | [sevDesk](https://sevdesk.de/funktionen/)                                  | PDF herunterladen, Text für eine Erinnerung                 |
-| **4. Wiederkehrende Aufgaben**           | [Linear](https://linear.app/docs/creating-issues)                          | Fehlt                                                       |
-| **5. Stand eines Projekts mit Ampel**    | [Linear](https://linear.app/docs/initiative-and-project-updates)           | Der neueste Kommentar steht oben, ohne Ampel und Erinnerung |
-| **6. „Blockiert durch“**                 | [Linear](https://linear.app/docs/project-dependencies), zwischen Projekten | „Wartet auf“ als freier Text                                |
-| **7. Doppelte zusammenführen**           | Twenty                                                                     | Fehlt                                                       |
-| **8. Gespeicherte Ansichten**            | [Linear](https://linear.app/docs/custom-views), Twenty                     | Filter stehen in der Adresse, merken lassen sie sich nicht  |
-| **9. Vorlagen für Aufgaben**             | [Linear](https://linear.app/docs/issue-templates)                          | Fehlt                                                       |
-| **10. Belege per E-Mail**                | [sevDesk](https://sevdesk.de/funktionen/)                                  | Dateien anhängen, Claude liest sie                          |
-| **11. Meilensteine**                     | [Linear](https://linear.app/docs/project-milestones)                       | Fehlt                                                       |
-| **12. Auftragsbestätigung**              | [sevDesk](https://sevdesk.at/preise/)                                      | Fehlt                                                       |
+**Bringt etwas**, noch nicht entschieden. Eine Aufgabe käme erst wieder, wenn die letzte erledigt ist. Als Vorlage genügt es, eine Liste von Aufgaben zu kopieren.
+
+| Funktion                           | Wer sie hat                                            | In unite heute                                             |
+| ---------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------- |
+| **Wiederkehrende Aufgaben**        | [Linear](https://linear.app/docs/creating-issues)      | Fehlt                                                      |
+| **Vorlagen für Aufgaben**          | [Linear](https://linear.app/docs/issue-templates)      | Fehlt                                                      |
+| **Gespeicherte Ansichten**         | [Linear](https://linear.app/docs/custom-views), Twenty | Filter stehen in der Adresse, merken lassen sie sich nicht |
+| **E-Mails und Termine am Kontakt** | Twenty                                                 | Fehlt, geplant für Phase 2                                 |
+
+**Macht Claude über MCP,** ohne eigene Funktion (entschieden): Belege aus E-Mails eintragen und die Unterlagen für die Steuerberatung zusammenstellen.
+
+**Nicht nötig** für ein kleines Team:
+
+| Funktion                              | Wer sie hat                                                                | In unite heute                                              |
+| ------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| **Regelmäßige Rechnungen von selbst** | [sevDesk](https://sevdesk.de/funktionen/)                                  | Ein Klick je Termin                                         |
+| **Rechnung senden, Mahnstufen**       | [sevDesk](https://sevdesk.de/funktionen/)                                  | PDF herunterladen, Text für eine Erinnerung                 |
+| **Doppelte zusammenführen**           | Twenty                                                                     | Fehlt                                                       |
+| **Stand eines Projekts mit Ampel**    | [Linear](https://linear.app/docs/initiative-and-project-updates)           | Der neueste Kommentar steht oben, ohne Ampel und Erinnerung |
+| **„Blockiert durch“**                 | [Linear](https://linear.app/docs/project-dependencies), zwischen Projekten | „Wartet auf“ als freier Text                                |
+| **Meilensteine**                      | [Linear](https://linear.app/docs/project-milestones)                       | Fehlt                                                       |
+| **Auftragsbestätigung**               | [sevDesk](https://sevdesk.at/preise/)                                      | Fehlt                                                       |
 
 **Bewusst nicht:** eigene Felder und Objekte, Automationen zum Zusammenklicken (das macht Claude), Rollen und Rechte, Sprints und Schätzpunkte, SLAs,
 Serienmails, Lager, Kassenbuch und Steuererklärungen. Das ist für große Teams oder eine Buchhaltung gemacht.

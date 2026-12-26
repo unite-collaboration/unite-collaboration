@@ -131,8 +131,8 @@ Verlauf, Dateien, Anwesenheit, Benachrichtigungen und Agents fragen alle dort na
   zuordnen lässt, wird eine Aufgabe.
 - **Rechnungen (Österreich):** Pflichtangaben nach § 11 UStG, Nummern lückenlos vom Server beim Stellen, danach unveränderlich, Storno statt
   Löschen, sieben Jahre aufbewahrt (§ 132 BAO). E-Rechnung nach EN 16931 im PDF/A-3 (Factur-X, auch ZUGFeRD). Verpflichtend ist sie derzeit nur gegenüber
-  dem Bund, innerhalb der EU ab Juli 2030 (ViDA). Verschickt wird selbst, nicht aus unite. Eine Registrierkasse und ein Export für die Steuerberatung
-  gehören vorerst nicht dazu.
+  dem Bund, innerhalb der EU ab Juli 2030 (ViDA). Verschickt wird selbst, nicht aus unite. Eine Registrierkasse gehört
+  nicht dazu. Die Unterlagen für die Steuerberatung stellt Claude über MCP zusammen, eine eigene Funktion gibt es dafür nicht.
 - **Kategorien:** fest wie alle Felder, dürfen leer sein.
 - **IDs** sind UUIDs. Geräte vergeben sie offline selbst, die Datenbank speichert 16 Byte.
 - **Proposals:** Fortlaufende Nummer vom Server, Lücken werden nie gefüllt. Rabatt in Prozent auf alle

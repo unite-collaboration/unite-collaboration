@@ -15,7 +15,7 @@ import { t } from "@/lib/i18n";
 import { navigation, type PlaceName, places } from "@/lib/navigation";
 import { Circles } from "./presence";
 
-/** The content of the workspace. What else there is are icons above and below it, see `NavIcons`. */
+/** The content of the workspace. What else there is are icons above it, and the menu below, see `NavPersonal`. */
 export function NavMain({ current }: { current: PlaceName }) {
   const people = usePeopleByPlace();
   const { state, isMobile } = useSidebar();

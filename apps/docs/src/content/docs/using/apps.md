@@ -9,7 +9,7 @@ The app shows the same unite as the browser. What it adds: several servers and a
 On an iPhone, your face, _Today_, _Messages_, _Content_ and the search are at the bottom. Put a finger on one to see its name, and slide to
 the one you want. Your face leads to your _Profile_. It has your inbox, with the number of what is new, your
 settings and your account, and _Content_ everything else. In the browser of any phone it is the same. An iPad and a
-Mac have the sidebar, with _Today_, _Inbox_ and _Messages_ as icons at the top. Where an iPad is held upright, it lies over the page and goes away once you have chosen.
+Mac have the sidebar, with _Today_, _Inbox_, _Messages_ and the search as icons at the top. The settings and the trash are behind your name at the bottom. Where an iPad is held upright, it lies over the page and goes away once you have chosen.
 
 Text follows the size you have set on the device.
 

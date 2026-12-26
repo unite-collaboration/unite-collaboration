@@ -12,6 +12,7 @@ import {
   FileTextIcon,
   FolderIcon,
   GoalIcon,
+  HouseIcon,
   InboxIcon,
   LayoutGridIcon,
   LightbulbIcon,
@@ -22,7 +23,6 @@ import {
   PaperclipIcon,
   ReceiptTextIcon,
   SettingsIcon,
-  SunIcon,
   TargetIcon,
   Trash2Icon,
   UserRoundIcon,
@@ -39,7 +39,7 @@ export interface Place {
  * menu all read it from here, so that a place is called the same everywhere.
  */
 export const places = {
-  today: { title: t("Today"), icon: SunIcon },
+  today: { title: t("Today"), icon: HouseIcon },
   inbox: { title: t("Inbox"), icon: InboxIcon },
   messages: { title: t("Messages"), icon: MessageCircleIcon },
   tasks: { title: t("Tasks"), icon: CircleCheckIcon },
@@ -86,8 +86,8 @@ export function placeOf(section: string): PlaceName | undefined {
   return name in places ? (name as PlaceName) : undefined;
 }
 
-/** Out of the way: icons in one row at the bottom of the sidebar, or after everything else where there is no room. */
-export const secondary: PlaceName[] = ["trash", "settings"];
+/** Seldom needed: in the menu of whoever is signed in, or after everything else where there is no room. */
+export const secondary: PlaceName[] = ["settings", "trash"];
 
 /**
  * On a phone, at the bottom instead of the sidebar. The search is next to them.
@@ -95,7 +95,7 @@ export const secondary: PlaceName[] = ["trash", "settings"];
  */
 export const tabs: { place: PlaceName; symbol: string }[] = [
   { place: "profile", symbol: "person.crop.circle.fill" },
-  { place: "today", symbol: "sun.max.fill" },
+  { place: "today", symbol: "house.fill" },
   { place: "messages", symbol: "bubble.left.and.bubble.right.fill" },
   { place: "content", symbol: "square.grid.2x2.fill" },
 ];

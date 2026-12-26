@@ -46,21 +46,21 @@ Dokumente.
 ## Navigation
 
 Die Seitenleiste zeigt nur Orte, keine Einträge: Projekte und Dokumente direkt darin haben wir ausprobiert und verworfen.
-Mit Namen steht dort nur der Inhalt. Heute, Eingang und Nachrichten sind oben eine Zeile aus Symbolen, Papierkorb und Einstellungen unten: So sind sie
-klar vom Inhalt getrennt. Ihr Name erscheint unter der Maus. Beide Zeilen stehen fest, auch wenn der Rest nicht ganz auf den Bildschirm passt.
+Mit Namen steht dort nur der Inhalt. Darüber ist eine einzige Zeile aus Symbolen, wie bei Notion: links Heute, Eingang und Nachrichten, rechts die
+Suche. Was offen ist, klappt auf und zeigt seinen Namen, bei den anderen erscheint er unter der Maus. Ein eigenes Suchfeld darüber und gleichmäßig verteilte
+Symbole haben wir ausprobiert: Sie wirkten verloren. Einstellungen und Papierkorb sind im eigenen Menü ganz unten.
 
-| Gruppe        | Orte                                          | Frage dahinter                       |
-| ------------- | --------------------------------------------- | ------------------------------------ |
-| (oben)        | Today, Inbox, Messages                        | Was betrifft mich?                   |
-| **Work**      | Tasks, Projects, Goals, Meetings              | Woran arbeiten wir?                  |
-| **Knowledge** | Documents, Files                              | Was wissen wir?                      |
-| **Customers** | Companies, Contacts, Opportunities, Proposals | Für wen, und was kommt als Nächstes? |
-| **Finance**   | Overview, Income, Expenses                    | Reicht, was hereinkommt?             |
-| **Product**   | Ideas, Feedback                               | Was sollen wir bauen, und für wen?   |
-| (unten)       | Trash, Settings                               | Selten gebraucht                     |
+| Gruppe         | Orte                                          | Frage dahinter                       |
+| -------------- | --------------------------------------------- | ------------------------------------ |
+| (oben)         | Today, Inbox, Messages                        | Was betrifft mich?                   |
+| **Work**       | Tasks, Projects, Goals, Meetings              | Woran arbeiten wir?                  |
+| **Knowledge**  | Documents, Files                              | Was wissen wir?                      |
+| **Customers**  | Companies, Contacts, Opportunities, Proposals | Für wen, und was kommt als Nächstes? |
+| **Finance**    | Overview, Income, Expenses                    | Reicht, was hereinkommt?             |
+| **Product**    | Ideas, Feedback                               | Was sollen wir bauen, und für wen?   |
+| (eigenes Menü) | Settings, Trash                               | Selten gebraucht                     |
 
-Trash und Settings stehen unten, wenn Platz ist. Sonst scrollen sie mit, nach allen anderen. Nur die Suche oben und der
-eigene Name unten bleiben immer stehen.
+Die Zeile oben und der eigene Name unten bleiben immer stehen, der Rest scrollt.
 
 Die Suche (⌘K) führt zu jedem Ort und jedem Eintrag und legt Neues an. Orte und Neues stehen als Raster
 nebeneinander, damit alles ohne Scrollen zu sehen ist; die Pfeiltasten gehen in alle Richtungen. Treffer stehen untereinander.
@@ -68,7 +68,7 @@ nebeneinander, damit alles ohne Scrollen zu sehen ist; die Pfeiltasten gehen in 
 Hat eine Seite links eine eigene Spalte (Messages, Settings), steht dort oben der Name des Ortes mit dem Knopf für die
 Seitenleiste. Daneben steht nur, was gewählt ist.
 
-Im eigenen Menü gibt es nur das Konto und das Abmelden: Alles andere steht in den Settings.
+Im eigenen Menü sind das Konto, die Settings, der Trash und das Abmelden.
 
 ## Seiten
 
