@@ -9,7 +9,6 @@ import { usePeopleByPlace } from "@/hooks/use-presence";
 import { opensLink } from "@/lib/click";
 import { t } from "@/lib/i18n";
 import { type PlaceName, personal, places } from "@/lib/navigation";
-import { cn } from "@/lib/utils";
 import { NewCount } from "./new-count";
 import { Circles } from "./presence";
 
@@ -20,66 +19,58 @@ interface NavPersonalProps {
   onSearch: () => void;
 }
 
-const look = "h-9 w-auto min-w-9 justify-center gap-0 px-2.5";
+const item = "flex items-center";
+const look = "size-9 justify-center";
 
 /**
- * What is about this person, and the search: icons in one row above the content. The one that is open unfolds and says its
- * name, the names of the others appear under the mouse. Folded, they are one below the other like everything else.
+ * What is about this person, and the search: icons side by side above the content, on a Mac in one line with the
+ * buttons of the window. They never move: what is open is marked, and named in the header beside it. All names appear under
+ * the mouse. Folded, they are one below the other like everything else.
  */
 export function NavPersonal({ current, news, onSearch }: NavPersonalProps) {
   const people = usePeopleByPlace();
   const { state, isMobile } = useSidebar();
   const isRow = isMobile || state === "expanded";
   const shortcut = /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘K" : "Ctrl K";
-  const nameOf = (title: string, isHidden = false) => ({
+  const nameOf = (title: string) => ({
     children: title,
-    hidden: isHidden,
     ...(isRow && { side: "bottom" as const }),
   });
   return (
     <nav aria-label={t("For you")}>
-      <SidebarMenu className="flex-row gap-0.5 group-data-[collapsible=icon]:flex-col">
+      <SidebarMenu className="flex-row items-center gap-0.75 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:items-start group-data-[collapsible=icon]:gap-0">
         {personal.map((name) => {
           const { title, icon: Icon } = places[name];
           const count = news[name] ?? 0;
           const isCurrent = name === current;
           return (
-            <SidebarMenuItem key={name} {...opensLink}>
+            <SidebarMenuItem key={name} className={item} {...opensLink}>
               <SidebarMenuButton
                 className={look}
-                tooltip={nameOf(title, isRow && isCurrent)}
+                tooltip={nameOf(title)}
                 isActive={isCurrent}
                 aria-current={isCurrent ? "page" : undefined}
                 render={<a href={`/${name}`} />}
               >
                 <Icon />
-                <span
-                  className={cn(
-                    "grid duration-200 motion-safe:transition-[grid-template-columns]",
-                    isRow && isCurrent ? "grid-cols-[1fr]" : "grid-cols-[0fr]",
-                  )}
-                >
-                  <span className="overflow-hidden whitespace-nowrap">
-                    <span className="pl-2">{title}</span>
-                  </span>
-                </span>
+                <span className="sr-only">{title}</span>
               </SidebarMenuButton>
               <Circles
                 present={people.get(name) ?? []}
                 size="xs"
                 max={1}
-                className="absolute -right-0.5 -bottom-0.5 cursor-pointer gap-1"
+                className="absolute -right-0.5 bottom-1/2 -mb-5 cursor-pointer gap-1"
               />
               {count > 0 && (
                 <NewCount
                   count={count}
-                  className="pointer-events-none absolute -top-0.5 -right-0.5 h-4 min-w-4 px-1 text-[11px]"
+                  className="pointer-events-none absolute top-1/2 -right-0.5 -mt-5 h-4 min-w-4 px-1 text-[11px]"
                 />
               )}
             </SidebarMenuItem>
           );
         })}
-        <SidebarMenuItem className="ml-auto group-data-[collapsible=icon]:order-first group-data-[collapsible=icon]:ml-0">
+        <SidebarMenuItem className={item}>
           <SidebarMenuButton
             className={look}
             tooltip={nameOf(`${t("Search")} ${shortcut}`)}

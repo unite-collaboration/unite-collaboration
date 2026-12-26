@@ -156,6 +156,8 @@
   --top: env(safe-area-inset-top, 0px);
   --bottom: env(safe-area-inset-bottom, 0px);
   --header: 4rem;
+  /* How wide the sidebar is when it is folded. */
+  --rail: 3rem;
 }
 [data-slot="sidebar-header"] {
   margin-top: var(--top);
@@ -338,9 +340,18 @@
   --bar-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
 }
 :root[data-titlebar="app"] {
-  --bar: 28px;
-  --bar-left: 80px;
+  /*
+   * The buttons of the window are 14 px large and 19 px away from its edges, the last one ends at 79. The first icon of the
+   * sidebar is as far from it as the icons are from each other (23), and the last one ends where the line below does.
+   */
+  --bar: 52px;
+  --bar-left: 92px;
   --bar-right: 0px;
+  /* The header of the page is in the same line. */
+  --header: var(--bar);
+  [data-bar] {
+    height: var(--bar);
+  }
 }
 :root[data-titlebar] {
   .app-drag,
@@ -354,10 +365,30 @@
     -webkit-app-region: no-drag;
     app-region: no-drag;
   }
-  /* Below the buttons of the window. */
+  /* In one line with the buttons of the window if they are on the left, otherwise with the header of the page. */
   [data-slot="sidebar-header"] {
-    box-sizing: content-box;
-    padding-top: calc(var(--bar) + 0.25rem);
+    --row: max(2rem, calc(4rem - clamp(0px, var(--bar-left) * 100, 4rem - var(--bar))));
+    min-height: var(--row);
+    padding-block: 0;
+    padding-left: max(0.625rem, var(--bar-left));
+    [data-slot="sidebar-menu-button"] {
+      height: min(2.25rem, calc(var(--row) - 0.25rem));
+    }
+  }
+  [data-slot="sidebar-header"] + [data-slot="sidebar-separator"] {
+    margin-bottom: 0.5rem;
+  }
+  /* Folded, it stays as wide as the buttons of the window with the same room on both sides, and the icons are below them. */
+  --rail: max(3rem, calc(var(--bar-left) + 7px));
+  [data-slot="sidebar"][data-state="collapsed"] [data-slot="sidebar-menu-item"] {
+    width: 2rem;
+    margin-inline: auto;
+  }
+  [data-slot="sidebar"][data-state="collapsed"] [data-slot="sidebar-header"] {
+    padding: max(1rem, calc(var(--bar) - 0.5rem)) 0.5rem 0.5rem;
+    & + [data-slot="sidebar-separator"] {
+      margin-bottom: 0.25rem;
+    }
   }
   header.app-drag {
     padding-right: max(1rem, calc(var(--bar-right) + 0.5rem));
@@ -365,14 +396,14 @@
   /* Without a sidebar next to it, they are above the page. */
   @media (width < 64rem) {
     :is(header.app-drag:not([data-beside]), [data-bar]) {
-      padding-left: max(1rem, calc(var(--bar-left) + 0.5rem));
+      padding-left: max(1rem, calc(var(--bar-left) + 0.375rem));
     }
   }
   /* With the sidebar folded away, too. */
   [data-slot="sidebar"][data-state="collapsed"]
     ~ [data-slot="sidebar-inset"]
     :is(header.app-drag:not([data-beside]), [data-bar]) {
-    padding-left: max(1rem, calc(var(--bar-left) - var(--sidebar-width-icon) + 0.5rem));
+    padding-left: max(1rem, calc(var(--bar-left) - var(--rail) + 0.5rem));
   }
 }
 
