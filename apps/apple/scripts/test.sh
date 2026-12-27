@@ -19,10 +19,12 @@ if [ "$destination" != platform=macOS ]; then
       OR (process IN {"chronod", "liveactivitiesd", "SpringBoard"} AND eventMessage CONTAINS "unite-collaboration" AND messageType IN {"error", "fault"})' >build/app.log 2>&1 &
   listener=$!
 fi
+# With REPEAT=20, only the tests with a server, again and again: for what goes wrong only at times.
+how=(-retry-tests-on-failure -test-iterations 2)
+[ -n "${REPEAT:-}" ] && how=(-only-testing:UniteTests/ServerTests -run-tests-until-failure -test-iterations "$REPEAT")
 run_tests() {
   rm -rf build/tests.xcresult
-  xcodebuild test -project Unite.xcodeproj -scheme Unite -destination "$destination" \
-    -retry-tests-on-failure -test-iterations 2 \
+  xcodebuild test -project Unite.xcodeproj -scheme Unite -destination "$destination" "${how[@]}" \
     -derivedDataPath build/derived -resultBundlePath build/tests.xcresult >build/xcodebuild.log 2>&1
 }
 run_tests
@@ -49,7 +51,7 @@ if [ -n "${listener:-}" ]; then
   xcrun simctl shutdown "$device" >/dev/null 2>&1 || true
   cut -c 1-400 build/app.log | tail -n 300 >"$results/app.txt"
   # The lock screen and the Dynamic Island are a program of their own, and nothing else says when it ends.
-  find ~/Library/Logs/DiagnosticReports -name "Unite*" -mmin -60 -exec head -c 6000 {} \; >"$results/crashes.txt" 2>/dev/null
+  find ~/Library/Logs/DiagnosticReports -name "Unite*" -mmin -60 -exec python3 scripts/crash.py {} + >"$results/crashes.txt" 2>&1
 fi
 {
   grep -a "^On the screen:" build/xcodebuild.log | tail -n 2

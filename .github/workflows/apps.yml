@@ -10,6 +10,10 @@ on:
         type: choice
         options: [all, mac, iphone, ipad]
         default: all
+      repeat:
+        description: How often the tests with a server run, and nothing else, to find what fails only at times
+        type: string
+        default: ""
   push:
     branches-ignore: [app-results]
     paths:
@@ -39,6 +43,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://unite:unite@127.0.0.1:5432/unite
       UNITE_SERVER: http://localhost:3000
+      REPEAT: ${{ inputs.repeat }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
