@@ -19,6 +19,37 @@ enum Tone {
   import ActivityKit
   import AppIntents
 
+  /// What the widget on the home screen looks like. It is here, so that a test can make a picture of it.
+  struct RecordCard: View {
+    /// A wave that rests, because nobody listens yet.
+    private static let wave: [Double] = [4, 8, 5, 12, 18, 9, 14, 24, 16, 10, 20, 13, 7, 15, 6, 9, 4]
+
+    struct Ground: View {
+      var body: some View {
+        ZStack(alignment: .bottom) {
+          Color.black
+          Rectangle().fill(Tone.logo).frame(height: 24).blur(radius: 16).opacity(0.55)
+        }
+      }
+    }
+
+    var body: some View {
+      VStack(alignment: .leading, spacing: 0) {
+        Image(systemName: "mic.fill").font(.system(size: 28, weight: .semibold)).foregroundStyle(Tone.logo)
+        Spacer(minLength: 4)
+        HStack(spacing: 4) {
+          ForEach(Self.wave.indices, id: \.self) { Capsule().frame(width: 3, height: Self.wave[$0]) }
+        }
+        .foregroundStyle(Tone.logo)
+        .frame(height: 24)
+        .accessibilityHidden(true)
+        Spacer(minLength: 4)
+        Text("Record a meeting").font(.headline).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8)
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+  }
+
   /// A recording on the lock screen and in the Dynamic Island.
   struct RecordingAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable {

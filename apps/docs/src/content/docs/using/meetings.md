@@ -73,7 +73,7 @@ Record only if everybody agrees. In many countries, anything else is forbidden.
 
 There are two ways to put it there. Hold the lock screen and choose _Customize_:
 
-- a **widget** below the clock,
+- a **widget** below the clock, or a larger one on the home screen,
 - from iOS 18 on, a **control** in place of the torch or the camera. It is also there for the control center and the action button.
 
 One press, and it records. The lock screen shows how long, with buttons to pause and to end it. The recording goes to the meeting that is going on, or to a new one if there is none or there are several.

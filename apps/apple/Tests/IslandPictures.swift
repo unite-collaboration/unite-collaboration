@@ -62,3 +62,20 @@
     }
   }
 #endif
+
+#if os(iOS)
+  import SwiftUI
+  import Testing
+
+  @testable import Unite
+
+  @Suite @MainActor struct WidgetPictures {
+    @Test func looksAtTheHomeScreen() throws {
+      let renderer = ImageRenderer(
+        content: RecordCard().padding(16).frame(width: 158, height: 158).background { RecordCard.Ground() }
+          .clipShape(.rect(cornerRadius: 24)).padding(24).background(.teal))
+      renderer.scale = 3
+      Attachment.record(try #require(renderer.uiImage?.pngData()), named: "50-widget.png")
+    }
+  }
+#endif

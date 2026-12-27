@@ -78,15 +78,16 @@ struct RecordingWidget: Widget {
   }
 }
 
-/// Below the clock of the lock screen: one press, and it records.
+/// One press, and it records. Below the clock of the lock screen, the system decides about its colour. On the home screen it has
+/// those of the logo.
 struct RecordWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "record", provider: Always()) { _ in
-      RecordButton().containerBackground(.clear, for: .widget)
+      RecordButton().containerBackground(for: .widget) { Ground() }
     }
     .configurationDisplayName("Record a meeting")
     .description("Records right away. The transcript is in unite.")
-    .supportedFamilies([.accessoryCircular, .accessoryRectangular])
+    .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular])
   }
 }
 
@@ -112,6 +113,17 @@ private struct Always: TimelineProvider {
   }
 }
 
+private struct Ground: View {
+  @Environment(\.widgetFamily) private var family
+  var body: some View {
+    if family == .systemSmall {
+      RecordCard.Ground()
+    } else {
+      Color.clear
+    }
+  }
+}
+
 private struct RecordButton: View {
   @Environment(\.widgetFamily) private var family
   var body: some View {
@@ -127,7 +139,9 @@ private struct RecordButton: View {
   }
 
   @ViewBuilder private var label: some View {
-    if family == .accessoryCircular {
+    if family == .systemSmall {
+      RecordCard().contentShape(.rect)
+    } else if family == .accessoryCircular {
       ZStack {
         AccessoryWidgetBackground()
         Image(systemName: "mic.fill").font(.title2)
