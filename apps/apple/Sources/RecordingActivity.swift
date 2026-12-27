@@ -37,11 +37,14 @@ enum Tone {
       VStack(alignment: .leading, spacing: 0) {
         Image(systemName: "mic.fill").font(.system(size: 28, weight: .semibold)).foregroundStyle(Tone.logo)
         Spacer(minLength: 4)
-        HStack(spacing: 4) {
-          ForEach(Self.wave.indices, id: \.self) { Capsule().frame(width: 3, height: Self.wave[$0]) }
-        }
-        .foregroundStyle(Tone.logo)
-        .frame(height: 24)
+        // The colours run through all of the wave, not through each bar.
+        Tone.logo
+          .frame(width: Double(Self.wave.count) * 7 - 4, height: 24)
+          .mask {
+            HStack(spacing: 4) {
+              ForEach(Self.wave.indices, id: \.self) { Capsule().frame(width: 3, height: Self.wave[$0]) }
+            }
+          }
         .accessibilityHidden(true)
         Spacer(minLength: 4)
         Text("Record a meeting").font(.headline).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8)
