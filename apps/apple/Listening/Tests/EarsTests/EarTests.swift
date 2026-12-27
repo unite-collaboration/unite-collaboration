@@ -34,7 +34,9 @@ import Testing
     }
   }
 
-  static func understand(_ room: Meeting?, _ others: Meeting? = nil, _ name: String) async throws -> Understood {
+  static func understand(_ room: Meeting, _ name: String) async throws -> Understood { try await understand(room, nil, name) }
+
+  static func understand(_ room: Meeting?, _ others: Meeting?, _ name: String) async throws -> Understood {
     var sounds: [Track: URL] = [:]
     let folder = folder.appending(path: name)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -116,7 +118,8 @@ import Testing
     #expect(result.isOnline)
     #expect(score.errors < 0.12)
     #expect(score.right > 0.93)
-    #expect(Set(result.lines.map(\.line.voice).filter { $0.track == .room }).count == 1)
+    let inRoom = Set(result.lines.map(\.line.voice)).filter { $0.track == .room }
+    #expect(inRoom.count == 1)
   }
 
   @Test("Online with loudspeakers: nobody is there twice", arguments: [0.1, 0.4, 0.8] as [Float])
