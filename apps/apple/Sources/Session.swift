@@ -27,8 +27,6 @@ final class Session: NSObject {
   }
 
   @ObservationIgnored var onPerson: (String?) -> Void = { _ in }
-  /// Where they are now. Nothing after they have signed out.
-  @ObservationIgnored var onPage: (String?) -> Void = { _ in }
   /// Somebody wants to see a page in another window. Only on a Mac.
   @ObservationIgnored var onWindow: (String) -> Void = { _ in }
   @ObservationIgnored var onChoose: () -> Void = {}
@@ -42,7 +40,7 @@ final class Session: NSObject {
   /// A page somebody wants to see, until it is there.
   @ObservationIgnored private var wanted: URL?
   @ObservationIgnored private var isSignedIn = false
-  /// Where to start.
+  /// Where they are now, if it has to be loaded again. Not kept any longer: the app always starts with the first page.
   @ObservationIgnored private var page: String?
   /// What the page does once it is there.
   @ObservationIgnored private var command: Command?
@@ -50,7 +48,6 @@ final class Session: NSObject {
   /// `isExtra` is a further window for the same account. What is new, the first one says.
   init(account: Account, isExtra: Bool = false) {
     self.account = account
-    page = account.page
     let configuration = WKWebViewConfiguration()
     configuration.websiteDataStore = WKWebsiteDataStore(forIdentifier: account.id)
     // After the name of the browser. The list of devices shows it.
@@ -211,7 +208,6 @@ final class Session: NSObject {
     let path = url.path()
     if ["/api/", "/sign-in", "/signed-in"].contains(where: path.hasPrefix) { return }
     page = isSignedIn ? path + (url.query().map { "?\($0)" } ?? "") : nil
-    onPage(page)
   }
 
   private func signIn(_ url: URL) async {
