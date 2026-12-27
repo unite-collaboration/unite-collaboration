@@ -7,8 +7,13 @@ options:
     macOS: "15.0"
   developmentLanguage: en
   createIntermediateGroups: true
+packages:
+  Listening:
+    path: Listening
 settings:
   base:
+    # Of the app. Whatever is inside of it begins with the same.
+    UNITE_ID: com.unite-collaboration.app
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
@@ -24,6 +29,12 @@ targets:
     sources:
       - Sources
       - Assets.xcassets
+    dependencies:
+      - package: Listening
+        products: [Hearing, Ears]
+      - target: UniteWidgets
+        # Not `platforms`: this target has none of its own, and the widget would silently be missing.
+        destinationFilters: [iOS]
     info:
       path: Generated/Info.plist
       properties:
@@ -56,21 +67,52 @@ targets:
           NSAllowsLocalNetworking: true
         NSCameraUsageDescription: To add a photo to a record.
         NSPhotoLibraryAddUsageDescription: To save a picture from unite.
+        NSMicrophoneUsageDescription: To write the transcript of a meeting, on this device.
+        NSAudioCaptureUsageDescription: To hear what others say in online meetings, on this device.
+        # A meeting goes on while somebody looks something up.
+        # A long transcript goes on when the system has time for it.
+        UIBackgroundModes: [audio, processing]
+        BGTaskSchedulerPermittedIdentifiers: [$(UNITE_ID).transcripts]
+        NSSupportsLiveActivities: true
     entitlements:
       path: Generated/Unite.entitlements
       properties:
         com.apple.security.app-sandbox: true
         com.apple.security.network.client: true
+        com.apple.security.device.audio-input: true
         com.apple.security.files.user-selected.read-write: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.unite-collaboration.app
+        PRODUCT_BUNDLE_IDENTIFIER: $(UNITE_ID)
         CODE_SIGN_IDENTITY: "-"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         TARGETED_DEVICE_FAMILY: "1,2"
         ENABLE_HARDENED_RUNTIME: "YES"
         "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": ""
+  # The recording on the lock screen and in the Dynamic Island.
+  UniteWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widgets
+      - Sources/RecordingActivity.swift
+      - Sources/Localizable.xcstrings
+    info:
+      path: Generated/Widgets-Info.plist
+      properties:
+        CFBundleDisplayName: unite
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, de]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(UNITE_ID).widgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: "YES"
+        APPLICATION_EXTENSION_API_ONLY: "YES"
   UniteTests:
     type: bundle.unit-test
     supportedDestinations: [iOS, macOS]

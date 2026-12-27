@@ -1,6 +1,7 @@
 import type { Account, Language } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import {
+  AudioLinesIcon,
   BellIcon,
   BotIcon,
   CoinsIcon,
@@ -21,6 +22,7 @@ import { Page } from "@/components/page";
 import { PhotoSettings } from "@/components/photo-settings";
 import { Person } from "@/components/presence";
 import { RecordFields } from "@/components/record-fields";
+import { RecordingSettings } from "@/components/recording-settings";
 import { SettingsCard } from "@/components/settings-card";
 import { SignOutDialog, useSignOut } from "@/components/sign-out-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -55,6 +57,7 @@ import { day, nameOf } from "@/lib/devices";
 import { nameOfOption } from "@/lib/fields";
 import { chosenLanguage, setLanguage, t } from "@/lib/i18n";
 import { braveHint, isBrave } from "@/lib/push";
+import { canRecord } from "@/lib/recorder";
 import { setTheme, type Theme, themes, useTheme } from "@/lib/theme";
 
 interface SettingsSection {
@@ -84,6 +87,16 @@ const groups: { title: string; note: string; sections: SettingsSection[] }[] = [
         content: NotificationsSection,
       },
       { id: "devices", title: t("Devices"), icon: MonitorSmartphoneIcon, content: DevicesSection },
+      ...(canRecord()
+        ? [
+            {
+              id: "recording",
+              title: t("Recording"),
+              icon: AudioLinesIcon,
+              content: RecordingSettings,
+            },
+          ]
+        : []),
       { id: "claude", title: t("Your Claude"), icon: BotIcon, content: ClaudeSettings },
     ],
   },

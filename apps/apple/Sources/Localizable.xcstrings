@@ -62,6 +62,26 @@
         }
       }
     },
+    "Allow Live Activities for unite first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erlaube zuerst Live-Aktivitäten für unite."
+          }
+        }
+      }
+    },
+    "Allow unite to use the microphone first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erlaube unite zuerst das Mikrofon."
+          }
+        }
+      }
+    },
     "Back": {
       "localizations": {
         "de": {
@@ -122,6 +142,26 @@
         }
       }
     },
+    "Copied. Paste it with ⌘V.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiert. Mit ⌘V einsetzen."
+          }
+        }
+      }
+    },
+    "Dictation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diktieren"
+          }
+        }
+      }
+    },
     "Documents": {
       "localizations": {
         "de": {
@@ -142,12 +182,32 @@
         }
       }
     },
+    "End the recording": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahme beenden"
+          }
+        }
+      }
+    },
     "Enter the address of your server. You get it from whoever runs it.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Gib die Adresse deines Servers ein. Du bekommst sie von der Person, die ihn betreibt."
+          }
+        }
+      }
+    },
+    "esc": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "esc"
           }
         }
       }
@@ -212,6 +272,16 @@
         }
       }
     },
+    "Go on recording": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahme fortsetzen"
+          }
+        }
+      }
+    },
     "Goals": {
       "localizations": {
         "de": {
@@ -258,6 +328,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Einnahmen"
+          }
+        }
+      }
+    },
+    "Meeting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meeting"
           }
         }
       }
@@ -362,6 +442,16 @@
         }
       }
     },
+    "New income": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Einnahme"
+          }
+        }
+      }
+    },
     "New invoice": {
       "localizations": {
         "de": {
@@ -462,6 +552,16 @@
         }
       }
     },
+    "Opens the meeting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet das Meeting"
+          }
+        }
+      }
+    },
     "Opportunities": {
       "localizations": {
         "de": {
@@ -472,12 +572,22 @@
         }
       }
     },
-    "New income": {
+    "Pause the recording": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neue Einnahme"
+            "value": "Aufnahme pausieren"
+          }
+        }
+      }
+    },
+    "Paused": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausiert"
           }
         }
       }
@@ -498,6 +608,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Angebote"
+          }
+        }
+      }
+    },
+    "Record a meeting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meeting aufnehmen"
+          }
+        }
+      }
+    },
+    "Recording": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahme"
+          }
+        }
+      }
+    },
+    "Records right away. The transcript is in unite.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nimmt sofort auf. Das Transkript ist in unite."
           }
         }
       }
@@ -602,12 +742,62 @@
         }
       }
     },
+    "Sign in to unite first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Melde dich zuerst in unite an."
+          }
+        }
+      }
+    },
     "Tasks": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Aufgaben"
+          }
+        }
+      }
+    },
+    "That did not work.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das hat nicht geklappt."
+          }
+        }
+      }
+    },
+    "The speech model is still loading.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Sprachmodell lädt noch."
+          }
+        }
+      }
+    },
+    "The transcript is being written…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Transkript wird geschrieben …"
+          }
+        }
+      }
+    },
+    "There is no microphone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es gibt kein Mikrofon."
           }
         }
       }
@@ -688,6 +878,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Erneut versuchen"
+          }
+        }
+      }
+    },
+    "unite may not use the microphone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unite darf das Mikrofon nicht verwenden."
           }
         }
       }

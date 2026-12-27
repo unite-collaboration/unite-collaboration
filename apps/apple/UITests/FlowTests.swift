@@ -10,7 +10,7 @@ final class FlowTests: XCTestCase {
   override func setUp() async throws {
     continueAfterFailure = false
     try XCTSkipIf(server == nil, "Needs a server, see scripts/serve.sh")
-    let language = ["-AppleLanguages", "(en)", "-AppleLocale", "en_GB"]
+    let language = ["-AppleLanguages", "(en)", "-AppleLocale", "en_GB", "--invented-voices"]
     // Without what an earlier try has left behind.
     app.launchArguments = language + ["--without-accounts"]
     #if os(iOS)
@@ -213,10 +213,127 @@ final class FlowTests: XCTestCase {
       picture("menu")
       app.typeKey(.escape, modifierFlags: [])
     #endif
+    recordMeeting()
+  }
+
+  #if os(iOS)
+    private var isRecording = false
+  #endif
+
+  /// With invented voices: a simulator has neither ears nor the models.
+  private func recordMeeting() {
+    let meeting = UUID().uuidString.lowercased()
+    let isThere = expectation(description: "There is a meeting")
+    Task {
+      do { try await create("meeting", meeting) { _ in ["title": "Weekly"] } } catch { XCTFail("\(error)") }
+      isThere.fulfill()
+    }
+    wait(for: [isThere], timeout: 60)
+    follow("/meetings/\(meeting)?part=notes")
+    let start = app.webViews.buttons.matching(named("Record")).firstMatch
+    XCTAssert(start.waitForExistence(timeout: 60), "Nothing offers to record")
+    picture("before the recording")
+    press(start)
+    let end = app.webViews.buttons.matching(named("End the recording")).firstMatch
+    XCTAssert(end.waitForExistence(timeout: 20), "It does not record")
+    RunLoop.current.run(until: .now + 5)
+    picture("recording")
+    #if os(macOS)
+      pointAtIsland()
+      picture("pointing at the island")
+    #endif
+    #if os(iOS)
+      isRecording = true
+      XCUIDevice.shared.press(.home)
+      let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+      let sign = system.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Recording'")).firstMatch
+      // The system has never drawn it before, and a machine at GitHub is slow.
+      if isPhone { XCTAssert(sign.waitForExistence(timeout: 60), "The Dynamic Island does not say that it records") }
+      picture("recording in the background")
+      if isPhone {
+        system.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.035)).press(forDuration: 1.5)
+        RunLoop.current.run(until: .now + 1)
+        picture("recording in the open island")
+        XCUIDevice.shared.press(.home)
+        RunLoop.current.run(until: .now + 1)
+        // What comes from the top looks like the lock screen, and has the same in it.
+        system.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.005))
+          .press(forDuration: 0.1, thenDragTo: system.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.9)))
+        XCTAssert(sign.waitForExistence(timeout: 60), "The lock screen does not say that it records")
+      } else {
+        // On a tablet it has nothing of that. The second press wakes it up again.
+        let lock = NSSelectorFromString("pressLockButton")
+        if XCUIDevice.shared.responds(to: lock) {
+          for _ in 1...2 {
+            XCUIDevice.shared.perform(lock)
+            RunLoop.current.run(until: .now + 3)
+          }
+        }
+      }
+      picture("recording on the lock screen")
+      XCUIDevice.shared.press(.home)
+      app.activate()
+    #endif
+    follow("/tasks")
+    XCTAssert(app.webViews.buttons.matching(named("Pause the recording")).firstMatch.waitForExistence(timeout: 20))
+    picture("recording on another page")
+    follow("/meetings/\(meeting)?part=notes")
+    press(app.webViews.buttons.matching(named("End the recording")).firstMatch)
+    picture("after the recording")
+    follow("/meetings/\(meeting)?part=transcript")
+    let said = app.webViews.staticTexts.matching(named("The brochure goes to the printer on Thursday.")).firstMatch
+    XCTAssert(said.waitForExistence(timeout: 60), "There is no transcript")
+    picture("transcript")
+    #if os(macOS)
+      press(app.webViews.popUpButtons.matching(NSPredicate(format: "title CONTAINS 'Person 1'")).firstMatch)
+    #else
+      // What opens a menu is no button there.
+      press(app.webViews.otherElements.matching(NSPredicate(format: "label ENDSWITH 'yet Person 1'")).firstMatch)
+    #endif
+    RunLoop.current.run(until: .now + 2)
+    picture("who is that")
+    #if os(macOS)
+      goOn(with: meeting)
+    #endif
+  }
+
+  #if os(macOS)
+    /// The same meeting later, on a Mac with a camera in its screen.
+    private func goOn(with meeting: String) {
+      app.terminate()
+      app.launchArguments.append("--camera")
+      app.launch()
+      waitForPage(of: "Mira")
+      follow("/meetings/\(meeting)?part=transcript")
+      press(app.webViews.buttons.matching(named("Record more")).firstMatch)
+      let end = app.webViews.buttons.matching(named("End the recording")).firstMatch
+      XCTAssert(end.waitForExistence(timeout: 20), "It does not record again")
+      RunLoop.current.run(until: .now + 2)
+      picture("recording around the camera")
+      pointAtIsland()
+      picture("pointing at the camera")
+      press(end)
+      XCTAssert(app.webViews.staticTexts.matching(named("6 utterances")).firstMatch.waitForExistence(timeout: 60), "Nothing was added")
+      picture("transcript of both parts")
+    }
+
+    private func pointAtIsland() {
+      app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+        .withOffset(CGVector(dx: XCUIScreen.main.screenshot().image.size.width / 2 - app.windows.firstMatch.frame.minX, dy: 12 - app.windows.firstMatch.frame.minY))
+        .hover()
+      RunLoop.current.run(until: .now + 1)
+    }
+  #endif
+
+  private func assignTask(_ title: String, to name: String) async throws {
+    try await create("task", UUID().uuidString.lowercased()) { actors in
+      let person = try XCTUnwrap(actors.first { $0["name"] as? String == name }?["id"] as? String)
+      return ["title": title, "assigneeId": person]
+    }
   }
 
   /// As a guest who is somewhere else.
-  private func assignTask(_ title: String, to name: String) async throws {
+  private func create(_ type: String, _ id: String, _ data: ([[String: Any]]) throws -> [String: Any]) async throws {
     let api = URL(string: server!)!.appending(path: "api")
     let session = URLSession(configuration: .ephemeral)
     let (_, page) = try await session.data(from: api.appending(path: "session/google"))
@@ -226,15 +343,13 @@ final class FlowTests: XCTestCase {
     _ = try await session.data(from: choice.url!)
     let (pulled, _) = try await session.data(from: URL(string: "\(api)/sync/pull?cursor=0")!)
     let actors = (try JSONSerialization.jsonObject(with: pulled) as? [String: Any])?["actors"] as? [[String: Any]]
-    let person = try XCTUnwrap(actors?.first { $0["name"] as? String == name }?["id"] as? String)
     var request = URLRequest(url: api.appending(path: "sync/push"))
     request.httpMethod = "POST"
     request.setValue("application/json", forHTTPHeaderField: "content-type")
-    let task: [String: Any] = [
-      "id": UUID().uuidString.lowercased(), "op": "create", "type": "task", "entityId": UUID().uuidString.lowercased(),
-      "data": ["title": title, "assigneeId": person],
+    let change: [String: Any] = [
+      "id": UUID().uuidString.lowercased(), "op": "create", "type": type, "entityId": id, "data": try data(actors ?? []),
     ]
-    request.httpBody = try JSONSerialization.data(withJSONObject: ["mutations": [task]])
+    request.httpBody = try JSONSerialization.data(withJSONObject: ["mutations": [change]])
     let (answer, _) = try await session.data(for: request)
     XCTAssert(String(decoding: answer, as: UTF8.self).contains("applied"), String(decoding: answer, as: UTF8.self))
   }
@@ -246,7 +361,13 @@ final class FlowTests: XCTestCase {
       // `app.open` would start the app once more.
       XCTAssert(NSWorkspace.shared.open(link))
     #else
-      app.open(link)
+      if isRecording {
+        // `app.open` starts the app anew, and a recording ends with it.
+        XCUIDevice.shared.system.open(link)
+        XCTAssert(app.wait(for: .runningForeground, timeout: 30), "The link opened something else")
+      } else {
+        app.open(link)
+      }
     #endif
   }
 

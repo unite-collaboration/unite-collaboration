@@ -11,6 +11,7 @@ import { Attendees } from "./attendees";
 import { OpenText, type TextProps } from "./body-editor";
 import { MeetingOutcome } from "./meeting-outcome";
 import { MeetingStep } from "./meeting-step";
+import { MeetingRecorder } from "./recording";
 import { Transcript } from "./transcript";
 
 interface MeetingContentProps extends TextProps {
@@ -36,6 +37,7 @@ export function MeetingContent({ entity, ...text }: MeetingContentProps) {
   return (
     <>
       <Attendees meetingId={id} />
+      <MeetingRecorder meeting={entity} />
       <Tabs value={part} onValueChange={(next) => open(next as MeetingPart)} className="gap-6">
         <TabsList className="w-full max-w-xl max-sm:*:px-1">
           {meetingParts.map((each) => (

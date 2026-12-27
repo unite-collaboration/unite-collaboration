@@ -57,7 +57,7 @@ export function onTabInApp(open: (place: string) => void) {
 }
 
 /** What the menus of the app can ask for, see `Commands.swift`. */
-export type AppCommand = "search" | "sidebar" | `new:${EntityType}`;
+export type AppCommand = "search" | "sidebar" | "record" | `new:${EntityType}`;
 
 /** It may have come before the page was ready. */
 export function onCommandInApp(run: (command: AppCommand) => void) {

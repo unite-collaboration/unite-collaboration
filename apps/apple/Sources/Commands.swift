@@ -17,6 +17,7 @@ enum Command: String {
   case newExpense = "new:expense"
   case newIdea = "new:idea"
   case newFeedback = "new:feedback"
+  case record
   case search
   case sidebar
 }
@@ -51,6 +52,16 @@ struct NewTaskIntent: AppIntent {
   }
 }
 
+struct RecordMeetingIntent: AppIntent {
+  static let title: LocalizedStringResource = "Record a meeting"
+  static let openAppWhenRun = true
+
+  @MainActor func perform() async throws -> some IntentResult {
+    Actions.shared.run(.record)
+    return .result()
+  }
+}
+
 struct SearchIntent: AppIntent {
   static let title: LocalizedStringResource = "Search"
   static let openAppWhenRun = true
@@ -66,6 +77,9 @@ struct UniteShortcuts: AppShortcutsProvider {
     AppShortcut(
       intent: NewTaskIntent(), phrases: ["New task in \(.applicationName)"], shortTitle: "New task",
       systemImageName: "plus.circle")
+    AppShortcut(
+      intent: RecordMeetingIntent(), phrases: ["Record a meeting in \(.applicationName)"], shortTitle: "Record a meeting",
+      systemImageName: "mic")
     AppShortcut(
       intent: SearchIntent(), phrases: ["Search in \(.applicationName)"], shortTitle: "Search",
       systemImageName: "magnifyingglass")
@@ -194,6 +208,10 @@ struct UniteCommands: Commands {
         }
       }
       .disabled(isEmpty)
+      Divider()
+      MenuButton(title: "Record a meeting", icon: "meeting") { run(.record) }
+        .keyboardShortcut("r", modifiers: [.command, .shift])
+        .disabled(isEmpty)
       #if os(macOS)
         Divider()
         Button("Open in new window") { session?.openWindow() }

@@ -3,6 +3,7 @@ import { request } from "./api";
 import { forgetLanguage, t } from "./i18n";
 import { forgetOpened } from "./opened";
 import { forgetPush } from "./push";
+import { askRecorder } from "./recorder";
 import { navigate } from "./route";
 import { setTheme } from "./theme";
 
@@ -57,6 +58,8 @@ export async function signOut() {
 /** After the copy on this device was removed. Loads the page again, so that nothing stays in memory. */
 export async function leave(actorId: string) {
   await forgetPush().catch(() => {});
+  // What was recorded, and the voices the app knows.
+  await askRecorder("forget", {});
   // Another tab may have been faster, and somebody else may have signed in there.
   if (rememberedActor()?.id === actorId) localStorage.removeItem(KEY);
   forgetOpened();

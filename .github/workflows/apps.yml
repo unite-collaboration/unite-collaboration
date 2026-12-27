@@ -4,6 +4,12 @@ name: Apps
 
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: One device alone
+        type: choice
+        options: [all, mac, iphone, ipad]
+        default: all
   push:
     branches-ignore: [app-results]
     paths:
@@ -57,15 +63,16 @@ jobs:
           nohup apps/apple/scripts/serve.sh >"$RUNNER_TEMP/server.log" 2>&1 &
           curl --silent --fail --retry 60 --retry-delay 1 --retry-all-errors "$UNITE_SERVER/api/health"
       # The app signs in through it. When it runs for the first time, it takes a while.
-      - run: open -g -a Safari && sleep 15
+      - id: ready
+        run: open -g -a Safari && sleep 15
       - name: Test on a Mac
-        id: mac
+        if: ${{ !contains(fromJSON('["iphone", "ipad"]'), inputs.only) }}
         run: apps/apple/scripts/test.sh "platform=macOS" mac
       - name: Test on an iPhone
-        if: ${{ !cancelled() && steps.mac.conclusion != 'skipped' }}
+        if: ${{ !cancelled() && steps.ready.conclusion == 'success' && !contains(fromJSON('["mac", "ipad"]'), inputs.only) }}
         run: apps/apple/scripts/test.sh "platform=iOS Simulator,name=iPhone 17 Pro" iphone
       - name: Test on an iPad
-        if: ${{ !cancelled() && steps.mac.conclusion != 'skipped' }}
+        if: ${{ !cancelled() && steps.ready.conclusion == 'success' && !contains(fromJSON('["mac", "iphone"]'), inputs.only) }}
         run: apps/apple/scripts/test.sh "platform=iOS Simulator,name=iPad Air 11-inch (M4)" ipad
       - name: Keep the log of the server
         if: always()

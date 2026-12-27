@@ -27,8 +27,9 @@ import { pointOutFar, waitFor } from "@/lib/blocks";
 import { n, t } from "@/lib/i18n";
 import { dayOfMeeting } from "@/lib/meetings";
 import { CreateDialog } from "./create-record";
+import { RecordMore } from "./recording";
 import { SpeakerPicker } from "./speaker-picker";
-import { TranscriptDrop } from "./transcript-drop";
+import { AddToTranscript, TranscriptDrop } from "./transcript-drop";
 
 interface TranscriptProps {
   meeting: LocalEntity<"meeting">;
@@ -94,24 +95,30 @@ export function Transcript({ meeting, at, asked }: TranscriptProps) {
         <span role="status" className="text-muted-foreground">
           {n(shown.length, "{n} utterance", "{n} utterances")}
         </span>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="ml-auto text-muted-foreground"
-          onClick={() => setIsRemoving(true)}
-        >
-          <Trash2Icon data-icon="inline-start" />
-          {t("Delete the transcript")}
-        </Button>
+        <span className="ml-auto flex items-center gap-1">
+          <RecordMore meeting={meeting} />
+          <AddToTranscript meetingId={meeting.id} />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            title={t("Delete the transcript")}
+            aria-label={t("Delete the transcript")}
+            className="text-muted-foreground"
+            onClick={() => setIsRemoving(true)}
+          >
+            <Trash2Icon />
+          </Button>
+        </span>
       </div>
       <section aria-label={t("Who speaks")} className="flex flex-wrap items-center gap-2">
         <UserPenIcon aria-hidden="true" className="size-4 text-muted-foreground" />
         {speakers.map(({ speaker, attendeeId }) => (
           <SpeakerPicker
             key={speaker}
+            meetingId={meeting.id}
             speaker={speaker}
             name={names.get(attendeeId ?? "") ?? (speaker || t("Unknown"))}
-            isKnown={names.has(attendeeId ?? "")}
+            attendeeId={names.has(attendeeId ?? "") ? (attendeeId ?? undefined) : undefined}
             attendees={attendees}
             onChange={(changes) => changeSpeaker(speaker, changes)}
           />

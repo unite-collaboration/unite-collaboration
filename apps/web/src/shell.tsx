@@ -5,6 +5,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { Following } from "@/components/following";
 import { Questions } from "@/components/questions";
 import { RecordDrawer } from "@/components/record-drawer";
+import { RecordingPill } from "@/components/recording";
 import { Search } from "@/components/search";
 import { TabBar } from "@/components/tab-bar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -14,6 +15,7 @@ import { useKeepLanguage } from "@/hooks/use-keep-language";
 import { useLoading } from "@/hooks/use-loading";
 import { useWhereabouts } from "@/hooks/use-presence";
 import { useKeepPush, useNotifyWhileOpen } from "@/hooks/use-push";
+import { useTakeRecordings } from "@/hooks/use-recording";
 import { useSync } from "@/hooks/use-sync";
 import { useUndoKeys } from "@/hooks/use-undo";
 import { sections } from "@/lib/links";
@@ -60,6 +62,7 @@ function Frame() {
   useBadge();
   useUndoKeys();
   useWhereabouts();
+  useTakeRecordings();
 
   useEffect(() => onSearchWanted(openSearch), [openSearch]);
 
@@ -90,6 +93,7 @@ function Frame() {
         <TabBar />
         <RecordDrawer />
         <Following />
+        <RecordingPill />
         <Search
           open={search.open}
           words={search.words}

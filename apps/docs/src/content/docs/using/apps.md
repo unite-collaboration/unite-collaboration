@@ -4,7 +4,8 @@ title: iPhone, iPad and Mac
 description: One app for all your servers and accounts.
 ---
 
-The app shows the same unite as the browser. What it adds: several servers and accounts next to each other.
+The app shows the same unite as the browser. What it adds: several servers and accounts next to each other,
+[recording meetings](/docs/using/meetings/#record-a-meeting), and on a Mac dictating.
 
 On an iPhone, your face, _Today_, _Messages_, _Content_ and the search are at the bottom. Put a finger on one to see its name, and slide to
 the one you want. Your face leads to your _Profile_. It has your inbox, with the number of what is new, the
@@ -33,7 +34,15 @@ a shortcut for each. The app starts with the account you used last, and always w
 
 Accounts share nothing. Each has its own copy of its workspace, and no server learns which others you use.
 
-**Removing an account** (swipe it to the left, on a Mac use the menu next to it) signs you out and deletes its copy from the device, also changes that were not sent yet.
+**Removing an account** (swipe it to the left, on a Mac use the menu next to it) signs you out and deletes its copy from the device, also changes that were not sent yet, recordings and voices.
+
+## Dictate on a Mac
+
+Press ⌃⌥D in any app, speak, and press it again: what you said is written where the cursor is, without _um_ and _uh_. Or hold the keys while you speak. Esc throws it away.
+The Mac shows at the top of the screen that it listens.
+
+To type into other apps, unite needs the permission _Accessibility_, which the system asks for the first time. Without it, the text is in the clipboard. Choose other keys, or turn it off,
+under _Settings_, _Recording_. Nothing of it leaves the Mac or is kept.
 
 ## Without a connection
 
@@ -51,6 +60,7 @@ On a Mac and an iPad with a keyboard, the menus have what is needed most:
 | --------- | ------------------------------------------------- |
 | ⌘N        | A new task                                        |
 | ⇧⌘N       | The same page in a window of its own, on a Mac    |
+| ⇧⌘R       | Record a meeting                                  |
 | ⌘F or ⌘K  | Search                                            |
 | ⌘Z, ⇧⌘Z   | [Undo](/docs/using/history-and-trash/#undo), redo |
 | ⌘[ and ⌘] | Back and forward                                  |
@@ -61,7 +71,7 @@ The menu _File_ makes any kind of record, from a task to an invoice, and _Go_ le
 
 On a Mac, a click with ⌘ on a link opens it in a new window, too.
 
-Hold the icon of the app on an iPhone or iPad to start with a new task or the search. In _Shortcuts_ and with Siri, there are
+Hold the icon of the app on an iPhone or iPad to start with a new task, a recording or the search. In _Shortcuts_ and with Siri, there are
 actions for the same.
 
 ## Links into the app

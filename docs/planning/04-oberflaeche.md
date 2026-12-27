@@ -131,6 +131,9 @@ Teilnehmende eines Meetings, nächste Termine einer regelmäßigen Ausgabe) und 
 - **Meeting:** Teilnehmende, dann vier Reiter: Vorbereitung, Notizen, Ergebnis, Transkript. Vorher ist die Vorbereitung vorne, ab dem
   Beginn sind es die Notizen, nach dem Auswerten das Ergebnis. Ist es vorbei und nicht ausgewertet, heißt es überall „Geführt“ (`stepOfMeeting`),
   und ein ruhiger Hinweis führt zu den Aufgaben. Eine Warnung ist er bewusst nicht. Unter dem Ergebnis steht von selbst, was daraus wurde. Der Reiter und die Stelle im Transkript stehen in der Adresse.
+  In der App nimmt „Aufnehmen“ unter den Teilnehmenden das Meeting auf. Dort steht auch, wie es läuft und was daraus wird; überall sonst ist es eine kleine Leiste
+  unten, am Mac an der Kamera und auf dem iPhone in der Dynamic Island. Wer in einem Transkript benannt wird, wird Teilnehmer.
+  Viele Meetings gehen Stunden später weiter: „Weiter aufnehmen“ bleibt da, bis das Meeting ausgewertet ist, und setzt dasselbe Transkript fort. Danach steht es nur noch beim Transkript.
   Ohne Transkript lässt sich dort eine Textdatei (.txt, .vtt, .srt) ablegen. Die Datei selbst wird nicht aufgehoben.
 - **Opportunity:** Stand, nächster Schritt, Angebote, wer mitredet. Gewonnen: ein Hinweis, der zum Projekt führt oder es anlegt.
 - **Project:** oben das Ziel mit ganzem Text („Zahlt ein auf“), dann der neueste offene Kommentar: das, was man vor einem Anruf sucht. Auch Company, Contact und Opportunity zeigen ihn.

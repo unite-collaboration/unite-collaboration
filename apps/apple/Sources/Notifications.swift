@@ -218,14 +218,25 @@ extension Notifications: UNUserNotificationCenterDelegate {
     func applicationWillFinishLaunching(_: Notification) { Notifications.shared.start() }
     /// It stays connected without a window, and says what is new.
     func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool { false }
+    /// What was recorded is not lost, however somebody quits.
+    func applicationShouldTerminate(_ app: NSApplication) -> NSApplication.TerminateReply {
+      guard Studio.shared.isInUse else { return .terminateNow }
+      Task {
+        await Studio.shared.finish()
+        app.reply(toApplicationShouldTerminate: true)
+      }
+      return .terminateLater
+    }
     /// The menu of its icon in the Dock.
     func applicationDockMenu(_: NSApplication) -> NSMenu? {
       let menu = NSMenu()
       menu.addItem(withTitle: String(localized: "New task"), action: #selector(newTask), keyEquivalent: "").target = self
+      menu.addItem(withTitle: String(localized: "Record a meeting"), action: #selector(record), keyEquivalent: "").target = self
       menu.addItem(withTitle: String(localized: "Search"), action: #selector(search), keyEquivalent: "").target = self
       return menu
     }
     @objc private func newTask() { Actions.shared.run(.newTask) }
+    @objc private func record() { Actions.shared.run(.record) }
     @objc private func search() { Actions.shared.run(.search) }
     func application(_: NSApplication, didRegisterForRemoteNotificationsWithDeviceToken token: Data) {
       Notifications.shared.settle(token)
@@ -245,6 +256,9 @@ extension Notifications: UNUserNotificationCenterDelegate {
         UIApplicationShortcutItem(
           type: Command.newTask.rawValue, localizedTitle: String(localized: "New task"), localizedSubtitle: nil,
           icon: UIApplicationShortcutIcon(systemImageName: "plus.circle")),
+        UIApplicationShortcutItem(
+          type: Command.record.rawValue, localizedTitle: String(localized: "Record a meeting"), localizedSubtitle: nil,
+          icon: UIApplicationShortcutIcon(systemImageName: "mic")),
         UIApplicationShortcutItem(
           type: Command.search.rawValue, localizedTitle: String(localized: "Search"), localizedSubtitle: nil,
           icon: UIApplicationShortcutIcon(systemImageName: "magnifyingglass")),
