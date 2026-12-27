@@ -31,7 +31,8 @@ marked open there is not decided.
   feed. Never open a body without `EMPTY_BODY`: editors would each create their own root.
 - A record can have several texts: a meeting has `preparation`, `notes` and `result`, see `textParts` in
   `packages/contracts/src/texts.ts`. All are in one Yjs document. A mention in one of them is a node with a type and an id. The server keeps a
-  `reference` of the kind `mentioned` for each: never create or delete one of those by hand.
+  `reference` of the kind `mentioned` for each: never create or delete one of those by hand. Messages and comments are plain text: a record in them is
+  `[Title](unite:task/<id>)`, see `record-links.ts`, without a `reference`, because a conversation is private. Where only words fit, use `inWords`.
 - A transcript is a record of its own, and never loaded or answered along with its meeting. What is corrected or deleted there is
   gone for good, also from the history. Nothing may keep a copy of it.
 - What a step needs before it can be made is decided only in `requirements.ts`. In the app, change a status, a stage or a
@@ -66,7 +67,7 @@ marked open there is not decided.
   delivers, so it gets only who did what.
 - Invoices are kept correct only in `apps/api/src/sync/invoices.ts`: numbers without gaps, given by the server when an invoice is issued, and nothing that changes after
   that. What the law wants on one is decided only in `gapsOf` (`packages/contracts/src/invoicing.ts`), used by the page, the server and agents. The PDF and the
-  electronic invoice inside it (`apps/api/src/invoices`) are made from `issued`, never from the records of today. A change there needs a test in `invoices`
+  electronic invoice inside it (`apps/api/src/invoices`) are made from `issued`, never from the records of today. A proposal (`proposal-pdf.ts`) is always made from today. Both are drawn with `letter.ts`, and shown in the app as pictures (`pages.ts`): iOS shows only the first page of a PDF inside of a page. A change there needs a test in `invoices`
   and has to pass a validator for EN 16931 and PDF/A-3, such as Mustang.
 - What is received, fixed or only possible is decided only in `outlook` (`packages/contracts/src/outlook.ts`), without VAT and with nothing counted twice. Nobody
   enters a bank balance. Whether money comes once or again and again is a field (`rhythm`), never another type. A forecast
@@ -134,7 +135,8 @@ marked open there is not decided.
   Its skill is in `.claude/skills/shadcn`. Stay close to its official blocks.
 - Whatever people move by hand goes through `useBoard`, `SortableRows`, or, onto another day, `DayPlanner`, so that mouse, touch and keyboard work alike.
   Light and dark are decided in `public/theme.js` and changed only through `theme.ts`.
-- `apps/apple` is a shell: it shows the page of the server and has no logic of the workspace. Each account has a
+- `apps/apple` is a shell: it shows the page of the server and has no logic of the workspace. Without a connection it shows `offline.html`, the same page in one file
+  (`vite.offline.config.ts`), which it keeps for each account (`OfflinePage.swift`): what the client loads later has to work in there as well. Each account has a
   `WKWebsiteDataStore` of its own. Which address stays in the app is decided only in `Route.swift`, and what a
   link from outside may open only in `DeepLink.swift`: pages, never `/api`. The overview of
   accounts is native (on iOS a sheet, on a Mac a window) and apart from the page, which only asks for it (`lib/app.ts`) and never learns which others there are.

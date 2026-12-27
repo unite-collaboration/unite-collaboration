@@ -16,9 +16,7 @@ export function ExpenseCategories({
   return (
     <Topic icon={places.expenses.icon} title={t("What it costs")} count={0} href="/expenses">
       {!categories.length && (
-        <p className="px-4 py-3 text-muted-foreground">
-          {t("Rent, salaries, tools: enter what you pay, once or every month.")}
-        </p>
+        <p className="px-4 py-3 text-muted-foreground">{t("Rent, salaries, tools and more.")}</p>
       )}
       {monthly > 0 && (
         <p className="border-b bg-muted/60 px-4 py-2 text-muted-foreground text-xs">

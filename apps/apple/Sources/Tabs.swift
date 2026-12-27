@@ -138,6 +138,8 @@ struct Tabs: Decodable, Equatable {
     private let searchController: UIViewController = {
       let controller = PlaceController()
       controller.tabBarItem = UITabBarItem(tabBarSystemItem: .search, tag: 0)
+      // It brings a name along, and the others show none.
+      controller.tabBarItem.title = nil
       return controller
     }()
 

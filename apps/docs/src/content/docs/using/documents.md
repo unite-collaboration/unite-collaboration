@@ -16,7 +16,7 @@ The dots next to a line move a whole block, delete it, or comment on it.
 Two of them can have anything inside, also each other:
 
 - A **toggle** is a list item or a heading that folds away what is below it.
-- A **callout** stands out, with an emoji and one of six colours. Both are changed right there.
+- A **callout** stands out, with an emoji and one of six colours. A click on the emoji changes both.
 
 Documents and projects can have an emoji in front of their title, which is shown wherever they are mentioned.
 

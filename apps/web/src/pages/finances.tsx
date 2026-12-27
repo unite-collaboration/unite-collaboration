@@ -45,9 +45,7 @@ export function FinancesPage() {
             </div>
           }
         >
-          {t(
-            "Invoices, other income and expenses are compared here. Open opportunities and proposals count as potential by themselves.",
-          )}
+          {t("Income next to expenses, with open opportunities as potential.")}
         </Nothing>
       ) : (
         <>
@@ -58,14 +56,14 @@ export function FinancesPage() {
             <div className="contents lg:flex lg:flex-col lg:gap-4">
               <OutlookList
                 icon={TargetIcon}
-                title={t("What the potential consists of")}
+                title={t("Potential")}
                 href="/opportunities"
                 parts={finances.chances}
-                note={t("{amount}, as far as it is likely. {all} if all of it comes", {
+                note={t("{amount} likely, {all} at most", {
                   amount: money(finances.in.possible, 0),
                   all: money(finances.atMost, 0),
                 })}
-                empty={t("No open opportunity or proposal. New ones appear here by themselves.")}
+                empty={t("No open opportunities or proposals.")}
               />
               <ExpenseCategories categories={finances.categories} expenses={finances.expenses} />
             </div>
@@ -90,8 +88,8 @@ function Forgotten({ unplanned }: { unplanned: readonly Unplanned[] }) {
     <Note icon={CircleAlertIcon} tone="amber">
       {n(
         unplanned.length,
-        "Won, but neither charged nor planned, so it is missing here:",
-        "{n} are won, but neither charged nor planned, so they are missing here:",
+        "Won, but no date for the payment yet:",
+        "{n} won, but no date for the payment yet:",
       )}{" "}
       {unplanned.map(({ entity, worth }, index) => (
         <span key={entity.id}>

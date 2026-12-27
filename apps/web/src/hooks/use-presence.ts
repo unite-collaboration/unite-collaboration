@@ -80,7 +80,7 @@ export function usePeopleByPlace(): ReadonlyMap<string, Presence[]> {
 }
 
 /** A line of a proposal is written on the page of the proposal. */
-function isAt(client: SyncClient, entityId: string | undefined, recordId: string) {
+export function isAt(client: SyncClient, entityId: string | undefined, recordId: string) {
   if (entityId === recordId) return true;
   const entity = client.get(entityId ?? "");
   return entity?.type === "line_item" && readLink(entity, "proposalId") === recordId;
@@ -89,17 +89,14 @@ function isAt(client: SyncClient, entityId: string | undefined, recordId: string
 const readLink = ({ data }: LocalEntity, name: string) => (data as Record<string, unknown>)[name];
 
 /**
- * Who has the same page open: the same record, or on a list everyone in that part of the app. An agent that
- * has only just come is shown everywhere, because it is nowhere in particular.
+ * Who has the same page open: the same record, or on a list everyone in that part of the app. An agent that works on nothing right
+ * now is nowhere.
  */
 export function usePeopleHere(recordId?: string): Presence[] {
   const client = useClient();
   const { section } = useAddress();
   const place = placeIn(section);
-  return usePresent().filter((each) => {
-    const { focus, actorId } = each;
-    const isAgent = client.actors.find(({ id }) => id === actorId)?.kind === "agent";
-    if (isAgent && !focus) return true;
-    return recordId ? isAt(client, focus?.entityId, recordId) : placeOf(client, each) === place;
-  });
+  return usePresent().filter((each) =>
+    recordId ? isAt(client, each.focus?.entityId, recordId) : placeOf(client, each) === place,
+  );
 }

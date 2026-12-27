@@ -61,6 +61,7 @@ export function NavPersonal({ current, news, onSearch }: NavPersonalProps) {
                 present={people.get(name) ?? []}
                 size="xs"
                 max={1}
+                canFollow
                 className="absolute -right-0.5 bottom-1/2 -mb-5 cursor-pointer gap-1"
               />
               {count > 0 && (

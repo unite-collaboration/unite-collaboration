@@ -1,4 +1,4 @@
-import { SearchIcon, SearchXIcon } from "lucide-react";
+import { PlusIcon, SearchIcon, SearchXIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { AskClaude } from "@/components/ask-claude";
 import { CreateButton, CreateDialog, openInvoice } from "@/components/create-record";
@@ -9,12 +9,18 @@ import { Nothing } from "@/components/nothing";
 import { Page } from "@/components/page";
 import { Toolbar, Views } from "@/components/toolbar";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { type MoneyView, useMoneyList } from "@/hooks/use-money-list";
 import { fieldOf } from "@/lib/fields";
 import { t } from "@/lib/i18n";
 import { newNameOf } from "@/lib/links";
-import { places } from "@/lib/navigation";
+import { places, typeIcons } from "@/lib/navigation";
 import { navigate, setQuery, useAddress } from "@/lib/route";
 
 interface View {
@@ -38,7 +44,6 @@ const expenseViews: View[] = [
 /** What customers pay with an invoice, and whatever else comes in. */
 export function IncomePage() {
   const { section } = useAddress();
-  const other = <CreateOther />;
   return (
     <MoneyPage
       type="income"
@@ -47,13 +52,10 @@ export function IncomePage() {
       actions={
         <>
           <AskClaude about="statement" />
-          {other}
-          <CreateButton type="invoice" onCreated={openInvoice} />
+          <CreateIncome />
         </>
       }
-      empty={t(
-        "Write an invoice, or note what else comes in, such as a grant or a contract that pays every month.",
-      )}
+      empty={t("Invoices, and whatever else comes in.")}
     />
   );
 }
@@ -74,9 +76,7 @@ export function ExpensesPage() {
               key="forecast"
               type="expense"
               title={t("New forecast")}
-              description={t(
-                "About what it will cost, once or again and again. It counts until the bill is there.",
-              )}
+              description={t("Counts until the bill is there.")}
               suggest={{ isForecast: "true" }}
             />
           ) : (
@@ -84,21 +84,52 @@ export function ExpensesPage() {
           )}
         </>
       }
-      empty={t(
-        "Note what you pay, once or every month, and attach the bill. With Claude, it is enough to give it the files.",
-      )}
+      empty={t("What you pay, once or regularly.")}
     />
   );
 }
 
-function CreateOther() {
-  const [isOpen, setIsOpen] = useState(false);
+/** An invoice, or an income without one, such as what is planned. A phone has room for one button. */
+function CreateIncome() {
+  const [type, setType] = useState<"income" | "invoice">();
   return (
     <>
-      <Button size="sm" variant="outline" className="max-sm:hidden" onClick={() => setIsOpen(true)}>
-        {newNameOf("income")}
-      </Button>
-      <CreateDialog type="income" open={isOpen} onOpenChange={setIsOpen} />
+      <div className="flex gap-2 max-sm:hidden">
+        <Button size="sm" variant="outline" onClick={() => setType("income")}>
+          <PlusIcon data-icon="inline-start" />
+          {newNameOf("income")}
+        </Button>
+        <Button size="sm" onClick={() => setType("invoice")}>
+          <PlusIcon data-icon="inline-start" />
+          {newNameOf("invoice")}
+        </Button>
+      </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button size="sm" className="sm:hidden" />}>
+          <PlusIcon data-icon="inline-start" />
+          {t("New")}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-auto">
+          {(["invoice", "income"] as const).map((each) => {
+            const Icon = typeIcons[each] ?? PlusIcon;
+            return (
+              <DropdownMenuItem key={each} onClick={() => setType(each)}>
+                <Icon />
+                {newNameOf(each)}
+              </DropdownMenuItem>
+            );
+          })}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {type && (
+        <CreateDialog
+          key={type}
+          type={type}
+          open
+          onOpenChange={() => setType(undefined)}
+          onCreated={type === "invoice" ? openInvoice : undefined}
+        />
+      )}
     </>
   );
 }
@@ -185,17 +216,15 @@ const nothing: Record<"income" | "expense", Record<MoneyView, string>> = {
   income: {
     "": t("Nobody owes you anything right now."),
     done: t("Nothing has come in yet."),
-    regular: t("Nothing comes in again and again. Choose how often when you add an income."),
+    regular: t("No regular income yet."),
     forecast: "",
     invoices: t("No invoices yet."),
   },
   expense: {
     "": t("Everything is paid."),
     done: t("Nothing has been paid yet."),
-    regular: t("Nothing has to be paid again and again. Choose how often when you add an expense."),
-    forecast: t(
-      "Nothing is expected. Add what you will spend, such as about 200 every month for servers. Each bill then takes the place of its forecast.",
-    ),
+    regular: t("No regular expenses yet."),
+    forecast: t("No forecasts yet. A bill takes the place of its forecast."),
     invoices: "",
   },
 };

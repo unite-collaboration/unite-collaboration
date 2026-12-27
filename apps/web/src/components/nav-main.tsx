@@ -45,7 +45,7 @@ export function NavMain({ current }: { current: PlaceName }) {
             {names.map((name) => {
               const { title, icon: Icon } = places[name];
               return (
-                // Also a click on whoever is there.
+                // Also a click beside the name.
                 <SidebarMenuItem key={name} {...opensLink}>
                   <SidebarMenuButton
                     size="sm"
@@ -61,12 +61,14 @@ export function NavMain({ current }: { current: PlaceName }) {
                   <Circles
                     present={people.get(name) ?? []}
                     max={1}
+                    canFollow
                     className="absolute top-1.75 right-2 cursor-pointer group-data-[collapsible=icon]:hidden"
                   />
                   <Circles
                     present={people.get(name) ?? []}
                     size="xs"
                     max={1}
+                    canFollow
                     className="absolute -top-0.5 -right-1 hidden cursor-pointer gap-1 group-data-[collapsible=icon]:inline-flex"
                   />
                 </SidebarMenuItem>

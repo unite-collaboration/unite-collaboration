@@ -43,7 +43,7 @@ export function GoogleAccess({ account, onChange }: GoogleAccessProps) {
       description={
         allowed
           ? t(
-              "You sign in with {email}, and your name comes from there. You decide what else unite may do with it. Emails and appointments with a customer are then on the page of that contact or company. They stay at Google, and nothing of them is stored here.",
+              "Connected as {email}. Emails and appointments with customers appear on their page. They stay at Google, nothing is stored here.",
               { email: account?.email ?? "" },
             )
           : t(
@@ -85,7 +85,7 @@ export function GoogleAccess({ account, onChange }: GoogleAccessProps) {
             </FieldLabel>
             <FieldDescription>
               {t(
-                "Then everybody here sees them at the contact or company: subject, first lines and time, from everyone whose address is entered there. Emails with the label “Private” and private appointments never.",
+                "Everybody here then sees subject, first lines and time at the contact or company. Never what is marked as private.",
               )}
             </FieldDescription>
           </FieldContent>

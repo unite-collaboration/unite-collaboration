@@ -1,12 +1,13 @@
 import type { EntityType } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
+import { BuildingIcon } from "lucide-react";
 import type { ComponentType } from "react";
 import { useClient } from "@/hooks/use-sync";
 import { useNow } from "@/hooks/use-today";
 import { useMeetingsChange, useStatementsChange } from "@/hooks/use-weight";
 import { lastMet, nextMeeting } from "@/lib/contacts";
 import { describeDay, timeOf } from "@/lib/fields";
-import { t } from "@/lib/i18n";
+import { n, t } from "@/lib/i18n";
 import { dayOfMeeting } from "@/lib/meetings";
 import { companiesBehind } from "@/lib/statements";
 import { NextStep } from "./next-step";
@@ -17,6 +18,8 @@ interface ExtraColumn {
   /** In rem. */
   width: number;
   isAmount?: boolean;
+  /** Where there are no columns, below the title with everything else, and not beside it. */
+  isBelow?: boolean;
   /** Next to the title, because it matters more than any field. */
   isFirst?: boolean;
   Cell: ComponentType<{ entity: LocalEntity }>;
@@ -50,6 +53,7 @@ export const extraColumns: Partial<Record<EntityType, ExtraColumn[]>> = {
       width: 8,
       isAmount: true,
       isFirst: true,
+      isBelow: true,
       Cell: CompaniesBehind,
     },
   ],
@@ -59,7 +63,17 @@ export const extraColumns: Partial<Record<EntityType, ExtraColumn[]>> = {
 function CompaniesBehind({ entity }: { entity: LocalEntity }) {
   const client = useClient();
   useStatementsChange();
-  return companiesBehind(client, entity.id).length;
+  const count = companiesBehind(client, entity.id).length;
+  if (!count) return null;
+  return (
+    <span
+      className="inline-flex items-center gap-1"
+      title={n(count, "{n} company", "{n} companies")}
+    >
+      <BuildingIcon aria-hidden="true" className="size-3.5 @lg:hidden" />
+      {count}
+    </span>
+  );
 }
 
 function LastMet({ entity }: { entity: LocalEntity }) {

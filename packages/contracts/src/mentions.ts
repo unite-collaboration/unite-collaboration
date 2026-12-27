@@ -1,4 +1,5 @@
 import type { Actor, EntityData, Mention } from "./entities.js";
+import { withoutRecordLinks } from "./record-links.js";
 
 /**
  * Who can be mentioned by name. Agents of people are called as @claude, each by their own person, so
@@ -38,7 +39,7 @@ export function findMentions(
   const names = [...meant.keys()].sort((a, b) => b.length - a.length);
   const found: FoundMention[] = [];
   const uses = new Map<string, number>();
-  for (const { index } of text.matchAll(/(?<![\p{L}\p{N}_@.])@/gu)) {
+  for (const { index } of withoutRecordLinks(text).matchAll(/(?<![\p{L}\p{N}_@.])@/gu)) {
     const rest = text.slice(index + 1);
     const name = names.find(
       (each) =>

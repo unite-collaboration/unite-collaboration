@@ -3,6 +3,7 @@ import { BotIcon, PencilIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { follow } from "@/hooks/use-following";
 import { useActors, useClient, usePresence } from "@/hooks/use-sync";
 import { AGENT_COLOR, colorOf, initialsOf } from "@/lib/faces";
 import { labelOf } from "@/lib/fields";
@@ -36,16 +37,23 @@ export function Live({ id, field, children }: { id: string; field: string; child
 
 interface PersonProps {
   actor: Actor;
-  size?: "sm" | "default" | "lg";
+  size?: "sm" | "default" | "lg" | "fill";
 }
 
-/** Somebody's face. The name has to stand next to it, or use `NamedPerson`. */
+/** Somebody's face, with `fill` as large as what is around it. The name has to stand next to it, or use `NamedPerson`. */
 export function Person({ actor, size = "sm" }: PersonProps) {
   const actors = useActors();
   return (
-    <Avatar size={size} aria-hidden="true">
+    <Avatar
+      size={size === "fill" ? "default" : size}
+      aria-hidden="true"
+      className={cn(size === "fill" && "size-full")}
+    >
       {actor.photo && <AvatarImage src={photoUrl(actor)} alt="" />}
-      <AvatarFallback className="text-white" style={{ backgroundColor: colorOf(actors, actor.id) }}>
+      <AvatarFallback
+        className={cn("text-white", size === "fill" && "text-[length:inherit]")}
+        style={{ backgroundColor: colorOf(actors, actor.id) }}
+      >
         {actor.kind === "agent" ? <BotIcon className="size-3.5" /> : initialsOf(actor.name)}
       </AvatarFallback>
     </Avatar>
@@ -105,8 +113,16 @@ const hereSizes = {
   default: "size-6 text-[0.6875rem]",
   /** The same as the faces in a list of people. */
   lg: "size-8 text-sm",
+  /** As large as what is around it. */
+  fill: "size-full text-[length:inherit]",
 };
-const iconSizes = { xs: "size-2.5", sm: "size-3", default: "size-3.5", lg: "size-4.5" };
+const iconSizes = {
+  xs: "size-2.5",
+  sm: "size-3",
+  default: "size-3.5",
+  lg: "size-4.5",
+  fill: "size-1/2",
+};
 
 const ringOf = (color: string) => ({
   boxShadow: `0 0 0 1px var(--background), 0 0 0 3px ${toneOf(color)}`,
@@ -116,31 +132,41 @@ interface HereProps {
   actor: Actor;
   focus?: Presence["focus"];
   size?: keyof typeof hereSizes;
+  /** Whether a click follows them through the app. Not inside of a link, which leads somewhere itself. */
+  canFollow?: boolean;
 }
 
 /**
  * The one sign that somebody is here right now: their face, with a ring in their colour around it. A face without
  * one always means something else, such as whose task it is.
  */
-export function Here({ actor, focus, size = "sm" }: HereProps) {
+export function Here({ actor, focus, size = "sm", canFollow = false }: HereProps) {
   const actors = useActors();
   const color = colorOf(actors, actor.id);
   const isEditing = focus?.activity === "editing";
   const place = focus?.field ? ` ${labelOf(focus.field)}` : "";
   const name = displayName(actor, actors, language);
   const note = name + (isEditing ? t(" is editing{place}", { place }) : t(" is here"));
+  const hint = canFollow ? `${note}. ${t("Click to follow")}` : note;
+  const circle = {
+    "data-here": actor.id,
+    className: cn(
+      "person-here pointer-events-auto relative inline-flex shrink-0 rounded-full",
+      hereSizes[size],
+      canFollow &&
+        "cursor-pointer outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:before:absolute pointer-coarse:before:-inset-2.5",
+    ),
+    style: ringOf(color),
+  };
   return (
     <Tooltip>
       <TooltipTrigger
         render={
-          <span
-            data-here={actor.id}
-            className={cn(
-              "person-here pointer-events-auto relative inline-flex shrink-0 rounded-full",
-              hereSizes[size],
-            )}
-            style={ringOf(color)}
-          />
+          canFollow ? (
+            <button type="button" {...circle} onClick={() => follow(actor.id)} />
+          ) : (
+            <span {...circle} />
+          )
         }
       >
         <Avatar aria-hidden="true" className="size-full after:hidden">
@@ -164,14 +190,14 @@ export function Here({ actor, focus, size = "sm" }: HereProps) {
             <PencilIcon aria-hidden="true" className="size-2" />
           </span>
         )}
-        <span className="sr-only">{note}</span>
+        <span className="sr-only">{hint}</span>
       </TooltipTrigger>
-      <TooltipContent>{note}</TooltipContent>
+      <TooltipContent>{hint}</TooltipContent>
     </Tooltip>
   );
 }
 
-interface CirclesProps extends Pick<HereProps, "size"> {
+interface CirclesProps extends Pick<HereProps, "size" | "canFollow"> {
   present: readonly Presence[];
   /** More are only counted. */
   max?: number;
@@ -179,7 +205,13 @@ interface CirclesProps extends Pick<HereProps, "size"> {
 }
 
 /** Several people who are here, next to each other. */
-export function Circles({ present, size = "sm", max = 2, className }: CirclesProps) {
+export function Circles({
+  present,
+  size = "sm",
+  max = 2,
+  canFollow = false,
+  className,
+}: CirclesProps) {
   const actors = useActors();
   const others = useOthers(present).flatMap(({ actorId, focus }) => {
     const actor = actors.find(({ id }) => id === actorId);
@@ -189,7 +221,7 @@ export function Circles({ present, size = "sm", max = 2, className }: CirclesPro
   return (
     <span className={cn("inline-flex shrink-0 items-center gap-2 px-0.75", className)}>
       {others.slice(0, max).map(({ actor, focus }) => (
-        <Here key={actor.id} actor={actor} focus={focus} size={size} />
+        <Here key={actor.id} actor={actor} focus={focus} size={size} canFollow={canFollow} />
       ))}
       {others.length > max && (
         <span className="font-medium text-muted-foreground text-xs">+{others.length - max}</span>

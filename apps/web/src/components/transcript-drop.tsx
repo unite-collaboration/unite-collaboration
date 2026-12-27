@@ -39,7 +39,7 @@ export function TranscriptDrop({ meetingId }: { meetingId: string }) {
         </>
       }
     >
-      {t("Whatever recorded the meeting can usually save it as text. Claude can add it, too.")}
+      {t("Add the recording as text. Claude can do it, too.")}
     </Nothing>
   );
 }

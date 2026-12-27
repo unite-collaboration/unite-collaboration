@@ -75,10 +75,9 @@ export const personal: PlaceName[] = ["today", "inbox", "messages"];
 /** The content, in the sidebar with its names. */
 export const navigation: { label: string; places: PlaceName[] }[] = [
   { label: t("Work"), places: ["tasks", "projects", "goals", "meetings"] },
-  { label: t("Knowledge"), places: ["documents", "files"] },
+  { label: t("Knowledge"), places: ["documents", "files", "ideas", "feedback"] },
   { label: t("Customers"), places: ["companies", "contacts", "opportunities", "proposals"] },
   { label: t("Finance"), places: ["finances", "income", "expenses"] },
-  { label: t("Product"), places: ["ideas", "feedback"] },
 ];
 
 /** The place in the sidebar that a page belongs to. */
@@ -104,21 +103,15 @@ export const isTab = (section = "today") => tabs.some(({ place }) => place === s
 
 export const onlyOnPhones: PlaceName[] = ["profile", "content"];
 
-/** The inbox is on the page about oneself. */
-const hasOwnWay = (place: PlaceName) => place === "inbox" || isTab(place);
+/** On a phone, these are on the page about oneself, as they are in the menu of the person elsewhere. */
+const aboutOneself = new Set<string>(["inbox", ...secondary]);
 
 /** What is behind the last tab. */
-export const restOfTabs = [...navigation, { label: undefined, places: secondary }]
-  .map(({ label, places }) => ({ label, places: places.filter((place) => !hasOwnWay(place)) }))
-  .filter(({ places }) => places.length > 0);
-
-/** The settings that are not about oneself. */
-const forEveryone = new Set(["people", "workspace"]);
+export const restOfTabs = navigation;
 
 /** Which tab a page belongs to. */
-export const tabOf = (section = "today", id?: string): PlaceName => {
-  if (section === "inbox" || (section === "settings" && id && !forEveryone.has(id)))
-    return "profile";
+export const tabOf = (section = "today"): PlaceName => {
+  if (aboutOneself.has(section)) return "profile";
   return isTab(section) ? (section as PlaceName) : "content";
 };
 

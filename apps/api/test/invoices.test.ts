@@ -1,4 +1,4 @@
-import type { EntityDataByType, EntityType, IssuedInvoice } from "@unite/contracts";
+import type { EntityDataByType, EntityType, IssuedInvoice, PdfPages } from "@unite/contracts";
 import { invoiceNumber, SETTINGS_ID } from "@unite/contracts";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { toXml } from "../src/invoices/xml.js";
@@ -410,4 +410,43 @@ it("makes a PDF that is an electronic invoice as well, and keeps it", async () =
     headers: { authorization: `Bearer ${anna.token}` },
   });
   expect(other.status).toBe(404);
+});
+
+it("makes a PDF of a proposal, and shows its pages", async () => {
+  const id = await a.client.create("proposal", { title: "Website", companyId, discount: 10 });
+  await a.client.create("line_item", { proposalId: id, title: "Design", unitPrice: 100_000 });
+  await a.client.create("line_item", {
+    proposalId: id,
+    title: "Hosting",
+    unitPrice: 5_000,
+    rhythm: "monthly",
+    maxQuantity: 3,
+  });
+  await settle();
+  const headers = { authorization: `Bearer ${anna.token}` };
+  const pdf = await fetch(`${workspace.url}/api/proposals/${id}/pdf`, { headers });
+  expect(pdf.status).toBe(200);
+  const { number } = dataOf("proposal", id);
+  const place = decodeURIComponent(pdf.headers.get("content-disposition") ?? "");
+  expect(place).toBe(`inline; filename*=UTF-8''Angebot ${number} Website.pdf`);
+  expect(
+    Buffer.from(await pdf.arrayBuffer())
+      .subarray(0, 5)
+      .toString(),
+  ).toBe("%PDF-");
+
+  const pages = await fetch(`${workspace.url}/api/proposals/${id}/pages`, { headers });
+  const shown = (await pages.json()) as PdfPages;
+  expect(shown.name).toContain("Website.pdf");
+  expect(shown.pages).toHaveLength(1);
+  expect(
+    Buffer.from(shown.pages[0] ?? "", "base64")
+      .subarray(8, 12)
+      .toString(),
+  ).toBe("WEBP");
+
+  // Each has its own address, and only for whoever is signed in.
+  const wrong = await fetch(`${workspace.url}/api/invoices/${id}/pdf`, { headers });
+  expect(wrong.status).toBe(404);
+  expect((await fetch(`${workspace.url}/api/proposals/${id}/pdf`)).status).toBe(401);
 });

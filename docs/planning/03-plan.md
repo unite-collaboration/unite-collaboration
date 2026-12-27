@@ -66,7 +66,7 @@ Geräten, auch offline:
 | **member** | Task im Projekt, Dokument im Dokument      | geht mit, kommt mit | wird mitgelöscht, wenn gemeinsam gelöscht |
 | **link**   | Projekt einer Firma, Rechnung zum Proposal | bleibt              | Feld wird leer                            |
 
-**Nichts hängt zwingend an einer Firma.** Firmen, Kontakte, Projekte, Tasks, Dokumente, Meetings, Chancen,
+**Nichts hängt zwingend an einer Firma.** Firmen, Kontakte, Projekte, Tasks, Dokumente, Meetings, Deals,
 Proposals und Rechnungen stehen für sich. Ihre Verknüpfungen sind echte Spalten mit Fremdschlüssel, damit man
 sie in SQL verbinden kann, und dürfen immer leer sein. Was zu einer Firma gehören kann, kann stattdessen zu
 einem Kontakt gehören. Wer an einem Meeting teilnimmt, ist ein Mitglied, ein Kontakt oder nur ein Name. Pflicht ist eine Verknüpfung nur
@@ -126,7 +126,7 @@ Verlauf, Dateien, Anwesenheit, Benachrichtigungen und Agents fragen alle dort na
   nichts darüber, ob die Einnahmen reichen, und niemand trägt ihn regelmäßig ein.
 - **Prognosen:** Womit gerechnet wird, ist eine Ausgabe mit `isForecast`, einmal oder regelmäßig. Die Rechnung ist ein eigener Eintrag und ersetzt sie, bei
   Regelmäßigem nur diesen einen Termin. So bleibt sichtbar, was geplant war, und ohne die Rechnung gilt wieder die Prognose. Bei Einnahmen
-  übernehmen das Chancen und Angebote.
+  übernehmen das Deals und Angebote.
 - **Belege:** eine Ausgabe und eine angehängte Datei. Einlesen und mit der Bank abgleichen macht Claude über MCP, ohne eigene Funktion. Was sich nicht
   zuordnen lässt, wird eine Aufgabe.
 - **Rechnungen (Österreich):** Pflichtangaben nach § 11 UStG, Nummern lückenlos vom Server beim Stellen, danach unveränderlich, Storno statt

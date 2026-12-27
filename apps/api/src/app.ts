@@ -56,7 +56,7 @@ export async function createApp() {
 /**
  * What the app may load. Everything in the workspace is on the device, so a script from anywhere else
  * must never run in it. Styles are written into the page by the editor. Documents can show pictures and
- * films from other addresses.
+ * films from other addresses. `vite.offline.config.ts` in the client says the same for its page in one file.
  */
 const CONTENT_POLICY = Object.entries({
   "default-src": "'self'",

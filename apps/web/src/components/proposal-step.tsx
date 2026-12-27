@@ -197,7 +197,7 @@ function Accepted({ proposal }: ProposalProps) {
 /** Only what is really there. That somebody has to send an invoice is another matter. */
 const describeDone = (planned: number) =>
   planned > 0
-    ? t("Accepted. The project is set up, and all of it is charged or planned.")
+    ? t("Accepted. Everything is set up and planned.")
     : t("Accepted. The project is set up.");
 
 /** The parts that are usual. Any other can be typed in the invoice. */

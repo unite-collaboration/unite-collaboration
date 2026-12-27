@@ -18,10 +18,19 @@ if [ "$destination" != platform=macOS ]; then
     --predicate 'subsystem == "com.unite-collaboration.app"' >build/app.log 2>&1 &
   listener=$!
 fi
-xcodebuild test -project Unite.xcodeproj -scheme Unite -destination "$destination" \
-  -retry-tests-on-failure -test-iterations 2 \
-  -derivedDataPath build/derived -resultBundlePath build/tests.xcresult >build/xcodebuild.log 2>&1
+run_tests() {
+  rm -rf build/tests.xcresult
+  xcodebuild test -project Unite.xcodeproj -scheme Unite -destination "$destination" \
+    -retry-tests-on-failure -test-iterations 2 \
+    -derivedDataPath build/derived -resultBundlePath build/tests.xcresult >build/xcodebuild.log 2>&1
+}
+run_tests
 status=$?
+# At times a simulator at GitHub is not ready, and no test has begun. That says nothing about the app.
+if [ $status -ne 0 ] && grep -q "test runner failed to initialize for UI testing" build/xcodebuild.log; then
+  run_tests
+  status=$?
+fi
 if [ -n "${listener:-}" ]; then
   kill "$listener" 2>/dev/null || true
   # Two devices at once are too much for a small machine.

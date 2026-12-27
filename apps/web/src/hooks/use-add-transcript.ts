@@ -26,7 +26,7 @@ export function useAddTranscript(meetingId: string) {
 
   async function read(file: File) {
     if (/^(audio|video)\//.test(file.type)) {
-      return t("unite cannot listen to recordings. Drop the text that was made of it.");
+      return t("Only text, no recordings.");
     }
     if (file.size > MAX_BYTES) return t("This file is too large for a transcript.");
     const content = await textOf(file);

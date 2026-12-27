@@ -1,24 +1,34 @@
 import { Controller, Get, NotFoundException, Param, Query, Res } from "@nestjs/common";
-import type { Actor } from "@unite/contracts";
+import type { Actor, PdfPages } from "@unite/contracts";
 import type { FastifyReply } from "fastify";
 import { z } from "zod";
 import { CurrentActor } from "../actors/auth.guard.js";
 import { InvoicesService } from "./invoices.service.js";
+import { PagesService } from "./pages.service.js";
+import { ProposalsService } from "./proposals.service.js";
 
-@Controller("invoices")
+const lists = z.enum(["invoices", "proposals"]);
+type List = z.infer<typeof lists>;
+
+/** What the customer gets: a proposal or an invoice as a PDF. */
+@Controller(":list")
 export class InvoicesController {
-  constructor(private readonly invoices: InvoicesService) {}
+  constructor(
+    private readonly invoices: InvoicesService,
+    private readonly proposals: ProposalsService,
+    private readonly drawing: PagesService,
+  ) {}
 
-  /** What the customer gets. With `download`, browsers save it instead of showing it. */
+  /** With `download`, browsers save it instead of showing it. */
   @Get(":id/pdf")
   async pdf(
     @CurrentActor() actor: Actor,
+    @Param("list", { schema: lists }) list: List,
     @Param("id", { schema: z.uuid() }) id: string,
     @Query("download") download: string | undefined,
     @Res() reply: FastifyReply,
   ) {
-    const file = await this.invoices.pdf(actor, id);
-    if (!file) throw new NotFoundException();
+    const file = await this.read(actor, list, id);
     const place = download === undefined ? "inline" : "attachment";
     return reply
       .header("content-type", "application/pdf")
@@ -26,5 +36,23 @@ export class InvoicesController {
       .header("x-content-type-options", "nosniff")
       .header("cache-control", "private, no-cache")
       .send(file.content);
+  }
+
+  /** The same as pictures, to look at it in the app. */
+  @Get(":id/pages")
+  async pages(
+    @CurrentActor() actor: Actor,
+    @Param("list", { schema: lists }) list: List,
+    @Param("id", { schema: z.uuid() }) id: string,
+  ): Promise<PdfPages> {
+    const { name, content } = await this.read(actor, list, id);
+    return { name, pages: await this.drawing.draw(content) };
+  }
+
+  private async read(actor: Actor, list: List, id: string) {
+    const from = list === "invoices" ? this.invoices : this.proposals;
+    const file = await from.pdf(actor, id);
+    if (!file) throw new NotFoundException();
+    return file;
   }
 }

@@ -124,6 +124,12 @@ export interface Gap {
   message: string;
 }
 
+/** A proposal or an invoice the way the customer gets it: its name as a file, and every page as WebP in Base64. */
+export interface PdfPages {
+  name: string;
+  pages: string[];
+}
+
 export interface InvoiceParts {
   invoice: Pick<Invoice, "taxCase" | "servedFrom" | "servedUntil" | "discount" | "kind">;
   items: readonly LineItem[];

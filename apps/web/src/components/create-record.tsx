@@ -359,7 +359,7 @@ function CreateForm(props: CreateFormProps) {
                 )}
                 {isForAnybody(field, known) && (
                   <FieldDescription className="pt-1 text-xs">
-                    {t("Until somebody takes it, everybody sees it under Today on that day")}
+                    {t("Everybody sees it under Today until somebody takes it")}
                   </FieldDescription>
                 )}
                 {isChecked && field.name === missing?.field && (

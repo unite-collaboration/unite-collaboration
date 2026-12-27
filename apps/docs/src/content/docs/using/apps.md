@@ -7,8 +7,8 @@ description: One app for all your servers and accounts.
 The app shows the same unite as the browser. What it adds: several servers and accounts next to each other.
 
 On an iPhone, your face, _Today_, _Messages_, _Content_ and the search are at the bottom. Put a finger on one to see its name, and slide to
-the one you want. Your face leads to your _Profile_. It has your inbox, with the number of what is new, your
-settings and your account, and _Content_ everything else. In the browser of any phone it is the same. An iPad and a
+the one you want. Your face leads to your _Profile_. It has your inbox, with the number of what is new, the
+settings, the trash and your account, and _Content_ everything else. In the browser of any phone it is the same. An iPad and a
 Mac have the sidebar, with _Today_, _Inbox_, _Messages_ and the search as icons at the top. The settings and the trash are behind your name at the bottom. Where an iPad is held upright, it lies over the page and goes away once you have chosen.
 
 Text follows the size you have set on the device.
@@ -34,6 +34,14 @@ a shortcut for each. The app starts with the account you used last, and always w
 Accounts share nothing. Each has its own copy of its workspace, and no server learns which others you use.
 
 **Removing an account** (swipe it to the left, on a Mac use the menu next to it) signs you out and deletes its copy from the device, also changes that were not sent yet.
+
+## Without a connection
+
+The app also starts when the server cannot be reached, or takes longer than five seconds to answer: on a plane, on a train, or while
+the server is being updated. Everything is there and can be changed, and what you did is sent as soon as there is a connection. A cloud with
+a line through it at the top says that there is none.
+
+For that, the app has to have been open with a connection once. Only signing in and files that are not on the device need the server.
 
 ## With the keyboard, and from outside
 

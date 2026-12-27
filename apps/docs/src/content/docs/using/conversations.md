@@ -8,9 +8,12 @@ Everything in unite is visible to everybody, except conversations and your inbox
 in a conversation see it, with its messages, files and the comments on them. Others cannot find it either,
 and do not see who is looking at it.
 
-_Messages_ lists everybody in the workspace. Click a name and write: there is nothing to set up first. For
-several people, make a group with the plus next to _Groups_.
+_Messages_ has people and groups in one list, whoever wrote last first. Below are those nobody has written to yet. Click a
+name and write: there is nothing to set up first. For several people, make a group with the plus above the list, on a phone with
+_New_.
 
+- Write @ and a name to mention somebody, or @ and a title to name any record, such as a task or a document. It becomes a link
+  with the title of today. The record does not show that it was named here, because not everybody can see the conversation.
 - Attach files with the plus, by dropping them, or by pasting a picture.
 - Whoever is added sees everything that was said before.
 - When somebody leaves, the conversation disappears from their devices.

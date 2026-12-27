@@ -51,7 +51,7 @@ const questions: Record<Missing, { title: string; reason: string }> = {
   },
   outcome: {
     title: t("What does it lead to?"),
-    reason: t("An accepted idea leads to a project or a task. Its progress comes from there."),
+    reason: t("Turn it into a project or a task."),
   },
 };
 

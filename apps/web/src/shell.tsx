@@ -2,6 +2,7 @@ import { type CSSProperties, useCallback, useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { AppCommands } from "@/components/app-commands";
 import { AppSidebar } from "@/components/app-sidebar";
+import { Following } from "@/components/following";
 import { Questions } from "@/components/questions";
 import { RecordDrawer } from "@/components/record-drawer";
 import { Search } from "@/components/search";
@@ -88,6 +89,7 @@ function Frame() {
         </SidebarInset>
         <TabBar />
         <RecordDrawer />
+        <Following />
         <Search
           open={search.open}
           words={search.words}

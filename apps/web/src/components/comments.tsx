@@ -59,7 +59,7 @@ export function Comments({ targetId, draft, onDraftDone }: CommentsProps) {
     <section aria-label={t("Comments")} className="flex flex-col gap-4">
       {!threads.length && !draft && (
         <Nothing icon={MessageCircleIcon} title={t("No comments yet")} className="px-4 py-6">
-          {t("Ask something or note what matters. With @ you bring somebody in.")}
+          {t("@ brings somebody in.")}
         </Nothing>
       )}
       {open.map((thread) => (
@@ -187,7 +187,7 @@ function Comment({ comment, onEdit }: CommentProps) {
           {comment.importId && (
             <span
               className="text-muted-foreground text-xs"
-              title={t("Brought here by an import. The history says who did that.")}
+              title={t("From an import, see the history.")}
             >
               {t("Imported")}
             </span>

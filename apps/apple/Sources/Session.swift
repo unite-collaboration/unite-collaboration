@@ -15,6 +15,8 @@ final class Session: NSObject {
   let webView: PageView
   /// The page could not be loaded.
   private(set) var isUnreachable = false
+  /// The page that is shown is the kept one.
+  private(set) var isOffline = false
   /// So that what is beside the page looks the same.
   private(set) var pageColor: Color?
   /// None before the page has said so. Only on iOS.
@@ -36,7 +38,11 @@ final class Session: NSObject {
   @ObservationIgnored var askGoogle: (URL) async -> URL?
   @ObservationIgnored private var watching: Set<AnyCancellable> = []
   @ObservationIgnored private var downloads: [ObjectIdentifier: URL] = [:]
-  @ObservationIgnored private var triedCopy = false
+  /// Where the page that is being loaded comes from.
+  @ObservationIgnored private var source = Source.server
+  /// Shows the kept page if the server takes too long.
+  @ObservationIgnored private var patience: Task<Void, Never>?
+  @ObservationIgnored private var keeping: Task<Void, Never>?
   /// A page somebody wants to see, until it is there.
   @ObservationIgnored private var wanted: URL?
   @ObservationIgnored private var isSignedIn = false
@@ -44,6 +50,10 @@ final class Session: NSObject {
   @ObservationIgnored private var page: String?
   /// What the page does once it is there.
   @ObservationIgnored private var command: Command?
+
+  private enum Source { case server, offlinePage, cache }
+  /// On a train, a connection may be there and hardly deliver anything.
+  static let patience = Duration.seconds(5)
 
   /// `isExtra` is a further window for the same account. What is new, the first one says.
   init(account: Account, isExtra: Bool = false) {
@@ -89,7 +99,7 @@ final class Session: NSObject {
 
   func open() {
     isUnreachable = false
-    triedCopy = false
+    source = .server
     webView.load(URLRequest(url: wanted ?? page.flatMap(address(of:)) ?? account.server.page("/")))
   }
 
@@ -145,6 +155,8 @@ final class Session: NSObject {
   /// Before its data is deleted.
   func close() {
     watching = []
+    patience?.cancel()
+    keeping?.cancel()
     webView.stopLoading()
     webView.navigationDelegate = nil
     webView.uiDelegate = nil
@@ -189,10 +201,27 @@ final class Session: NSObject {
     return (answer as? HTTPURLResponse)?.statusCode
   }
 
-  private final class NoRedirects: NSObject, URLSessionTaskDelegate {
-    func urlSession(
-      _: URLSession, task _: URLSessionTask, willPerformHTTPRedirection _: HTTPURLResponse, newRequest _: URLRequest
-    ) async -> URLRequest? { nil }
+  /// Shows the kept page at an address of the server, where it finds the copy of the workspace. Says whether there is one.
+  private func showOfflinePage(at url: URL?) -> Bool {
+    let url = url ?? wanted ?? webView.url ?? account.server.page("/")
+    // Signing in and files need the server.
+    guard account.server.contains(url), !url.path().hasPrefix("/api/"),
+      let page = OfflinePage.read(for: account.id)
+    else { return false }
+    log.notice("Shows the kept page")
+    source = .offlinePage
+    webView.loadSimulatedRequest(URLRequest(url: url), responseHTML: page.html)
+    return true
+  }
+
+  /// Gets the page of the server for the next time without a connection.
+  private func keepOfflinePage() {
+    keeping?.cancel()
+    keeping = Task {
+      let known = OfflinePage.read(for: account.id)?.version
+      guard let page = await OfflinePage.load(from: account.server, knowing: known), !Task.isCancelled else { return }
+      do { try page.keep(for: account.id) } catch { log.error("Could not keep the page: \(error)") }
+    }
   }
 
   /// The page remembers who is signed in, and forgets it when they sign out.
@@ -274,12 +303,32 @@ extension Session: WKNavigationDelegate {
   func webView(
     _: WKWebView, decidePolicyFor response: WKNavigationResponse
   ) async -> WKNavigationResponsePolicy {
-    response.canShowMIMEType ? .allow : .download
+    // The server is being updated, and only what is in front of it answers.
+    if response.isForMainFrame, source == .server, let answer = response.response as? HTTPURLResponse,
+      (502...504).contains(answer.statusCode), OfflinePage.isKept(for: account.id)
+    {
+      let url = answer.url
+      Task { _ = showOfflinePage(at: url) }
+      return .cancel
+    }
+    return response.canShowMIMEType ? .allow : .download
+  }
+
+  func webView(_ webView: WKWebView, didStartProvisionalNavigation _: WKNavigation!) {
+    patience?.cancel()
+    guard source == .server, OfflinePage.isKept(for: account.id) else { return }
+    let url = webView.url
+    patience = Task {
+      try? await Task.sleep(for: Self.patience)
+      if !Task.isCancelled { _ = showOfflinePage(at: url) }
+    }
   }
 
   func webView(_: WKWebView, didCommit _: WKNavigation!) {
+    patience?.cancel()
     isUnreachable = false
-    triedCopy = false
+    isOffline = source == .offlinePage
+    source = .server
     wanted = nil
     tabs = nil
   }
@@ -293,6 +342,7 @@ extension Session: WKNavigationDelegate {
     #endif
     tellCommand()
     Task { await readPerson() }
+    if !isOffline { keepOfflinePage() }
   }
 
   func webView(_ webView: WKWebView, didFailProvisionalNavigation _: WKNavigation!, withError error: Error) {
@@ -301,13 +351,16 @@ extension Session: WKNavigationDelegate {
     // Stopped on purpose, such as the way to Google.
     if domain == "WebKitErrorDomain", code == 102 { return }
     // It also says so if there is no copy in the cache.
-    if domain == NSURLErrorDomain, code == NSURLErrorCancelled, !triedCopy { return }
-    if triedCopy {
+    if domain == NSURLErrorDomain, code == NSURLErrorCancelled, source != .cache { return }
+    patience?.cancel()
+    guard source == .server else {
       isUnreachable = true
       return
     }
-    // Usually the service worker of the page answers. Where WebKit gives apps none, there may be a copy in the cache.
-    triedCopy = true
+    let failed = (error as NSError).userInfo[NSURLErrorFailingURLErrorKey] as? URL
+    if showOfflinePage(at: failed) { return }
+    // Servers that are too old for that page: there may be a copy in the cache.
+    source = .cache
     let page = wanted ?? webView.url ?? account.server.page("/")
     webView.load(URLRequest(url: page, cachePolicy: .returnCacheDataDontLoad))
   }

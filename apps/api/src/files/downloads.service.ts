@@ -4,6 +4,7 @@ import type { Actor } from "@unite/contracts";
 import { newSecret } from "../accounts/secrets.js";
 import { ActorsService } from "../actors/actors.service.js";
 import { InvoicesService } from "../invoices/invoices.service.js";
+import { ProposalsService } from "../invoices/proposals.service.js";
 import { publicUrl } from "../public-url.js";
 import { EntitiesService } from "../sync/entities.service.js";
 import { FilesService } from "./files.service.js";
@@ -32,9 +33,10 @@ export class DownloadsService {
     private readonly entities: EntitiesService,
     private readonly files: FilesService,
     private readonly invoices: InvoicesService,
+    private readonly proposals: ProposalsService,
   ) {}
 
-  /** One for each that is a file or an invoice and that this reader can see. */
+  /** One for each that is a file, an invoice or a proposal and that this reader can see. */
   async plan(reader: Actor, ids: string[]) {
     const now = Date.now();
     for (const [secret, { end }] of this.planned) if (end < now) this.planned.delete(secret);
@@ -42,7 +44,7 @@ export class DownloadsService {
     const missing: string[] = [];
     for (const id of new Set(ids)) {
       const found = await this.entities.get(reader, id);
-      if (found?.type !== "file" && found?.type !== "invoice") {
+      if (!found || !["file", "invoice", "proposal"].includes(found.type)) {
         missing.push(id);
         continue;
       }
@@ -87,7 +89,7 @@ export class DownloadsService {
       const { name, mimeType } = opened.file;
       return { name, mimeType, length: opened.length, content: opened.stream };
     }
-    const invoice = await this.invoices.pdf(reader, id);
-    return invoice && { ...invoice, mimeType: "application/pdf", length: invoice.content.length };
+    const pdf = (await this.invoices.pdf(reader, id)) ?? (await this.proposals.pdf(reader, id));
+    return pdf && { ...pdf, mimeType: "application/pdf", length: pdf.content.length };
   }
 }

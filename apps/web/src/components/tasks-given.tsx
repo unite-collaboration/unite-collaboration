@@ -22,7 +22,7 @@ export function TasksGiven({ tasks, search }: TasksGivenProps) {
   if (!open.length) {
     return (
       <Nothing icon={HandHelpingIcon} title={t("Nothing is with others")}>
-        {t("Tasks you made for somebody else are here until they are done.")}
+        {t("Tasks you made for others.")}
       </Nothing>
     );
   }

@@ -16,9 +16,10 @@ import { useSteady } from "@/hooks/use-steady";
 import { opensLink } from "@/lib/click";
 import { type Field, fieldOf, labelFor, needsLabel, titleFieldOf } from "@/lib/fields";
 import { t } from "@/lib/i18n";
-import { hrefOf, typeNames } from "@/lib/links";
+import { hrefOf, titleOf, typeNames } from "@/lib/links";
 import { columnsOf, readField } from "@/lib/lists";
 import { cn } from "@/lib/utils";
+import { DocumentIcon } from "./document-icon";
 import { extraColumns } from "./extra-columns";
 import { Live, Visitors } from "./presence";
 import { RecordTitle } from "./record-badge";
@@ -34,8 +35,6 @@ interface RecordTableProps {
   columns?: string[];
   /** Added to the links, to keep the filter of the page. */
   search?: string;
-  /** How far to indent each record. */
-  depths?: ReadonlyMap<string, number> | undefined;
   /** Next to the panel of a record, where there is less room than on a page of its own. */
   isNarrow?: boolean;
   /** How the list is sorted, if people can choose that. */
@@ -48,7 +47,6 @@ export function RecordTable({
   entities,
   columns,
   search = "",
-  depths,
   isNarrow = false,
   sorting,
 }: RecordTableProps) {
@@ -110,7 +108,6 @@ export function RecordTable({
                 title={title}
                 columns={names}
                 search={search}
-                depth={depths?.get(entity.id) ?? 0}
                 onStart={hold}
                 onFinish={release}
               />
@@ -220,23 +217,23 @@ interface RowProps {
   /** One string, so that it stays the same. */
   columns: string;
   search: string;
-  depth: number;
   /** While somebody edits, all rows stay where they are. */
   onStart: () => void;
   onFinish: () => void;
 }
 
 const Row = memo(function Row(props: RowProps) {
-  const { entity, title, columns, search, depth, onStart, onFinish } = props;
+  const { entity, title, columns, search, onStart, onFinish } = props;
   const extraCells = (isFirst: boolean) =>
     (extraColumns[entity.type] ?? [])
       .filter((column) => Boolean(column.isFirst) === isFirst)
-      .map(({ title: name, isAmount: isNumber, Cell: Extra }) => (
+      .map(({ title: name, isAmount: isNumber, isBelow, Cell: Extra }) => (
         <TableCell
           key={name}
           className={cn(
             "@max-lg:max-w-full @max-lg:p-0 @max-lg:empty:hidden",
             isNumber ? "text-right tabular-nums" : "@max-lg:order-2",
+            isBelow && "@max-lg:order-3 @max-lg:text-muted-foreground @max-lg:text-xs",
           )}
         >
           <Extra entity={entity} />
@@ -256,11 +253,16 @@ const Row = memo(function Row(props: RowProps) {
             // The name of the main task needs a line of its own if there is not enough room.
             "parentId" in entity.data && "flex-wrap gap-y-0.5",
           )}
-          style={{ paddingLeft: `${Math.min(depth, 10) * 1.25}rem` }}
         >
+          {/* A list like any other: what is inside of what is in the outline. */}
+          {entity.type === "document" && <DocumentIcon document={entity} />}
           <a href={hrefOf(entity) + search} className="font-medium group-hover/row:underline">
             <Live id={entity.id} field={title.name}>
-              <RecordTitle entity={entity} />
+              {entity.type === "document" ? (
+                titleOf(entity) || t("Untitled")
+              ) : (
+                <RecordTitle entity={entity} />
+              )}
             </Live>
           </a>
           {(entity.type === "task" || entity.type === "project") && (

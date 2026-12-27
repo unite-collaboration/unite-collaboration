@@ -53,10 +53,11 @@ export function useOutlook(span: string): Finances {
   const line_item = useList("line_item");
   const proposal = useList("proposal");
   const opportunity = useList("opportunity");
+  const reference = useList("reference");
   return useMemo(() => {
     const year = Number(today.slice(0, 4)) - (span === "last" ? 1 : 0);
     const from = span === "next" ? `${today.slice(0, 7)}-01` : `${year}-01-01`;
-    const data = { income, expense, invoice, line_item, proposal, opportunity };
+    const data = { income, expense, invoice, line_item, proposal, opportunity, reference };
     const result = outlook(data, from, 12, today);
     const expenses = add(result.out);
     const fixed = result.in.done + result.in.fixed;
@@ -83,7 +84,7 @@ export function useOutlook(span: string): Finances {
         .sort((a, b) => b.amount - a.amount),
       isEmpty: !result.entries.length,
     };
-  }, [income, expense, invoice, line_item, proposal, opportunity, span, today]);
+  }, [income, expense, invoice, line_item, proposal, opportunity, reference, span, today]);
 }
 
 /** What comes every month is one thing to look at, and not twelve. The entries are in the order of their days. */

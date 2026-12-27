@@ -20,9 +20,12 @@ export const isMovement = (entity: Pick<LocalEntity, "type">): entity is Movemen
 export const isInvoice = (entity: Pick<LocalEntity, "type">): entity is Invoice =>
   entity.type === "invoice";
 
-/** The invoice as people and programs get it. */
-export const pdfOf = (id: string, isDownload = false) =>
-  `/api/invoices/${id}/pdf${isDownload ? "?download" : ""}`;
+/** A proposal or an invoice as the customer gets it. */
+export const pdfOf = ({ type, id }: Pick<LocalEntity, "type" | "id">, isDownload = false) =>
+  `/api/${type}s/${id}/pdf${isDownload ? "?download" : ""}`;
+
+/** The same as pictures, for `request`. */
+export const pagesOf = ({ type, id }: Pick<LocalEntity, "type" | "id">) => `${type}s/${id}/pages`;
 
 /** Whether somebody can say with one click that the money has come or gone. */
 export function canBePaid(entity: LocalEntity): boolean {

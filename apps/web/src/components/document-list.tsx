@@ -51,6 +51,7 @@ export function DocumentList({
             isFound={isFound}
             depth={depths?.get(document.id) ?? 0}
             count={inside?.get(document.id) ?? 0}
+            isFlat={isFound || !inside?.size}
             isFolded={folded?.has(document.id) ?? false}
             onFold={onFold}
           />
@@ -72,6 +73,8 @@ interface RowProps {
   document: LocalEntity;
   depth: number;
   count: number;
+  /** Whether nothing in the list unfolds. Then the icons begin at the edge. */
+  isFlat: boolean;
   isFolded: boolean;
 }
 
@@ -125,7 +128,16 @@ interface ContentProps extends RowProps {
 }
 
 /** Without any lines: how far something is indented says enough. */
-function Content({ document, search, isFound, depth, count, isFolded, ...props }: ContentProps) {
+function Content({
+  document,
+  search,
+  isFound,
+  depth,
+  count,
+  isFlat,
+  isFolded,
+  ...props
+}: ContentProps) {
   const { onFold, linkRef, describedBy } = props;
   const { id } = document;
   const title = titleOf(document) || t("Untitled");
@@ -146,7 +158,7 @@ function Content({ document, search, isFound, depth, count, isFolded, ...props }
           <ChevronRightIcon className={cn("transition-transform", !isFolded && "rotate-90")} />
         </Button>
       ) : (
-        <span className={cn("shrink-0", isFound ? "w-2" : "w-9")} />
+        <span className={cn("shrink-0", isFlat ? "w-2" : "w-9")} />
       )}
       <span
         style={useOutline(id)}

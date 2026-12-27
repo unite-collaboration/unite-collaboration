@@ -18,7 +18,9 @@ export function Thumbnail({ file, className }: { file: LocalEntity<"file">; clas
   return (
     <span
       className={cn(
-        "grid shrink-0 place-items-center overflow-hidden rounded-lg bg-muted text-muted-foreground",
+        "relative grid shrink-0 place-items-center overflow-hidden rounded-lg bg-muted text-muted-foreground",
+        // An edge on top of the picture, or a white one has no end.
+        "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-foreground/10 after:ring-inset",
         className,
       )}
     >

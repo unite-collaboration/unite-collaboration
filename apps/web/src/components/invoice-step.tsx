@@ -8,7 +8,6 @@ import {
   CircleXIcon,
   ClockIcon,
   DownloadIcon,
-  FileTextIcon,
   MailIcon,
   SendIcon,
 } from "lucide-react";
@@ -53,33 +52,20 @@ export function InvoiceStep({ invoice }: { invoice: Invoice }) {
   if (data.status === "cancelled") return <Cancelled invoice={invoice} />;
   if (data.status === "paid")
     return (
-      <Note icon={CircleCheckIcon} tone="green" action={<PdfLink invoice={invoice} />}>
+      <Note icon={CircleCheckIcon} tone="green">
         {t("Paid. Nothing is left to do.")}
       </Note>
     );
   return data.sentOn ? <Sent invoice={invoice} /> : <ToSend invoice={invoice} parts={parts} />;
 }
 
-/** The invoice as a file. Until it is issued, it says that it is a draft. */
-export function PdfLink({ invoice, isMain = false }: { invoice: Invoice; isMain?: boolean }) {
-  const isDraft = !invoice.data.number;
-  return (
-    <LinkButton
-      size="sm"
-      variant={isMain ? "default" : "outline"}
-      href={pdfOf(invoice.id, isMain)}
-      target="_blank"
-      rel="noreferrer"
-    >
-      {isMain ? (
-        <DownloadIcon data-icon="inline-start" />
-      ) : (
-        <FileTextIcon data-icon="inline-start" />
-      )}
-      {isDraft ? t("Preview") : isMain ? t("Download PDF") : t("Show PDF")}
-    </LinkButton>
-  );
-}
+/** The file for the customer. To look at it, there is `PdfButton` at the top of the page. */
+const PdfLink = ({ invoice }: { invoice: Invoice }) => (
+  <LinkButton size="sm" href={pdfOf(invoice, true)} target="_blank" rel="noreferrer">
+    <DownloadIcon data-icon="inline-start" />
+    {t("Download PDF")}
+  </LinkButton>
+);
 
 interface StepProps {
   invoice: Invoice;
@@ -123,11 +109,10 @@ function Draft({ invoice, parts }: StepProps) {
         )}
         <p className="min-w-60 flex-1">
           {isReady
-            ? t("Everything the law wants is there. Issue it, and it gets its number.")
+            ? t("Complete and ready to issue.")
             : t("A draft. Before you can issue it, this is still missing:")}
         </p>
         <div className="flex flex-wrap gap-2">
-          <PdfLink invoice={invoice} />
           <IssueButton invoice={invoice} parts={parts} disabled={!isReady} />
         </div>
       </div>
@@ -146,7 +131,7 @@ function Draft({ invoice, parts }: StepProps) {
       {isUnusual && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <p className="min-w-60 flex-1 text-muted-foreground">
-            {t("For this customer, VAT is usually: {name}. Leave it if you know better.", {
+            {t("Usual VAT for this customer: {name}", {
               name: nameOfOption(usual),
             })}
           </p>
@@ -191,7 +176,7 @@ function targetOf(
 
 const itemGaps: Record<string, string> = {
   items: t("At least one item, with its price"),
-  taxRate: t("A tax rate for every item, or another choice for VAT on the right"),
+  taxRate: t("A tax rate for every item, or another VAT choice"),
   unitPrice: t("Prices: they are zero or below"),
   advances: t("More was charged in advance than this adds up to"),
 };
@@ -242,10 +227,10 @@ function IssueButton({ invoice, parts, disabled }: StepProps & { disabled: boole
           <AlertDialogHeader>
             <AlertDialogTitle>{t("Issue this invoice?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              {t(
-                "{amount} for {name}. It gets the next number and today’s date, and cannot be changed or deleted after that, only cancelled.",
-                { amount: money(total.payable), name: titleOf(company ?? contact) },
-              )}
+              {t("{amount} for {name}. After that, it can only be cancelled.", {
+                amount: money(total.payable),
+                name: titleOf(company ?? contact),
+              })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -290,11 +275,11 @@ function ToSend({ invoice }: StepProps) {
             <CheckIcon data-icon="inline-start" />
             {t("Mark as sent")}
           </Button>
-          <PdfLink invoice={invoice} isMain />
+          <PdfLink invoice={invoice} />
         </div>
       }
     >
-      {t("Issued. Download it and send it to your customer. The e-invoice is inside the PDF.")}
+      {t("Issued. Send the PDF, the e-invoice is inside.")}
     </Note>
   );
 }
@@ -328,7 +313,6 @@ function Sent({ invoice }: { invoice: Invoice }) {
               {t("Write reminder")}
             </LinkButton>
           )}
-          <PdfLink invoice={invoice} />
           <Button size="sm" onClick={() => void markAsPaid(client, invoice as LocalEntity)}>
             <CheckIcon data-icon="inline-start" />
             {t("Mark as paid")}
@@ -371,7 +355,6 @@ function Cancelled({ invoice }: { invoice: Invoice }) {
       tone="red"
       action={
         <div className="flex flex-wrap gap-2">
-          <PdfLink invoice={invoice} />
           {other && (
             <LinkButton size="sm" variant="outline" href={hrefOf(other)}>
               {t("Go to the cancellation")}
@@ -402,7 +385,7 @@ function Cancellation({ invoice }: { invoice: Invoice }) {
               {t("Go to the invoice")}
             </LinkButton>
           )}
-          <PdfLink invoice={invoice} isMain />
+          <PdfLink invoice={invoice} />
         </div>
       }
     >

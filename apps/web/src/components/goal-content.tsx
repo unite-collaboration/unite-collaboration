@@ -28,12 +28,9 @@ export function GoalContent({ goal }: { goal: LocalEntity<"goal"> }) {
             </Button>
           }
         >
-          {t(
-            "You wanted to look at this again on {day}. Is what it says about where it stands still right?",
-            {
-              day: dateOfDay(data.reviewOn),
-            },
-          )}
+          {t("Review was due on {day}. Is it still up to date?", {
+            day: dateOfDay(data.reviewOn),
+          })}
         </Note>
       )}
       <LongField

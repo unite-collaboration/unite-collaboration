@@ -27,6 +27,8 @@ import { UploadsService } from "./files/uploads.service.js";
 import { HealthController } from "./health.controller.js";
 import { InvoicesController } from "./invoices/invoices.controller.js";
 import { InvoicesService } from "./invoices/invoices.service.js";
+import { PagesService } from "./invoices/pages.service.js";
+import { ProposalsService } from "./invoices/proposals.service.js";
 import { LiveGateway } from "./live/live.gateway.js";
 import { PresenceService } from "./live/presence.service.js";
 import { MailService } from "./mail/mail.service.js";
@@ -87,6 +89,8 @@ import { SyncService } from "./sync/sync.service.js";
     StorageService,
     FilesService,
     InvoicesService,
+    ProposalsService,
+    PagesService,
     UploadsService,
     DownloadsService,
     ModelService,

@@ -50,7 +50,7 @@ export function FilesPage() {
             title={t("No files yet")}
             action={<AddFilesButton add={adding.add} />}
           >
-            {t("Drop pictures and documents here. Their text can be searched, too.")}
+            {t("Drop files here. Their text can be searched.")}
           </Nothing>
         ) : (
           <Toolbar>

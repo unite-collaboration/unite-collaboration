@@ -11,6 +11,7 @@ export interface OutlookData {
   line_item: readonly Row<"line_item">[];
   proposal: readonly Row<"proposal">[];
   opportunity: readonly Row<"opportunity">[];
+  reference: readonly Row<"reference">[];
 }
 
 /**
@@ -77,7 +78,6 @@ export const chanceOf = ({
   probability ?? (stage === "won" ? 100 : stage === "lost" ? 0 : usualChance[stage]);
 
 const noSums = (): Sums => ({ done: 0, fixed: 0, possible: 0 });
-const isOpenStage = (stage: string) => stage !== "won" && stage !== "lost";
 
 /**
  * What came in and went out, what surely will, and what may, month by month: this is the one place where it is decided
@@ -293,7 +293,35 @@ const isOnce = ({ rhythm, recurringId }: Row<"income">["data"]) => !rhythm && !r
 const isCharged = ({ status, kind, incomeOn }: Row<"invoice">["data"]) =>
   status !== "cancelled" && kind !== "cancellation" && !incomeOn;
 
-/** What is not agreed on yet: open opportunities, and proposals that belong to none. */
+/**
+ * Whether there is an invoice or an income for an opportunity that was won without an accepted proposal. If nothing connects
+ * them, the company has to do: better than to count the same money twice.
+ */
+export function isBilled(
+  { id, data: { companyId } }: Row<"opportunity">,
+  data: Pick<OutlookData, "income" | "invoice" | "proposal" | "reference">,
+): boolean {
+  const own = new Set(
+    data.proposal.filter((each) => each.data.opportunityId === id).map((each) => each.id),
+  );
+  const linked = new Set(
+    data.reference.flatMap(({ data: { fromId, toId } }) =>
+      fromId === id ? [toId] : toId === id ? [fromId] : [],
+    ),
+  );
+  return [...data.income, ...data.invoice].some(
+    (row) =>
+      linked.has(row.id) ||
+      (row.data.proposalId
+        ? own.has(row.data.proposalId)
+        : companyId !== null && row.data.companyId === companyId),
+  );
+}
+
+/**
+ * What nobody has planned or charged yet: open opportunities, and proposals that belong to none, as far as they are likely.
+ * What was won or accepted is certain from that moment on, or the sums would go down with good news.
+ */
 function entriesOfChances(data: OutlookData, end: string, today: string): OutlookEntry[] {
   const itemsOf = (id: string) =>
     data.line_item.filter((item) => item.data.proposalId === id).map((item) => item.data);
@@ -325,46 +353,62 @@ function entriesOfChances(data: OutlookData, end: string, today: string): Outloo
   };
 
   const ofOpportunities = data.opportunity.flatMap(({ id, data: opportunity }): OutlookEntry[] => {
-    if (!isOpenStage(opportunity.stage)) return [];
+    if (opportunity.stage === "lost") return [];
     const own = data.proposal.filter(({ data }) => data.opportunityId === id);
+    const accepted = own.filter(({ data }) => data.status === "accepted");
+    const isAgreed = opportunity.stage === "won" || accepted.length > 0;
+    if (isAgreed && !accepted.length && isBilled({ id, data: opportunity }, data)) return [];
     const newest = own
       .filter(({ id, data }) => data.status !== "declined" && itemsOf(id).length > 0)
       .toSorted((a, b) => (b.data.number ?? 0) - (a.data.number ?? 0))[0];
     const { closesOn } = opportunity;
     // What was offered is more exact than what somebody guessed in the beginning.
-    const { net, times } = newest
-      ? worthOf(newest, closesOn)
-      : { net: opportunity.amount ?? 0, times: [] };
+    const offered = accepted.length ? accepted : newest ? [newest] : [];
+    const worths = offered.map((each) => worthOf(each, closesOn));
+    const net = worths.length
+      ? worths.reduce((sum, worth) => sum + worth.net, 0)
+      : (opportunity.amount ?? 0);
     const left = Math.max(0, net - planned(new Set(own.map(({ id }) => id))));
     return chancesOf({
       id,
       type: "opportunity",
       title: opportunity.name,
       companyId: opportunity.companyId,
-      probability: chanceOf(opportunity),
-      once: { on: closesOn, net: left },
-      times,
+      probability: isAgreed ? 100 : chanceOf(opportunity),
+      certainty: isAgreed ? "fixed" : "possible",
+      once: { on: isAgreed ? fromNowOn(closesOn, today) : closesOn, net: left },
+      times: worths.flatMap((worth) => worth.times),
     });
   });
   const opportunities = new Set(data.opportunity.map(({ id }) => id));
   const ofProposals = data.proposal.flatMap((proposal): OutlookEntry[] => {
     const { status, opportunityId, title, companyId, validUntil } = proposal.data;
-    if (status !== "sent" || (opportunityId && opportunities.has(opportunityId))) return [];
-    const { net, times } = worthOf(proposal, validUntil);
+    const isAgreed = status === "accepted";
+    if (!isAgreed && status !== "sent") return [];
+    if (opportunityId && opportunities.has(opportunityId)) return [];
+    const { net, times } = worthOf(proposal, isAgreed ? null : validUntil);
     return chancesOf({
       id: proposal.id,
       type: "proposal",
       title,
       companyId,
-      probability: CHANCE_OF_PROPOSAL,
-      once: { on: validUntil, net: Math.max(0, net - planned(new Set([proposal.id]))) },
+      probability: isAgreed ? 100 : CHANCE_OF_PROPOSAL,
+      certainty: isAgreed ? "fixed" : "possible",
+      once: {
+        on: isAgreed ? today : validUntil,
+        net: Math.max(0, net - planned(new Set([proposal.id]))),
+      },
       times,
     });
   });
   return [...ofOpportunities, ...ofProposals];
 }
 
-interface Chance extends Pick<OutlookEntry, "id" | "type" | "title" | "companyId" | "probability"> {
+/** Nobody has said when it will be paid, only that it will. */
+const fromNowOn = (day: string | null, today: string) => (day && day > today ? day : today);
+
+interface Chance
+  extends Pick<OutlookEntry, "id" | "type" | "title" | "companyId" | "probability" | "certainty"> {
   once: { on: string | null; net: number };
   times: { on: string; net: number }[];
 }
@@ -374,7 +418,6 @@ const chancesOf = ({ once, times, ...chance }: Chance): OutlookEntry[] =>
     ({ on, net, isRecurring }) => ({
       ...chance,
       direction: "in",
-      certainty: "possible",
       amount: Math.round((net * chance.probability) / 100),
       full: net,
       on,

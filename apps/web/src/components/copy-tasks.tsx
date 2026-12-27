@@ -45,10 +45,9 @@ export function CopyTasks({ project, onClose }: { project: LocalEntity; onClose:
         <PanelHeader>
           <PanelTitle>{t("Copy tasks from another project")}</PanelTitle>
           <PanelDescription>
-            {t(
-              "Into “{title}”, with subtasks, texts and people. Nothing is ticked off, and the other project stays as it is.",
-              { title: titleOf(project) },
-            )}
+            {t("Into “{title}”, with subtasks, texts and people. Nothing is ticked off.", {
+              title: titleOf(project),
+            })}
           </PanelDescription>
         </PanelHeader>
         <form onSubmit={(event) => void submit(event)} className="flex min-h-0 flex-1 flex-col">
@@ -77,9 +76,7 @@ export function CopyTasks({ project, onClose }: { project: LocalEntity; onClose:
                   value={day}
                   onChange={({ target }) => setDay(target.value)}
                 />
-                <FieldDescription>
-                  {t("All others keep their distance. Leave it empty for tasks without a day.")}
-                </FieldDescription>
+                <FieldDescription>{t("All others keep their distance.")}</FieldDescription>
               </Field>
             )}
           </FieldGroup>

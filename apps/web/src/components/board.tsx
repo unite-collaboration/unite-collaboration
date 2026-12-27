@@ -49,8 +49,10 @@ interface BoardProps {
   isOrdered?: boolean;
   /** `afterId` is the card above the place where it was dropped, or null at the top. */
   onMove: (id: string, columnId: string, afterId: string | null) => Promise<unknown>;
-  /** Makes a card with this title in a column. `label` is what stands where it will be. */
-  onAdd: (title: string, columnId: string) => unknown;
+  /** Makes one from its title, written right where it will be. */
+  onAdd?: (title: string, columnId: string) => unknown;
+  /** Instead, for what needs more than a title: opens a form. */
+  onCreate?: (columnId: string) => void;
   addLabel: string;
 }
 
@@ -79,7 +81,7 @@ function useRecent(all: BoardColumn[]) {
  * itself, so that its name always stays in sight. Where the next card would be, somebody can write one.
  */
 export function Board(props: BoardProps) {
-  const { details, search = "", isOrdered = false, onMove, onAdd, addLabel } = props;
+  const { details, search = "", isOrdered = false, onMove, onAdd, onCreate, addLabel } = props;
   const { columns, showOlder } = useRecent(props.columns);
   const entities = useMemo(
     () => new Map(columns.flatMap((column) => column.entities.map((each) => [each.id, each]))),
@@ -129,6 +131,7 @@ export function Board(props: BoardProps) {
             search={search}
             isDragging={active !== undefined}
             onAdd={onAdd}
+            onCreate={onCreate}
             addLabel={addLabel}
             onOlder={showOlder}
           />
@@ -148,7 +151,7 @@ export function Board(props: BoardProps) {
   );
 }
 
-interface ColumnProps extends Pick<BoardProps, "onAdd" | "addLabel"> {
+interface ColumnProps extends Pick<BoardProps, "onAdd" | "onCreate" | "addLabel"> {
   column: RecentColumn;
   cards: LocalEntity[];
   details: string;
@@ -158,7 +161,7 @@ interface ColumnProps extends Pick<BoardProps, "onAdd" | "addLabel"> {
 }
 
 function Column(props: ColumnProps) {
-  const { column, cards, details, search, isDragging, onAdd, addLabel, onOlder } = props;
+  const { column, cards, details, search, isDragging, onAdd, onCreate, addLabel, onOlder } = props;
   const { id, title, look, days, older } = column;
   const note = column.note ?? (older > 0 && days ? t("Last {n} days", { n: days }) : undefined);
   const Icon = look.icon;
@@ -196,7 +199,9 @@ function Column(props: ColumnProps) {
           size="icon-xs"
           aria-label={t("{label} in {column}", { label: addLabel, column: title })}
           className={cn("-mr-1.5", !note && "ml-auto")}
-          onClick={() => section.current?.querySelector("textarea")?.focus()}
+          onClick={() =>
+            onCreate ? onCreate(id) : section.current?.querySelector("textarea")?.focus()
+          }
         >
           <PlusIcon />
         </Button>
@@ -216,7 +221,21 @@ function Column(props: ColumnProps) {
               {t("Show older ({n})", { n: older })}
             </Button>
           )}
-          {!isDragging && (
+          {!isDragging && onCreate && (
+            <button
+              type="button"
+              aria-label={t("{label} in {column}", { label: addLabel, column: title })}
+              className={cn(
+                newCard,
+                "text-muted-foreground",
+                cards.length > 0 && "pointer-fine:not-focus-visible:opacity-0",
+              )}
+              onClick={() => onCreate(id)}
+            >
+              {`+ ${addLabel}`}
+            </button>
+          )}
+          {!isDragging && onAdd && (
             <NewCard
               label={addLabel}
               column={title}
@@ -230,6 +249,10 @@ function Column(props: ColumnProps) {
   );
 }
 
+/** The outline of the card it will become. It appears when somebody points at the column. */
+const newCard =
+  "min-h-19 shrink-0 cursor-pointer rounded-2xl border border-muted-foreground/30 border-dashed bg-card/60 text-base text-foreground outline-none transition-opacity placeholder:text-muted-foreground hover:border-ring focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 group-hover/column:opacity-100! md:text-sm";
+
 interface NewCardProps {
   label: string;
   column: string;
@@ -238,7 +261,7 @@ interface NewCardProps {
 }
 
 /**
- * The outline of the card it will become, and appears when somebody points at the column. After Enter, there
+ * Somebody writes the title where it will be. After Enter, there
  * is room for the next one. What was typed counts, also without Enter.
  */
 function NewCard({ label, column, isAlone, onAdd }: NewCardProps) {
@@ -255,11 +278,11 @@ function NewCard({ label, column, isAlone, onAdd }: NewCardProps) {
       placeholder={`+ ${label}`}
       autoComplete="off"
       className={cn(
-        "field-sizing-content min-h-19 shrink-0 cursor-pointer resize-none rounded-2xl border border-muted-foreground/30 border-dashed bg-card/60 px-3 py-2.5 text-base leading-5 outline-none transition-opacity placeholder:text-muted-foreground hover:border-ring focus:cursor-text focus:border-ring focus:border-solid focus:bg-card focus:opacity-100 focus:ring-[3px] focus:ring-ring/50 md:text-sm",
+        newCard,
+        "field-sizing-content resize-none px-3 py-2.5 leading-5 focus:cursor-text focus:border-ring focus:border-solid focus:bg-card focus:opacity-100 focus:ring-[3px] focus:ring-ring/50",
         // In the middle, until somebody writes where the title will be.
         "not-focus:placeholder-shown:py-6.75 not-focus:placeholder-shown:text-center",
         !isAlone && "pointer-fine:not-focus:opacity-0",
-        "group-hover/column:opacity-100!",
       )}
       onBlur={(event) => add(event.currentTarget)}
       onKeyDown={(event) => {

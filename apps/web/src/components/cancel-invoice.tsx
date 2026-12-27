@@ -23,11 +23,9 @@ export function CancelInvoice({ invoice, onClose }: { invoice: Invoice; onClose:
             {t("Cancel the invoice {number}?", { number: invoice.data.number ?? "" })}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            {t(
-              "It stays, and another invoice takes it back. Send that one to your customer, too. This cannot be undone.",
-            )}
+            {t("A cancellation invoice takes it back. This cannot be undone.")}
             {invoice.data.payments.length > 0 &&
-              ` ${t("What was paid for it no longer counts: enter it at the new invoice, or pay it back.")}`}
+              ` ${t("What was paid no longer counts. Enter it again, or pay it back.")}`}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

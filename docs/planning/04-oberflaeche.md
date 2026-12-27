@@ -54,11 +54,12 @@ unter den Knöpfen des Fensters, als Liste mit Namen, als Kacheln oder mit einem
 | -------------- | --------------------------------------------- | ------------------------------------ |
 | (oben)         | Today, Inbox, Messages                        | Was betrifft mich?                   |
 | **Work**       | Tasks, Projects, Goals, Meetings              | Woran arbeiten wir?                  |
-| **Knowledge**  | Documents, Files                              | Was wissen wir?                      |
+| **Knowledge**  | Documents, Files, Ideas, Feedback             | Was wissen wir?                      |
 | **Customers**  | Companies, Contacts, Opportunities, Proposals | Für wen, und was kommt als Nächstes? |
 | **Finance**    | Overview, Income, Expenses                    | Reicht, was hereinkommt?             |
-| **Product**    | Ideas, Feedback                               | Was sollen wir bauen, und für wen?   |
 | (eigenes Menü) | Settings, Trash                               | Selten gebraucht                     |
+
+Ideen und Feedback hatten eine eigene Gruppe _Product_. Nicht alles davon dreht sich um ein Produkt, deshalb gehören sie zum Wissen.
 
 Die Zeile oben und der eigene Name unten bleiben immer stehen, der Rest scrollt.
 
@@ -83,8 +84,9 @@ Im eigenen Menü sind das Konto, die Settings, der Trash und das Abmelden.
 - **Inbox** ist fertig, wenn sie leer ist. Öffnen heißt nur gelesen, erst das Häkchen erledigt einen Eintrag. Erledigtes ist
   30 Tage lang einen Reiter weiter und lässt sich zurückholen. Jede Zeile nennt, wozu der Eintrag gehört. Was von heute ist,
   steht für sich.
-- **Messages:** links alle Personen und darunter die Gruppen, rechts der Chat. Ein Klick auf einen Namen genügt,
-  auch wenn noch nichts geschrieben wurde. Am Telefon nacheinander. Jeder Tag
+- **Messages:** links Personen und Gruppen in einer Liste, wer zuletzt geschrieben hat zuerst. Darunter, unter „Jemandem schreiben“, wem
+  noch niemand geschrieben hat: Ein Klick auf einen Namen genügt. Rechts der Chat, am Telefon nacheinander. Mit @ nennt man Personen und
+  jeden Eintrag. Dort steht davon nichts, weil nicht alle die Unterhaltung sehen. Jeder Tag
   beginnt mit einer Linie. Dateien, Antworten auf
   einzelne Nachrichten, Ändern und Löschen der eigenen.
 - **Tasks:** Board zum Planen, nach Datum für den Überblick, Tabelle zum Abarbeiten, und „Abgegeben“: was ich oder mein Claude für andere angelegt hat, nach Person. Was jemand anderes angelegt und ich nur weitergegeben habe, steht dort nicht. Was wann dran ist, folgt aus dem Datum, nie aus einem Status. Filter nach Person, Termin und Projekt, in der Tabelle auch nach Status. Ohne Auswahl sieht jeder seine eigenen Aufgaben, unter „Abgegeben“ alle. Was im Eingang noch niemandem gehört, steht in Board und Tabelle immer dabei, damit nichts liegen bleibt. „Erledigt“ zeigt am Board die letzten 14 Tage, der Rest ist einen Klick weiter. Am Telefon ist eine Aufgabe in jeder Ansicht gleich aufgebaut. Filter sehen überall aus wie die Werte, nach denen sie filtern. In der
@@ -104,7 +106,7 @@ Im eigenen Menü sind das Konto, die Settings, der Trash und das Abmelden.
   sonst nichts, auch kein Gesicht und kein Griff. Die ganze Zeile lässt sich ziehen. Am Telefon ist sie anfangs zugeklappt. Darüber stehen kleine Karten mit den Favoriten (Stern im Menü, für jede
   Person eigene, auf allen ihren Geräten) und dem, was sie auf diesem Gerät zuletzt geöffnet hat. Beides steht überall in einer Zeile, auf großen Geräten mit dem Anfang des Textes. Unterwegs wird nachgelesen, nicht umgebaut: Verschieben und
   Neues darin sind im Menü der Zeile. Was in einem Dokument liegt, zeigt seine Seite über dem Text, mit derselben Gliederung. Worin es liegt, steht nur über dem Titel.
-- **Opportunities** zeigen in Liste und Board den nächsten Schritt: die früheste offene Aufgabe dazu. Fehlt er, fällt das auf.
+- **Opportunities**, auf Deutsch _Deals_, zeigen in Liste und Board den nächsten Schritt: die früheste offene Aufgabe dazu. Fehlt er, fällt das auf.
 - **Ideas** stehen nach der Zahl der verschiedenen Unternehmen, die dahinterstehen.
 - **Income und Expenses:** je eine Liste nach Fälligkeit, Überfälliges zuerst, jede Gruppe mit Summe. Einmaliges und Regelmäßiges unterscheidet ein Reiter, kein
   Menüpunkt. Bei den Ausgaben zeigt „Prognose“, womit gerechnet wird, zuerst wofür die Rechnung fehlt. Rechnungen stehen bei den Einnahmen. Bankexport und Belege gehen von hier als Aufgabe an den eigenen Claude.
@@ -113,7 +115,8 @@ Im eigenen Menü sind das Konto, die Settings, der Trash und das Abmelden.
   dort hinter einem Knopf.
 - **Overview (Finance):** zuerst ein Satz, der die Frage beantwortet („Fixe Einnahmen decken 73 % der Ausgaben“), darunter Einnahmen als Balken in drei
   Stufen (erhalten, fix, Potenzial schraffiert) über den Ausgaben. Und was übrig bleibt. Mehr steht dort nicht: Vier Kacheln mit denselben Zahlen haben wir ausprobiert und verworfen. Dann der Verlauf als drei Flächen mit Verlauf wie im Dashboard von shadcn (Ausgaben, fixe Einnahmen, mit Potenzial gestrichelt), immer summiert. Pro Monat sind es Balken, weil Linien zwischen einzelnen Monaten nur springen. Dazu eine Tabelle, und woraus die Summen bestehen: Potenzial, Fixes, das noch
-  nicht da ist, und Ausgaben nach Kategorie. Ein Entwurf ist nur fix, wenn er zu etwas Vereinbartem gehört. Alles ohne Umsatzsteuer. Gewonnenes ohne Rechnung oder Plan wird genannt, sonst fehlte es still.
+  nicht da ist, und Ausgaben nach Kategorie. Ein Entwurf ist nur fix, wenn er zu etwas Vereinbartem gehört. Alles ohne Umsatzsteuer. Gewonnenes und Angenommenes ist sofort fix, bis Rechnung oder geplanter Eingang an seine Stelle treten: Ein gewonnener Deal darf die Summe nie senken. Was noch keins von beidem hat, wird genannt.
+- **PDF:** Angebot und Rechnung haben oben den Knopf _PDF_. Er zeigt die Seiten in einer Schublade, mit einem Knopf zum Herunterladen. Im Angebot stehen der Text, die Positionen und je Rhythmus eine eigene Summe; Bilder aus dem Text fehlen dort.
 - **Settings:** eine eigene Leiste mit zwei Gruppen: _Personal_ (nur für mich) und _Workspace_ (für alle).
 - **Trash:** eine Tabelle mit Typ, wer gelöscht hat und wie lange noch Zeit ist.
 
@@ -131,10 +134,10 @@ Teilnehmende eines Meetings, nächste Termine einer regelmäßigen Ausgabe) und 
   Ohne Transkript lässt sich dort eine Textdatei (.txt, .vtt, .srt) ablegen. Die Datei selbst wird nicht aufgehoben.
 - **Opportunity:** Stand, nächster Schritt, Angebote, wer mitredet. Gewonnen: ein Hinweis, der zum Projekt führt oder es anlegt.
 - **Project:** oben das Ziel mit ganzem Text („Zahlt ein auf“), dann der neueste offene Kommentar: das, was man vor einem Anruf sucht. Auch Company, Contact und Opportunity zeigen ihn.
-- **Company und Contact:** auf einen Blick Projekte mit Stand, offene Verkaufschancen, Angebote und was noch nicht bezahlt ist, höchstens vier je Art. Dann E-Mails und Termine mit ihnen (nur, wenn es welche gibt), und was sie gesagt haben und was daraus wurde. „Telefonat notieren“ am Kontakt legt ein Meeting an: Dafür gibt es keine eigene Art.
+- **Company und Contact:** auf einen Blick Projekte mit Stand, offene Deals, Angebote und was noch nicht bezahlt ist, höchstens vier je Art. Dann E-Mails und Termine mit ihnen (nur, wenn es welche gibt), und was sie gesagt haben und was daraus wurde. „Telefonat notieren“ am Kontakt legt ein Meeting an: Dafür gibt es keine eigene Art.
 - **Idea:** Bedarf, wohin sie führt samt Fortschritt, und alle Aussagen dazu. Ist sie noch offen, obwohl schon etwas daraus wurde, bietet ein Hinweis „Angenommen“ an. **Goal:** der Stand in eigenen Worten, erledigte Aufgaben der Projekte und die Zeit bis zum Termin, dann was dazu beiträgt. Ob es auf Kurs ist, beurteilt unite nicht.
-- **Proposal:** Weicht der Betrag nach dem Annehmen von der Verkaufschance ab, lässt er sich übernehmen; netto und brutto gelten beide als richtig. Positionen mit Rhythmus, darunter die Summen: einmalig und je Rhythmus eine eigene, nie zusammengezählt.
-  Versendet: ein Hinweis, solange kein Nachfassen geplant ist. Angenommen: Knöpfe für Verkaufschance, Anzahlung, Rechnung, regelmäßige Einnahme und Projekt, bis alles da ist.
+- **Proposal:** Weicht der Betrag nach dem Annehmen vom Deal ab, lässt er sich übernehmen; netto und brutto gelten beide als richtig. Positionen mit Rhythmus, darunter die Summen: einmalig und je Rhythmus eine eigene, nie zusammengezählt. Titel und Zahlen ändert man in der Zeile, alles Weitere im Fenster der Position (Stift): Die Zeile selbst stellt sich nie um.
+  Versendet: ein Hinweis, solange kein Nachfassen geplant ist. Angenommen: Knöpfe für Deal, Anzahlung, Rechnung, regelmäßige Einnahme und Projekt, bis alles da ist.
   Was vor dem Projekt verrechnet oder geplant wurde, kommt beim Start mit.
 
 Entscheidungen haben keine eigene Art: Sie stehen im Ergebnis des Meetings. Als eigene Einträge haben wir sie ausprobiert und
@@ -159,15 +162,15 @@ genügt nicht.
 
 **Am Telefon** ist unten immer ein Feld für einen Kommentar. Im Text ruft `@claude` niemanden, deshalb wird dort angeboten, einen Kommentar daraus zu machen.
 
-**Im Text:** `/` und das Plus fügen Neues ein, auch Dateien. `@` erwähnt einen Eintrag oder eine Person. Die Marke zeigt immer den heutigen Titel, bei Aufgaben auch den Status, und verknüpft beide, solange sie im Text steht. Aufklapper und Hinweise
-(Emoji und sechs Farben) nehmen alles auf, auch einander. Die Punkte neben
+**Im Text:** `/` und das Plus fügen Neues ein, auch Dateien. `@` erwähnt einen Eintrag oder eine Person. Die Marke zeigt immer den heutigen Titel, bei Aufgaben auch den Status, und verknüpft beide, solange sie im Text steht. Ein Tipp öffnet sie, auch mitten im Schreiben. Aufklapper und Hinweise
+(Emoji und sechs Farben, beides am Emoji gewählt, damit der Text die ganze Breite hat) nehmen alles auf, auch einander. Die Punkte neben
 einem Block können zwei Dinge: kommentieren und löschen. Farben für Text gibt es nicht. Kommentiertes ist gelb markiert, einzelne
 Wörter ebenso wie ganze Blöcke jeder Art.
 
 **In der Kopfzeile** steht zurückhaltend, wann der Eintrag zuletzt geändert wurde, mit dem Gesicht dazu. Wer selbst ändert, sieht stattdessen, ob alles
 gespeichert ist.
 
-Teilnehmende sind Marken: Mitglieder mit Gesicht (führt zu den Nachrichten), Kontakte mit Rahmen und Symbol (führt zum
+Teilnehmende sind Marken in einer Zeile, die sich seitlich bewegt und nie umbricht. „Hinzufügen“ bleibt daneben immer sichtbar: Mitglieder mit Gesicht (führt zu den Nachrichten), Kontakte mit Rahmen und Symbol (führt zum
 Kontakt), alle anderen nur als Name. Hinzufügen ist eine weitere, gestrichelte Marke.
 
 Felder sehen aus wie Text, bis jemand darauf zeigt oder hineingeht. Werte stehen dort wie in Übersichten, etwa mit dem
@@ -192,6 +195,13 @@ Früher war das Zeichen ein Fähnchen mit Namen. Das war zu groß, vor allem bei
 Ein kleiner Stift am Kreis heißt: bearbeitet gerade. Ein Tab im Hintergrund zählt nicht als da. Niemand sieht sich selbst, auch
 nicht aus einem zweiten Tab.
 
+Agenten stehen nur dort, wo sie gerade arbeiten: mindestens eine Sekunde, damit nichts flackert, und höchstens eine Minute. Wer an nichts
+arbeitet, steht nirgends.
+
+**Folgen** wie in Figma: Ein Klick auf den Kreis in der Kopfzeile oder Seitenleiste führt mit, wohin die Person geht. Ein Rahmen in ihrer Farbe
+sagt es, und ein Kreuz beendet es, ebenso Esc oder ein eigener Schritt. Wer gerade schreibt oder ein Fenster offen hat, wird nie weggeholt. In Zeilen und auf
+Karten folgt der Kreis nicht: Dort öffnet ein Klick den Eintrag.
+
 ## Hell und dunkel
 
 Von sich aus wie das Gerät, umstellbar in den Settings. Das gilt für das Gerät, nicht für
@@ -206,7 +216,7 @@ Deutsch oder Englisch, von sich aus wie der Browser, umstellbar in den Settings.
 
 Unten sind vier Tabs, **Profil, Heute, Nachrichten, Inhalte**, und die **Suche**. Es sind nur Symbole: Der Name erscheint darüber, solange ein Finger darauf
 liegt oder darüber gleitet. Der offene Tab ist gefüllt. In der App ist die Suche ein eigener runder Knopf daneben, wie bei iOS üblich, im Browser der letzte Platz in der Leiste. „Profil“ ist das eigene Gesicht, und in Rot, wie viel im Eingang neu ist. Dort
-sind der Eingang, die persönlichen Einstellungen und der Account. „Inhalte“ ist eine Seite mit allem Übrigen, in den Gruppen der
+sind der Eingang, alle Einstellungen, der Papierkorb und der Account, wie anderswo im Menü der Person. „Inhalte“ ist eine Seite mit allem Übrigen, in den Gruppen der
 Seitenleiste. Oben rechts bleibt Platz für das, was man auf der Seite tun kann; Eingang und Profil dort hatten wir ausprobiert und verworfen.
 
 - Auf allem anderen steht oben links ein Pfeil. Er führt dorthin, woher jemand kam, sonst zur Liste.

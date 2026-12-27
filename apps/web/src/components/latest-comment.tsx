@@ -39,7 +39,7 @@ export function LatestComment({ targetId, onOpen }: LatestCommentProps) {
           <Ago at={latest.createdAt} className="text-muted-foreground text-xs" />
         </span>
         <span className="wrap-anywhere line-clamp-3">
-          <WithMentions text={latest.data.body} known={latest.data.mentions} />
+          <WithMentions text={latest.data.body} known={latest.data.mentions} isPlain />
         </span>
       </span>
     </button>

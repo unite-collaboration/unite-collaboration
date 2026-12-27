@@ -1,6 +1,7 @@
-import { displayName } from "@unite/contracts";
+import { displayName, inWords } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import {
+  FootprintsIcon,
   LogOutIcon,
   MessageCircleIcon,
   MoreHorizontalIcon,
@@ -35,15 +36,14 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
 import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
-} from "@/components/ui/item";
-import { type Conversation, useContacts, useConversationActions } from "@/hooks/use-conversations";
+  type Colleague,
+  type Conversation,
+  useContacts,
+  useConversationActions,
+} from "@/hooks/use-conversations";
+import { follow } from "@/hooks/use-following";
 import { useActors } from "@/hooks/use-sync";
 import { dayOf, useToday } from "@/hooks/use-today";
 import { describeDay, fieldOf, timeOf } from "@/lib/fields";
@@ -77,8 +77,27 @@ export function MessagesPage({ id }: { id?: string | undefined }) {
       {...(open && { parents: [{ title: t("Messages"), href: "/messages" }] })}
       layout="screen"
       meetingPoint={open?.id}
-      bar={{ title: t("Messages"), content: people }}
-      actions={open?.entity && <ConversationMenu conversation={open} entity={open.entity} />}
+      bar={{
+        title: t("Messages"),
+        content: people,
+        action: colleagues.length > 0 && <NewGroup isSmall />,
+      }}
+      actions={
+        open
+          ? open.entity && (
+              <ConversationMenu
+                conversation={open}
+                entity={open.entity}
+                {...(colleague?.isHere && { followId: colleague.actor.id })}
+              />
+            )
+          : // Elsewhere it is above the list.
+            colleagues.length > 0 && (
+              <div className="md:hidden">
+                <NewGroup />
+              </div>
+            )
+      }
     >
       {open ? (
         <Thread
@@ -91,7 +110,7 @@ export function MessagesPage({ id }: { id?: string | undefined }) {
           <div className="-mx-4 flex min-h-0 flex-1 flex-col md:hidden">{people}</div>
           <div className="hidden flex-1 md:flex">
             <Nothing icon={MessageCircleIcon} title={t("Whom do you want to write to?")}>
-              {t("Choose somebody on the left. Only those who take part can read it.")}
+              {t("Only those who take part can read it.")}
             </Nothing>
           </div>
         </>
@@ -104,61 +123,57 @@ interface PeopleProps extends ReturnType<typeof useContacts> {
   open: Conversation | undefined;
 }
 
+/**
+ * Whoever wrote last comes first, a person or a group. Those nobody has written to yet are below: a name is enough to begin.
+ */
 function People({ colleagues, groups, open }: PeopleProps) {
+  const isQuiet = ({ conversation }: Colleague) => !conversation.latest;
+  const said = [
+    ...colleagues.filter((each) => !isQuiet(each)),
+    ...groups.map((conversation) => ({ conversation, actor: undefined, isHere: false })),
+  ].toSorted((a, b) => lastAt(b.conversation).localeCompare(lastAt(a.conversation)));
+  const quiet = colleagues.filter(isQuiet);
+  const entryOf = ({ conversation, actor, isHere }: (typeof said)[number]) => (
+    <Entry
+      key={actor?.id ?? conversation.id}
+      conversation={conversation}
+      href={`/messages/${conversation.id || actor?.id}`}
+      isOpen={conversation === open}
+      picture={
+        !actor ? (
+          <Faces conversation={conversation} />
+        ) : isHere ? (
+          <Here actor={actor} size="fill" />
+        ) : (
+          <Person actor={actor} size="fill" />
+        )
+      }
+    />
+  );
   return (
-    <nav aria-label={t("Conversations")} className="flex min-h-0 flex-1 flex-col">
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2 pb-4">
-        <Group title={t("People")}>
-          {colleagues.length === 0 && (
-            <p className="px-3 text-muted-foreground text-sm">
-              {t("You are alone here so far. Colleagues appear as soon as they have signed in.")}
-            </p>
+    <nav
+      aria-label={t("Conversations")}
+      className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-2 pb-[max(1rem,var(--bottom))] md:gap-4 md:pb-4"
+    >
+      {colleagues.length === 0 && (
+        <p className="px-3 text-muted-foreground text-sm">{t("Nobody else has signed in yet.")}</p>
+      )}
+      {said.length > 0 && <ul aria-label={t("Messages")}>{said.map(entryOf)}</ul>}
+      {quiet.length > 0 && (
+        <section aria-label={t("Write to somebody")} className="flex flex-col gap-1">
+          {said.length > 0 && (
+            <h3 className="px-3 font-semibold text-xl tracking-tight md:font-medium md:text-sm md:tracking-normal">
+              {t("Write to somebody")}
+            </h3>
           )}
-          {colleagues.map(({ actor, conversation, isHere }) => (
-            <li key={actor.id}>
-              <Entry
-                conversation={conversation}
-                href={`/messages/${conversation.id || actor.id}`}
-                isOpen={conversation === open}
-                picture={
-                  isHere ? (
-                    <Here actor={actor} size="lg" />
-                  ) : (
-                    <Person actor={actor} size="default" />
-                  )
-                }
-              />
-            </li>
-          ))}
-        </Group>
-        <Group title={t("Groups")} action={colleagues.length > 0 && <NewGroup />}>
-          {groups.map((group) => (
-            <li key={group.id}>
-              <Entry
-                conversation={group}
-                href={`/messages/${group.id}`}
-                isOpen={group === open}
-                picture={<Faces conversation={group} />}
-              />
-            </li>
-          ))}
-        </Group>
-      </div>
+          <ul>{quiet.map(entryOf)}</ul>
+        </section>
+      )}
     </nav>
   );
 }
 
-function Group(props: { title: string; action?: ReactNode; children: ReactNode }) {
-  return (
-    <section aria-label={props.title} className="flex flex-col gap-1">
-      <header className="flex h-7 items-center justify-between pr-1 pl-3">
-        <h3 className="text-muted-foreground text-xs">{props.title}</h3>
-        {props.action}
-      </header>
-      <ul className="flex flex-col gap-0.5">{props.children}</ul>
-    </section>
-  );
-}
+const lastAt = ({ latest, entity }: Conversation) => latest?.createdAt ?? entity?.createdAt ?? "";
 
 /** Two people of a group overlap, from corner to corner. */
 function Faces({ conversation: { people } }: { conversation: Conversation }) {
@@ -170,11 +185,12 @@ function Faces({ conversation: { people } }: { conversation: Conversation }) {
       key={face.id}
       className={cn(
         "inline-flex",
-        faces.length > 1 && "absolute rounded-full ring-2 ring-background",
+        "size-full",
+        faces.length > 1 && "absolute size-[68%] rounded-full text-[0.75em] ring-2 ring-background",
         faces.length > 1 && (index ? "right-0 bottom-0" : "top-0 left-0"),
       )}
     >
-      <Person actor={face} size={faces.length > 1 ? "sm" : "default"} />
+      <Person actor={face} size="fill" />
     </span>
   ));
 }
@@ -197,42 +213,58 @@ function Entry({ conversation, href, isOpen, picture }: EntryProps) {
     author?.id === me ? `${t("You")}: ` : isGroup && author ? `${author.name.split(" ")[0]}: ` : "";
   const at = latest?.createdAt;
   return (
-    <Item
-      size="xs"
-      className={cn("px-3 py-2", isOpen && "bg-muted")}
-      render={<a href={href} aria-current={isOpen ? "page" : undefined} />}
-    >
-      <ItemMedia className="relative size-8">{picture}</ItemMedia>
-      <ItemContent className="min-w-0">
-        <ItemTitle className={cn("w-full", unread === 0 && "font-normal")}>
-          <span className="min-w-0 flex-1 truncate">{title}</span>
-          {at && (
-            <time dateTime={at} className="font-normal text-muted-foreground text-xs">
-              {dayOf(at) === today ? timeOf(at) : describeDay(dayOf(at), today)}
-            </time>
+    <li className="group/person">
+      <Item
+        size="xs"
+        className={cn("relative flex-nowrap gap-3 px-3 py-2.5 max-md:py-3", isOpen && "bg-muted")}
+        render={<a href={href} aria-current={isOpen ? "page" : undefined} />}
+      >
+        <ItemMedia className="relative size-10 self-center! translate-y-0! text-sm max-md:size-13 max-md:text-lg">
+          {picture}
+        </ItemMedia>
+        <ItemContent className="min-w-0 gap-0.5">
+          <ItemTitle className="w-full max-md:text-base">
+            <span className={cn("min-w-0 flex-1 truncate", unread > 0 && "font-semibold")}>
+              {title}
+            </span>
+            {at && (
+              <time
+                dateTime={at}
+                className="shrink-0 font-normal text-muted-foreground text-xs max-md:text-sm"
+              >
+                {dayOf(at) === today ? timeOf(at) : describeDay(dayOf(at), today)}
+              </time>
+            )}
+          </ItemTitle>
+          {(latest || unread > 0) && (
+            <div className="flex min-w-0 items-center gap-2">
+              <ItemDescription
+                className={cn("line-clamp-1 flex-1", unread > 0 && "text-foreground")}
+              >
+                {latest && by + (inWords(latest.data.body) || t("Sent a file"))}
+              </ItemDescription>
+              {unread > 0 && <NewCount count={unread} />}
+            </div>
           )}
-        </ItemTitle>
-        {latest && (
-          <ItemDescription className="line-clamp-1">
-            {by + (latest.data.body || t("Sent a file"))}
-          </ItemDescription>
-        )}
-      </ItemContent>
-      {unread > 0 && (
-        <ItemActions>
-          <NewCount count={unread} />
-        </ItemActions>
-      )}
-    </Item>
+        </ItemContent>
+        {/* Between two people, from where the names begin. */}
+        <span
+          aria-hidden="true"
+          className="absolute right-3 -bottom-px left-19 h-px bg-border group-last/person:hidden md:hidden"
+        />
+      </Item>
+    </li>
   );
 }
 
 interface ConversationMenuProps {
   conversation: Conversation;
   entity: LocalEntity<"conversation">;
+  /** Whoever it is with, while they are here. */
+  followId?: string;
 }
 
-function ConversationMenu({ conversation, entity }: ConversationMenuProps) {
+function ConversationMenu({ conversation, entity, followId }: ConversationMenuProps) {
   const { leave } = useConversationActions();
   const [isOpen, setIsOpen] = useState(false);
   return (
@@ -245,6 +277,12 @@ function ConversationMenu({ conversation, entity }: ConversationMenuProps) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-48">
           <DropdownMenuGroup>
+            {followId && (
+              <DropdownMenuItem onClick={() => follow(followId)}>
+                <FootprintsIcon />
+                {t("Follow through the app")}
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem onClick={() => setIsOpen(true)}>
               <UsersIcon />
               {t("Name and people")}
@@ -336,20 +374,27 @@ function useColleagues() {
   return useActors().filter(({ id, kind, disabled }) => id !== me && kind === "human" && !disabled);
 }
 
-function NewGroup() {
+/** The most important thing to do here, or `isSmall` above a list beside the page. */
+function NewGroup({ isSmall = false }: { isSmall?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        aria-label={t("New group")}
-        title={t("New group")}
-        className="text-muted-foreground"
-        onClick={() => setOpen(true)}
-      >
-        <PlusIcon />
-      </Button>
+      {isSmall ? (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t("New group")}
+          title={t("New group")}
+          onClick={() => setOpen(true)}
+        >
+          <PlusIcon />
+        </Button>
+      ) : (
+        <Button size="sm" aria-label={t("New group")} onClick={() => setOpen(true)}>
+          <PlusIcon data-icon="inline-start" />
+          {t("New")}
+        </Button>
+      )}
       <Panel open={open} onOpenChange={setOpen}>
         <PanelContent hasClose={false}>
           <PanelHeader>

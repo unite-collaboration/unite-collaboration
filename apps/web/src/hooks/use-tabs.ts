@@ -56,7 +56,7 @@ export function useTabs() {
   const isCovered = useIsCovered();
   const face = useFace(useOwnActor(), hasTabsInApp());
   const isShown = isPhone && hasTabs(section, id);
-  const current = tabOf(section, id);
+  const current = tabOf(section);
   const shown = tabs.map(({ place, symbol }) => ({
     place,
     symbol,

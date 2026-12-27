@@ -37,6 +37,8 @@ async function call<T>(name: string, args: Record<string, unknown> = {}): Promis
   return JSON.parse(content?.text ?? "null");
 }
 
+/** An agent stays for a second wherever it is, so that people can see it. */
+const moves = { timeout: 3_000 };
 const agentFocus = () =>
   screen.client.presence.find(({ actorId }) => actorId === agent.actor.id)?.focus;
 
@@ -45,19 +47,20 @@ it("shows an agent's focus and edits live, like a person's", async () => {
   await vi.waitFor(() => expect(screen.client.pendingCount).toBe(0));
 
   await call("get", { id });
-  await vi.waitFor(() =>
-    expect(agentFocus()).toEqual({ entityId: id, field: null, activity: "viewing" }),
+  await vi.waitFor(
+    () => expect(agentFocus()).toEqual({ entityId: id, field: null, activity: "viewing" }),
+    moves,
   );
 
   await call("focus", { entityId: id, field: "body", activity: "editing" });
-  await vi.waitFor(() => expect(agentFocus()).toMatchObject({ field: "body" }));
+  await vi.waitFor(() => expect(agentFocus()).toMatchObject({ field: "body" }), moves);
 
   await call("update_task", { id, title: "Prepare the offer" });
   await vi.waitFor(() => {
     expect(agentFocus()).toEqual({ entityId: id, field: "title", activity: "editing" });
     expect(screen.client.get(id)?.data).toMatchObject({ title: "Prepare the offer" });
     expect(screen.client.get(id)?.updatedBy).toBe(agent.actor.id);
-  });
+  }, moves);
 
   await call("create_comment", { targetId: id, body: "Done, please check." });
   await vi.waitFor(() =>
