@@ -384,7 +384,7 @@ function entriesOfChances(data: OutlookData, end: string, today: string): Outloo
   const ofProposals = data.proposal.flatMap((proposal): OutlookEntry[] => {
     const { status, opportunityId, title, companyId, validUntil } = proposal.data;
     const isAgreed = status === "accepted";
-    if (!isAgreed && status !== "sent") return [];
+    if (!isAgreed && status !== "sent" && status !== "revised") return [];
     if (opportunityId && opportunities.has(opportunityId)) return [];
     const { net, times } = worthOf(proposal, isAgreed ? null : validUntil);
     return chancesOf({

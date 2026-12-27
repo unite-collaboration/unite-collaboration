@@ -30,6 +30,9 @@ description: From an opportunity to a proposal, to an invoice that holds up, to 
 
 - **Sent:** unite offers to plan a follow-up. That is a task that waits for an answer and is under _Today_ a week later, or on the last
   day the proposal is valid. It is the next step of the opportunity, too. As long as nobody has planned one, the page of the proposal says so.
+- **Changed after that:** as soon as you change the text, the line items, the discount or the day it is valid until, the proposal is _Revised_ and
+  goes from version 1.0 to 1.1. It stays 1.1, however much you change, until _Sent again_ says that the customer has it. You can set _Version_ to whatever you like at any time, such as
+  2.0. If you take the change back, it is the version that was sent. _PDF_ shows every version you have sent, exactly as it was.
 - **Accepted:** the page of the proposal offers what usually comes next: to mark the opportunity as won, to charge a part in advance, to write the invoice,
   and to start the project. What is charged again and again becomes a regular income. Whatever you charged before there was a project
   becomes part of it. If the opportunity still says another amount than the proposal, one click corrects it.

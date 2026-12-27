@@ -76,7 +76,7 @@ export const opportunityStages = [
   "won",
   "lost",
 ] as const;
-export const proposalStatuses = ["draft", "sent", "accepted", "declined"] as const;
+export const proposalStatuses = ["draft", "sent", "revised", "accepted", "declined"] as const;
 /** How far people are with it, not whether it has taken place. */
 export const meetingStatuses = ["created", "prepared", "debriefed"] as const;
 /** Where money comes from. What is `vat` only passes through and counts neither as income nor as an expense. */
@@ -347,6 +347,8 @@ const referenceFields = z.strictObject({
     .describe("If one of the two is a meeting: where in its transcript, in seconds"),
 });
 
+/** What a proposal starts with. */
+export const FIRST_VERSION = "1.0";
 const proposalFields = z.strictObject({
   title: line,
   number: z
@@ -354,7 +356,14 @@ const proposalFields = z.strictObject({
     .positive()
     .nullable()
     .describe("Given by the server, one after the other. Null until it knows about the proposal."),
-  status: z.enum(proposalStatuses),
+  status: z
+    .enum(proposalStatuses)
+    .describe(
+      "The server makes a sent proposal revised as soon as its text, its line items or what it says is changed. Set it to sent once the customer has the new version.",
+    ),
+  version: text(20).describe(
+    "Free to choose, such as 2.0. With the first change after it was sent, the server counts up by itself, from 1.0 to 1.1, and leaves it at that until it is sent again.",
+  ),
   opportunityId: id.nullable(),
   companyId: id.nullable(),
   contactId: id.nullable(),
@@ -931,6 +940,7 @@ export const entityDefinitions = {
     update: proposalFields.omit({ number: true }).partial(),
     defaults: {
       number: null,
+      version: FIRST_VERSION,
       discount: 0,
       closedAt: null,
       status: "draft",

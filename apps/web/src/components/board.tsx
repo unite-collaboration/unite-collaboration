@@ -182,14 +182,20 @@ function Column(props: ColumnProps) {
         isOver && "ring-2 ring-ring/40",
       )}
     >
-      <header className="flex items-center gap-1.5 px-4 pt-3 pb-2 text-sm">
+      <header className="flex flex-wrap items-center gap-x-1.5 px-4 pt-3 pb-2 text-sm">
         {Icon && (
           <Icon aria-hidden="true" className={cn("size-4 shrink-0", textTones[look.tone])} />
         )}
         <h2 className="shrink-0 font-medium">{title}</h2>
         <Badge className={badgeTones[look.tone]}>{cards.length}</Badge>
         {note && (
-          <span className="ml-auto min-w-0 text-right text-muted-foreground text-xs tabular-nums">
+          <span
+            className={cn(
+              "text-muted-foreground text-xs tabular-nums",
+              // An amount needs a line of its own, or it would run into the next column.
+              column.note ? "order-last basis-full" : "ml-auto min-w-0 text-right",
+            )}
+          >
             {note}
           </span>
         )}
@@ -198,7 +204,7 @@ function Column(props: ColumnProps) {
           variant="ghost"
           size="icon-xs"
           aria-label={t("{label} in {column}", { label: addLabel, column: title })}
-          className={cn("-mr-1.5", !note && "ml-auto")}
+          className={cn("-mr-1.5", (!note || column.note) && "ml-auto")}
           onClick={() =>
             onCreate ? onCreate(id) : section.current?.querySelector("textarea")?.focus()
           }
