@@ -1,11 +1,19 @@
-import type { PdfPages } from "@unite/contracts";
+import type { PdfPages, SentVersion } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { DownloadIcon, FileTextIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSaving } from "@/hooks/use-saving";
 import { request } from "@/lib/api";
+import { shortDay } from "@/lib/fields";
 import { pagesOf, pdfOf } from "@/lib/finances";
 import { t } from "@/lib/i18n";
 import { titleOf } from "@/lib/links";
@@ -37,8 +45,39 @@ export function PdfButton({ entity }: { entity: Printed }) {
   );
 }
 
+/** Which versions the customer has. It changes with what the proposal says about itself. */
+function useSentVersions({ type, id, data }: Printed) {
+  const [sent, setSent] = useState<SentVersion[]>([]);
+  const isWaiting = useSaving().pendingCount > 0;
+  useEffect(() => {
+    if (type !== "proposal" || isWaiting) return;
+    let isGone = false;
+    // Without them, there is still the PDF, and what is wrong is said there.
+    request<SentVersion[]>("GET", `proposals/${id}/versions`).then(
+      (versions) => !isGone && setSent(versions),
+      () => undefined,
+    );
+    return () => {
+      isGone = true;
+    };
+  }, [type, id, data.status, isWaiting]);
+  return sent;
+}
+
 function Preview({ entity }: { entity: Printed }) {
-  const { type, id } = entity;
+  const { type, id, data } = entity;
+  const sent = useSentVersions(entity);
+  /** Empty for the way it is now. */
+  const [chosen, setChosen] = useState("");
+  const now = "validUntil" in data ? data : undefined;
+  const isOpen = now?.status === "draft" || now?.status === "revised";
+  const versions = [
+    ...(isOpen ? [{ value: "", label: t("Version {n}, not sent yet", { n: now.version }) }] : []),
+    ...sent.toReversed().map((each, index) => ({
+      value: index === 0 && !isOpen ? "" : String(each.sequence),
+      label: t("Version {n}, sent {day}", { n: each.version, day: shortDay(each.on) }),
+    })),
+  ];
   const isWaiting = useSaving().pendingCount > 0;
   const [shown, setShown] = useState<PdfPages>();
   const [problem, setProblem] = useState("");
@@ -46,7 +85,8 @@ function Preview({ entity }: { entity: Printed }) {
   useEffect(() => {
     if (isWaiting) return;
     let isGone = false;
-    request<PdfPages>("GET", pagesOf({ type, id })).then(
+    setShown(undefined);
+    request<PdfPages>("GET", pagesOf({ type, id }, chosen)).then(
       (pages) => {
         if (isGone) return;
         setShown(pages);
@@ -57,13 +97,27 @@ function Preview({ entity }: { entity: Printed }) {
     return () => {
       isGone = true;
     };
-  }, [type, id, isWaiting]);
+  }, [type, id, chosen, isWaiting]);
   return (
     <>
       <PanelHeader>
         <PanelTitle className="truncate pr-10">
           {shown?.name ?? titleOf(entity as LocalEntity)}
         </PanelTitle>
+        {versions.length > 1 && (
+          <Select items={versions} value={chosen} onValueChange={(value) => setChosen(value ?? "")}>
+            <SelectTrigger size="sm" aria-label={t("Version")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {versions.map(({ value, label }) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
       </PanelHeader>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-muted/60 p-4 sm:p-6">
         {shown?.pages.map((page, index) => (
@@ -82,7 +136,7 @@ function Preview({ entity }: { entity: Printed }) {
         )}
       </div>
       <PanelFooter>
-        <LinkButton href={pdfOf({ type, id }, true)} target="_blank" rel="noreferrer">
+        <LinkButton href={pdfOf({ type, id }, chosen)} target="_blank" rel="noreferrer">
           <DownloadIcon data-icon="inline-start" />
           {t("Download PDF")}
         </LinkButton>

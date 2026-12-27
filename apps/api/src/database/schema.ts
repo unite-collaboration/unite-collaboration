@@ -55,6 +55,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { PrintedProposal } from "../invoices/proposal-pdf.js";
 
 const moment = (column: string) => timestamp(column, { withTimezone: true });
 
@@ -734,6 +735,7 @@ export const proposal = pgTable(
     id: entityId(),
     title: text().notNull(),
     number: integer().unique(),
+    version: text().notNull().default("1.0"),
     status: proposalStatus().notNull(),
     opportunityId: uuid("opportunity_id").references(() => opportunity.id, setNull),
     companyId: companyId(),
@@ -748,6 +750,7 @@ export const proposal = pgTable(
     isNamed("proposal", table.title),
     areDays("proposal", [table.sentOn, table.validUntil]),
     check("proposal_number_positive", sql`${table.number} > 0`),
+    fits("proposal", [[table.version, 20]]),
     isPercent("proposal", table.discount),
     closes("proposal", table.status, table.closedAt, closedStates.proposal),
     index("proposal_opportunity").on(table.opportunityId),
@@ -755,6 +758,20 @@ export const proposal = pgTable(
     index("proposal_contact").on(table.contactId),
     index("proposal_project").on(table.projectId),
   ],
+);
+
+/** What the customer has got, exactly as it was. Goes with the proposal when it is erased. */
+export const proposalVersion = pgTable(
+  "proposal_version",
+  {
+    proposalId: uuid("proposal_id")
+      .notNull()
+      .references(() => proposal.id, { onDelete: "cascade" }),
+    /** The order in which they were sent. What people call it is in the content. */
+    sequence: integer().notNull(),
+    content: jsonb().$type<PrintedProposal>().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.proposalId, table.sequence] })],
 );
 
 export const paymentRhythm = pgEnum("payment_rhythm", paymentRhythms);

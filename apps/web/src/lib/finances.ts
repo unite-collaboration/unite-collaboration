@@ -20,12 +20,13 @@ export const isMovement = (entity: Pick<LocalEntity, "type">): entity is Movemen
 export const isInvoice = (entity: Pick<LocalEntity, "type">): entity is Invoice =>
   entity.type === "invoice";
 
-/** A proposal or an invoice as the customer gets it. */
-export const pdfOf = ({ type, id }: Pick<LocalEntity, "type" | "id">, isDownload = false) =>
-  `/api/${type}s/${id}/pdf${isDownload ? "?download" : ""}`;
+/** A proposal or an invoice as the customer gets it, to save it. Without saying which one that was sent, it is the way it is now. */
+export const pdfOf = ({ type, id }: Pick<LocalEntity, "type" | "id">, sent = "") =>
+  `/api/${type}s/${id}/pdf?download${sent && `&sent=${sent}`}`;
 
 /** The same as pictures, for `request`. */
-export const pagesOf = ({ type, id }: Pick<LocalEntity, "type" | "id">) => `${type}s/${id}/pages`;
+export const pagesOf = ({ type, id }: Pick<LocalEntity, "type" | "id">, sent = "") =>
+  `${type}s/${id}/pages${sent && `?sent=${sent}`}`;
 
 /** Whether somebody can say with one click that the money has come or gone. */
 export function canBePaid(entity: LocalEntity): boolean {

@@ -98,6 +98,7 @@ import { insertEntity } from "./insert.js";
 import { checkInvoiceCanGo, checkLineItem, isIssued, settleInvoice } from "./invoices.js";
 import { followMentions, mentionsIn } from "./mentions.js";
 import { checkOrigin, isAccepted, originChanges } from "./origin.js";
+import { type ProposalBefore, proposalBehind, versionAfter } from "./proposals.js";
 import { followRhythm } from "./recurring.js";
 import { Rejection } from "./rejection.js";
 import { audienceOf, isVisibleTo, withdrawnFrom } from "./visibility.js";
@@ -429,7 +430,11 @@ export class SyncService {
     try {
       const parsed = parseMutation(input);
       // A savepoint, so that a rejected mutation leaves nothing behind.
-      await tx.transaction((savepoint) => this.execute(savepoint, author, parsed));
+      await tx.transaction(async (savepoint) => {
+        const about = await proposalBehind(savepoint, parsed);
+        await this.execute(savepoint, author, parsed);
+        if (about) await this.countVersion(savepoint, author.id, about, parsed);
+      });
       return null;
     } catch (error) {
       if (error instanceof Rejection) return error.message;
@@ -443,6 +448,28 @@ export class SyncService {
       }
       throw error;
     }
+  }
+
+  /** A proposal that was sent and is changed is another version of it, see `proposals.ts`. */
+  private async countVersion(
+    tx: Transaction,
+    actorId: string,
+    about: ProposalBefore,
+    change: Mutation,
+  ) {
+    const isNews = !("dates" in change && change.dates);
+    const next = await versionAfter(tx, about, isNews);
+    if (!next) return;
+    const { current, data, fields } = next;
+    await updateData(tx, "proposal", current.id, data);
+    // What was dated by hand keeps its day.
+    const dates = isNews ? undefined : current;
+    await this.record(tx, actorId, current, {
+      operation: "update",
+      data,
+      fields,
+      ...(dates && { dates }),
+    });
   }
 
   private async execute(tx: Transaction, author: Actor, change: Mutation) {

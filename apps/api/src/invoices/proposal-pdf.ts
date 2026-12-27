@@ -1,5 +1,6 @@
 import {
   type EntityDataByType,
+  FIRST_VERSION,
   type IssuedInvoice,
   type PaymentRhythm,
   paymentRhythms,
@@ -35,7 +36,13 @@ export interface PrintedProposal extends Pick<IssuedInvoice, "seller" | "buyer" 
 }
 
 export const titleOfProposal = ({ proposal, language }: PrintedProposal) =>
-  [wordsIn(language).proposal, proposal.number].filter(Boolean).join(" ");
+  [
+    [wordsIn(language).proposal, proposal.number].filter(Boolean).join(" "),
+    // Only once there is another one, or it would be a riddle.
+    proposal.version !== FIRST_VERSION && `${wordsIn(language).version} ${proposal.version}`,
+  ]
+    .filter(Boolean)
+    .join(", ");
 
 /** Draws a proposal the way an invoice looks, with its text above the items. */
 export async function toProposalPdf(printed: PrintedProposal): Promise<Uint8Array> {

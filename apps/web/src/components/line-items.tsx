@@ -64,9 +64,9 @@ export function LineItems({ owner }: { owner: LocalEntity }) {
       title={t("Line items")}
       note={
         owner.type === "proposal" &&
-        "number" in data &&
+        "validUntil" in data &&
         data.number &&
-        t("Proposal {number}", { number: data.number })
+        `${t("Proposal {number}", { number: data.number })}, ${t("Version {n}", { n: data.version })}`
       }
       action={
         <Button variant="outline" size="sm" onClick={() => void add()}>

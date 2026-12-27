@@ -61,7 +61,7 @@ export function InvoiceStep({ invoice }: { invoice: Invoice }) {
 
 /** The file for the customer. To look at it, there is `PdfButton` at the top of the page. */
 const PdfLink = ({ invoice }: { invoice: Invoice }) => (
-  <LinkButton size="sm" href={pdfOf(invoice, true)} target="_blank" rel="noreferrer">
+  <LinkButton size="sm" href={pdfOf(invoice)} target="_blank" rel="noreferrer">
     <DownloadIcon data-icon="inline-start" />
     {t("Download PDF")}
   </LinkButton>

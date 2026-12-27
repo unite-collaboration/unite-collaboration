@@ -5,7 +5,9 @@ import {
   ChevronDownIcon,
   CircleAlertIcon,
   CircleCheckIcon,
+  FilePenLineIcon,
   PlusIcon,
+  SendIcon,
   TrophyIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -47,6 +49,7 @@ interface ProposalProps {
 /** What comes after a proposal was sent, and after it was accepted. */
 export function ProposalStep({ proposal }: ProposalProps) {
   if (proposal.data.status === "sent") return <Sent proposal={proposal} />;
+  if (proposal.data.status === "revised") return <Revised proposal={proposal} />;
   if (proposal.data.status === "accepted") return <Accepted proposal={proposal} />;
   return null;
 }
@@ -72,6 +75,25 @@ function Sent({ proposal }: ProposalProps) {
       }
     >
       {t("Sent. Nobody has planned yet when to ask for an answer.")}
+    </Note>
+  );
+}
+
+/** The customer still has the version before. The server keeps this one as soon as it was sent. */
+function Revised({ proposal }: ProposalProps) {
+  const change = useChange();
+  return (
+    <Note
+      icon={FilePenLineIcon}
+      tone="amber"
+      action={
+        <Button size="sm" onClick={() => void change(proposal, { status: "sent" })}>
+          <SendIcon data-icon="inline-start" />
+          {t("Sent again")}
+        </Button>
+      }
+    >
+      {t("Changed since it was sent. This is version {n}.", { n: proposal.data.version })}
     </Note>
   );
 }
