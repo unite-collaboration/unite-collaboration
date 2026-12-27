@@ -91,14 +91,16 @@ Im eigenen Menü sind das Konto, die Settings, der Trash und das Abmelden.
   daneben. Sonst sagt ein kleines „2/4“ an Aufgaben und Projekten, wie weit sie sind.
 - **Projects:** Karten mit Fortschritt, Firma, Termin und Person, daneben die Tabelle. Ein Projekt wechselt seinen Status selten,
   deshalb kein Board. Gezeigt werden geplante und aktive, die übrigen sind einen Klick weiter.
+- **Goals:** dieselben Karten wie Projekte, dazu der Stand in eigenen Worten. Keine Tabelle: Es sind wenige.
 - **Opportunities und Proposals:** Board nach Phase oder Status (am Telefon beginnt es bei der ersten Spalte, in der etwas ist), mit der Summe je Spalte, wo es um
   Geld geht. Daneben dieselbe Tabelle wie überall.
 - **Listen** ohne Board zeigen zuerst, was offen ist; Erledigtes ist ein Reiter weiter. In der
   Tabelle ändert man nur Status oder Phase, alles andere auf der Seite des Eintrags. Jede Spalte sortiert.
 - **Documents:** oben, woran zuletzt geschrieben wurde, mit dem Anfang des Textes. Darunter die Gliederung:
   auf- und zuklappen, verschieben, darin Neues anlegen, und wer wann zuletzt daran war. Projekt, Firma und
-  Kontakt zeigt die Tabelle daneben. Am Telefon ist die Gliederung anfangs zugeklappt, jede Zeile zeigt den ganzen Titel und wer
-  zuletzt daran war, und oben stehen flache Kacheln ohne Vorschau. Unterwegs wird nachgelesen, nicht umgebaut: Verschieben und
+  Kontakt zeigt die Tabelle daneben. Am Telefon ist die Gliederung anfangs zugeklappt und ein ruhiger Baum
+  ohne Linien: Pfeil, Icon oder Emoji, ganzer Titel, sonst nichts. Darüber stehen kleine Karten mit den Favoriten (Stern im Menü, für jede
+  Person eigene, auf allen ihren Geräten) und dem, was sie auf diesem Gerät zuletzt geöffnet hat. Auf großen Geräten stehen die Favoriten über den Vorschauen. Unterwegs wird nachgelesen, nicht umgebaut: Verschieben und
   Neues darin sind im Menü der Zeile.
 - **Opportunities** zeigen in Liste und Board den nächsten Schritt: die früheste offene Aufgabe dazu. Fehlt er, fällt das auf.
 - **Ideas** stehen nach der Zahl der verschiedenen Unternehmen, die dahinterstehen.

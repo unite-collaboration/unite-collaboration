@@ -1123,7 +1123,7 @@ export const comment = pgTable(
   ],
 );
 
-/** A list with its filters, under a name. For one person: that is its audience. */
+/** A list with its filters, under a name, or a record with a star. For one person: that is its audience. */
 export const view = pgTable(
   "view",
   { id: entityId(), title: text().notNull(), link: text().notNull() },
@@ -1131,7 +1131,7 @@ export const view = pgTable(
     isNamed("view", table.title),
     check(
       "view_is_page",
-      sql`${table.link} ~ '^/[a-z]+(\\?[A-Za-z0-9_%&=.~*+-]*)?$' and char_length(${table.link}) <= ${sql.raw(String(SHORT))}`,
+      sql`${table.link} ~ '^/[a-z]+(/[0-9a-f-]{36})?(\\?[A-Za-z0-9_%&=.~*+-]*)?$' and char_length(${table.link}) <= ${sql.raw(String(SHORT))}`,
     ),
   ],
 );

@@ -651,5 +651,8 @@ describe("a saved view", () => {
       expect(await make(link), link).toContain("no page");
     }
     expect(await make("/companies?find=M%C3%BCller+%26+S%C3%B6hne")).toBe("applied");
+    // A document with a star.
+    expect(await make(`/documents/${randomUUID()}`)).toBe("applied");
+    expect(await make("/documents/handbook")).toContain("no page");
   });
 });

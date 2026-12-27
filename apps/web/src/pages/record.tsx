@@ -1,7 +1,7 @@
 import type { EntityType } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { SearchXIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LinkButton } from "@/components/link-button";
 import { Nothing } from "@/components/nothing";
 import { type Crumb, Page } from "@/components/page";
@@ -14,6 +14,7 @@ import { useEntity, useList, useViewing } from "@/hooks/use-sync";
 import { t } from "@/lib/i18n";
 import { hrefOf, sectionOf, titleOf } from "@/lib/links";
 import { type PlaceName, places } from "@/lib/navigation";
+import { rememberOpened } from "@/lib/opened";
 import { documentsAround } from "@/lib/outline";
 import { useAddress } from "@/lib/route";
 
@@ -57,6 +58,10 @@ function Existing({ entity, list }: { entity: LocalEntity; list: Crumb }) {
   const isAtComments = new URLSearchParams(useAddress().query).get("panel") === "comments";
   const parents = [list, ...useWhole(entity)];
   useViewing(entity);
+  const { id, type } = entity;
+  useEffect(() => {
+    if (type === "document") rememberOpened(id);
+  }, [id, type]);
   return (
     <Page
       title={titleOf(entity)}

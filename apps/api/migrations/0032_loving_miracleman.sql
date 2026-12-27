@@ -1,0 +1,2 @@
+ALTER TABLE "view" DROP CONSTRAINT "view_is_page";--> statement-breakpoint
+ALTER TABLE "view" ADD CONSTRAINT "view_is_page" CHECK ("view"."link" ~ '^/[a-z]+(/[0-9a-f-]{36})?(\?[A-Za-z0-9_%&=.~*+-]*)?$' and char_length("view"."link") <= 500);

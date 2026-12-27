@@ -52,8 +52,8 @@ make something look different only on iOS.
 | Tabs that may be too wide              | `Sideways` around the `TabsList`: they move sideways, never up or down                                                      |
 | A list with its filters, to keep       | `SavedViews`: comes with every `FilterMenu`                                                                                 |
 | A table                                | `RecordTable` or `TableFrame`. On a phone it becomes a list, without a head                                                 |
-| Documents inside each other            | `DocumentTable`. On a phone `DocumentList`: only the title, who was there last, and a button to unfold                      |
-| Projects                               | `ProjectCards`, with how far each one is. Planned and active ones, the others are one click away                            |
+| Documents inside each other            | `DocumentTable`. On a phone `DocumentList`: a button to unfold, `DocumentIcon` and the title, without lines                 |
+| Projects, goals                        | `RecordCards`, with how far each one is. Planned and active projects, the others are one click away                         |
 | A board                                | `useBoard`, with `+` in the head of each column                                                                             |
 | Invoices, income and expenses          | `MoneyList`, by when it is due. How sure money is: full, half, `striped`, see `certaintyFills`, for expenses `expenseFills` |
 | An overview by topic                   | `Topic`, `TopicPart`                                                                                                        |
@@ -73,8 +73,11 @@ make something look different only on iOS.
 - Tabs have to fit on a phone of 375 px in German without scrolling. Below 48rem their text is 0.8125rem.
 - A task looks the same on a phone in every view, as on its card: the title in full, below it small what there is to say, and the face of
   whoever does it at the bottom right.
-- An outline on a phone is folded at first. The title has the whole width and up to three lines. What unfolds it is a button people can
-  see, as high as the row, so that a finger does not open the document instead. Everything else is in the menu of the row.
+- An outline on a phone is folded at first. The title has the whole width and up to three lines. There are no lines
+  and no frame around it: how far something is indented says enough. What unfolds it is a button in front, as high as the row, so that a finger does
+  not open the document instead. Everything else is in the menu of the row.
+- The emoji of a document takes the place of its icon in the outline and on small cards, and is never next to it.
+- Favorites and what was used last are small cards above the outline: an icon and up to two lines. A star says which ones are favorites.
 - What is finished does not pile up: a board shows what was done in the last 14 days, and the number of the rest on a button.
 - When it gets narrow or text gets large, break lines and put labels above their fields. Never cut off an amount, a title in its own header, or a button.
   Badges and table cells may be cut, because the whole is one click away.

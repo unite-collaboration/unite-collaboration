@@ -38,8 +38,11 @@ The list begins with what was edited last, with the beginning of each text. Belo
 documents: fold what you do not need, and see who was there last. _Table_ shows the project, company and
 contact of each document, and lets you change them.
 
-On a phone, the outline is folded at first. A tap on the title opens a document, and the button with the number next to it shows what
-is inside. Rest a finger on a row for a new document inside it, and more, or move the finger after a moment to put the document elsewhere.
+To have a document at hand, choose _Add to favorites_ in its menu. Your favorites are above the list on all your devices, and only you
+see them.
+
+On a phone, small cards above the outline show your favorites and what you used last on this device. The outline is folded at first. A tap on the title opens a document, and the arrow in front of it shows what
+is inside. A document with an emoji has it as its icon. Rest a finger on a row for a new document inside it, and more, or move the finger after a moment to put the document elsewhere.
 
 ## Nest documents
 

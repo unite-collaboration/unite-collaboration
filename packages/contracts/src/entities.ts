@@ -576,12 +576,12 @@ const givenKind = z.enum(["invoice", "advance"]);
 /**
  * What applies everywhere. There is exactly one, with the id `SETTINGS_ID`, and it cannot be deleted.
  */
-/** A page of the app with its filters. Never an address of another site: people go there with one click. */
-const VIEW_LINK = /^\/[a-z]+(\?[\w%&=.~*+-]*)?$/;
+/** A page of the app with its filters, or that of a record. Never an address of another site: people go there with one click. */
+const VIEW_LINK = /^\/[a-z]+(\/[0-9a-f-]{36})?(\?[\w%&=.~*+-]*)?$/;
 const viewFields = z.strictObject({
   title: line,
   link: shortText
-    .regex(VIEW_LINK, "This is no page with filters")
+    .regex(VIEW_LINK, "This is no page of the app")
     .describe("The page with its filters, such as /tasks?view=table&who=me"),
 });
 

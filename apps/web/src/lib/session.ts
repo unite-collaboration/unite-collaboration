@@ -1,6 +1,7 @@
 import { type Actor, signInPages } from "@unite/contracts";
 import { request } from "./api";
 import { forgetLanguage, t } from "./i18n";
+import { forgetOpened } from "./opened";
 import { forgetPush } from "./push";
 import { navigate } from "./route";
 import { setTheme } from "./theme";
@@ -58,6 +59,7 @@ export async function leave(actorId: string) {
   await forgetPush().catch(() => {});
   // Another tab may have been faster, and somebody else may have signed in there.
   if (rememberedActor()?.id === actorId) localStorage.removeItem(KEY);
+  forgetOpened();
   setTheme("system");
   forgetLanguage();
   // Whether the sidebar was open.

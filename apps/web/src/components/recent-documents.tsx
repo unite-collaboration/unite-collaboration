@@ -1,70 +1,118 @@
 import type { LocalEntity } from "@unite/sync";
-import { useMemo } from "react";
+import { StarIcon } from "lucide-react";
+import { useId, useMemo } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useFavorites } from "@/hooks/use-favorites";
 import { useIsPhone } from "@/hooks/use-mobile";
 import { type PreviewLine, usePreview } from "@/hooks/use-preview";
 import { useSync } from "@/hooks/use-sync";
 import { t } from "@/lib/i18n";
-import { hrefOf } from "@/lib/links";
+import { hrefOf, titleOf } from "@/lib/links";
+import { useOpened } from "@/lib/opened";
 import { cn } from "@/lib/utils";
 import { Ago } from "./ago";
+import { DocumentIcon } from "./document-icon";
 import { useOutline, Visitors } from "./presence";
 import { RecordTitle } from "./record-badge";
 import { PersonOf } from "./value";
 
 const MAX_CARDS = 4;
+/** With only a few documents, those that were used last are in sight anyway. */
+const MIN_FOR_RECENT = 5;
 
-/** What people have worked on last, recognised by what is written there. */
+/**
+ * What somebody wants to have at hand: their favorites, and below them what people have worked on last, recognised by what is
+ * written there. On a phone, both are in one low row, with what was opened last on this device.
+ */
 export function RecentDocuments({ documents }: { documents: readonly LocalEntity[] }) {
   // Texts opened before everything was loaded anew are no longer up to date.
   const { resets } = useSync();
-  const recent = useMemo(
-    () => documents.toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, MAX_CARDS),
+  const isPhone = useIsPhone();
+  const favorites = useFavorites(documents);
+  const opened = useOpened();
+  const edited = useMemo(
+    () => documents.toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
     [documents],
   );
-  if (useIsPhone()) return <RecentOnPhone documents={recent} />;
+  const hasEnough = documents.length >= MIN_FOR_RECENT;
+  if (isPhone) {
+    const byId = new Map(documents.map((document) => [document.id, document]));
+    const used = new Set([...opened.flatMap((id) => byId.get(id) ?? []), ...edited]);
+    for (const favorite of favorites) used.delete(favorite);
+    const recent = hasEnough ? [...used].slice(0, MAX_CARDS) : [];
+    const title = !favorites.length
+      ? t("Used last")
+      : recent.length
+        ? t("Favorites and used last")
+        : t("Favorites");
+    return <Tiles title={title} favorites={favorites} recent={recent} />;
+  }
   return (
-    <ul
-      aria-label={t("Edited last")}
-      // One row, with as many cards as there is room for.
-      className="-mx-4 grid auto-rows-[0] grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] grid-rows-1 gap-x-3 overflow-hidden px-4 py-1"
-    >
-      {recent.map((document) => (
-        <li key={`${document.id} ${resets}`} data-record={document.id}>
-          <DocumentCard document={document} />
-        </li>
-      ))}
-    </ul>
+    <>
+      <Tiles title={t("Favorites")} favorites={favorites} />
+      {hasEnough && (
+        <ul
+          aria-label={t("Edited last")}
+          // One row, with as many cards as there is room for.
+          className="-mx-4 grid auto-rows-[0] grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] grid-rows-1 gap-x-3 overflow-hidden px-4 py-1"
+        >
+          {edited.slice(0, MAX_CARDS).map((document) => (
+            <li key={`${document.id} ${resets}`} data-record={document.id}>
+              <DocumentCard document={document} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 
-/** Low, so that the outline below is in sight: only what it takes to find what somebody has just been working on. */
-const RecentOnPhone = ({ documents }: { documents: readonly LocalEntity[] }) => (
-  <section aria-labelledby="edited-last" className="flex flex-col gap-2">
-    <h2 id="edited-last" className="font-medium text-muted-foreground text-sm">
-      {t("Edited last")}
-    </h2>
-    <ul className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto overflow-y-hidden px-4">
-      {documents.map((document) => (
-        <li key={document.id} data-record={document.id} className="flex w-[42%] shrink-0">
-          <RecentTile document={document} />
-        </li>
-      ))}
-    </ul>
-  </section>
-);
+interface TilesProps {
+  title: string;
+  favorites: readonly LocalEntity[];
+  recent?: readonly LocalEntity[];
+}
 
-function RecentTile({ document }: { document: LocalEntity }) {
+/** Low, so that the outline below is in sight. On a phone they are swiped, elsewhere there is room for all of them. */
+function Tiles({ title, favorites, recent = [] }: TilesProps) {
+  const id = useId();
+  if (!favorites.length && !recent.length) return null;
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-2">
+      <h2 id={id} className="font-medium text-muted-foreground text-sm">
+        {title}
+      </h2>
+      <ul className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto overflow-y-hidden px-4 md:flex-wrap">
+        {[...favorites, ...recent].map((document, index) => (
+          <li key={document.id} data-record={document.id} className="flex w-32 shrink-0 md:w-40">
+            <Tile document={document} hasStar={index < favorites.length} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Tile({ document, hasStar }: { document: LocalEntity; hasStar: boolean }) {
   return (
     <a
       href={hrefOf(document)}
       style={useOutline(document.id)}
-      className="flex min-w-0 flex-1 flex-col justify-between gap-1 rounded-2xl border bg-card px-3 py-2.5 outline-none [-webkit-touch-callout:none] focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      className="lifts flex min-w-0 flex-1 flex-col gap-2 rounded-2xl border bg-card p-3 outline-none [-webkit-touch-callout:none] focus-visible:ring-[3px] focus-visible:ring-ring/50"
     >
-      <span className="wrap-anywhere line-clamp-2 font-medium text-sm">
-        <RecordTitle entity={document} />
+      <span className="flex items-start justify-between">
+        <DocumentIcon document={document} className="size-6 justify-start text-xl" />
+        {hasStar && (
+          <StarIcon
+            role="img"
+            aria-label={t("Favorite")}
+            className="size-3.5 fill-current text-muted-foreground"
+          />
+        )}
       </span>
-      <Ago at={document.updatedAt} className="truncate text-muted-foreground text-xs" />
+      <span className="wrap-anywhere line-clamp-2 font-medium text-sm leading-snug">
+        {titleOf(document) || t("Untitled")}
+      </span>
     </a>
   );
 }

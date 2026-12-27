@@ -9,6 +9,8 @@ description: What you want to reach, what people ask for, and what became of it.
 A goal says what you want to reach, by when, and how everybody can tell that you have. Projects and ideas can contribute to
 one, and its page shows them all. The page of the project begins with the goal in full.
 
+The list shows each goal as a card, with where it stands, how far its tasks are, its day and who is responsible.
+
 _Where it stands_ says how far it is today, in your own words, such as "12 of 20". Below it, you see how many tasks of its projects are done
 and how much time is left. unite does not judge whether that is enough.
 

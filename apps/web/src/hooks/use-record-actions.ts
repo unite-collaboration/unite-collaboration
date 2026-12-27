@@ -16,6 +16,8 @@ import {
   PlusIcon,
   ShareIcon,
   SquareArrowOutUpRightIcon,
+  StarIcon,
+  StarOffIcon,
   Trash2Icon,
   UserIcon,
 } from "lucide-react";
@@ -30,6 +32,7 @@ import { typeIcons } from "@/lib/navigation";
 import { isPageOf, navigate, openBeside } from "@/lib/route";
 import { rememberedActor } from "@/lib/session";
 import { useChange } from "./use-change";
+import { useStars } from "./use-favorites";
 import { useIsPhone } from "./use-mobile";
 import { useRemove } from "./use-remove";
 import { useClient } from "./use-sync";
@@ -126,6 +129,7 @@ export function useRecordActions(
   const remove = useRemove();
   const saveChange = useChange();
   const isPhone = useIsPhone();
+  const { hasStar, toggle: toggleStar } = useStars();
 
   const optionsOf = (field: Field, current: string): Choosable[] => {
     const none = field.required ? [] : [{ id: "", label: t("None") }];
@@ -294,6 +298,16 @@ export function useRecordActions(
                 label: t("Copy tasks from…"),
                 icon: ListPlusIcon,
                 run: () => onCopyInto(entity),
+              },
+            ]
+          : []),
+        ...(type === "document"
+          ? [
+              {
+                id: "star",
+                label: hasStar(entity) ? t("Remove from favorites") : t("Add to favorites"),
+                icon: hasStar(entity) ? StarOffIcon : StarIcon,
+                run: () => toggleStar(entity),
               },
             ]
           : []),

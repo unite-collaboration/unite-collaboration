@@ -225,6 +225,13 @@
       "when": 1798275096637,
       "tag": "0031_stormy_doctor_faustus",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798359464712,
+      "tag": "0032_loving_miracleman",
+      "breakpoints": true
     }
   ]
 }

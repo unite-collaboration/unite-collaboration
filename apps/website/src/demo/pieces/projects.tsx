@@ -1,5 +1,5 @@
 import type { LocalEntity } from "@unite/sync";
-import { ProjectCards } from "@/components/project-cards";
+import { RecordCards } from "@/components/record-cards";
 import { useList } from "@/hooks/use-sync";
 import { useToday } from "@/hooks/use-today";
 import { arrange } from "@/lib/lists";
@@ -19,7 +19,7 @@ function Projects() {
   const shown = arrange("project", all, { view: "", only: "", find: "" }, today);
   return (
     <div className="flex h-full flex-col p-4">
-      <ProjectCards projects={shown.map(({ entity }) => entity)} />
+      <RecordCards entities={shown.map(({ entity }) => entity)} />
     </div>
   );
 }
