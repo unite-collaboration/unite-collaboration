@@ -34,6 +34,17 @@ if [ $status -ne 0 ] && grep -q "test runner failed to initialize for UI testing
 fi
 if [ -n "${listener:-}" ]; then
   kill "$listener" 2>/dev/null || true
+  # Whether the system knows what draws the lock screen, and what it says about it.
+  if [ $status -ne 0 ]; then
+    {
+      ls -la build/derived/Build/Products/Debug-iphonesimulator/Unite.app/PlugIns/*
+      plutil -p build/derived/Build/Products/Debug-iphonesimulator/Unite.app/PlugIns/*/Info.plist
+      xcrun simctl spawn "$device" pluginkit -m -v -p com.apple.widgetkit-extension | grep -i unite
+      xcrun simctl spawn "$device" log show --last 5m --info --debug --style compact --predicate \
+        'process == "UniteWidgets" OR process IN {"chronod", "liveactivitiesd", "pkd"} OR (process IN {"SpringBoard", "runningboardd", "launchd_sim"} AND eventMessage CONTAINS[c] "unitewidgets") OR (process == "SpringBoard" AND eventMessage CONTAINS[c] "activit")' |
+        grep -iE "unite|activit.*(error|fail)|extension.*(error|fail)" | cut -c 1-500 | tail -n 500
+    } >"$results/lock-screen.txt" 2>&1
+  fi
   # Two devices at once are too much for a small machine.
   xcrun simctl shutdown "$device" >/dev/null 2>&1 || true
   cut -c 1-400 build/app.log | tail -n 300 >"$results/app.txt"
