@@ -1,4 +1,4 @@
-import type { SearchHit } from "@unite/contracts";
+import type { EntityType, SearchHit } from "@unite/contracts";
 import { useEffect, useState } from "react";
 import { useClient } from "./use-sync";
 
@@ -10,7 +10,7 @@ interface Found {
 }
 
 /** What contains the words, and, a moment later, what is about something similar. */
-export function useSearch(text: string) {
+export function useSearch(text: string, type?: EntityType) {
   const client = useClient();
   const [found, setFound] = useState<Found>();
   const [related, setRelated] = useState<SearchHit[]>([]);
@@ -24,11 +24,11 @@ export function useSearch(text: string) {
     }
     let active = true;
     const timer = setTimeout(async () => {
-      const result = await client.search(query);
+      const result = await client.search(query, type);
       if (!active) return;
       setFound(result);
       // Takes longer, so it follows. Nobody should have to wait for it.
-      const more = await client.related(query);
+      const more = await client.related(query, type);
       if (!active) return;
       const known = new Set(result.matches.map(({ id }) => id));
       setRelated(more.related.filter(({ id }) => !known.has(id)));
@@ -37,7 +37,7 @@ export function useSearch(text: string) {
       active = false;
       clearTimeout(timer);
     };
-  }, [client, query]);
+  }, [client, query, type]);
 
   return { query, matches: found?.matches, offline: found?.offline ?? false, related };
 }

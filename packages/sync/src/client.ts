@@ -408,18 +408,18 @@ export class SyncClient {
   }
 
   /** Asks the server, and looks through what is on this device if there is no connection. */
-  async search(text: string): Promise<SearchResult & { offline: boolean }> {
+  async search(text: string, type?: EntityType): Promise<SearchResult & { offline: boolean }> {
     try {
-      const query = new URLSearchParams({ text });
+      const query = new URLSearchParams({ text, ...(type && { type }) });
       return { ...(await this.request<SearchResult>(`search?${query}`)), offline: false };
     } catch {
-      return { matches: await this.searchHere(text), offline: true };
+      return { matches: await this.searchHere(text, type), offline: true };
     }
   }
 
   /** Things about the same subject in other words. Only the server can tell. */
-  async related(text: string): Promise<RelatedResult> {
-    const query = new URLSearchParams({ text });
+  async related(text: string, type?: EntityType): Promise<RelatedResult> {
+    const query = new URLSearchParams({ text, ...(type && { type }) });
     return this.request<RelatedResult>(`search/related?${query}`).catch(() => ({
       available: false,
       related: [],
@@ -619,12 +619,12 @@ export class SyncClient {
     this.socket?.close();
   }
 
-  private async searchHere(text: string): Promise<SearchHit[]> {
+  private async searchHere(text: string, type?: EntityType): Promise<SearchHit[]> {
     const entities = [...this.view.values()].filter((entity) => !this.isInTrash(entity));
     const bodies = await this.store.readBodies();
     const texts = new Map([...bodies].map(([id, updates]) => [id, toPlainText(updates)]));
     const words = text.toLowerCase().split(/\s+/).filter(Boolean);
-    return searchLocally(entities, texts, text).map((hit) =>
+    return searchLocally(entities, texts, text, type).map((hit) =>
       hit.type === "transcript" ? { ...hit, at: placeOf(bodies.get(hit.id) ?? [], words) } : hit,
     );
   }

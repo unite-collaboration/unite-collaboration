@@ -4,6 +4,7 @@ import {
   EMPTY_BODY,
   EMPTY_PARTS,
   type Entity,
+  type EntityType,
   fragmentNameOf,
   isSearchable,
   mentionConfig,
@@ -23,12 +24,13 @@ export function searchLocally(
   entities: Entity[],
   bodies: ReadonlyMap<string, string>,
   query: string,
+  only?: EntityType,
 ): SearchHit[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return [];
   const titles = new Map(entities.map((entity) => [entity.id, describeData(entity.data).title]));
   return entities
-    .filter(({ type }) => isSearchable(type))
+    .filter(({ type }) => (only ? type === only : isSearchable(type)))
     .flatMap((entity) => {
       const { title, text: ownText } = describeData(entity.data);
       const text = [ownText, entity.content?.text, bodies.get(entity.id)]

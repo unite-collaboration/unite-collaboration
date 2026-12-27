@@ -520,6 +520,8 @@ export const german = {
   "Offline: only what is on this device, and only exact words.":
     "Offline: nur was auf diesem Gerät ist, und nur genaue Wörter.",
   "Search in everything": "Alles durchsuchen",
+  "Only {place}": "Nur {place}",
+  "Changed last": "Zuletzt geändert",
   "Search in everything, go to a page or make something new.":
     "Durchsuche alles, geh zu einer Seite oder leg etwas Neues an.",
 

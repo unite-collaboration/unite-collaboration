@@ -33,7 +33,8 @@ from the bucket as well, unless another file has the same content.
 
 ## Search
 
-Press _Search_, or Ctrl+K (⌘K). There are two kinds of results:
+Press _Search_, or Ctrl+K (⌘K). The button at the end of the field narrows it down to one kind,
+such as documents. There are two kinds of results:
 
 - **Matches** contain your words, in any form ("Rechnungen" for "Rechnung"), inside longer words
   ("Angebotserstellung" for "Angebot"), and with typos if nothing else fits.

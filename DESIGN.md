@@ -108,7 +108,7 @@ All of it is in `motion.css`. It is subtle and answers somebody:
   give everything that shows a record `data-record`.
 - **Undo instead of asking.** ⌘Z takes back every change to a record. Only what is gone for good asks first.
 - **Moving by hand** works with mouse, finger and keyboard.
-- **The search is ready to type in** as soon as it opens, on a phone with its keyboard.
+- **The search is ready to type in** as soon as it opens, on a phone with its keyboard. At the end of its field, two quiet buttons narrow it down to one kind and close it.
 - **The keyboard moves nothing.** A window stays where it is, makes room at its lower end and scrolls only as far as it takes to see the cursor, which is where
   the finger was. `lib/keyboard.ts` does that for every window, so nothing else may measure the keyboard or scroll to a field.
 - **The right keyboard** for each field: numbers, addresses, mail, and a fitting return key.
