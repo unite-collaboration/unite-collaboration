@@ -130,6 +130,14 @@ export interface PdfPages {
   pages: string[];
 }
 
+/** A version of a proposal the customer has got, and the day it was sent. */
+export interface SentVersion {
+  /** Tells them apart: people may give two of them the same version. */
+  sequence: number;
+  version: string;
+  on: string;
+}
+
 export interface InvoiceParts {
   invoice: Pick<Invoice, "taxCase" | "servedFrom" | "servedUntil" | "discount" | "kind">;
   items: readonly LineItem[];

@@ -69,7 +69,7 @@ marked open there is not decided.
   delivers, so it gets only who did what.
 - Invoices are kept correct only in `apps/api/src/sync/invoices.ts`: numbers without gaps, given by the server when an invoice is issued, and nothing that changes after
   that. What the law wants on one is decided only in `gapsOf` (`packages/contracts/src/invoicing.ts`), used by the page, the server and agents. The PDF and the
-  electronic invoice inside it (`apps/api/src/invoices`) are made from `issued`, never from the records of today. A proposal (`proposal-pdf.ts`) is always made from today. Both are drawn with `letter.ts`, and shown in the app as pictures (`pages.ts`): iOS shows only the first page of a PDF inside of a page. A change there needs a test in `invoices`
+  electronic invoice inside it (`apps/api/src/invoices`) are made from `issued`, never from the records of today. A proposal (`proposal-pdf.ts`) is made from today, or from a version that was sent: `sync/proposals.ts` keeps each and counts up once after sending, unless people have set the `version` themselves, with a test in `proposals`. Both are drawn with `letter.ts`, and shown in the app as pictures (`pages.ts`): iOS shows only the first page of a PDF inside of a page. A change there needs a test in `invoices`
   and has to pass a validator for EN 16931 and PDF/A-3, such as Mustang.
 - What is received, fixed or only possible is decided only in `outlook` (`packages/contracts/src/outlook.ts`), without VAT and with nothing counted twice. Nobody
   enters a bank balance. Whether money comes once or again and again is a field (`rhythm`), never another type. A forecast

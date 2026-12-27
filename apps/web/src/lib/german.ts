@@ -119,6 +119,14 @@ export const german = {
   Website: "Website",
 
   // Options
+  Revised: "Überarbeitet",
+  Version: "Version",
+  "Version {n}": "Version {n}",
+  "Version {n}, sent {day}": "Version {n}, verschickt {day}",
+  "Version {n}, not sent yet": "Version {n}, noch nicht verschickt",
+  "Changed since it was sent. This is version {n}.":
+    "Seit dem Versenden geändert. Das ist Version {n}.",
+  "Sent again": "Erneut verschickt",
   Accepted: "Angenommen",
   Active: "Aktiv",
   Created: "Angelegt",

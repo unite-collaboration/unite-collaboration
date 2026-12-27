@@ -11,6 +11,7 @@ import {
   ClipboardListIcon,
   ClockIcon,
   CloudIcon,
+  FilePenLineIcon,
   FileSignatureIcon,
   HandshakeIcon,
   InboxIcon,
@@ -64,6 +65,7 @@ const looks: Record<string, Record<string, Look>> = {
     // Proposals
     draft: { tone: "gray", icon: PencilLineIcon },
     sent: { tone: "blue", icon: SendIcon },
+    revised: { tone: "amber", icon: FilePenLineIcon },
     accepted: { tone: "green", icon: CircleCheckIcon },
     declined: { tone: "red", icon: CircleXIcon },
     // Invoices

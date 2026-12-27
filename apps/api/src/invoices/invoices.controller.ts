@@ -1,5 +1,5 @@
 import { Controller, Get, NotFoundException, Param, Query, Res } from "@nestjs/common";
-import type { Actor, PdfPages } from "@unite/contracts";
+import type { Actor, PdfPages, SentVersion } from "@unite/contracts";
 import type { FastifyReply } from "fastify";
 import { z } from "zod";
 import { CurrentActor } from "../actors/auth.guard.js";
@@ -9,6 +9,8 @@ import { ProposalsService } from "./proposals.service.js";
 
 const lists = z.enum(["invoices", "proposals"]);
 type List = z.infer<typeof lists>;
+/** Only of a proposal: which of those that were sent, in their order. Left out, it is the way it is now. */
+const sequences = z.coerce.number().int().positive().optional();
 
 /** What the customer gets: a proposal or an invoice as a PDF. */
 @Controller(":list")
@@ -26,9 +28,10 @@ export class InvoicesController {
     @Param("list", { schema: lists }) list: List,
     @Param("id", { schema: z.uuid() }) id: string,
     @Query("download") download: string | undefined,
+    @Query("sent", { schema: sequences }) sent: number | undefined,
     @Res() reply: FastifyReply,
   ) {
-    const file = await this.read(actor, list, id);
+    const file = await this.read(actor, list, id, sent);
     const place = download === undefined ? "inline" : "attachment";
     return reply
       .header("content-type", "application/pdf")
@@ -44,14 +47,28 @@ export class InvoicesController {
     @CurrentActor() actor: Actor,
     @Param("list", { schema: lists }) list: List,
     @Param("id", { schema: z.uuid() }) id: string,
+    @Query("sent", { schema: sequences }) sent: number | undefined,
   ): Promise<PdfPages> {
-    const { name, content } = await this.read(actor, list, id);
+    const { name, content } = await this.read(actor, list, id, sent);
     return { name, pages: await this.drawing.draw(content) };
   }
 
-  private async read(actor: Actor, list: List, id: string) {
-    const from = list === "invoices" ? this.invoices : this.proposals;
-    const file = await from.pdf(actor, id);
+  /** Which versions of a proposal the customer has got. */
+  @Get(":id/versions")
+  async sentVersions(
+    @CurrentActor() actor: Actor,
+    @Param("list", { schema: lists }) list: List,
+    @Param("id", { schema: z.uuid() }) id: string,
+  ): Promise<SentVersion[]> {
+    const found = list === "proposals" ? await this.proposals.versions(actor, id) : undefined;
+    if (!found) throw new NotFoundException();
+    return found;
+  }
+
+  private async read(actor: Actor, list: List, id: string, sent?: number) {
+    const file = await (list === "invoices"
+      ? this.invoices.pdf(actor, id)
+      : this.proposals.pdf(actor, id, sent));
     if (!file) throw new NotFoundException();
     return file;
   }
