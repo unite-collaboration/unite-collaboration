@@ -26,6 +26,7 @@ export function Thumbnail({ file, className }: { file: LocalEntity<"file">; clas
         <img
           src={url}
           alt=""
+          loading="lazy"
           onError={onError}
           className={cn(
             "size-full object-cover",

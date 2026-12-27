@@ -77,28 +77,23 @@ it("does not let a slow answer replace what another tab has pulled since", async
   expect(await slowTab.progress()).toEqual({ epoch, cursor: 3 });
 });
 
-it("makes room by removing what was not used for longest, but never the only copy", async () => {
-  const store = await Store.open("trim");
-  const add = (key: string, usedAt: number, uploaded: boolean) =>
-    store.putFile({ key, blob: new Blob(["x"]), size: 10, uploaded, usedAt });
-  await add("only copy", 1, false);
-  await add("old", 2, true);
-  await add("recent", 3, true);
-  const kept = async () => (await store.listFiles()).map(({ key }) => key).sort();
-  await store.trimFiles(20);
-  expect(await kept()).toEqual(["only copy", "recent"]);
-  await store.trimFiles(0);
-  expect(await kept()).toEqual(["only copy"]);
+it("removes copies nobody needs, but never the only one", async () => {
+  const store = await Store.open("copies");
+  const blob = new Blob(["x"]);
+  await store.putFile({ key: "content:only", blob, size: 1, uploaded: false });
+  await store.putFile({ key: "content:needed", blob, size: 1, uploaded: true });
+  await store.putFile({ key: "content:arrived", blob, size: 1, uploaded: true });
+  // From a time when what was opened stayed on the device.
+  await store.putFile({ key: "preview:arrived", blob, size: 1, uploaded: true });
+  await store.forgetFiles((hash) => hash === "needed");
+  const kept = (await store.listFiles()).map(({ key }) => key).sort();
+  expect(kept).toEqual(["content:needed", "content:only"]);
   store.close();
 });
 
 it("never stores again what came out of the database, which breaks it in Safari", async () => {
   const store = await Store.open("blobs");
-  const add = (key: string, usedAt: number, uploaded: boolean) =>
-    store.putFile({ key, blob: new Blob(["x"]), size: 1, uploaded, usedAt });
-  await add("old", 1, true);
-  await add("only copy", Date.now(), false);
-
+  await store.putFile({ key: "a", blob: new Blob(["x"]), size: 1, uploaded: false });
   const stored: unknown[] = [];
   const put = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(function (
     this: IDBObjectStore,
@@ -114,28 +109,12 @@ it("never stores again what came out of the database, which breaks it in Safari"
     read.push(this);
     return originalRead.call(this);
   });
-  expect(await (await store.readFile("old"))?.blob.text()).toBe("x");
-  await store.markUploaded("only copy");
-  expect(stored).toHaveLength(2);
-  expect(stored.filter((blob) => read.includes(blob as Blob))).toEqual([]);
-  // Once a day is enough.
-  await store.readFile("old");
-  expect(stored).toHaveLength(2);
+  expect(await (await store.readFile("a"))?.text()).toBe("x");
+  await store.markUploaded("a");
   put.mockRestore();
   arrayBuffer.mockRestore();
-  expect((await store.listFiles()).every(({ uploaded }) => uploaded)).toBe(true);
-  store.close();
-});
-
-it("forgets a copy that cannot be read any more, unless it is the only one", async () => {
-  const store = await Store.open("broken");
-  const blob = new Blob(["x"]);
-  await store.putFile({ key: "copy", blob, size: 1, uploaded: true, usedAt: 1 });
-  await store.putFile({ key: "only copy", blob, size: 1, uploaded: false, usedAt: 1 });
-  const broken = vi.spyOn(Blob.prototype, "arrayBuffer").mockRejectedValue(new Error("Broken"));
-  expect(await store.readFile("copy")).toBeUndefined();
-  expect(await store.readFile("only copy")).toBeUndefined();
-  broken.mockRestore();
-  expect((await store.listFiles()).map(({ key }) => key)).toEqual(["only copy"]);
+  expect(stored).toHaveLength(1);
+  expect(read).not.toContain(stored[0]);
+  expect(await store.listFiles()).toMatchObject([{ uploaded: true }]);
   store.close();
 });

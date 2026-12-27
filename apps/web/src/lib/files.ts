@@ -4,20 +4,18 @@ import { useEffect, useState } from "react";
 import { useSync } from "@/hooks/use-sync";
 import { locale, t } from "./i18n";
 
-/** Addresses of files on this device, for as long as the page is open. */
+/** Addresses of files that are still on their way to the server, for as long as the page is open. */
 const urls = new Map<string, Promise<string | undefined>>();
 
-function localUrl(client: SyncClient, id: string, kind: "content" | "preview") {
-  const key = `${kind}:${id}`;
-  const known = urls.get(key);
+function localUrl(client: SyncClient, id: string) {
+  const known = urls.get(id);
   if (known) return known;
-  const url = client.readFile(id, kind).then((blob) => {
+  const url = client.localFile(id).then((blob) => {
     if (blob) return URL.createObjectURL(blob);
-    // It may be there next time.
-    urls.delete(key);
+    urls.delete(id);
     return undefined;
   });
-  urls.set(key, url);
+  urls.set(id, url);
   return url;
 }
 
@@ -29,20 +27,15 @@ const DELETED_PICTURE = `data:image/svg+xml,${encodeURIComponent(
 /** Which file of the workspace an address in a text leads to. */
 export const fileIdOf = (url: string) => /\/api\/files\/([\da-f-]{36})\/content$/.exec(url)?.[1];
 
-/**
- * What the editor shows for an address in a document. Files come from this device, so that they are
- * there offline and while they are still being uploaded.
- */
+/** What the editor shows for an address in a document: the server has every file, except for those still being uploaded. */
 export async function showableUrl(client: SyncClient, url: string): Promise<string> {
   const id = fileIdOf(url);
   if (id && client.isDeleted(id)) return DELETED_PICTURE;
   const file = id ? (client.get(id) as LocalEntity<"file"> | undefined) : undefined;
   if (!file) return url;
   // A drawing can contain scripts. Its picture cannot.
-  const kind = file.data.mimeType === "image/svg+xml" ? "preview" : "content";
-  return (
-    (await localUrl(client, file.id, kind)) ?? (kind === "content" ? url : previewUrl(file.id))
-  );
+  if (file.data.mimeType === "image/svg+xml") return previewUrl(file.id);
+  return (await localUrl(client, file.id)) ?? url;
 }
 
 /** What people look for among files. */
@@ -83,7 +76,7 @@ export function kindOfFile({
 
 interface Preview {
   url: string | undefined;
-  /** For the picture that shows it: the copy on this device can be broken. Then the server has it. */
+  /** For the picture that shows it: without a connection, there is only an icon. */
   onError: () => void;
 }
 
@@ -91,39 +84,42 @@ interface Preview {
 export function usePreview({ id, data, content }: LocalEntity<"file">): Preview {
   const client = useSync();
   const [url, setUrl] = useState<string>();
+  const isOnline = client.status === "online";
   const ready = content?.preview ?? false;
+  const arrived = content !== undefined && content.state !== "missing";
   // Until the server has made a preview, the picture itself has to do.
-  const shown = ready || /^image\/(png|jpeg|gif|webp|avif)$/.test(data.mimeType);
+  const isPicture = /^image\/(png|jpeg|gif|webp|avif)$/.test(data.mimeType);
+  // Back online, what failed is tried again.
   useEffect(() => {
     let active = true;
-    const load = async () => {
-      const found =
-        (ready ? await localUrl(client, id, "preview") : undefined) ??
-        (/^image\/(?!svg)/.test(data.mimeType) ? await localUrl(client, id, "content") : undefined);
-      if (active) setUrl(found);
-    };
-    if (shown) void load();
+    if (ready) setUrl(previewUrl(id));
+    else if (isPicture) {
+      void localUrl(client, id).then((local) => {
+        if (active) setUrl(local ?? (arrived ? fileUrl(id) : undefined));
+      });
+    } else setUrl(undefined);
     return () => {
       active = false;
     };
-  }, [client, id, ready, shown, data.mimeType]);
-  const onError = () => {
-    const fromServer = ready ? previewUrl(id) : undefined;
-    urls.delete(`preview:${id}`);
-    urls.delete(`content:${id}`);
-    setUrl(url === fromServer ? undefined : fromServer);
-  };
-  return { url, onError };
+  }, [client, id, ready, arrived, isPicture, isOnline]);
+  return { url, onError: () => setUrl(undefined) };
 }
 
-/** Shows the file in a new tab, or saves it if there is no connection. */
+/** Shows the file in a new tab. What the server does not have yet is saved from here. */
 export async function openFile(client: SyncClient, { id, data, content }: LocalEntity<"file">) {
-  if (client.status === "online" && content?.state !== "missing") {
+  const isThere = content !== undefined && content.state !== "missing";
+  if (client.status === "online" && isThere) {
     window.open(fileUrl(id), "_blank", "noopener");
     return;
   }
-  const blob = await client.readFile(id);
-  if (!blob) throw new Error(t("This file is not on this device yet. Open it once while online."));
+  const blob = await client.localFile(id);
+  if (!blob) {
+    throw new Error(
+      isThere
+        ? t("Files can only be opened with a connection.")
+        : t("This file is still being uploaded."),
+    );
+  }
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
   link.download = data.name;

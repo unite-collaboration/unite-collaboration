@@ -307,7 +307,7 @@ describe("coming and going", () => {
     const participation = await add(talk.conversationId, carla);
     await settle(a, b, c, offline);
     for (const id of talk.all) expect(c.client.get(id), id).toBeDefined();
-    expect(await (await c.client.readFile(talk.fileId))?.text()).toBe("klarinette content");
+    expect(await (await c.openFile(talk.fileId))?.text()).toBe("klarinette content");
     await a.client.create("message", { conversationId: talk.conversationId, body: "@Carla hi" });
     await settle(a, b, c, offline);
     expect(c.client.list("notification")).toHaveLength(1);

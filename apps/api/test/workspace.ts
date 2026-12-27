@@ -187,6 +187,12 @@ export class Device {
     return JSON.stringify(all);
   }
 
+  /** The way the app shows a file: from the server. */
+  async openFile(id: string): Promise<Blob | undefined> {
+    const response = await this.fetch(`${this.url}/api/files/${id}/content`);
+    return response.ok ? response.blob() : undefined;
+  }
+
   get isOffline() {
     return this.network === "down";
   }

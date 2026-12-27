@@ -422,8 +422,8 @@ export const german = {
   "Being uploaded": "Wird hochgeladen",
   "Text could not be read": "Text konnte nicht gelesen werden",
   "Text in this file": "Text in dieser Datei",
-  "This file is not on this device yet. Open it once while online.":
-    "Diese Datei ist noch nicht auf diesem Gerät. Öffne sie einmal, während du online bist.",
+  "Files can only be opened with a connection.": "Dateien lassen sich nur mit Verbindung öffnen.",
+  "This file is still being uploaded.": "Diese Datei wird noch hochgeladen.",
   "This file was deleted": "Diese Datei wurde gelöscht",
   "Waiting for upload": "Wartet auf das Hochladen",
   "{name} could not be added. Is there enough space on this device?":

@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, onTestFinished, v
 import { Helper, HelperStoppedError } from "../src/background/helper.js";
 import { FilesService } from "../src/files/files.service.js";
 import { StorageService } from "../src/files/storage.service.js";
+import { SyncService } from "../src/sync/sync.service.js";
 import { Device, haveSettled, type Member, startWorkspace } from "./workspace.js";
 
 let workspace: Awaited<ReturnType<typeof startWorkspace>>;
@@ -76,12 +77,14 @@ it("brings a file from one device to another and reads what is in it", async () 
   expect(text).toContain("Rechnung 4711");
   expect(text).toContain("Gerüst für die Außenfassade");
 
-  const received = await phone.client.readFile(id);
+  const received = await phone.openFile(id);
   expect(hashOf(new Uint8Array(await (received as Blob).arrayBuffer()))).toBe(hashOf(picture));
-  expect((await phone.client.readFile(id, "preview"))?.type).toBe("image/webp");
-  phone.goOffline();
-  expect((await phone.client.readFile(id))?.size).toBe(picture.length);
-  phone.goOnline();
+  const small = await request(`files/${id}/preview`);
+  expect(small.headers.get("content-type")).toBe("image/webp");
+  // No device keeps what the server has.
+  for (const device of [laptop, phone]) {
+    await vi.waitFor(async () => expect(await device.client.localFile(id)).toBeUndefined(), slow);
+  }
   expect(
     await workspace.sql.query("select from entity_version where entity_id = $1", [id]),
   ).toHaveProperty("rowCount", 1);
@@ -153,7 +156,7 @@ it("adds files offline, survives a crash, and uploads them later", async () => {
   expect(contentOn(laptop, id)?.state).toBe("missing");
   laptop.crash();
   await laptop.start();
-  expect(await (await laptop.client.readFile(id))?.text()).toBe("Written on a plane");
+  expect(await (await laptop.client.localFile(id))?.text()).toBe("Written on a plane");
   laptop.goOnline();
   await vi.waitFor(() => expect(contentOn(phone, id)?.text).toBe("Written on a plane"), slow);
 });
@@ -188,20 +191,29 @@ it("waits for the bucket while it is away", async () => {
   await vi.waitFor(() => expect(laptop.client.uploadProblem).toBeUndefined(), slow);
 });
 
-it("brings back content the server has lost", async () => {
-  const { id } = await addAndRead("backup.txt", "Newer than the backup");
-  await workspace.sql.query("delete from blob where hash = $1", [hashOf("Newer than the backup")]);
-  await workspace.sql.query("delete from feed_state");
-  await workspace.sql.query("insert into feed_state values (gen_random_uuid())");
-  laptop.client.requestSync();
-  await vi.waitFor(async () => {
-    const { rows } = await workspace.sql.query("select state from blob where hash = $1", [
-      hashOf("Newer than the backup"),
+it("keeps what it has uploaded until the server knows the file as well", async () => {
+  const content = "Closed at a bad moment";
+  const push = vi
+    .spyOn(workspace.app.get(SyncService), "push")
+    .mockRejectedValue(new Error("Busy"));
+  const id = await laptop.client.addFile(new File([content], "moment.txt"));
+  const isStored = async () => {
+    const { rows } = await workspace.sql.query("select from blob where hash = $1", [
+      hashOf(content),
     ]);
-    expect(rows).toEqual([{ state: "done" }]);
-  }, slow);
-  await vi.waitFor(() => expect(contentOn(laptop, id)?.state).toBe("done"), slow);
-});
+    return rows.length > 0;
+  };
+  await vi.waitFor(async () => expect(await isStored()).toBe(true), slow);
+  laptop.crash();
+  // Content without a file is removed after a day.
+  await workspace.sql.query("delete from blob where hash = $1", [hashOf(content)]);
+  await laptop.start();
+  expect(await (await laptop.client.localFile(id))?.text()).toBe(content);
+  push.mockRestore();
+  laptop.client.requestSync();
+  await vi.waitFor(() => expect(contentOn(phone, id)?.text).toBe(content), slow);
+  await vi.waitFor(async () => expect(await laptop.client.localFile(id)).toBeUndefined(), slow);
+}, 20_000);
 
 it("lets others open a file while it is still being read", async () => {
   const storage = workspace.app.get(StorageService);
@@ -218,7 +230,7 @@ it("lets others open a file while it is still being read", async () => {
   });
   const id = await laptop.client.addFile(new File(["Take your time"], "slow-to-read.txt"));
   await vi.waitFor(() => expect(contentOn(phone, id)?.state).toBe("waiting"), slow);
-  expect(await (await phone.client.readFile(id))?.text()).toBe("Take your time");
+  expect(await (await phone.openFile(id))?.text()).toBe("Take your time");
   finish();
   await vi.waitFor(() => expect(contentOn(phone, id)?.state).toBe("done"), slow);
 }, 20_000);
@@ -323,7 +335,7 @@ it("never lets a file act as part of the app", async () => {
   // What is still on this device only has to be just as harmless.
   laptop.goOffline();
   const local = await laptop.client.addFile(new File([page], "x.html", { type: "text/html" }));
-  expect((await laptop.client.readFile(local))?.type).not.toBe("text/html");
+  expect((await laptop.client.localFile(local))?.type).not.toBe("text/html");
   laptop.goOnline();
 });
 
@@ -440,14 +452,14 @@ describe("trash", () => {
     await phone.client.restore("file", id, deleted?.version ?? 0);
     await vi.waitFor(() => expect(laptop.client.get(id)).toBeDefined(), slow);
     expect(inTrash(laptop, id)).toBe(false);
-    expect(await (await phone.client.readFile(id))?.text()).toBe("Not so fast");
+    expect(await (await phone.openFile(id))?.text()).toBe("Not so fast");
   });
 
   it("erases a file with everything it said, on the server and on every device", async () => {
     const content = "Strictly confidential";
     const hash = hashOf(content);
     const { id } = await addAndRead("secret-plan.txt", content);
-    await phone.client.readFile(id);
+    await phone.openFile(id);
     const comment = await laptop.client.create("comment", { targetId: id, body: "secret-remark" });
     await vi.waitFor(() => expect(phone.client.get(comment)).toBeDefined(), slow);
     await laptop.client.delete("file", id);
@@ -508,7 +520,7 @@ describe("trash", () => {
     clean();
     await new Promise((done) => setTimeout(done, 300));
     expect((await request(`files/${second.id}/content`)).status).toBe(200);
-    expect(await (await phone.client.readFile(second.id))?.text()).toBe("Shared");
+    expect(await (await phone.openFile(second.id))?.text()).toBe("Shared");
   });
 
   it("takes a file that is added again while it is being removed", async () => {
@@ -614,7 +626,7 @@ describe("a file that belongs to something", () => {
     for (const device of [laptop, phone]) {
       expect(device.client.get(all.id)?.data).toMatchObject({ targetId: all.taskId });
       expect(device.client.get(all.commentId)).toBeDefined();
-      expect(await (await device.client.readFile(all.id))?.text()).toBe("Along for the ride");
+      expect(await (await device.openFile(all.id))?.text()).toBe("Along for the ride");
     }
   });
 
@@ -628,7 +640,7 @@ describe("a file that belongs to something", () => {
     expect(await open(all.id)).toBe(404);
     for (const device of [laptop, phone]) {
       expect(await device.contents()).not.toContain(all.hash);
-      expect(await device.client.readFile(all.id)).toBeUndefined();
+      expect(await device.openFile(all.id)).toBeUndefined();
     }
   });
 
@@ -787,7 +799,7 @@ describe("content", () => {
     expect(await stateOf(hash)).toEqual({ stored: true, state: "done" });
     await client.restore("file", two, 1);
     await settled();
-    expect(await (await phone.client.readFile(two))?.text()).toBe("Three times");
+    expect(await (await phone.openFile(two))?.text()).toBe("Three times");
     await client.delete("file", two);
     await client.erase("file", two);
     await isGone(hash);
@@ -855,7 +867,7 @@ describe("content", () => {
     }, slow);
     await phone.client.restore("file", id, 1);
     await settled();
-    expect(await (await phone.client.readFile(id))?.text()).toBe("Deleted too early");
+    expect(await (await phone.openFile(id))?.text()).toBe("Deleted too early");
   });
 
   it("stays with a file that is renamed, described and moved, and every version still opens", async () => {

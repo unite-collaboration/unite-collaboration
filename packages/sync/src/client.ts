@@ -9,7 +9,6 @@ import {
   type EntityType,
   entityDefinitions,
   type Focus,
-  fileUrl,
   isSearchable,
   type LiveMessage,
   lastPosition,
@@ -22,7 +21,6 @@ import {
   type PushResponse,
   parseMutation,
   positionAfter,
-  previewUrl,
   type RelatedResult,
   refusalSchema,
   SETTINGS_ID,
@@ -71,9 +69,6 @@ export interface SyncClientOptions {
   openSocket?: (url: string) => WebSocket;
 }
 
-/** How much of the files somebody opened stays on the device, to have them without a connection. */
-const FILE_CACHE_BYTES = 500_000_000;
-
 class SignedOutError extends Error {}
 /** Somebody took the access of this person away. */
 class AccessEndedError extends Error {}
@@ -121,7 +116,7 @@ export class SyncClient {
   private idleTimer: ReturnType<typeof setTimeout> | undefined;
   private ownSessionId: string | undefined;
 
-  private hasErased = false;
+  private mayHaveCopies = true;
   private uploading = false;
   private uploadAgain = false;
   private uploadError: string | undefined;
@@ -396,7 +391,7 @@ export class SyncClient {
     // A copy: the original may be moved or changed before it is uploaded. Counts as not uploaded even
     // if it was before: the server may have removed it since.
     const blob = new Blob([content], { type: file.type });
-    const added = { key, blob, size: file.size, uploaded: false, usedAt: Date.now() };
+    const added = { key, blob, size: file.size, uploaded: false };
     await this.store.putFile(added);
     this.mayHaveUploads = true;
     const name = file.name.trim().slice(0, 300) || "Unnamed";
@@ -404,33 +399,12 @@ export class SyncClient {
     return this.create("file", { name, targetId, hash, size: file.size, mimeType });
   }
 
-  /**
-   * The content of a file, or a small picture of it. Loaded once and then kept, so that it can be
-   * opened again without a connection. Undefined if it is not to be had right now.
-   */
-  async readFile(id: string, kind: "content" | "preview" = "content"): Promise<Blob | undefined> {
+  /** The content of a file that was added here, until the server has it. Everything else is only there. */
+  async localFile(id: string): Promise<Blob | undefined> {
     const entity = this.view.get(id) as LocalEntity<"file"> | undefined;
-    if (!entity) return undefined;
-    const key = `${kind}:${entity.data.hash}`;
-    const known = await this.store.readFile(key);
+    const blob = entity && (await this.store.readFile(`content:${entity.data.hash}`));
     // The type is what whoever added the file said. Only pictures and the like may be shown as such.
-    if (known) return known.blob.slice(0, known.size, safeType(known.blob.type));
-    if (kind === "preview" ? !entity.content?.preview : entity.content?.state === "missing") {
-      return undefined;
-    }
-    const url = kind === "content" ? fileUrl(id) : previewUrl(id);
-    const send = this.options.fetch ?? fetch;
-    const response = await send(`${this.options.url}${url}`).catch(() => undefined);
-    if (!response?.ok) return undefined;
-    const type = safeType(response.headers.get("content-type") ?? "");
-    const content = await response.arrayBuffer().catch(() => undefined);
-    if (!content) return undefined;
-    // Two of them: Safari can break one that is shown while it is being stored.
-    const blob = new Blob([content], { type });
-    const size = content.byteLength;
-    await this.store.putFile({ key, blob, size, uploaded: true, usedAt: Date.now() });
-    await this.store.trimFiles(FILE_CACHE_BYTES);
-    return new Blob([content], { type });
+    return blob?.slice(0, blob.size, safeType(blob.type));
   }
 
   /** Asks the server, and looks through what is on this device if there is no connection. */
@@ -724,26 +698,30 @@ export class SyncClient {
       );
     }
     this.notify();
-    if (page.erased.length) this.hasErased = true;
-    // Only once everything is here: other files may have the same content.
-    if (this.hasErased && !page.more) {
-      this.hasErased = false;
-      void this.forgetErasedFiles();
+    if (page.erased.length || page.entities.some(({ type }) => type === "file")) {
+      this.mayHaveCopies = true;
     }
+    // Only once everything is here: other files may have the same content.
+    if (this.mayHaveCopies && !page.more) void this.forgetFiles();
   }
 
-  /** Of all files, also of those in the trash. */
-  private hashesInUse() {
-    const hashes = new Set<string>();
-    for (const { data } of this.view.values()) if ("hash" in data) hashes.add(data.hash);
-    return hashes;
-  }
-
-  /** What was deleted for good must not stay on any device either. */
-  private async forgetErasedFiles() {
-    const hashes = this.hashesInUse();
-    // If this fails, the space is still freed one day, see `trimFiles`.
-    await this.store.forgetFiles((hash) => hashes.has(hash)).catch(() => {});
+  /**
+   * Removes copies the server does not need any more. It has to know the file as well, not only its content: content
+   * without a file is removed there after a while, and then this copy would be the last one.
+   */
+  private async forgetFiles() {
+    const [open, arrived] = [new Set<string>(), new Set<string>()];
+    for (const { data } of this.view.values()) if ("hash" in data) open.add(data.hash);
+    for (const { data, content } of this.base.values()) {
+      if ("hash" in data && content && content.state !== "missing") arrived.add(data.hash);
+    }
+    this.mayHaveCopies = false;
+    await this.store
+      .forgetFiles((hash) => open.has(hash) && !arrived.has(hash))
+      // The next sync tries again.
+      .catch(() => {
+        this.mayHaveCopies = true;
+      });
   }
 
   /** Takes over what `Store.settle` has just stored. */
@@ -916,8 +894,8 @@ export class SyncClient {
         if (!response.ok) throw new Error(await reasonOf(response));
         await this.store.markUploaded(key);
         if (this.closed) return;
-        // It was erased while it was still waiting for its upload.
-        if (!this.hashesInUse().has(hash)) await this.forgetErasedFiles();
+        // The answer about the file may have come first, or it was erased meanwhile.
+        this.mayHaveCopies = true;
         this.setUploadProblem(undefined);
       }
       this.setUploadProblem(undefined);
@@ -928,12 +906,13 @@ export class SyncClient {
       this.setUploadProblem(offline || !(error instanceof Error) ? undefined : error.message);
     } finally {
       this.uploading = false;
+      if (this.mayHaveCopies && this.isLoaded && !this.closed) await this.forgetFiles();
     }
     // Something was added meanwhile.
     if (this.uploadAgain) await this.uploadFiles();
   }
 
-  /** Also what the server has lost, for example because it was restored from an older backup. */
+  /** Also what the server has removed since, because it did not know the file yet. */
   private async filesToUpload() {
     const missing = new Set<string>();
     for (const { data, content } of this.base.values()) {

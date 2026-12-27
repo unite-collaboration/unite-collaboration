@@ -32,15 +32,14 @@ interface Progress {
   cursor: number;
 }
 
-/** The content of a file. */
+/** The content of a file that was added here. It stays until the server has it. */
 export interface LocalFile {
-  /** `content:` or `preview:` with the hash of the file. */
+  /** `content:` with the hash of the file. */
   key: string;
   blob: Blob;
   size: number;
   /** False as long as this device has the only copy. */
   uploaded: boolean;
-  usedAt: number;
 }
 
 interface Schema extends DBSchema {
@@ -74,9 +73,6 @@ export interface Snapshot {
   /** False until this device has received the whole workspace once. */
   loaded: boolean;
 }
-
-/** Often enough to know what was not used for long. */
-const USE_NOTED_EVERY_MS = 24 * 60 * 60 * 1_000;
 
 const durable = { durability: "strict" } as const;
 
@@ -262,31 +258,13 @@ export class Store {
   }
 
   /**
-   * Notes the use, so that `trimFiles` keeps what somebody works with.
-   *
    * What comes out of the database must never be put back or shown as it is: in Safari it is only a pointer to a
    * file, which breaks when it is saved again (https://bugs.webkit.org/show_bug.cgi?id=235687). A copy has no such
-   * tie. A broken one is removed, so that it is loaded anew.
+   * tie.
    */
-  async readFile(key: string): Promise<LocalFile | undefined> {
+  async readFile(key: string): Promise<Blob | undefined> {
     const file = await this.db.get("files", key);
-    if (!file) return undefined;
-    const blob = await copyOf(file.blob);
-    if (!blob) {
-      if (file.uploaded) await this.db.delete("files", key);
-      return undefined;
-    }
-    const usedAt = Date.now();
-    if (usedAt - file.usedAt > USE_NOTED_EVERY_MS) await this.replaceFile(key, blob, { usedAt });
-    return { ...file, blob };
-  }
-
-  /** Only if it is still there: it may have been removed since it was read. */
-  private async replaceFile(key: string, blob: Blob, change: Partial<LocalFile>) {
-    const tx = this.db.transaction("files", "readwrite");
-    const current = await tx.store.get(key);
-    if (current) void tx.store.put({ ...current, ...change, blob });
-    await tx.done;
+    return file && copyOf(file.blob);
   }
 
   async listFiles(): Promise<LocalFile[]> {
@@ -294,32 +272,20 @@ export class Store {
   }
 
   async markUploaded(key: string) {
-    const file = await this.db.get("files", key);
-    const blob = file && (await copyOf(file.blob));
-    if (blob) await this.replaceFile(key, blob, { uploaded: true });
+    const blob = await this.readFile(key);
+    const tx = this.db.transaction("files", "readwrite");
+    const current = await tx.store.get(key);
+    if (current && blob) void tx.store.put({ ...current, blob, uploaded: true });
     // The server has it by now, and this copy is broken.
-    else if (file) await this.db.delete("files", key);
+    else if (current) void tx.store.delete(key);
+    await tx.done;
   }
 
-  /** Removes copies of files that are gone. What was not uploaded yet always stays. */
+  /** Removes copies nobody needs any more. What was not uploaded yet always stays. */
   async forgetFiles(isKept: (hash: string) => boolean) {
     const tx = this.db.transaction("files", "readwrite");
     for (const { key, uploaded } of await tx.store.getAll()) {
       if (uploaded && !isKept(key.slice(key.indexOf(":") + 1))) void tx.store.delete(key);
-    }
-    await tx.done;
-  }
-
-  /** Removes what was not used for longest, but never the only copy. */
-  async trimFiles(limit: number) {
-    const tx = this.db.transaction("files", "readwrite");
-    const files = await tx.store.getAll();
-    let total = files.reduce((sum, { size }) => sum + size, 0);
-    for (const file of files.sort((a, b) => a.usedAt - b.usedAt)) {
-      if (total <= limit) break;
-      if (!file.uploaded) continue;
-      void tx.store.delete(file.key);
-      total -= file.size;
     }
     await tx.done;
   }
