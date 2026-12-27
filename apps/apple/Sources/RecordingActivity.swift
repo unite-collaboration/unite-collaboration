@@ -4,6 +4,15 @@ import SwiftUI
 enum Tone {
   static let running = Color(red: 0.41, green: 0.67, blue: 1)
   static let waiting = Color(red: 0.98, green: 0.75, blue: 0.14)
+
+  /// The colours of the logo, from the left end of the U to the right one. They only shine and never say anything.
+  static let violet = Color(red: 0.54, green: 0.35, blue: 1)
+  static let green = Color(red: 0.04, green: 0.81, blue: 0.53)
+  static let logo = LinearGradient(
+    stops: [
+      .init(color: violet, location: 0.02), .init(color: Color(red: 0.99, green: 0.23, blue: 0.39), location: 0.33),
+      .init(color: Color(red: 1, green: 0.68, blue: 0.04), location: 0.66), .init(color: green, location: 0.98),
+    ], startPoint: .leading, endPoint: .trailing)
 }
 
 // Both the app and `Widgets` have this file.

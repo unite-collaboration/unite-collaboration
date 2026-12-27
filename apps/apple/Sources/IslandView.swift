@@ -84,12 +84,27 @@
     @ViewBuilder private var glow: some View {
       if isLarge {
         RadialGradient(
-          colors: [tone.opacity(isPaused ? 0.16 : 0.14 + 0.34 * voice), tone.opacity(0)], center: UnitPoint(x: 0.5, y: 1.15),
+          colors: [glowTone.opacity(!shines ? 0.16 : 0.1 + 0.24 * voice), glowTone.opacity(0)], center: UnitPoint(x: 0.5, y: 1.15),
           startRadius: 0, endRadius: size.width * 0.5
         )
+        .overlay { if shines { logo.transition(.opacity) } }
         .animation(look.hasLessMotion ? nil : .easeOut(duration: 0.25), value: voice)
         .transition(.opacity)
       }
+    }
+
+    /// Open, it has the form of the U in the logo, and its lower edge has the same colours. While it waits or something is wrong,
+    /// it is only amber.
+    private var logo: some View {
+      ZStack {
+        shape.stroke(Tone.logo, lineWidth: 16).blur(radius: 9).opacity(0.3 + 0.35 * voice)
+        shape.stroke(Tone.logo, lineWidth: 2.4).opacity(0.75)
+      }
+      .mask(LinearGradient(colors: [.clear, .black], startPoint: UnitPoint(x: 0.5, y: 0.35), endPoint: .bottom))
+    }
+
+    private var shines: Bool {
+      if case .note(let note) = look.content { !isBad(note) } else { !isPaused }
     }
 
     private var isPaused: Bool {
@@ -97,6 +112,7 @@
     }
 
     private var tone: Color { isPaused ? Tone.waiting : Tone.running }
+    private var glowTone: Color { shines ? Tone.running : Tone.waiting }
 
     // MARK: Inside
 
@@ -292,7 +308,11 @@
     private func row(width: Double, height: Double) -> some View {
       HStack(spacing: 0) {
         ForEach(0..<bars, id: \.self) { index in
-          let far = abs(Double(index) - Double(bars - 1) / 2) / (Double(bars - 1) / 2)
+          let place = (Double(index) - Double(bars - 1) / 2) / (Double(bars - 1) / 2)
+          let far = abs(place)
+          // Towards its ends a hint of the logo, only while it hears somebody.
+          let end = place < 0 ? Tone.violet : Tone.green
+          let tone = bars > 5 && tone == Tone.running ? tone.mix(with: end, by: 0.6 * far) : tone
           Capsule()
             .fill(LinearGradient(colors: [tone.mix(with: .white, by: 0.45 * (1 - far)), tone], startPoint: .top, endPoint: .bottom))
             .frame(width: width, height: max(width, height * level(at: index)))

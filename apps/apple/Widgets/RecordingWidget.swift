@@ -32,6 +32,15 @@ struct RecordingWidget: Widget {
         Buttons(isPaused: context.state.isPaused)
       }
       .padding(16)
+      .overlay(alignment: .bottom) {
+        if !context.state.isPaused {
+          ZStack(alignment: .bottom) {
+            Rectangle().fill(Tone.logo).frame(height: 10).blur(radius: 8).opacity(0.5)
+            Rectangle().fill(Tone.logo).frame(height: 2).opacity(0.75)
+          }
+          .accessibilityHidden(true)
+        }
+      }
       .activityBackgroundTint(.black)
       .activitySystemActionForegroundColor(.white)
       .environment(\.colorScheme, .dark)
@@ -64,6 +73,7 @@ struct RecordingWidget: Widget {
         Sign(isPaused: context.state.isPaused)
       }
       .widgetURL(context.state.link)
+      .keylineTint(Tone.of(context.state))
     }
   }
 }
