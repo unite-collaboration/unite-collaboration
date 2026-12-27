@@ -5,7 +5,7 @@
   import SwiftUI
 
   /// Shows around the camera of a Mac that the app listens, in front of every app: the Dynamic Island of an iPhone, for a Mac. On a
-  /// screen without a camera it hangs in the menu bar at the same place. What it shows and how large it is, `Island` decides.
+  /// screen without a camera it is a capsule in the menu bar, at the same place. Its look is in `IslandView`. What it shows and how large it is, `Island` decides.
   @MainActor
   @Observable
   final class Notch {
@@ -13,14 +13,13 @@
     let dictation: Dictation
     fileprivate(set) var housing: Island.Housing?
     fileprivate var bar = 24.0
-    fileprivate var isPointedAt = false
+    private var isPointedAt = false
+    @ObservationIgnored private var pointing: Task<Void, Never>?
     private(set) var note: Island.Note?
     @ObservationIgnored var onOpen: () -> Void = {}
     @ObservationIgnored private var panel: NSPanel?
     @ObservationIgnored private var leaving: Task<Void, Never>?
     @ObservationIgnored private var wasActive = false
-    /// How long its movement takes, before the window behind it may shrink.
-    fileprivate static let movement = 0.35
     #if DEBUG
       /// With a camera and with movement: the computers at GitHub have neither.
       fileprivate static let isForPictures = CommandLine.arguments.contains("--camera")
@@ -38,6 +37,17 @@
     }
 
     var content: Island.Content { Island.content(of: recorder, dictation, note: note, isPointedAt: isPointedAt) }
+
+    /// Whoever only passes by on the way to a menu opens nothing, and whoever slips off for a moment closes nothing.
+    fileprivate func point(_ isThere: Bool) {
+      pointing?.cancel()
+      pointing = Task {
+        try? await Task.sleep(for: .milliseconds(isThere ? 80 : 300))
+        guard !Task.isCancelled, isPointedAt != isThere else { return }
+        isPointedAt = isThere
+        if isThere, recorder.isActive { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
+      }
+    }
 
     private func follow() {
       let (content, isActive) = withObservationTracking {
@@ -64,7 +74,7 @@
       guard content != .nothing else {
         guard panel != nil else { return }
         leaving = Task {
-          try? await Task.sleep(for: .seconds(Self.movement))
+          try? await Task.sleep(for: .seconds(IslandView.movement))
           guard !Task.isCancelled else { return }
           panel?.orderOut(nil)
           panel = nil
@@ -79,7 +89,7 @@
       let (width, height) = (max(next.width, panel.frame.width), max(next.height, panel.frame.height))
       panel.setFrame(NSRect(x: next.midX - width / 2, y: next.maxY - height, width: width, height: height), display: true)
       leaving = Task {
-        try? await Task.sleep(for: .seconds(Self.movement))
+        try? await Task.sleep(for: .seconds(IslandView.movement))
         if !Task.isCancelled { self.panel?.setFrame(next, display: true) }
       }
       panel.orderFrontRegardless()
@@ -98,7 +108,12 @@
     private func frame(for content: Island.Content) -> NSRect {
       guard let screen else { return .zero }
       let size = Island.size(of: content, around: housing, bar: bar)
-      return NSRect(x: screen.frame.midX - size.width / 2, y: screen.frame.maxY - size.height, width: size.width, height: size.height)
+      // Room for the shadow, only where there is one: a window takes the clicks for what is behind it.
+      let (side, below) = content.isLarge ? (32.0, 44.0) : (0.0, 0.0)
+      let top = screen.frame.maxY - (housing == nil ? Island.gap : 0)
+      return NSRect(
+        x: screen.frame.midX - size.width / 2 - side, y: top - size.height - below, width: size.width + 2 * side,
+        height: size.height + below)
     }
 
     private func makePanel() -> NSPanel {
@@ -147,195 +162,35 @@
   private struct NotchView: View {
     let notch: Notch
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
-    private var hasLessMotion: Bool { reducesMotion && !Notch.isForPictures }
+    @Environment(\.accessibilityReduceTransparency) private var reducesTransparency
     /// It grows out of the camera when it appears.
     @State private var isThere = false
 
-    private var content: Island.Content { isThere ? notch.content : .nothing }
-
     var body: some View {
-      let size = Island.size(of: content, around: notch.housing, bar: notch.bar)
-      let shape = NotchShape(isLarge: size.height > (notch.housing?.height ?? notch.bar) + 20)
-      ZStack(alignment: .top) {
-        shape.fill(.black)
-        inside
-          .frame(width: size.width, height: size.height)
-          .clipShape(shape)
-          .environment(\.colorScheme, .dark)
-          .foregroundStyle(.white)
+      let content = isThere ? notch.content : .nothing
+      IslandView(
+        look: .init(
+          content: content, housing: notch.housing, bar: notch.bar, title: notch.recorder.current?.title ?? "",
+          seconds: notch.recorder.seconds, levels: levels(for: content),
+          hasLessMotion: reducesMotion && !Notch.isForPictures, isSolid: reducesTransparency)
+      ) { deed in
+        let recorder = notch.recorder
+        switch deed {
+        case .open: notch.onOpen()
+        case .pause: Task { await recorder.pause() }
+        case .resume: Task { await recorder.resume() }
+        case .stop: Task { await recorder.stop() }
+        }
       }
-      .frame(width: size.width, height: size.height)
-      .opacity(content == .nothing && notch.housing == nil ? 0 : 1)
-      .contentShape(shape)
-      .onHover { notch.isPointedAt = $0 }
+      .onHover { notch.point($0) }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-      .animation(hasLessMotion ? nil : .spring(duration: Notch.movement, bounce: 0.18), value: content)
       .onAppear { isThere = true }
       .accessibilityElement(children: .contain)
       .accessibilityLabel(Text(verbatim: "unite"))
     }
 
-    @ViewBuilder private var inside: some View {
-      switch content {
-      case .nothing: Color.clear
-      case .meeting(let isPaused, let isOpen):
-        VStack(spacing: 0) {
-          sides {
-            Image(systemName: isPaused ? "pause.fill" : "mic.fill")
-              .foregroundStyle(isPaused ? Tone.waiting : Tone.running)
-              .accessibilityLabel(isPaused ? Text("Paused") : Text("Recording"))
-          } right: {
-            Text(verbatim: Island.time(notch.recorder.seconds)).monospacedDigit()
-          }
-          if isOpen { details(isPaused: isPaused) }
-        }
-        .transition(.opacity)
-      case .dictation(let isWriting):
-        VStack(spacing: 0) {
-          if notch.housing != nil {
-            sides {
-              Image(systemName: "mic.fill").foregroundStyle(Tone.running).accessibilityLabel(Text("Dictation"))
-            } right: {
-              Text("esc").foregroundStyle(.white.opacity(0.7)).opacity(isWriting ? 0 : 1)
-            }
-          }
-          Wave(levels: notch.dictation.levels).opacity(isWriting ? 0.4 : 1)
-            .frame(width: 150, height: 24)
-            .frame(maxHeight: .infinity)
-        }
-        .transition(.opacity)
-      case .note(let note):
-        VStack(spacing: 0) {
-          if let housing = notch.housing { Color.clear.frame(height: housing.height) }
-          Label { Text(words(of: note)) } icon: { Image(systemName: icon(of: note)) }
-            .font(.system(size: 12, weight: .medium))
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
-            .padding(.horizontal, 20)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .transition(.opacity)
-      }
-    }
-
-    /// One thing on each side of the camera.
-    private func sides(@ViewBuilder left: () -> some View, @ViewBuilder right: () -> some View) -> some View {
-      HStack(spacing: 0) {
-        left().frame(maxWidth: .infinity, alignment: .leading)
-        if let housing = notch.housing {
-          Color.clear.frame(width: housing.width)
-        } else if case .meeting(false, false) = content {
-          Wave(levels: Array(notch.recorder.levels.suffix(6))).frame(width: 28, height: 14)
-        }
-        right().frame(maxWidth: .infinity, alignment: .trailing)
-      }
-      .font(.system(size: 12, weight: .semibold))
-      .padding(.horizontal, 14)
-      .frame(height: notch.housing?.height ?? notch.bar)
-    }
-
-    private func details(isPaused: Bool) -> some View {
-      HStack(spacing: 12) {
-        Button(action: notch.onOpen) {
-          VStack(alignment: .leading, spacing: 4) {
-            Text(notch.recorder.current?.title ?? "").font(.system(size: 13, weight: .semibold)).lineLimit(1)
-            Wave(levels: notch.recorder.levels).frame(width: 120, height: 14)
-          }
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityHint(Text("Opens the meeting"))
-        button(isPaused ? "play.fill" : "pause.fill", isPaused ? "Go on recording" : "Pause the recording") {
-          let recorder = notch.recorder
-          Task { if isPaused { await recorder.resume() } else { await recorder.pause() } }
-        }
-        button("stop.fill", "End the recording") {
-          let recorder = notch.recorder
-          Task { await recorder.stop() }
-        }
-      }
-      .padding(.horizontal, 18)
-      .frame(maxHeight: .infinity)
-    }
-
-    private func button(_ icon: String, _ label: LocalizedStringKey, _ action: @escaping () -> Void) -> some View {
-      Button(action: action) {
-        Image(systemName: icon)
-          .font(.system(size: 13, weight: .semibold))
-          .frame(width: 34, height: 34)
-          .background(.white.opacity(0.16), in: .circle)
-          .contentShape(.circle)
-      }
-      .buttonStyle(.plain)
-      .help(label)
-      .accessibilityLabel(label)
-    }
-
-    private func words(of note: Island.Note) -> LocalizedStringKey {
-      switch note {
-      case .transcript: "The transcript is being written…"
-      case .copied: "Copied. Paste it with ⌘V."
-      case .loading: "The speech model is still loading."
-      case .problem(.notAllowed): "unite may not use the microphone."
-      case .problem(.noMicrophone): "There is no microphone."
-      case .problem: "That did not work."
-      }
-    }
-
-    private func icon(of note: Island.Note) -> String {
-      switch note {
-      case .transcript: "text.quote"
-      case .copied: "doc.on.clipboard"
-      case .loading: "arrow.down.circle"
-      case .problem: "exclamationmark.triangle"
-      }
-    }
-  }
-
-  /// Follows the voice, and rests when nobody speaks.
-  private struct Wave: View {
-    let levels: [Float]
-    @Environment(\.accessibilityReduceMotion) private var reducesMotion
-    private var hasLessMotion: Bool { reducesMotion && !Notch.isForPictures }
-
-    var body: some View {
-      GeometryReader { space in
-        HStack(spacing: 2) {
-          ForEach(levels.indices, id: \.self) { index in
-            Capsule().fill(Tone.running)
-              .frame(height: max(2, space.size.height * (hasLessMotion ? 0.3 : CGFloat(levels[index]))))
-          }
-        }
-        .frame(maxHeight: .infinity)
-        .animation(hasLessMotion ? nil : .linear(duration: 0.1), value: levels)
-      }
-      .accessibilityHidden(true)
-    }
-  }
-
-  /// Grows out of the upper edge, with round corners to both sides as the camera housing has them.
-  private struct NotchShape: Shape {
-    var isLarge: Bool
-
-    func path(in rect: CGRect) -> Path {
-      let top = 6.0
-      let bottom = min(isLarge ? 20 : 10, rect.height / 2)
-      var path = Path()
-      path.move(to: CGPoint(x: rect.minX, y: rect.minY))
-      path.addQuadCurve(
-        to: CGPoint(x: rect.minX + top, y: rect.minY + top), control: CGPoint(x: rect.minX + top, y: rect.minY))
-      path.addLine(to: CGPoint(x: rect.minX + top, y: rect.maxY - bottom))
-      path.addQuadCurve(
-        to: CGPoint(x: rect.minX + top + bottom, y: rect.maxY), control: CGPoint(x: rect.minX + top, y: rect.maxY))
-      path.addLine(to: CGPoint(x: rect.maxX - top - bottom, y: rect.maxY))
-      path.addQuadCurve(
-        to: CGPoint(x: rect.maxX - top, y: rect.maxY - bottom), control: CGPoint(x: rect.maxX - top, y: rect.maxY))
-      path.addLine(to: CGPoint(x: rect.maxX - top, y: rect.minY + top))
-      path.addQuadCurve(
-        to: CGPoint(x: rect.maxX, y: rect.minY), control: CGPoint(x: rect.maxX - top, y: rect.minY))
-      path.closeSubpath()
-      return path
+    private func levels(for content: Island.Content) -> [Float] {
+      if case .dictation = content { notch.dictation.levels } else { notch.recorder.levels }
     }
   }
 #endif

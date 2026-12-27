@@ -56,7 +56,8 @@ private struct Says: Writer {
       #expect(free.width > 0 && free.height > 0)
     }
     // In the menu bar, and not in front of an app.
-    #expect(Island.size(of: all[0], around: nil, bar: 31).height == 31)
+    #expect(Island.size(of: all[0], around: nil, bar: 31).height + 2 * Island.gap == 31)
+    #expect(!all[0].isLarge && all[1...].allSatisfy(\.isLarge))
     #expect(Island.size(of: .nothing, around: housing) == .init(width: width, height: 32))
   }
 

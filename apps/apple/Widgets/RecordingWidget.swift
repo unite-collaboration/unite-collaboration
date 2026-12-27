@@ -17,6 +17,8 @@ struct RecordingWidget: Widget {
     ActivityConfiguration(for: RecordingAttributes.self) { context in
       HStack(spacing: 12) {
         Sign(isPaused: context.state.isPaused).font(.title3)
+          .frame(width: 44, height: 44)
+          .background(Tone.of(context.state).opacity(0.2), in: .circle)
         VStack(alignment: .leading, spacing: 2) {
           // Whoever finds the phone need not know what the meeting is about.
           Title(state: context.state).font(.headline).lineLimit(1).privacySensitive()
@@ -36,22 +38,28 @@ struct RecordingWidget: Widget {
       .widgetURL(context.state.link)
     } dynamicIsland: { context in
       DynamicIsland {
-        DynamicIslandExpandedRegion(.leading) {
-          Sign(isPaused: context.state.isPaused).font(.title3).padding(.leading, 8).frame(maxHeight: .infinity)
+        // Beside and below the camera, the largest is how long it has been.
+        DynamicIslandExpandedRegion(.leading, priority: 1) {
+          VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 6) {
+              Sign(isPaused: context.state.isPaused)
+              Title(state: context.state).lineLimit(1)
+            }
+            .font(.subheadline.weight(.semibold))
+            Time(state: context.state, alignment: .leading)
+              .font(.system(size: 34, weight: .semibold))
+              .foregroundStyle(Tone.of(context.state))
+          }
+          .dynamicIsland(verticalPlacement: .belowIfTooWide)
+          .padding(.leading, 6)
         }
         DynamicIslandExpandedRegion(.trailing) {
-          Time(state: context.state).font(.title3).padding(.trailing, 8).frame(maxHeight: .infinity)
-        }
-        DynamicIslandExpandedRegion(.center) {
-          Title(state: context.state).font(.headline).lineLimit(1).frame(maxHeight: .infinity)
-        }
-        DynamicIslandExpandedRegion(.bottom) {
-          Buttons(isPaused: context.state.isPaused)
+          Buttons(isPaused: context.state.isPaused).frame(maxHeight: .infinity).padding(.trailing, 4)
         }
       } compactLeading: {
         Sign(isPaused: context.state.isPaused)
       } compactTrailing: {
-        Time(state: context.state).frame(maxWidth: 52)
+        Time(state: context.state).foregroundStyle(Tone.of(context.state)).frame(maxWidth: 52)
       } minimal: {
         Sign(isPaused: context.state.isPaused)
       }
@@ -125,6 +133,10 @@ private struct RecordButton: View {
   }
 }
 
+extension Tone {
+  fileprivate static func of(_ state: RecordingAttributes.ContentState) -> Color { state.isPaused ? waiting : running }
+}
+
 private struct Title: View {
   let state: RecordingAttributes.ContentState
   var body: some View {
@@ -143,6 +155,7 @@ private struct Sign: View {
 
 private struct Time: View {
   let state: RecordingAttributes.ContentState
+  var alignment = TextAlignment.trailing
   var body: some View {
     Group {
       if state.isPaused {
@@ -153,7 +166,7 @@ private struct Time: View {
       }
     }
     .monospacedDigit()
-    .multilineTextAlignment(.trailing)
+    .multilineTextAlignment(alignment)
   }
 }
 
@@ -166,16 +179,17 @@ private struct Buttons: View {
       } else {
         Button(intent: PauseRecordingIntent()) { icon("pause.fill") }.accessibilityLabel(Text("Pause the recording"))
       }
-      Button(intent: StopRecordingIntent()) { icon("stop.fill") }.accessibilityLabel(Text("End the recording"))
+      Button(intent: StopRecordingIntent()) { icon("stop.fill", isMain: true) }.accessibilityLabel(Text("End the recording"))
     }
     .buttonStyle(.plain)
   }
 
-  private func icon(_ name: String) -> some View {
+  private func icon(_ name: String, isMain: Bool = false) -> some View {
     Image(systemName: name)
       .font(.body.weight(.semibold))
-      .foregroundStyle(.white)
-      .frame(width: 44, height: 44)
-      .background(.white.opacity(0.18), in: .circle)
+      .contentTransition(.symbolEffect(.replace))
+      .foregroundStyle(isMain ? .black : .white)
+      .frame(width: 48, height: 48)
+      .background(.white.opacity(isMain ? 1 : 0.18), in: .circle)
   }
 }

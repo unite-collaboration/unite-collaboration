@@ -17,9 +17,20 @@ public struct Island: Equatable, Sendable {
     case meeting(isPaused: Bool, isOpen: Bool)
     case dictation(isWriting: Bool)
     case note(Note)
+
+    /// More than what fits beside the camera or into the menu bar.
+    public var isLarge: Bool {
+      switch self {
+      case .nothing, .meeting(_, isOpen: false): false
+      case .meeting, .dictation, .note: true
+      }
+    }
   }
 
-  /// The camera housing of the screen. `nil` on a screen without one: there, it hangs in the menu bar.
+  /// Between the edge of the screen and a capsule.
+  public static let gap = 3.0
+
+  /// The camera housing of the screen. `nil` on a screen without one: there, it is a capsule in the menu bar.
   public struct Housing: Equatable, Sendable {
     public var width: Double
     public var height: Double
@@ -55,22 +66,23 @@ public struct Island: Equatable, Sendable {
   /// - Parameter bar: how high the menu bar is. Without a camera, it covers nothing below it unless somebody asks for more.
   public static func size(of content: Content, around housing: Housing?, bar: Double = 24) -> Size {
     guard let housing else {
+      let low = bar - 2 * gap
       switch content {
-      case .nothing: return Size(width: 0, height: 0)
-      case .meeting(_, let isOpen): return isOpen ? Size(width: 340, height: bar + 60) : Size(width: 150, height: bar)
-      case .dictation: return Size(width: 200, height: bar + 16)
-      case .note: return Size(width: 340, height: bar + 16)
+      case .nothing: return Size(width: low, height: low)
+      case .meeting(_, let isOpen): return isOpen ? Size(width: 400, height: 132) : Size(width: 132, height: low)
+      case .dictation: return Size(width: 260, height: 44)
+      case .note: return Size(width: 340, height: 40)
       }
     }
-    let side = 58.0
+    // An hour has to fit: 1:02:03.
+    let side = 72.0
+    let wide = housing.width + 2 * side
     switch content {
     case .nothing: return Size(width: housing.width, height: housing.height)
     case .meeting(_, let isOpen):
-      return isOpen
-        ? Size(width: max(360, housing.width + 2 * side), height: housing.height + 60)
-        : Size(width: housing.width + 2 * side, height: housing.height)
-    case .dictation: return Size(width: housing.width + 2 * side, height: housing.height + 36)
-    case .note: return Size(width: max(360, housing.width + 2 * side), height: housing.height + 36)
+      return isOpen ? Size(width: max(408, wide), height: housing.height + 104) : Size(width: wide, height: housing.height)
+    case .dictation: return Size(width: wide, height: housing.height + 48)
+    case .note: return Size(width: max(340, wide), height: housing.height + 38)
     }
   }
 
