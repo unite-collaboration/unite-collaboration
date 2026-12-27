@@ -103,6 +103,9 @@ final class FlowTests: XCTestCase {
           .matching(NSPredicate(format: "label == 'Search' OR placeholderValue == 'Search in everything'")).firstMatch
         XCTAssert(field.waitForExistence(timeout: 20), "The search did not open")
         picture("search")
+        // Fails if the field does not have the focus.
+        app.typeText("program")
+        picture("search with words")
       }
     #endif
 

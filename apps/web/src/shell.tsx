@@ -1,4 +1,5 @@
 import { type CSSProperties, useCallback, useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { AppCommands } from "@/components/app-commands";
 import { AppSidebar } from "@/components/app-sidebar";
 import { Questions } from "@/components/questions";
@@ -49,13 +50,17 @@ export function Shell() {
 function Frame() {
   const [search, setSearch] = useState({ open: false, words: "" });
   const route = useRoute();
-  const openSearch = useCallback(() => setSearch({ open: true, words: "" }), []);
+  // At once and not a moment later: iOS shows its keyboard only for a field that is focused while the finger still does something.
+  const openSearch = useCallback(
+    (words = "") => flushSync(() => setSearch({ open: true, words })),
+    [],
+  );
   useNotifyWhileOpen();
   useBadge();
   useUndoKeys();
   useWhereabouts();
 
-  useEffect(() => onSearchWanted((words) => setSearch({ open: true, words })), []);
+  useEffect(() => onSearchWanted(openSearch), [openSearch]);
 
   // Whoever gets somewhere else meanwhile, such as with a notification, wants to see that.
   useEffect(() => setSearch((current) => ({ ...current, open: false })), [route]);
@@ -76,7 +81,7 @@ function Frame() {
         defaultOpen={!document.cookie.includes("sidebar_state=false")}
         style={{ "--sidebar-width-icon": "var(--rail)" } as CSSProperties}
       >
-        <AppSidebar onSearch={openSearch} />
+        <AppSidebar onSearch={() => openSearch()} />
         <AppCommands onSearch={openSearch} />
         <SidebarInset className="min-w-0">
           <CurrentPage />

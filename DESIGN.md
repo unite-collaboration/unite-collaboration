@@ -94,6 +94,7 @@ All of it is in `motion.css`. It is subtle and answers somebody:
   give everything that shows a record `data-record`.
 - **Undo instead of asking.** ⌘Z takes back every change to a record. Only what is gone for good asks first.
 - **Moving by hand** works with mouse, finger and keyboard.
+- **The search is ready to type in** as soon as it opens, on a phone with its keyboard.
 - **The right keyboard** for each field: numbers, addresses, mail, and a fitting return key.
 - **With a finger, texts say what a finger does:** _Choose files_ instead of _Drag files here_, see `hasFinger`.
 - **Without colour, mouse or sight:** every icon button has an `aria-label`, focus is visible, headings and lists are real ones.

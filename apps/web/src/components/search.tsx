@@ -1,7 +1,7 @@
 import { describeTime, type EntityType, type SearchHit } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { SearchXIcon } from "lucide-react";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import {
   Command,
   CommandDialog,
@@ -12,6 +12,7 @@ import {
   CommandShortcut,
 } from "@/components/ui/command";
 import { useGridKeys } from "@/hooks/use-grid-keys";
+import { useKeyboardHeight } from "@/hooks/use-keyboard";
 import { useSearch } from "@/hooks/use-search";
 import { useClient } from "@/hooks/use-sync";
 import { t } from "@/lib/i18n";
@@ -74,6 +75,7 @@ interface ResultsProps {
 function Results({ words: start, onDone, onCreate }: ResultsProps) {
   const [text, setText] = useState(start);
   const { query, matches, related, offline } = useSearch(text);
+  const keyboard = useKeyboardHeight();
   const keys = useGridKeys(text !== "");
   const words = query.toLowerCase();
   const goTo = pages.filter(([, { title }]) => title.toLowerCase().startsWith(words));
@@ -95,13 +97,18 @@ function Results({ words: start, onDone, onCreate }: ResultsProps) {
     // The server and the device do the searching.
     <Command shouldFilter={false} label={t("Search")} {...keys}>
       <CommandInput
+        // The dialog itself would leave it to a finger to do that.
+        autoFocus
         placeholder={t("Search in everything")}
         value={text}
         maxLength={500}
         onValueChange={setText}
       />
       {/* Never much smaller than before somebody typed, so that the window does not jump. */}
-      <CommandList className="max-h-[min(70vh,36rem)] min-h-[min(50vh,24rem)]">
+      <CommandList
+        style={{ "--room": `calc(100svh - var(--top) - ${keyboard}px - 6rem)` } as CSSProperties}
+        className="max-h-[min(70vh,36rem,var(--room))] min-h-[min(50vh,24rem,var(--room))]"
+      >
         {/* On a phone, there is a page with all of them. */}
         {goTo.length > 0 && (
           <CommandGroup heading={t("Go to")} className={cn(tiles, !text && "max-md:hidden")}>
