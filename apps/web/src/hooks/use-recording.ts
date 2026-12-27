@@ -222,6 +222,8 @@ export function useStartRecording() {
   return useCallback(
     async (known?: { id: string; title: string }) => {
       if (running) return navigate(`/meetings/${running}`);
+      // From the lock screen: it gets its meeting in a moment.
+      if (running === "") return;
       let meeting = known;
       if (!meeting) {
         const current = meetingAt(client, Date.now());
