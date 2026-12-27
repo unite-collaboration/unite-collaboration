@@ -74,13 +74,8 @@ public final class SoundFile {
   }
 
   public static func read(_ url: URL) throws -> [Float] {
-    let data = try Data(contentsOf: url, options: .mappedIfSafe)
-    guard data.count > headLength else { return [] }
-    return data.withUnsafeBytes { bytes in
-      (0..<(data.count - headLength) / 2).map {
-        Float(Int16(littleEndian: bytes.loadUnaligned(fromByteOffset: headLength + $0 * 2, as: Int16.self))) / 32_768
-      }
-    }
+    let reader = try SoundReader(url)
+    return reader.read(0..<reader.count)
   }
 
   private static func head(samples: Int) -> Data {
@@ -101,6 +96,39 @@ public final class SoundFile {
     add(size)
     return data
   }
+}
+
+/// Reads a `SoundFile` piece by piece: three hours at once are more than a phone gives an app.
+public struct SoundReader: Sendable {
+  private let data: Data
+  public let count: Int
+
+  public init(_ url: URL) throws {
+    data = try Data(contentsOf: url, options: .mappedIfSafe)
+    count = max(0, (data.count - SoundFile.headLength) / 2)
+  }
+
+  public var seconds: Double { Double(count) / Double(soundRate) }
+
+  /// What is beyond the end is silence.
+  public func read(_ range: Range<Int>) -> [Float] {
+    var samples = [Float](repeating: 0, count: range.count)
+    let inside = range.clamped(to: 0..<count)
+    data.withUnsafeBytes { bytes in
+      for index in inside {
+        let value = bytes.loadUnaligned(fromByteOffset: SoundFile.headLength + index * 2, as: Int16.self)
+        samples[index - range.lowerBound] = Float(Int16(littleEndian: value)) / 32_768
+      }
+    }
+    return samples
+  }
+
+  /// All of it, in pieces of equal length except the last one.
+  public func pieces(of size: Int) -> some Sequence<[Float]> {
+    stride(from: 0, to: count, by: size).lazy.map { read($0..<min($0 + size, count)) }
+  }
+
+  public func loudness() -> [Float] { pieces(of: soundRate * 10).flatMap { Echo.loudness(of: $0) } }
 }
 
 /// Keeps two tracks at the same time. A microphone and a loudspeaker have clocks of their own, one of them may start later, and

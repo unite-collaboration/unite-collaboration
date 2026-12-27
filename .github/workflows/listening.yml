@@ -1,0 +1,51 @@
+# Whether the app understands what people say: with the real models, and with real people who read aloud. What needs neither is
+# tested first, on Linux.
+name: Listening
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [app-results]
+    paths:
+      - .github/workflows/listening.yml
+      - apps/apple/Listening/**
+      - apps/apple/scripts/voices.sh
+  pull_request:
+    paths:
+      - .github/workflows/listening.yml
+      - apps/apple/Listening/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: listening-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hearing:
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: swift test --package-path apps/apple/Listening
+
+  ears:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      VOICES: ${{ github.workspace }}/.voices
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v5
+        with:
+          path: ~/Library/Application Support/FluidAudio
+          key: models-0.18.8
+      - uses: actions/cache@v5
+        with:
+          path: .voices
+          key: voices-${{ hashFiles('apps/apple/scripts/voices.sh') }}
+      - run: apps/apple/scripts/voices.sh "$VOICES"
+      - run: swift build --package-path apps/apple/Listening --build-tests
+      - run: swift test --package-path apps/apple/Listening --skip-build

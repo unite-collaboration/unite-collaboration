@@ -118,7 +118,7 @@ public struct VoiceBook: Codable, Equatable, Sendable {
     return result
   }
 
-  private func score(_ print: Voiceprint, _ known: Known) -> Double {
+  func score(_ print: Voiceprint, _ known: Known) -> Double {
     // The best two of all: people sound different on the phone and in a room.
     let best = known.samples.map { print.likeness(to: $0.print) }.sorted(by: >).prefix(2)
     guard let first = best.first else { return -1 }
