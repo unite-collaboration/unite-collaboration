@@ -150,7 +150,7 @@ import Testing
     #expect(Self.people.count == 30)
   }
 
-  @Test("Meetings", arguments: Model.chosen) func meetings(model: Model) async throws {
+  @Test("Meetings", arguments: CandidateTests.chosen) func meetings(model: Model) async throws {
     let ear = try await Self.ear(model)
     for scene in Scene.allCases {
       for number in 3..<8 {
