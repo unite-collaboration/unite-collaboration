@@ -11,7 +11,7 @@ on:
         options: [all, mac, iphone, ipad]
         default: all
       repeat:
-        description: How often the tests with a server run, and nothing else, to find what fails only at times
+        description: How often the unit tests run, and nothing else, to find what fails only at times
         type: string
         default: ""
   push:

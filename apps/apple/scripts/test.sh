@@ -19,9 +19,8 @@ if [ "$destination" != platform=macOS ]; then
       OR (process IN {"chronod", "liveactivitiesd", "SpringBoard"} AND eventMessage CONTAINS "unite-collaboration" AND messageType IN {"error", "fault"})' >build/app.log 2>&1 &
   listener=$!
 fi
-# With REPEAT=20, only the tests with a server, again and again: for what goes wrong only at times.
 how=(-retry-tests-on-failure -test-iterations 2)
-[ -n "${REPEAT:-}" ] && how=(-only-testing:UniteTests/ServerTests -run-tests-until-failure -test-iterations "$REPEAT")
+[ -n "${REPEAT:-}" ] && how=(-only-testing:UniteTests)
 run_tests() {
   rm -rf build/tests.xcresult
   xcodebuild test -project Unite.xcodeproj -scheme Unite -destination "$destination" "${how[@]}" \
@@ -29,6 +28,13 @@ run_tests() {
 }
 run_tests
 status=$?
+# With REPEAT=20, only the tests without the page, again and again with a new app: for what goes wrong only at times.
+for ((i = 1; i < ${REPEAT:-1} && status == 0; i++)); do
+  [ -n "${device:-}" ] && xcrun simctl uninstall "$device" com.unite-collaboration.app
+  run_tests
+  status=$?
+  echo "Run $((i + 1)): $status"
+done
 # At times a simulator at GitHub is not ready, and no test has begun. That says nothing about the app.
 if [ $status -ne 0 ] && grep -q "test runner failed to initialize for UI testing" build/xcodebuild.log; then
   run_tests
