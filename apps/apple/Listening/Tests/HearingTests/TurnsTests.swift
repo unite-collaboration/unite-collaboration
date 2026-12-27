@@ -138,6 +138,31 @@ private func said(_ lines: [Line]) -> [String] { lines.map { "\($0.voice.number)
 }
 
 @Suite("Echo") struct EchoTests {
+  @Test("What is left of an echo is not a word, but whoever speaks at the same time is heard")
+  func rest() {
+    // The others speak in the first two seconds. After one of them, somebody in the room does as well.
+    let others = (0..<400).map { Float($0 < 200 ? 0.2 : 0) }
+    let heard = (0..<400).map { Float($0 < 100 ? 0.1 : $0 < 200 ? 0.15 : 0.1) }
+    let clean = (0..<400).map { Float($0 < 100 ? 0.01 : 0.1) }
+    let words = [Word("left", 0.2, 0.8), Word("both", 1.2, 1.8), Word("alone", 2.5, 3), Word("beyond", 9, 9.5)]
+    let kept = Echo.without(words, heard: heard, clean: clean, others: others)
+    #expect(kept.map(\.text) == ["both", "alone", "beyond"])
+    // Quiet by itself, not because something was taken out.
+    #expect(Echo.without(words, heard: heard, clean: clean, others: others.map { _ in 0 }).count == 4)
+    #expect(Echo.without([], heard: [], clean: [], others: []).isEmpty)
+  }
+
+  @Test("Of several channels, those that are empty do not make the others quieter")
+  func mixing() {
+    let voice: [Float] = [0.4, -0.4, 0.2]
+    let nothing: [Float] = [0, 0, 0]
+    #expect(Mixing.one(of: [voice]) == voice)
+    #expect(Mixing.one(of: [voice, nothing, nothing, nothing]) == voice)
+    #expect(Mixing.one(of: [voice, voice]) == voice)
+    #expect(Mixing.one(of: [nothing, nothing]) == nothing)
+    #expect(Mixing.one(of: []).isEmpty)
+  }
+
   private func line(_ at: Double, _ text: String, _ track: Track) -> Line {
     Line(at: at, end: at + Double(text.split(separator: " ").count) * 0.4, voice: VoiceKey(track, 0), text: text)
   }

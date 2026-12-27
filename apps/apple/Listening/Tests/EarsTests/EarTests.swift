@@ -82,8 +82,10 @@ import Testing
 
   @Test("People who interrupt each other") func interrupting() async throws {
     let meeting = try Meeting(Self.conversation([5, 10, 15], turns: 9), gap: -0.6)
-    let score = Score(try await Self.understand(meeting, "interrupting"), meeting.turns)
+    let result = try await Self.understand(meeting, "interrupting")
+    let score = Score(result, meeting.turns)
     print("▸ interrupting: \(score)")
+    score.explain(result, meeting.turns)
     #expect(score.errors < 0.25)
     #expect(score.right > 0.8)
   }
@@ -115,6 +117,7 @@ import Testing
     let result = try await Self.understand(room, others, "headphones")
     let score = Score(result, room.turns + others.turns)
     print("▸ headphones: \(score)")
+    score.explain(result, room.turns + others.turns)
     #expect(result.isOnline)
     #expect(score.errors < 0.12)
     #expect(score.right > 0.93)
@@ -130,6 +133,7 @@ import Testing
     let result = try await Self.understand(room, others, "loudspeakers-\(loud)")
     let score = Score(result, room.turns + others.turns)
     print("▸ loudspeakers \(loud): \(score)")
+    score.explain(result, room.turns + others.turns)
     #expect(result.isOnline)
     #expect(score.errors < 0.15)
     #expect(score.right > 0.85)
@@ -266,7 +270,8 @@ struct SystemOrder {
       buffer.frameLength = AVAudioFrameCount(count)
       for channel in 0..<Int(channels) {
         for index in 0..<count {
-          buffer.floatChannelData![channel][index] = 0.5 * sin(Float(Double(piece * count + index) / rate * 440 * 2 * .pi))
+          // Nothing is plugged into the last of four.
+          buffer.floatChannelData![channel][index] = channel == 3 ? 0 : 0.5 * sin(Float(Double(piece * count + index) / rate * 440 * 2 * .pi))
         }
       }
       result += resampler.convert(buffer)

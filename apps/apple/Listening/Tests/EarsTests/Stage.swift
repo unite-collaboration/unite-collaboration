@@ -166,6 +166,26 @@ struct Score: CustomStringConvertible {
     return row[b.count]
   }
 
+  /// What went wrong and where, as far as something did. These are sentences out of old books.
+  func explain(_ result: Understood, _ turns: [Meeting.Turn]) {
+    guard errors > 0.03 || right < 0.95 else { return }
+    func short(_ words: [String]) -> String {
+      words.count > 8 ? (words.prefix(4) + ["…"] + words.suffix(3)).joined(separator: " ") : words.joined(separator: " ")
+    }
+    func at(_ start: Double, _ end: Double) -> String { String(format: "%6.1f–%5.1f", start, end) }
+    for turn in turns.sorted(by: { $0.start < $1.start }) {
+      print("▸   said  \(at(turn.start, turn.end)) \(turn.speaker): \(short(turn.words)) (\(turn.words.count))")
+    }
+    for line in result.lines.map(\.line) {
+      let words = Meeting.words(line.text)
+      print("▸   heard \(at(line.at, line.end)) \(line.voice) \(who[line.voice] ?? "?"): \(short(words)) (\(words.count))")
+    }
+    let prints = result.voices.compactMap { voice in voice.print.map { (voice.key, $0) } }
+    for (index, one) in prints.enumerated() {
+      for other in prints.dropFirst(index + 1) { print("▸   \(one.0) and \(other.0): \(one.1.likeness(to: other.1))") }
+    }
+  }
+
   var description: String {
     "errors \((errors * 1_000).rounded() / 10) %, right person \((right * 1_000).rounded() / 10) %, voices \(voices)"
   }

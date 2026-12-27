@@ -52,6 +52,25 @@ public enum Echo {
     return size > 1e-12 ? both / size : 0
   }
 
+  /// Less than that is left of an echo once it is taken out. Whoever speaks at the same time leaves more.
+  static let rest: Float = 0.25
+
+  /// Words that were understood out of what is left of an echo: the others spoke at that moment, and taking them out took nearly
+  /// everything. All three are as loud as `loudness` says.
+  public static func without(_ words: [Word], heard: [Float], clean: [Float], others: [Float]) -> [Word] {
+    let count = min(heard.count, clean.count, others.count)
+    return words.filter { word in
+      let from = max(0, Int(word.start * 100))
+      let range = from..<max(from, min(count, Int(max(word.end, word.start + 0.05) * 100)))
+      guard !range.isEmpty else { return true }
+      // It comes back from the walls for a while.
+      let played = range.count { index in others[max(0, index - 25)...index].contains { $0 > 0.003 } }
+      guard played * 2 > range.count else { return true }
+      func power(_ values: [Float]) -> Float { values[range].reduce(0) { $0 + $1 * $1 } }
+      return power(clean) > power(heard) * rest * rest
+    }
+  }
+
   /// Whatever is left of it: lines of the room that repeat, word for word and at the same time, what the others just said.
   public static func without(_ room: [Line], echoOf others: [Line]) -> [Line] {
     room.filter { line in

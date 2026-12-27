@@ -52,6 +52,7 @@ public actor Ear: Listener, Writer {
     let others = try sounds[.others].map { try SoundReader($0).loudness() } ?? []
     if !Self.isAnything(others) { sounds[.others] = nil }
 
+    var echo: (heard: [Float], clean: [Float])?
     #if os(macOS)
       // Without headphones, the microphone also hears the others.
       if let room = sounds[.room], let played = sounds[.others],
@@ -62,12 +63,16 @@ public actor Ear: Listener, Writer {
         try? FileManager.default.removeItem(at: clean)
         try await withoutEcho(room, played, to: clean)
         sounds[.room] = clean
+        echo = (try SoundReader(room).loudness(), try SoundReader(clean).loudness())
       }
     #endif
 
     // One model after the other, so that a phone never holds all of them.
     var words: [Track: [Word]] = [:]
     for (track, url) in sounds { words[track] = try await self.words(in: url) }
+    if let echo, let said = words[.room] {
+      words[.room] = Echo.without(said, heard: echo.heard, clean: echo.clean, others: others)
+    }
     #if os(iOS)
       await drop()
     #else

@@ -3,6 +3,19 @@ import Foundation
 /// Everything is heard, kept and understood like this: one channel, 16 000 numbers a second.
 public let soundRate = 16_000
 
+/// Several channels of one device.
+public enum Mixing {
+  /// The mean of all in which there is something. Sockets where nothing is plugged in must not make the others quieter.
+  public static func one(of channels: [[Float]]) -> [Float] {
+    guard channels.count > 1, let count = channels.map(\.count).min() else { return channels.first ?? [] }
+    let powers = channels.map { $0.reduce(0) { $0 + $1 * $1 } }
+    let loudest = powers.max() ?? 0
+    let used = channels.indices.filter { powers[$0] > 0 && powers[$0] >= loudest * 0.01 }
+    guard !used.isEmpty else { return [Float](repeating: 0, count: count) }
+    return (0..<count).map { index in used.reduce(Float(0)) { $0 + channels[$1][index] } / Float(used.count) }
+  }
+}
+
 /// Writes sound into a file that can be played at any moment, also if the app is ended in the middle.
 public final class SoundFile {
   static let headLength = 44
