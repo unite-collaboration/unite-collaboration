@@ -1,9 +1,11 @@
 import "fake-indexeddb/auto";
 import type { Entity, PullResponse } from "@unite/contracts";
 import { openDB } from "idb";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { Store } from "./store.js";
 
+const originalPut = IDBObjectStore.prototype.put;
+const originalRead = Blob.prototype.arrayBuffer;
 const epoch = crypto.randomUUID();
 const actor = crypto.randomUUID();
 
@@ -87,5 +89,53 @@ it("makes room by removing what was not used for longest, but never the only cop
   expect(await kept()).toEqual(["only copy", "recent"]);
   await store.trimFiles(0);
   expect(await kept()).toEqual(["only copy"]);
+  store.close();
+});
+
+it("never stores again what came out of the database, which breaks it in Safari", async () => {
+  const store = await Store.open("blobs");
+  const add = (key: string, usedAt: number, uploaded: boolean) =>
+    store.putFile({ key, blob: new Blob(["x"]), size: 1, uploaded, usedAt });
+  await add("old", 1, true);
+  await add("only copy", Date.now(), false);
+
+  const stored: unknown[] = [];
+  const put = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(function (
+    this: IDBObjectStore,
+    ...[value, key]
+  ) {
+    stored.push((value as { blob: Blob }).blob);
+    return originalPut.call(this, value, key);
+  });
+  const read: Blob[] = [];
+  const arrayBuffer = vi.spyOn(Blob.prototype, "arrayBuffer").mockImplementation(function (
+    this: Blob,
+  ) {
+    read.push(this);
+    return originalRead.call(this);
+  });
+  expect(await (await store.readFile("old"))?.blob.text()).toBe("x");
+  await store.markUploaded("only copy");
+  expect(stored).toHaveLength(2);
+  expect(stored.filter((blob) => read.includes(blob as Blob))).toEqual([]);
+  // Once a day is enough.
+  await store.readFile("old");
+  expect(stored).toHaveLength(2);
+  put.mockRestore();
+  arrayBuffer.mockRestore();
+  expect((await store.listFiles()).every(({ uploaded }) => uploaded)).toBe(true);
+  store.close();
+});
+
+it("forgets a copy that cannot be read any more, unless it is the only one", async () => {
+  const store = await Store.open("broken");
+  const blob = new Blob(["x"]);
+  await store.putFile({ key: "copy", blob, size: 1, uploaded: true, usedAt: 1 });
+  await store.putFile({ key: "only copy", blob, size: 1, uploaded: false, usedAt: 1 });
+  const broken = vi.spyOn(Blob.prototype, "arrayBuffer").mockRejectedValue(new Error("Broken"));
+  expect(await store.readFile("copy")).toBeUndefined();
+  expect(await store.readFile("only copy")).toBeUndefined();
+  broken.mockRestore();
+  expect((await store.listFiles()).map(({ key }) => key)).toEqual(["only copy"]);
   store.close();
 });

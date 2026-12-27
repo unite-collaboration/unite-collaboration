@@ -47,7 +47,7 @@ export function FileActions({ file }: FileProps) {
 
 /** What a file looks like, and the text that was found in it. */
 export function FileContent({ file }: FileProps) {
-  const url = usePreview(file);
+  const { url, onError } = usePreview(file);
   const { data, content } = file;
   return (
     <div className="flex flex-col items-start gap-4 text-sm">
@@ -55,6 +55,7 @@ export function FileContent({ file }: FileProps) {
         <img
           src={url}
           alt={data.description || data.name}
+          onError={onError}
           className="max-h-[70vh] max-w-full rounded-2xl ring-1 ring-foreground/10"
         />
       ) : (

@@ -13,7 +13,7 @@ function iconFor(mimeType: string) {
 }
 
 export function Thumbnail({ file, className }: { file: LocalEntity<"file">; className?: string }) {
-  const url = usePreview(file);
+  const { url, onError } = usePreview(file);
   const Icon = iconFor(file.data.mimeType);
   return (
     <span
@@ -26,6 +26,7 @@ export function Thumbnail({ file, className }: { file: LocalEntity<"file">; clas
         <img
           src={url}
           alt=""
+          onError={onError}
           className={cn(
             "size-full object-cover",
             file.data.mimeType === "application/pdf" && "object-top-left",

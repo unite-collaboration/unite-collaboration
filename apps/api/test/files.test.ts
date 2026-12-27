@@ -87,6 +87,12 @@ it("brings a file from one device to another and reads what is in it", async () 
   ).toHaveProperty("rowCount", 1);
 });
 
+it("takes single letters and lines in a photo for what they are, and not for text", async () => {
+  const picture = await drawText("4 |", "é 5");
+  const { state, text, preview } = await addAndRead("photo.png", picture, "image/png");
+  expect({ state, text, preview }).toEqual({ state: "done", text: "", preview: true });
+});
+
 it("reads PDF, Word, Excel, OpenDocument and text files", async () => {
   const office = (files: Record<string, string>) =>
     zipSync(Object.fromEntries(Object.entries(files).map(([n, xml]) => [n, strToU8(xml)])));

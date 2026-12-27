@@ -21,6 +21,8 @@ const MAX_SCANNED_PAGES = 100;
 const SCAN_DPI = 200;
 /** Below this many percent, what was recognized is mostly leaves and fur. */
 const MIN_CONFIDENCE = 60;
+/** Without a single word as certain as this one, there is no text: a face is full of `4`, `|` and `é`. */
+const CONVINCING = { confidence: 80, pattern: /[\p{L}\d]{3,}/u };
 const MAX_UNPACKED_BYTES = 200_000_000;
 
 interface Result {
@@ -117,6 +119,13 @@ async function recognize(image: Buffer): Promise<string> {
   const lines = (data.blocks ?? []).flatMap((block) =>
     block.paragraphs.flatMap((paragraph) => paragraph.lines),
   );
+  const isText = lines.some(({ words }) =>
+    words.some(
+      ({ text, confidence }) =>
+        confidence >= CONVINCING.confidence && CONVINCING.pattern.test(text),
+    ),
+  );
+  if (!isText) return "";
   return lines
     .map(({ words }) =>
       words
@@ -124,7 +133,7 @@ async function recognize(image: Buffer): Promise<string> {
         .map(({ text }) => text)
         .join(" "),
     )
-    .filter((line) => /\p{L}{2,}|\d/u.test(line))
+    .filter((line) => /\p{L}{2,}|\d{2,}/u.test(line))
     .join("\n");
 }
 

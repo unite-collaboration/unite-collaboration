@@ -45,8 +45,50 @@ export async function showableUrl(client: SyncClient, url: string): Promise<stri
   );
 }
 
+/** What people look for among files. */
+export const fileKinds = [
+  "Pictures",
+  "PDFs",
+  "Documents",
+  "Tables",
+  "Slides",
+  "Films",
+  "Sounds",
+  "Other",
+] as const;
+
+export function kindOfFile({
+  name,
+  mimeType,
+}: {
+  name: string;
+  mimeType: string;
+}): (typeof fileKinds)[number] {
+  if (mimeType.startsWith("image/")) return "Pictures";
+  if (mimeType.startsWith("video/")) return "Films";
+  if (mimeType.startsWith("audio/")) return "Sounds";
+  // Not every device knows the type of every file, but nearly every name ends with it.
+  const ending = /\.(\w+)$/.exec(name)?.[1]?.toLowerCase() ?? "";
+  if (mimeType === "application/pdf" || ending === "pdf") return "PDFs";
+  if (/sheet|excel|csv/.test(mimeType) || /^(xlsx?|ods|csv|numbers)$/.test(ending)) return "Tables";
+  if (/presentation|powerpoint/.test(mimeType) || /^(pptx?|odp|key)$/.test(ending)) return "Slides";
+  if (
+    /^text\/|word|opendocument\.text|rtf/.test(mimeType) ||
+    /^(docx?|odt|rtf|md|txt|pages)$/.test(ending)
+  ) {
+    return "Documents";
+  }
+  return "Other";
+}
+
+interface Preview {
+  url: string | undefined;
+  /** For the picture that shows it: the copy on this device can be broken. Then the server has it. */
+  onError: () => void;
+}
+
 /** A small picture of a file, once there is one. */
-export function usePreview({ id, data, content }: LocalEntity<"file">): string | undefined {
+export function usePreview({ id, data, content }: LocalEntity<"file">): Preview {
   const client = useSync();
   const [url, setUrl] = useState<string>();
   const ready = content?.preview ?? false;
@@ -65,7 +107,13 @@ export function usePreview({ id, data, content }: LocalEntity<"file">): string |
       active = false;
     };
   }, [client, id, ready, shown, data.mimeType]);
-  return url;
+  const onError = () => {
+    const fromServer = ready ? previewUrl(id) : undefined;
+    urls.delete(`preview:${id}`);
+    urls.delete(`content:${id}`);
+    setUrl(url === fromServer ? undefined : fromServer);
+  };
+  return { url, onError };
 }
 
 /** Shows the file in a new tab, or saves it if there is no connection. */

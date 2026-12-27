@@ -232,6 +232,13 @@
       "when": 1798359464712,
       "tag": "0032_loving_miracleman",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798363244858,
+      "tag": "0033_read_pictures_again",
+      "breakpoints": true
     }
   ]
 }

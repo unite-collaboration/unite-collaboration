@@ -89,6 +89,7 @@ marked open there is not decided.
   they take out what Postgres cannot store. `closedAt` follows the status by itself, see `closing.ts`.
 - Old versions in the history are never rewritten. `modernize` makes them fit when they are restored, and
   devices load everything anew by themselves when fields change (`dataShape`).
+- A `Blob` from IndexedDB is never stored again or shown as it is, only a copy of it: Safari breaks it (`readFile` in `packages/sync/src/store.ts`).
 - Presence belongs to an entity and a field, and to a `place`: the part of the app somebody has open, such as
   `finances`, which names no record. It looks the same everywhere: `Here`, a small circle with the face or icon and a ring in
   the colour of the person, orange for every agent. A face without a ring means whose something is. Only a cursor in a text has a

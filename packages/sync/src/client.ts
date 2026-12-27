@@ -422,11 +422,15 @@ export class SyncClient {
     const send = this.options.fetch ?? fetch;
     const response = await send(`${this.options.url}${url}`).catch(() => undefined);
     if (!response?.ok) return undefined;
-    const loaded = await response.blob();
-    const file = { key, blob: loaded, size: loaded.size, uploaded: true, usedAt: Date.now() };
-    await this.store.putFile(file);
+    const type = safeType(response.headers.get("content-type") ?? "");
+    const content = await response.arrayBuffer().catch(() => undefined);
+    if (!content) return undefined;
+    // Two of them: Safari can break one that is shown while it is being stored.
+    const blob = new Blob([content], { type });
+    const size = content.byteLength;
+    await this.store.putFile({ key, blob, size, uploaded: true, usedAt: Date.now() });
     await this.store.trimFiles(FILE_CACHE_BYTES);
-    return loaded;
+    return new Blob([content], { type });
   }
 
   /** Asks the server, and looks through what is on this device if there is no connection. */

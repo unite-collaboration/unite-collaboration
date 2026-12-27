@@ -75,6 +75,9 @@ export interface Snapshot {
   loaded: boolean;
 }
 
+/** Often enough to know what was not used for long. */
+const USE_NOTED_EVERY_MS = 24 * 60 * 60 * 1_000;
+
 const durable = { durability: "strict" } as const;
 
 /** Everything this device knows, in IndexedDB. Each method is one transaction. */
@@ -258,13 +261,32 @@ export class Store {
     await this.db.put("files", file);
   }
 
-  /** Notes the use, so that `trimFiles` keeps what somebody works with. */
+  /**
+   * Notes the use, so that `trimFiles` keeps what somebody works with.
+   *
+   * What comes out of the database must never be put back or shown as it is: in Safari it is only a pointer to a
+   * file, which breaks when it is saved again (https://bugs.webkit.org/show_bug.cgi?id=235687). A copy has no such
+   * tie. A broken one is removed, so that it is loaded anew.
+   */
   async readFile(key: string): Promise<LocalFile | undefined> {
+    const file = await this.db.get("files", key);
+    if (!file) return undefined;
+    const blob = await copyOf(file.blob);
+    if (!blob) {
+      if (file.uploaded) await this.db.delete("files", key);
+      return undefined;
+    }
+    const usedAt = Date.now();
+    if (usedAt - file.usedAt > USE_NOTED_EVERY_MS) await this.replaceFile(key, blob, { usedAt });
+    return { ...file, blob };
+  }
+
+  /** Only if it is still there: it may have been removed since it was read. */
+  private async replaceFile(key: string, blob: Blob, change: Partial<LocalFile>) {
     const tx = this.db.transaction("files", "readwrite");
-    const file = await tx.store.get(key);
-    if (file) void tx.store.put({ ...file, usedAt: Date.now() });
+    const current = await tx.store.get(key);
+    if (current) void tx.store.put({ ...current, ...change, blob });
     await tx.done;
-    return file;
   }
 
   async listFiles(): Promise<LocalFile[]> {
@@ -272,10 +294,11 @@ export class Store {
   }
 
   async markUploaded(key: string) {
-    const tx = this.db.transaction("files", "readwrite");
-    const file = await tx.store.get(key);
-    if (file) void tx.store.put({ ...file, uploaded: true });
-    await tx.done;
+    const file = await this.db.get("files", key);
+    const blob = file && (await copyOf(file.blob));
+    if (blob) await this.replaceFile(key, blob, { uploaded: true });
+    // The server has it by now, and this copy is broken.
+    else if (file) await this.db.delete("files", key);
   }
 
   /** Removes copies of files that are gone. What was not uploaded yet always stays. */
@@ -318,6 +341,13 @@ export class Store {
     this.db.close();
   }
 }
+
+/** Undefined if it cannot be read any more. */
+const copyOf = (blob: Blob): Promise<Blob | undefined> =>
+  blob.arrayBuffer().then(
+    (content) => new Blob([content], { type: blob.type }),
+    () => undefined,
+  );
 
 /**
  * Writing for hours without a connection should not leave thousands of changes behind. The result has
