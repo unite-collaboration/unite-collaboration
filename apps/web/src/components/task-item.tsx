@@ -8,14 +8,15 @@ import { useClient } from "@/hooks/use-sync";
 import { offerUndo } from "@/hooks/use-undo";
 import { lookOf, textTones } from "@/lib/choices";
 import { opensLink } from "@/lib/click";
-import { fieldOf, labelFor } from "@/lib/fields";
+import { type Field, fieldOf, labelFor } from "@/lib/fields";
 import { t } from "@/lib/i18n";
 import { hrefOf, titleOf } from "@/lib/links";
+import { readField } from "@/lib/lists";
 import { cn } from "@/lib/utils";
 import { Visitors } from "./presence";
 import { SwipeHint } from "./swipe-hint";
 import { TaskCount } from "./task-progress";
-import { Value } from "./value";
+import { PersonOf, Value } from "./value";
 
 interface TaskItemProps {
   task: LocalEntity<"task">;
@@ -69,7 +70,7 @@ export function TaskLink({ task, fields, drag }: Pick<TaskItemProps, "task" | "f
     >
       <span
         className={cn(
-          "wrap-anywhere mr-auto font-medium",
+          "wrap-anywhere mr-auto font-medium max-md:basis-full",
           task.data.status === "done" && "text-muted-foreground line-through",
         )}
       >
@@ -78,12 +79,29 @@ export function TaskLink({ task, fields, drag }: Pick<TaskItemProps, "task" | "f
       <Visitors id={task.id} />
       <TaskCount id={task.id} />
       {shown.map((field) => (
-        <span key={field.name} className="text-muted-foreground empty:hidden">
-          <Value entity={task as LocalEntity} field={field} />
-        </span>
+        <Fact key={field.name} task={task} field={field} />
       ))}
       {isWaiting && <Waiting task={task} />}
     </a>
+  );
+}
+
+/** On a phone it is all below the title, and a person is a face on the right, as on a card. */
+function Fact({ task, field }: Pick<TaskItemProps, "task"> & { field: Field }) {
+  const id = field.kind === "actor" ? String(readField(task as LocalEntity, field) ?? "") : "";
+  return (
+    <>
+      <span
+        className={cn("text-muted-foreground empty:hidden max-md:text-xs", id && "max-md:hidden")}
+      >
+        <Value entity={task as LocalEntity} field={field} />
+      </span>
+      {id && (
+        <span className="ml-auto md:hidden">
+          <PersonOf id={id} />
+        </span>
+      )}
+    </>
   );
 }
 
@@ -93,7 +111,7 @@ function Waiting({ task }: Pick<TaskItemProps, "task">) {
   const askOn = task.data.dueOn && fieldOf("task", "dueOn");
   const { tone, icon: Icon } = lookOf("status", "waiting");
   return (
-    <span className="text-muted-foreground">
+    <span className="text-muted-foreground max-md:text-xs">
       <span className={cn("inline-flex items-center gap-1 align-bottom", textTones[tone])}>
         {Icon && <Icon aria-hidden="true" className="size-3.5 shrink-0" />}
         {name ? t("waiting for {name}", { name }) : t("waiting")}

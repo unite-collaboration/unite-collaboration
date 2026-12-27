@@ -10,6 +10,7 @@ import { ChoiceFilter } from "@/components/filter-select";
 import { ImportHint } from "@/components/import-hint";
 import { Nothing } from "@/components/nothing";
 import { Page } from "@/components/page";
+import { ProjectCards } from "@/components/project-cards";
 import { RecentDocuments } from "@/components/recent-documents";
 import { RecordBoard } from "@/components/record-board";
 import { RecordTable } from "@/components/record-table";
@@ -23,7 +24,16 @@ import { useQuiet, useWeight } from "@/hooks/use-weight";
 import { fieldOf } from "@/lib/fields";
 import { t } from "@/lib/i18n";
 import { sectionOf } from "@/lib/links";
-import { arrange, boardOf, filterOf, type ListFilter, QUIET, viewsOf } from "@/lib/lists";
+import {
+  ALL,
+  arrange,
+  boardOf,
+  filterOf,
+  type ListFilter,
+  QUIET,
+  usualOf,
+  viewsOf,
+} from "@/lib/lists";
 import { type PlaceName, places } from "@/lib/navigation";
 import { setQuery, useAddress } from "@/lib/route";
 import { searchFor } from "@/lib/search";
@@ -78,7 +88,22 @@ export function RecordsPage({ type }: { type: EntityType }) {
   const isBoard = boardOf(type) !== undefined && !view;
   const isNowhere = find !== "" && entities.length === 0;
   const { sorted, sorting } = useSorting(type, entities);
+  const isCards = type === "project" && !view;
   const isOutline = type === "document" && !view;
+
+  const usual = !only && !find && usualOf(type);
+  // Nothing is left out without saying how much.
+  const others = usual ? everything.length - entities.length : 0;
+  const showOthers = others > 0 && (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="self-start"
+      onClick={() => setQuery({ only: ALL })}
+    >
+      {t("Show paused and finished ({n})", { n: others })}
+    </Button>
+  );
 
   return (
     <Page
@@ -119,6 +144,8 @@ export function RecordsPage({ type }: { type: EntityType }) {
         <RecordBoard type={type} entities={entities} search={search} />
       ) : isOutline && entities.length > 0 ? (
         <Documents entities={entities} depths={depths} search={search} isFound={find !== ""} />
+      ) : isCards && entities.length > 0 ? (
+        <ProjectCards projects={sorted} search={search} />
       ) : entities.length ? (
         <RecordTable
           type={type}
@@ -132,12 +159,13 @@ export function RecordsPage({ type }: { type: EntityType }) {
           icon={SearchXIcon}
           title={t("Nothing here")}
           action={
-            find && (
+            showOthers ||
+            (find && (
               <Button variant="outline" onClick={() => searchFor(find)}>
                 <SearchIcon data-icon="inline-start" />
                 {t("Search for “{text}” in everything", { text: find })}
               </Button>
-            )
+            ))
           }
         >
           {find
@@ -145,6 +173,7 @@ export function RecordsPage({ type }: { type: EntityType }) {
             : t("Nothing in this list matches what you are looking for.")}
         </Nothing>
       )}
+      {entities.length > 0 && showOthers}
     </Page>
   );
 }
@@ -195,7 +224,12 @@ function ListToolbar({ type, filter, sorting, isBoard, isTable }: ListToolbarPro
       >
         {/* A board shows every step next to the others. */}
         {hasChoice && (
-          <ChoiceFilter field={field} value={filter.only} onChange={(only) => setQuery({ only })} />
+          <ChoiceFilter
+            field={field}
+            value={filter.only}
+            onChange={(only) => setQuery({ only })}
+            usual={usualOf(type)?.title}
+          />
         )}
         <FilterField label={t("Name")}>
           {(id) => (

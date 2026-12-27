@@ -67,12 +67,23 @@ export function useTasks({ assigneeId, projectId, dueWithin }: TaskFilter, keeps
 /** What the filters can be set to. A person can also be chosen by id. */
 export interface TaskView {
   view: "board" | "days" | "table" | "given";
+  /** Empty for everyone. */
   who: string;
   when: "" | "today" | "week";
   project: string;
   /** Only for the table. A board shows them all. */
   status: string;
 }
+
+/** In the address, because without anything there it is the tasks of whoever looks. */
+const EVERYONE = "all";
+
+/**
+ * Whose tasks are shown if the address does not say it: one's own. With another filter, such as a project, it is everyone, and
+ * what somebody gave to others is never with them.
+ */
+const usualWho = ({ view, status, when, project }: Partial<TaskView>) =>
+  view === "given" || when || project || (view === "table" && status) ? "" : "me";
 
 const days = { "": undefined, today: 0, week: 7 };
 
@@ -83,12 +94,14 @@ export function useTaskView() {
   const when = params.get("when");
   const view = params.get("view");
   const current: TaskView = {
+    who: "",
     view: view === "table" || view === "days" || view === "given" ? view : "board",
-    who: params.get("who") ?? "",
     when: when === "today" || when === "week" ? when : "",
     project: params.get("project") ?? "",
     status: (params.get("view") === "table" && params.get("status")) || "",
   };
+  const who = params.get("who") ?? usualWho(current);
+  current.who = who === EVERYONE ? "" : who;
   const people: Record<string, string | null | undefined> = {
     "": undefined,
     me: rememberedActor()?.id,
@@ -105,15 +118,21 @@ export function useTaskView() {
     /** Belongs at the end of every link that should keep the filters. */
     search: searchOf(current),
     change: (changes: Partial<TaskView>) => {
-      navigate(`/tasks${searchOf({ ...current, ...changes })}`, { replace: true });
+      const next = { ...current, ...changes };
+      // Nothing that was given to others is with this person, and back on the other views they want to see their own again.
+      const isOther = (next.view === "given") !== (current.view === "given");
+      if (isOther && current.who === usualWho(current)) next.who = usualWho(next);
+      else if (isOther && next.view === "given" && next.who === "me") next.who = "";
+      navigate(`/tasks${searchOf(next)}`, { replace: true });
     },
   };
 }
 
-export function searchOf({ view, status, ...filters }: Partial<TaskView>) {
+export function searchOf({ view, status, who = "", ...filters }: Partial<TaskView>) {
   const params = new URLSearchParams();
   if (view && view !== "board") params.set("view", view);
   if (view === "table" && status) params.set("status", status);
   for (const [name, value] of Object.entries(filters)) if (value) params.set(name, value);
+  if (who !== usualWho({ view, status, ...filters })) params.set("who", who || EVERYONE);
   return params.size ? `?${params}` : "";
 }

@@ -41,7 +41,6 @@ export function FilterMenu({ count, onClear, children }: FilterMenuProps) {
   }
   return (
     <div className="ml-auto flex shrink-0 items-center gap-2">
-      <SavedViews />
       <Popover>
         <PopoverTrigger
           render={
@@ -62,6 +61,7 @@ export function FilterMenu({ count, onClear, children }: FilterMenuProps) {
         </PopoverTrigger>
         <PopoverContent align="end">
           <IsInMenu value={true}>{children}</IsInMenu>
+          <SavedViews isInMenu />
           {clear}
         </PopoverContent>
       </Popover>

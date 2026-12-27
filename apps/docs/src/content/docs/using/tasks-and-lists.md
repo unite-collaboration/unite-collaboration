@@ -57,9 +57,11 @@ A single task, with its subtasks, is copied by _Duplicate_ in its menu.
 Tasks are shown as a board, by date, as a table, or as what you have _given to others_: every open task that you or your Claude made for
 somebody else, by person. _By date_ has four parts: today and overdue, the next 7 days,
 later, and without a date. Nobody has to plan that by hand: on its day, a task is under today by itself. All of them can be limited to a person, a project, and what is due today
-or in the next 7 days, including everything overdue. The table can also show just one status. Point at a column and an empty card appears: click it and
+or in the next 7 days, including everything overdue. Until you choose somebody, you see your own tasks: choose _Everyone_ for all of them, or _Nobody yet_ for
+what nobody has taken on. The table can also show just one status. Point at a column and an empty card appears: click it and
 type. A task you add there gets the same person, project
-and day. What you finish today stays in sight until tomorrow.
+and day. What you finish today stays in sight until tomorrow. The board shows what was done in the last 14 days, and a button below it
+shows the rest.
 
 The filters are part of the address, so you can bookmark "My tasks, today" or send a view to someone. "My
 tasks" always means the person looking.
@@ -70,7 +72,10 @@ Every list with filters has its own.
 Within a list, tasks keep the order people give them, and new ones go to the end. The order is the same for
 everyone. Agents can move tasks, too.
 
-Projects, opportunities and proposals have a board as well. Drag a card to another column to change its status
+Projects are cards that show how far each one is, or a table. You see those that are planned or active. A button below them shows
+the others, and the filter narrows them down to any status.
+
+Opportunities and proposals have a board as well. Drag a card to another column to change its status
 or stage. On a phone, hold it for a moment before you move it. With the keyboard, press Space, move with the arrows, and
 press Space again; Escape puts it back.
 

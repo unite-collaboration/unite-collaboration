@@ -198,7 +198,11 @@ export function Page(props: PageProps) {
           </div>
         </div>
       )}
-      {foot && <div className="sticky bottom-0 z-10 mt-auto lg:hidden">{foot}</div>}
+      {foot && (
+        <div data-slot="page-foot" className="sticky bottom-0 z-10 mt-auto lg:hidden">
+          {foot}
+        </div>
+      )}
     </RecordMenuArea>
   );
 }

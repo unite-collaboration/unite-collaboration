@@ -1,6 +1,7 @@
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { t } from "@/lib/i18n";
+import { Sideways } from "./sideways";
 
 /** Above every list: which part of it is shown on the left, and how it is narrowed down on the right. */
 export const Toolbar = ({ children }: { children: ReactNode }) => (
@@ -35,20 +36,16 @@ export function Views({ views, current, onChange }: ViewsProps) {
     return () => observer.disconnect();
   }, [current]);
   return (
-    // Where there is too little room, they can be moved sideways.
-    <Tabs
-      ref={list}
-      value={current}
-      onValueChange={(id) => onChange(String(id))}
-      className="no-scrollbar min-w-0 overflow-x-auto"
-    >
-      <TabsList aria-label={t("View")} className="max-sm:*:px-1.5">
-        {views.map(({ id, title }) => (
-          <TabsTrigger key={id} value={id}>
-            {title}
-          </TabsTrigger>
-        ))}
-      </TabsList>
+    <Tabs value={current} onValueChange={(id) => onChange(String(id))} className="min-w-0">
+      <Sideways ref={list}>
+        <TabsList aria-label={t("View")} className="max-sm:*:px-1 max-sm:*:text-[0.8125rem]">
+          {views.map(({ id, title }) => (
+            <TabsTrigger key={id} value={id}>
+              {title}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Sideways>
     </Tabs>
   );
 }

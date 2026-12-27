@@ -26,7 +26,14 @@ import { navigate } from "@/lib/route";
 import { cn } from "@/lib/utils";
 
 /** What somebody looks at again and again, next to the filters it is made of. */
-export function SavedViews({ className }: { className?: string }) {
+export function SavedViews({
+  className,
+  isInMenu = false,
+}: {
+  className?: string;
+  /** On a phone, where it is among the filters and there is room for its name. */
+  isInMenu?: boolean;
+}) {
   const { views, current, canSave, save, rename, remove } = useSavedViews();
   const [naming, setNaming] = useState<LocalEntity<"view"> | "new">();
   // Without filters and without anything saved, there is nothing to do with it.
@@ -39,14 +46,18 @@ export function SavedViews({ className }: { className?: string }) {
           render={
             <Button
               variant="outline"
-              size={name ? "sm" : "icon-sm"}
+              size={name || isInMenu ? "sm" : "icon-sm"}
               aria-label={name ? t("Saved view: {title}", { title: name }) : t("Saved views")}
-              className={cn("max-lg:size-8 max-lg:px-0", className)}
+              className={cn(!isInMenu && "max-lg:size-8 max-lg:px-0", className)}
             />
           }
         >
           <BookmarkIcon className={cn(name && "fill-current")} />
-          {name && <span className="max-w-40 truncate max-lg:hidden">{name}</span>}
+          {isInMenu ? (
+            <span className="min-w-0 truncate">{name ?? t("Saved views")}</span>
+          ) : (
+            name && <span className="max-w-40 truncate max-lg:hidden">{name}</span>
+          )}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-56 max-w-80">
           {views.length > 0 && (

@@ -650,7 +650,31 @@
     0 0 0 1px color-mix(in oklab, var(--foreground) 5%, transparent),
     var(--shadow-2xl, 0 25px 50px -12px rgb(0 0 0 / 0.25));
 }
+/* One line, as high as a finger needs, which moves sideways only: all in it is as high as its buttons. */
+.bn-root.bn-root .bn-toolbar {
+  align-items: center;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+}
+.bn-root.bn-root .bn-toolbar [data-slot="select-trigger"] {
+  height: 2rem;
+  min-height: 0;
+  flex-shrink: 0;
+}
+@media (pointer: coarse) {
+  .bn-root.bn-root .bn-toolbar {
+    padding: 0.3125rem;
+  }
+  /* Above the keyboard, with some air, and without the comment that is written at the foot of the page. */
+  .bn-mobile-formatting-toolbar.bn-mobile-formatting-toolbar {
+    padding: 0 0.5rem 0.375rem;
+  }
+  :root:has(.bn-mobile-formatting-toolbar) [data-slot="page-foot"] {
+    visibility: hidden;
+  }
+}
 .bn-root.bn-root .bn-toolbar-button {
+  flex-shrink: 0;
   height: 2rem;
   min-width: 2rem;
   padding-inline: 0.5rem;
@@ -709,10 +733,9 @@
       --spacing: calc(0.125rem + 2.125px);
       font-size: var(--size);
     }
-    @media (width < 48rem) {
-      html {
-        font-size: calc(var(--size) * 1.06);
-      }
+    /* Below 16 px, iOS would zoom into the page as soon as somebody writes. */
+    [data-slot="command-input"] {
+      font-size: max(1rem, 16px);
     }
     /* What a finger can hit is 44 px high, however it looks. Here, so that whatever is placed somewhere stays there. */
     :is([data-slot="button"], [data-slot="select-trigger"], [data-slot="combobox-trigger"]) {

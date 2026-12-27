@@ -24,6 +24,9 @@ import { lookOf } from "@/lib/choices";
 import { fieldOf, nameOfOption } from "@/lib/fields";
 import { t } from "@/lib/i18n";
 
+/** How far back a board shows what is done. */
+const DONE_DAYS = 14;
+
 /** What there is to do: as a board to plan with, or as a table to work through. */
 export function TasksPage() {
   const { current, filter, search, change } = useTaskView();
@@ -50,6 +53,7 @@ export function TasksPage() {
             title: nameOfOption(status),
             entities: tasks.filter(({ data }) => data.status === status),
             look: lookOf("status", status),
+            days: status === "done" ? DONE_DAYS : undefined,
           }))}
           details={["parentId", "waitingFor", "dueOn", "projectId", "assigneeId"]}
           search={search}

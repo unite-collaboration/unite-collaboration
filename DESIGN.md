@@ -49,12 +49,15 @@ make something look different only on iOS.
 | A new record                           | `CreateDialog`. Only the title is needed. It asks before it throws away what was written                                    |
 | A short question                       | `AlertDialog`, only for what cannot be taken back. The button names the deed: _Delete account_                              |
 | Views and filters above a list         | `Toolbar`, `Views`, and `FilterField` in a `FilterMenu`: one button on a phone                                              |
+| Tabs that may be too wide              | `Sideways` around the `TabsList`: they move sideways, never up or down                                                      |
 | A list with its filters, to keep       | `SavedViews`: comes with every `FilterMenu`                                                                                 |
 | A table                                | `RecordTable` or `TableFrame`. On a phone it becomes a list, without a head                                                 |
+| Projects                               | `ProjectCards`, with how far each one is. Planned and active ones, the others are one click away                            |
 | A board                                | `useBoard`, with `+` in the head of each column                                                                             |
 | Invoices, income and expenses          | `MoneyList`, by when it is due. How sure money is: full, half, `striped`, see `certaintyFills`, for expenses `expenseFills` |
 | An overview by topic                   | `Topic`, `TopicPart`                                                                                                        |
 | A list of places or settings           | `MenuList`, `MenuEntry`                                                                                                     |
+| One more task, below others            | `AddTask`: the outline of the row it will become                                                                            |
 | Another record                         | `RecordBadge` or `Chip`, with the icon of its list in the colour of its status                                              |
 | Nothing there yet                      | `Nothing`: what will be here, and a button to make the first                                                                |
 | Something was done and is out of sight | `offerUndo`                                                                                                                 |
@@ -66,6 +69,10 @@ make something look different only on iOS.
 - A finger hits at least 44 × 44 px. `index.css` enlarges buttons, triggers and checkboxes around what people see. Anything you build without them needs
   at least 44 px itself, or an entry there. With a mouse, unite stays dense.
 - Sizes are in `rem`, never in `px`: text follows the size somebody has set on the device. No text below 11 px.
+- Tabs have to fit on a phone of 375 px in German without scrolling. Below 48rem their text is 0.8125rem.
+- A task looks the same on a phone in every view, as on its card: the title in full, below it small what there is to say, and the face of
+  whoever does it at the bottom right.
+- What is finished does not pile up: a board shows what was done in the last 14 days, and the number of the rest on a button.
 - When it gets narrow or text gets large, break lines and put labels above their fields. Never cut off an amount, a title in its own header, or a button.
   Badges and table cells may be cut, because the whole is one click away.
 - Inter for all text, Lucide for all icons, on every device, also in the native tabs (`Tab-…` in `Assets.xcassets`).

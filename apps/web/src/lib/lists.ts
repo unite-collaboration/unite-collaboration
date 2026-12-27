@@ -43,7 +43,6 @@ interface BoardOf {
 
 /** What goes through steps is a board first. */
 const boards: Partial<Record<EntityType, BoardOf>> = {
-  project: { by: "status", details: ["companyId", "dueOn", "ownerId"] },
   opportunity: { by: "stage", details: ["companyId", "amount", "closesOn", "ownerId"] },
   proposal: { by: "status", details: ["companyId", "validUntil"] },
 };
@@ -65,7 +64,11 @@ const boardAndTable = [
  * does not get in the way.
  */
 const views: { [T in EntityType]?: ViewOf<T>[] } = {
-  project: [...boardAndTable],
+  // A project rarely changes its status: how far it is says more than a column.
+  project: [
+    { id: "", title: t("Cards") },
+    { id: "table", title: t("Table") },
+  ],
   document: [
     { id: "", title: t("Outline") },
     { id: "table", title: t("Table") },
@@ -125,6 +128,15 @@ const filters: Partial<Record<EntityType, string>> = {
 };
 export const filterOf = (type: EntityType) => filters[type];
 
+/** What a list is narrowed down to until somebody says otherwise. A name is looked for in all of it. */
+const usual: Partial<Record<EntityType, { title: string; options: string[] }>> = {
+  project: { title: t("Planned and active"), options: ["planned", "active"] },
+};
+export const usualOf = (type: EntityType) => usual[type];
+
+/** In the address, for a list that would leave something out otherwise. */
+export const ALL = "all";
+
 type Compare = (a: LocalEntity, b: LocalEntity) => number;
 const by =
   <T extends EntityType>(read: (entity: LocalEntity<T>) => string): Compare =>
@@ -140,12 +152,17 @@ const byStep =
     stepOf(type, a) - stepOf(type, b) || next(a, b);
 
 function stepOf(type: EntityType, entity: LocalEntity) {
-  const field = fieldOf(type, boardOf(type)?.by ?? "");
+  const field = fieldOf(type, filterOf(type) ?? "");
   return field?.kind === "choice" ? field.options.indexOf(String(readField(entity, field))) : 0;
 }
 
+const projectRank = (project: LocalEntity) =>
+  ["active", "planned", "paused", "done"].indexOf((project as LocalEntity<"project">).data.status);
+const byProjectDay = by<"project">(({ data }) => data.dueOn ?? LAST);
+
 const orders: Partial<Record<EntityType, Compare>> = {
-  project: byStep("project", byTitle),
+  // What people work on comes before what is only planned.
+  project: (a, b) => projectRank(a) - projectRank(b) || byProjectDay(a, b) || byTitle(a, b),
   meeting: by<"meeting">(({ data }) => startOfMeeting(data) ?? LAST),
   goal: by<"goal">(({ data }) => data.targetOn ?? LAST),
   feedback: (a, b) => dateOfFeedback(b).localeCompare(dateOfFeedback(a)),
@@ -225,7 +242,8 @@ export function arrange(
   const isWanted = (entity: LocalEntity) => {
     if (shows && !shows(entity.data as never, today)) return false;
     const values = entity.data as unknown as Record<string, unknown>;
-    if (field && only && values[field] !== only) return false;
+    const wanted = only ? only !== ALL && [only] : !words.length && usualOf(type)?.options;
+    if (field && wanted && !wanted.includes(String(values[field]))) return false;
     const title = titleOf(entity).toLowerCase();
     return words.every((word) => title.includes(word));
   };

@@ -85,11 +85,13 @@ Im eigenen Menü sind das Konto, die Settings, der Trash und das Abmelden.
   auch wenn noch nichts geschrieben wurde. Am Telefon nacheinander. Jeder Tag
   beginnt mit einer Linie. Dateien, Antworten auf
   einzelne Nachrichten, Ändern und Löschen der eigenen.
-- **Tasks:** Board zum Planen, nach Datum für den Überblick, Tabelle zum Abarbeiten, und „Abgegeben“: was ich oder mein Claude für andere angelegt hat, nach Person. Was jemand anderes angelegt und ich nur weitergegeben habe, steht dort nicht. Was wann dran ist, folgt aus dem Datum, nie aus einem Status. Filter nach Person, Termin und Projekt, in der Tabelle auch nach Status. Filter sehen überall aus wie die Werte, nach denen sie filtern. In der
+- **Tasks:** Board zum Planen, nach Datum für den Überblick, Tabelle zum Abarbeiten, und „Abgegeben“: was ich oder mein Claude für andere angelegt hat, nach Person. Was jemand anderes angelegt und ich nur weitergegeben habe, steht dort nicht. Was wann dran ist, folgt aus dem Datum, nie aus einem Status. Filter nach Person, Termin und Projekt, in der Tabelle auch nach Status. Ohne Auswahl sieht jeder seine eigenen Aufgaben, unter „Abgegeben“ alle. „Erledigt“ zeigt am Board die letzten 14 Tage, der Rest ist einen Klick weiter. Am Telefon ist eine Aufgabe in jeder Ansicht gleich aufgebaut. Filter sehen überall aus wie die Werte, nach denen sie filtern. In der
   Spalte, auf die jemand zeigt, erscheint eine leere Karte zum Losschreiben. Eine Unteraufgabe steht nur für sich da, wo ihre
   Hauptaufgabe nicht zu sehen ist, und nach Datum und unter Today immer, wenn sie einen Tag hat. Dann steht die Hauptaufgabe
   daneben. Sonst sagt ein kleines „2/4“ an Aufgaben und Projekten, wie weit sie sind.
-- **Projects, Opportunities und Proposals:** Board nach Status oder Phase (am Telefon springt es beim Filtern zur ersten Spalte mit einem Treffer), mit der Summe je Spalte, wo es um
+- **Projects:** Karten mit Fortschritt, Firma, Termin und Person, daneben die Tabelle. Ein Projekt wechselt seinen Status selten,
+  deshalb kein Board. Gezeigt werden geplante und aktive, die übrigen sind einen Klick weiter.
+- **Opportunities und Proposals:** Board nach Phase oder Status (am Telefon beginnt es bei der ersten Spalte, in der etwas ist), mit der Summe je Spalte, wo es um
   Geld geht. Daneben dieselbe Tabelle wie überall.
 - **Listen** ohne Board zeigen zuerst, was offen ist; Erledigtes ist ein Reiter weiter. In der
   Tabelle ändert man nur Status oder Phase, alles andere auf der Seite des Eintrags. Jede Spalte sortiert.

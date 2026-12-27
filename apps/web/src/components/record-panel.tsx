@@ -13,6 +13,7 @@ import { Attachments } from "./attachments";
 import { Comments } from "./comments";
 import { Links } from "./links";
 import { RecordFields } from "./record-fields";
+import { Sideways } from "./sideways";
 
 interface RecordPanelProps {
   entity: LocalEntity;
@@ -45,25 +46,27 @@ export function RecordPanel(props: RecordPanelProps) {
   return (
     <aside aria-label={t("About {name}", { name: nameWithin(entity.type) })} className={className}>
       <Tabs value={open} onValueChange={(value) => show(String(value), isBeside)} className="gap-5">
-        <TabsList className="no-scrollbar w-full justify-start overflow-x-auto *:gap-1 *:px-1.5 max-sm:*:gap-0.5 max-sm:*:px-1 max-sm:*:text-xs">
-          <TabsTrigger value="details">{t("Details")}</TabsTrigger>
-          {canBeLinked(entity.type) && (
-            <TabsTrigger value="links">
-              <span className="flex-1">{t("Links")}</span>
-              <Count value={links.connections.length} />
+        <Sideways>
+          <TabsList className="w-max min-w-full justify-start *:gap-1 *:px-1.5 max-sm:*:gap-0.5 max-sm:*:px-1 max-sm:*:text-xs">
+            <TabsTrigger value="details">{t("Details")}</TabsTrigger>
+            {canBeLinked(entity.type) && (
+              <TabsTrigger value="links">
+                <span className="flex-1">{t("Links")}</span>
+                <Count value={links.connections.length} />
+              </TabsTrigger>
+            )}
+            <TabsTrigger value="comments">
+              <span className="flex-1">{t("Comments")}</span>
+              <Count value={comments} />
             </TabsTrigger>
-          )}
-          <TabsTrigger value="comments">
-            <span className="flex-1">{t("Comments")}</span>
-            <Count value={comments} />
-          </TabsTrigger>
-          {entity.type !== "file" && (
-            <TabsTrigger value="files">
-              <span className="flex-1">{t("Files")}</span>
-              <Count value={files} />
-            </TabsTrigger>
-          )}
-        </TabsList>
+            {entity.type !== "file" && (
+              <TabsTrigger value="files">
+                <span className="flex-1">{t("Files")}</span>
+                <Count value={files} />
+              </TabsTrigger>
+            )}
+          </TabsList>
+        </Sideways>
         <TabsContent value="details">
           <RecordFields entity={entity} />
         </TabsContent>

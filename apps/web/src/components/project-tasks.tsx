@@ -44,7 +44,7 @@ export function ProjectTasks({ project }: { project: LocalEntity }) {
           />
         </>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col items-start gap-2 *:[form]:w-full">
         <AddTask onAdd={add} />
         {/* Later on, it is in the menu. */}
         {tasks.length === 0 && hasOthers && (

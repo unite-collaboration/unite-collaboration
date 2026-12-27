@@ -1,7 +1,7 @@
 import type { EntityType } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
-import { type CSSProperties, memo, useState } from "react";
+import { type CSSProperties, memo } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -14,18 +14,18 @@ import {
 import type { Sorting } from "@/hooks/use-sorting";
 import { useSteady } from "@/hooks/use-steady";
 import { opensLink } from "@/lib/click";
-import { type Field, fieldOf, labelFor, titleFieldOf } from "@/lib/fields";
+import { type Field, fieldOf, labelFor, needsLabel, titleFieldOf } from "@/lib/fields";
 import { t } from "@/lib/i18n";
-import { hrefOf, titleOf, typeNames } from "@/lib/links";
+import { hrefOf, typeNames } from "@/lib/links";
 import { columnsOf, readField } from "@/lib/lists";
 import { cn } from "@/lib/utils";
 import { extraColumns } from "./extra-columns";
-import { FieldInput } from "./field-input";
-import { Live, Mark, Visitors } from "./presence";
+import { Live, Visitors } from "./presence";
 import { RecordTitle } from "./record-badge";
+import { StepCell } from "./step-cell";
 import { TableFrame } from "./table-frame";
 import { TaskCount } from "./task-progress";
-import { Plain, Value } from "./value";
+import { PersonOf, Value } from "./value";
 
 interface RecordTableProps {
   type: EntityType;
@@ -247,7 +247,7 @@ const Row = memo(function Row(props: RowProps) {
     <TableRow
       data-record={entity.id}
       {...opensLink}
-      className="group/row cursor-pointer @max-lg:flex @max-lg:flex-wrap @max-lg:items-center @max-lg:gap-x-4 @max-lg:px-3 @max-lg:py-2 @max-lg:before:order-1 @max-lg:before:basis-full"
+      className="group/row cursor-pointer @max-lg:flex @max-lg:flex-wrap @max-lg:items-center @max-lg:gap-x-3 @max-lg:gap-y-0.5 @max-lg:px-3 @max-lg:py-2 @max-lg:has-data-face:pr-13 @max-lg:relative @max-lg:before:order-1 @max-lg:before:basis-full"
     >
       <TableCell className="whitespace-normal py-1.5 @max-lg:min-w-0 @max-lg:flex-1 @max-lg:px-0 @max-lg:py-1">
         <span
@@ -263,11 +263,19 @@ const Row = memo(function Row(props: RowProps) {
               <RecordTitle entity={entity} />
             </Live>
           </a>
-          {(entity.type === "task" || entity.type === "project") && <TaskCount id={entity.id} />}
+          {(entity.type === "task" || entity.type === "project") && (
+            <TaskCount id={entity.id} className="@max-lg:hidden" />
+          )}
           <Visitors id={entity.id} except={columns.split(",")} />
           <MainTask entity={entity} />
         </span>
       </TableCell>
+      {(entity.type === "task" || entity.type === "project") && (
+        // Below the title, with everything else, as on a card.
+        <TableCell className="hidden p-0 empty:hidden @max-lg:order-3 @max-lg:block">
+          <TaskCount id={entity.id} />
+        </TableCell>
+      )}
       {extraCells(true)}
       {fieldsNamed(entity.type, columns).map((field) => (
         <TableCell
@@ -275,7 +283,9 @@ const Row = memo(function Row(props: RowProps) {
           className={cn(
             // Whatever is long must not push the list out of the screen.
             "py-1.5 @max-lg:max-w-full @max-lg:p-0",
-            field.kind !== "money" && "@max-lg:order-2",
+            field.kind !== "money" &&
+              "@max-lg:order-2 @max-lg:text-muted-foreground @max-lg:text-xs",
+            field.kind === "actor" && "@max-lg:absolute @max-lg:right-3 @max-lg:bottom-2.5",
             isEmpty(entity, field) && "@max-lg:hidden",
           )}
         >
@@ -309,6 +319,19 @@ function Cell({ entity, field, onStart, onFinish }: CellProps) {
   if (isStep(field)) {
     return <StepCell entity={entity} field={field} onStart={onStart} onFinish={onFinish} />;
   }
+  if (field.kind === "actor") {
+    // On a phone it is the face, at the same place as on a card.
+    return (
+      <>
+        <div className="truncate @max-lg:hidden">
+          <Value entity={entity} field={field} />
+        </div>
+        <span data-face="" className="block @lg:hidden">
+          <PersonOf id={String(readField(entity, field))} />
+        </span>
+      </>
+    );
+  }
   return (
     <div
       className={cn(
@@ -324,60 +347,13 @@ function Cell({ entity, field, onStart, onFinish }: CellProps) {
             "mr-1.5 text-muted-foreground",
             // What a waiting task has is not the deadline the column speaks of.
             labelFor(field, entity.data) === field.label && "@lg:hidden",
+            !needsLabel(field, entity.data) && "@max-lg:hidden",
           )}
         >
           {labelFor(field, entity.data)}
         </span>
       )}
       <Value entity={entity} field={field} />
-    </div>
-  );
-}
-
-/**
- * Becomes a list to choose from when it is clicked, so that a long table is not full of them. It lies on top
- * of the value, which keeps its place, so that nothing around it moves.
- */
-function StepCell({ entity, field, onStart, onFinish }: CellProps) {
-  const [isEditing, setEditing] = useState(false);
-  const start = () => {
-    onStart();
-    setEditing(true);
-  };
-  const end = () => {
-    onFinish();
-    setEditing(false);
-  };
-
-  return (
-    <div className="relative -mx-2">
-      <button
-        type="button"
-        onClick={start}
-        className={cn(
-          "block h-9 w-full cursor-pointer truncate rounded-lg px-2 text-left outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 @max-lg:h-8",
-          isEditing && "invisible",
-        )}
-      >
-        <span className="sr-only">
-          {t("Edit {field} of {title}", { field: field.label, title: titleOf(entity) })}:{" "}
-        </span>
-        <Plain entity={entity} field={field} value={readField(entity, field)} />
-      </button>
-      <Mark id={entity.id} field={field.name} />
-      {isEditing && (
-        // Where cells are only as wide as their value, there has to be room to choose.
-        <div className="absolute inset-y-0 left-0 z-10 w-full rounded-lg bg-background @max-lg:w-max @max-lg:min-w-36">
-          <FieldInput
-            entity={entity}
-            field={field}
-            onDone={end}
-            defaultOpen
-            // One less, because of the edge.
-            className="h-full w-full rounded-lg px-[7px] text-sm md:text-sm"
-          />
-        </div>
-      )}
     </div>
   );
 }

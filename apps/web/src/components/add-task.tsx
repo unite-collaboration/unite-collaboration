@@ -27,10 +27,10 @@ export function AddTask({ onAdd, label = t("Add task"), isLabelShown }: AddTaskP
   if (!isOpen) {
     return (
       <Button
-        variant="ghost"
-        size="sm"
+        variant="outline"
         aria-label={label}
-        className="justify-start self-start text-muted-foreground"
+        // The outline of the row it will become, as on a board.
+        className="h-11 w-full justify-start rounded-2xl border-muted-foreground/30 border-dashed bg-transparent px-4 text-muted-foreground"
         onClick={() => setIsOpen(true)}
       >
         <PlusIcon data-icon="inline-start" />
@@ -43,6 +43,7 @@ export function AddTask({ onAdd, label = t("Add task"), isLabelShown }: AddTaskP
       <Input
         ref={(element) => element?.focus()}
         name="title"
+        className="h-11 rounded-2xl px-4"
         aria-label={label}
         placeholder={t("What is there to do?")}
         maxLength={500}

@@ -22,6 +22,7 @@ import { useActors, useList } from "@/hooks/use-sync";
 import type { Field } from "@/lib/fields";
 import { language, locale, t } from "@/lib/i18n";
 import { titleOf } from "@/lib/links";
+import { ALL } from "@/lib/lists";
 import { cn } from "@/lib/utils";
 import { Choice } from "./choice";
 import { FilterField } from "./filter-menu";
@@ -158,21 +159,25 @@ interface ChoiceFilterProps {
   field: Field;
   value: string;
   onChange: (value: string) => void;
+  /** What is shown as long as nothing is chosen, if that is not everything. */
+  usual?: string | undefined;
   className?: string;
 }
 
 /** For a status and the like, in its colours. */
-export function ChoiceFilter({ field, ...props }: ChoiceFilterProps) {
+export function ChoiceFilter({ field, usual, ...props }: ChoiceFilterProps) {
   if (field.kind !== "choice") return null;
+  const all = t("{field}: all", { field: field.label });
+  const options: FilterOption[] = field.options.map((option) => ({
+    value: option,
+    label: option,
+    look: <Choice field={field.name} option={option} />,
+  }));
   return (
     <FilterSelect
       label={field.label}
-      all={t("{field}: all", { field: field.label })}
-      options={field.options.map((option) => ({
-        value: option,
-        label: option,
-        look: <Choice field={field.name} option={option} />,
-      }))}
+      all={usual ?? all}
+      options={usual ? [...options, { value: ALL, label: all }] : options}
       {...props}
     />
   );

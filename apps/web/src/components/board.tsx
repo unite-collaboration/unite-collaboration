@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Item, ItemContent, ItemFooter, ItemTitle } from "@/components/ui/item";
 import { useBoard } from "@/hooks/use-board";
 import { useAnnouncements, useDragSensors } from "@/hooks/use-drag";
+import { useToday } from "@/hooks/use-today";
 import { badgeTones, columnTones, type Look, textTones } from "@/lib/choices";
 import { type Field, fieldOf, isWorthShowing, labelFor, needsLabel } from "@/lib/fields";
 import { t } from "@/lib/i18n";
@@ -25,6 +26,7 @@ import { PersonOf, Value } from "./value";
 const STEP = 50;
 /** In pixels, what is left of a column that was scrolled to. */
 const GAP = 16;
+const DAY_MS = 86_400_000;
 
 interface BoardColumn {
   id: string;
@@ -33,6 +35,8 @@ interface BoardColumn {
   /** For example what everything in it is worth. */
   note?: string | undefined;
   entities: readonly LocalEntity[];
+  /** Where what is finished gathers: how many days back it is shown, until somebody asks for the rest. */
+  days?: number | undefined;
 }
 
 interface BoardProps {
@@ -50,12 +54,33 @@ interface BoardProps {
   addLabel: string;
 }
 
+interface RecentColumn extends BoardColumn {
+  /** How many were finished longer ago, and are not shown. */
+  older: number;
+}
+
+/** What was finished long ago would only be in the way. Nothing is hidden without saying how much. */
+function useRecent(all: BoardColumn[]) {
+  const [unfolded, setUnfolded] = useState<readonly string[]>([]);
+  const today = useToday();
+  const columns = all.map((column): RecentColumn => {
+    if (!column.days || unfolded.includes(column.id)) return { ...column, older: 0 };
+    const start = Date.parse(`${today}T00:00:00`) - column.days * DAY_MS;
+    const entities = column.entities.filter(
+      ({ data }) => !("closedAt" in data && data.closedAt && Date.parse(data.closedAt) < start),
+    );
+    return { ...column, entities, older: column.entities.length - entities.length };
+  });
+  return { columns, showOlder: (id: string) => setUnfolded((ids) => [...ids, id]) };
+}
+
 /**
  * Columns with cards that can be dragged with the mouse, a finger or the keyboard. Every column scrolls by
  * itself, so that its name always stays in sight. Where the next card would be, somebody can write one.
  */
 export function Board(props: BoardProps) {
-  const { columns, details, search = "", isOrdered = false, onMove, onAdd, addLabel } = props;
+  const { details, search = "", isOrdered = false, onMove, onAdd, addLabel } = props;
+  const { columns, showOlder } = useRecent(props.columns);
   const entities = useMemo(
     () => new Map(columns.flatMap((column) => column.entities.map((each) => [each.id, each]))),
     [columns],
@@ -65,14 +90,19 @@ export function Board(props: BoardProps) {
     isOrdered,
     onMove,
   });
-  // On a phone, only one column is in sight. What somebody looks for must not be in another one.
+  // On a phone, only one column is in sight. It must not be an empty one, when the board opens and with every other filter. After
+  // that, nothing moves by itself: somebody may be about to empty a column.
   const row = useRef<HTMLDivElement>(null);
-  const firstFull = search ? columns.findIndex((column) => column.entities.length > 0) : 0;
+  const shownFor = useRef<string>(undefined);
+  const firstFull = columns.findIndex((column) => column.entities.length > 0);
   useEffect(() => {
     const column = row.current?.children[firstFull] as HTMLElement | undefined;
-    if (!row.current || !column || row.current.scrollWidth <= row.current.clientWidth) return;
-    row.current.scrollTo({ left: firstFull ? column.offsetLeft - GAP : 0 });
-  }, [firstFull]);
+    if (!row.current || !column || shownFor.current === search) return;
+    shownFor.current = search;
+    if (row.current.scrollWidth <= row.current.clientWidth) return;
+    const isInSight = column.offsetLeft + column.offsetWidth <= row.current.clientWidth;
+    row.current.scrollTo({ left: isInSight ? 0 : column.offsetLeft - GAP });
+  }, [firstFull, search]);
   const names = details.join();
   const active = activeId === undefined ? undefined : entities.get(activeId);
   return (
@@ -100,6 +130,7 @@ export function Board(props: BoardProps) {
             isDragging={active !== undefined}
             onAdd={onAdd}
             addLabel={addLabel}
+            onOlder={showOlder}
           />
         ))}
       </div>
@@ -118,15 +149,18 @@ export function Board(props: BoardProps) {
 }
 
 interface ColumnProps extends Pick<BoardProps, "onAdd" | "addLabel"> {
-  column: BoardColumn;
+  column: RecentColumn;
   cards: LocalEntity[];
   details: string;
   search: string;
   isDragging: boolean;
+  onOlder: (columnId: string) => void;
 }
 
-function Column({ column, cards, details, search, isDragging, onAdd, addLabel }: ColumnProps) {
-  const { id, title, note, look } = column;
+function Column(props: ColumnProps) {
+  const { column, cards, details, search, isDragging, onAdd, addLabel, onOlder } = props;
+  const { id, title, look, days, older } = column;
+  const note = column.note ?? (older > 0 && days ? t("Last {n} days", { n: days }) : undefined);
   const Icon = look.icon;
   const [count, setCount] = useState(STEP);
   const { setNodeRef, isOver } = useDroppable({ id });
@@ -175,6 +209,11 @@ function Column({ column, cards, details, search, isDragging, onAdd, addLabel }:
           {cards.length > count && (
             <Button variant="ghost" size="sm" onClick={() => setCount(count + STEP)}>
               {t("Show more ({n})", { n: cards.length - count })}
+            </Button>
+          )}
+          {cards.length <= count && older > 0 && (
+            <Button variant="ghost" size="sm" onClick={() => onOlder(id)}>
+              {t("Show older ({n})", { n: older })}
             </Button>
           )}
           {!isDragging && (
