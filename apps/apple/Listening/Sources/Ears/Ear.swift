@@ -13,6 +13,8 @@ private struct Own<Value>: @unchecked Sendable {
 public actor Ear: Listener, Writer {
   private let isReady: @Sendable () -> Bool
   private let onBroken: @Sendable () -> Void
+  /// Another model that writes down what was said, to compare it.
+  private var instead: (@Sendable (URL) async throws -> [Word])?
   private var speech: AsrManager?
   private var letGo: Task<Void, Never>?
   private let log = Logger(subsystem: "unite", category: "ear")
@@ -20,12 +22,14 @@ public actor Ear: Listener, Writer {
   public init(_ models: Models) {
     isReady = { Models.areHere }
     onBroken = { Task { @MainActor in models.broken() } }
+    instead = nil
   }
 
   /// For the tests, which load them by themselves.
-  init() {
+  init(instead: (@Sendable (URL) async throws -> [Word])? = nil) {
     isReady = { true }
     onBroken = {}
+    self.instead = instead
   }
 
   // MARK: Dictation
@@ -117,6 +121,7 @@ public actor Ear: Listener, Writer {
   private func words(in url: URL) async throws -> [Word] {
     let reader = try SoundReader(url)
     guard Self.isAnything(reader.loudness()) else { return [] }
+    if let instead { return Turns.trimmed(try await instead(url)) }
     let speech = try await loadSpeech()
     var state = try TdtDecoderState(decoderLayers: await speech.decoderLayerCount)
     let result =

@@ -5,7 +5,7 @@ name: Listening
 on:
   workflow_dispatch:
   push:
-    branches-ignore: [app-results]
+    branches-ignore: [app-results, claude/compare-speech-models]
     paths:
       - .github/workflows/listening.yml
       - apps/apple/Listening/**

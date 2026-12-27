@@ -1,0 +1,45 @@
+# Compares models for German meetings with two or three people. Only on this branch.
+name: Candidates
+
+on:
+  push:
+    branches: [claude/compare-speech-models]
+    paths: [apps/apple/Listening/**, apps/apple/scripts/candidates.py, .github/workflows/candidates.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: candidates
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    runs-on: macos-26
+    timeout-minutes: 180
+    env:
+      VOICES: ${{ github.workspace }}/.voices
+      CANDIDATES: ${{ github.workspace }}/.candidates
+      RESULTS: ${{ github.workspace }}/results.jsonl
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v5
+        with:
+          path: ~/Library/Application Support/FluidAudio
+          key: candidates-0.18.8
+          restore-keys: models-0.18.8
+      - uses: actions/cache@v5
+        with:
+          path: .candidates
+          key: candidates-${{ hashFiles('apps/apple/scripts/candidates.py') }}
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/python"
+          "$RUNNER_TEMP/python/bin/pip" install --quiet pyarrow soundfile
+          "$RUNNER_TEMP/python/bin/python" apps/apple/scripts/candidates.py "$CANDIDATES"
+      - run: swift build --package-path apps/apple/Listening --build-tests
+      - run: swift test --package-path apps/apple/Listening --skip-build --filter CandidateTests
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: candidates
+          path: results.jsonl

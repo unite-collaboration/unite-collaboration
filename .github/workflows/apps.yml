@@ -11,7 +11,7 @@ on:
         options: [all, mac, iphone, ipad]
         default: all
   push:
-    branches-ignore: [app-results]
+    branches-ignore: [app-results, claude/compare-speech-models]
     paths:
       - .github/workflows/apps.yml
       - apps/apple/**
