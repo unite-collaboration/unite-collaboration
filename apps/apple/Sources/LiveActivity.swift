@@ -15,7 +15,7 @@
     func begin(_ recorder: Recorder, link: @escaping @MainActor (Recording) -> URL?) {
       self.link = link
       // The app was ended in the middle of a meeting.
-      for old in Activity<RecordingAttributes>.activities { Task { await old.end(nil, dismissalPolicy: .immediate) } }
+      for old in Activity<RecordingAttributes>.activities { Self.end(old.id, after: nil) }
       follow(recorder)
     }
 
@@ -50,7 +50,11 @@
     private func show(_ state: RecordingAttributes.ContentState) {
       let content = ActivityContent(state: state, staleDate: nil)
       if let activity {
-        inOrder { await activity.update(content) }
+        let (id, before) = (activity.id, last)
+        last = Task.detached {
+          await before?.value
+          for one in Activity<RecordingAttributes>.activities where one.id == id { await one.update(content) }
+        }
       } else {
         // Without the permission there is none, and the recording goes on.
         activity = try? Activity.request(attributes: RecordingAttributes(), content: content)
@@ -61,14 +65,15 @@
       shown = nil
       guard let activity else { return }
       self.activity = nil
-      inOrder { await activity.end(nil, dismissalPolicy: .immediate) }
+      last = Self.end(activity.id, after: last)
     }
 
-    private func inOrder(_ work: @escaping @Sendable () async -> Void) {
-      let before = last
-      last = Task {
+    /// One after the other, or the last change could come first.
+    @discardableResult
+    private static func end(_ id: String, after before: Task<Void, Never>?) -> Task<Void, Never> {
+      Task.detached {
         await before?.value
-        await work()
+        for one in Activity<RecordingAttributes>.activities where one.id == id { await one.end(nil, dismissalPolicy: .immediate) }
       }
     }
   }

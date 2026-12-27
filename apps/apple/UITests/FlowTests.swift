@@ -234,6 +234,10 @@ final class FlowTests: XCTestCase {
     XCTAssert(end.waitForExistence(timeout: 20), "It does not record")
     RunLoop.current.run(until: .now + 5)
     picture("recording")
+    #if os(macOS)
+      pointAtIsland()
+      picture("pointing at the island")
+    #endif
     #if os(iOS)
       XCUIDevice.shared.press(.home)
       RunLoop.current.run(until: .now + 3)
@@ -260,13 +264,48 @@ final class FlowTests: XCTestCase {
     press(app.webViews.buttons.matching(named("End the recording")).firstMatch)
     picture("after the recording")
     follow("/meetings/\(meeting)?part=transcript")
-    let said = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS 'brochure' OR value CONTAINS 'brochure'")).firstMatch
+    let said = app.webViews.staticTexts.matching(named("The brochure goes to the printer on Thursday.")).firstMatch
     XCTAssert(said.waitForExistence(timeout: 60), "There is no transcript")
     picture("transcript")
-    press(app.webViews.buttons.matching(named("Person 1", "CONTAINS")).firstMatch)
+    #if os(macOS)
+      press(app.webViews.popUpButtons.matching(NSPredicate(format: "title CONTAINS 'Person 1'")).firstMatch)
+    #else
+      press(app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Person 1'")).firstMatch)
+    #endif
     RunLoop.current.run(until: .now + 2)
     picture("who is that")
+    #if os(macOS)
+      goOn(with: meeting)
+    #endif
   }
+
+  #if os(macOS)
+    /// The same meeting later, on a Mac with a camera in its screen.
+    private func goOn(with meeting: String) {
+      app.terminate()
+      app.launchArguments.append("--camera")
+      app.launch()
+      waitForPage(of: "Mira")
+      follow("/meetings/\(meeting)?part=transcript")
+      press(app.webViews.buttons.matching(named("Record more")).firstMatch)
+      let end = app.webViews.buttons.matching(named("End the recording")).firstMatch
+      XCTAssert(end.waitForExistence(timeout: 20), "It does not record again")
+      RunLoop.current.run(until: .now + 2)
+      picture("recording around the camera")
+      pointAtIsland()
+      picture("pointing at the camera")
+      press(end)
+      XCTAssert(app.webViews.staticTexts.matching(named("6 utterances")).firstMatch.waitForExistence(timeout: 60), "Nothing was added")
+      picture("transcript of both parts")
+    }
+
+    private func pointAtIsland() {
+      app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+        .withOffset(CGVector(dx: XCUIScreen.main.screenshot().image.size.width / 2 - app.windows.firstMatch.frame.minX, dy: 12 - app.windows.firstMatch.frame.minY))
+        .hover()
+      RunLoop.current.run(until: .now + 1)
+    }
+  #endif
 
   private func assignTask(_ title: String, to name: String) async throws {
     try await create("task", UUID().uuidString.lowercased()) { actors in

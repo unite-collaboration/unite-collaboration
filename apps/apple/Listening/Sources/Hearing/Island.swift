@@ -19,7 +19,7 @@ public struct Island: Equatable, Sendable {
     case note(Note)
   }
 
-  /// The camera housing of the screen. `nil` on a screen without one: there, it floats below the menu bar.
+  /// The camera housing of the screen. `nil` on a screen without one: there, it hangs in the menu bar.
   public struct Housing: Equatable, Sendable {
     public var width: Double
     public var height: Double
@@ -52,13 +52,14 @@ public struct Island: Equatable, Sendable {
   }
 
   /// Nothing is ever behind the camera: at its sides there is room for one thing each, below it for the rest.
-  public static func size(of content: Content, around housing: Housing?) -> Size {
+  /// - Parameter bar: how high the menu bar is. Without a camera, it covers nothing below it unless somebody asks for more.
+  public static func size(of content: Content, around housing: Housing?, bar: Double = 24) -> Size {
     guard let housing else {
       switch content {
       case .nothing: return Size(width: 0, height: 0)
-      case .meeting(_, let isOpen): return isOpen ? Size(width: 340, height: 92) : Size(width: 132, height: 32)
-      case .dictation: return Size(width: 200, height: 40)
-      case .note: return Size(width: 340, height: 40)
+      case .meeting(_, let isOpen): return isOpen ? Size(width: 340, height: bar + 60) : Size(width: 150, height: bar)
+      case .dictation: return Size(width: 200, height: bar + 16)
+      case .note: return Size(width: 340, height: bar + 16)
       }
     }
     let side = 58.0

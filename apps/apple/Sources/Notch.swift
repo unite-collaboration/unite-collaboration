@@ -5,13 +5,14 @@
   import SwiftUI
 
   /// Shows around the camera of a Mac that the app listens, in front of every app: the Dynamic Island of an iPhone, for a Mac. On a
-  /// screen without a camera it floats below the menu bar. What it shows and how large it is, `Island` decides.
+  /// screen without a camera it hangs in the menu bar at the same place. What it shows and how large it is, `Island` decides.
   @MainActor
   @Observable
   final class Notch {
     let recorder: Recorder
     let dictation: Dictation
     fileprivate(set) var housing: Island.Housing?
+    fileprivate var bar = 24.0
     fileprivate var isPointedAt = false
     private(set) var note: Island.Note?
     @ObservationIgnored var onOpen: () -> Void = {}
@@ -90,14 +91,18 @@
 
     private func frame(for content: Island.Content) -> NSRect {
       guard let screen else { return .zero }
-      let size = Island.size(of: content, around: housing)
-      // Below the menu bar, also while an app in full screen hides it.
-      let top = housing == nil ? screen.frame.maxY - max(24, NSStatusBar.system.thickness) - 8 : screen.frame.maxY
-      return NSRect(x: screen.frame.midX - size.width / 2, y: top - size.height, width: size.width, height: size.height)
+      let size = Island.size(of: content, around: housing, bar: bar)
+      return NSRect(x: screen.frame.midX - size.width / 2, y: screen.frame.maxY - size.height, width: size.width, height: size.height)
     }
 
     private func makePanel() -> NSPanel {
+      // An app in full screen hides it, and it is as high as ever.
+      bar = max(24, NSStatusBar.system.thickness, screen.map { $0.frame.maxY - $0.visibleFrame.maxY } ?? 0)
       housing = screen.flatMap { screen in
+        #if DEBUG
+          // For the pictures: no computer at GitHub has a camera.
+          if CommandLine.arguments.contains("--camera") { return Island.Housing(width: 185, height: 32) }
+        #endif
         guard screen.safeAreaInsets.top > 0, let left = screen.auxiliaryTopLeftArea, let right = screen.auxiliaryTopRightArea
         else { return nil }
         return Island.Housing(width: screen.frame.width - left.width - right.width, height: screen.safeAreaInsets.top)
@@ -142,8 +147,8 @@
     private var content: Island.Content { isThere ? notch.content : .nothing }
 
     var body: some View {
-      let size = Island.size(of: content, around: notch.housing)
-      let shape = NotchShape(isHanging: notch.housing != nil, isLarge: size.height > (notch.housing?.height ?? 0) + 20)
+      let size = Island.size(of: content, around: notch.housing, bar: notch.bar)
+      let shape = NotchShape(isLarge: size.height > (notch.housing?.height ?? notch.bar) + 20)
       ZStack(alignment: .top) {
         shape.fill(.black)
         inside
@@ -219,7 +224,7 @@
       }
       .font(.system(size: 12, weight: .semibold))
       .padding(.horizontal, 14)
-      .frame(height: notch.housing?.height ?? 32)
+      .frame(height: notch.housing?.height ?? notch.bar)
     }
 
     private func details(isPaused: Bool) -> some View {
@@ -303,13 +308,9 @@
 
   /// Grows out of the upper edge, with round corners to both sides as the camera housing has them.
   private struct NotchShape: Shape {
-    var isHanging: Bool
     var isLarge: Bool
 
     func path(in rect: CGRect) -> Path {
-      guard isHanging else {
-        return Path(roundedRect: rect, cornerRadius: isLarge && rect.height > 60 ? 24 : rect.height / 2, style: .continuous)
-      }
       let top = 6.0
       let bottom = min(isLarge ? 20 : 10, rect.height / 2)
       var path = Path()

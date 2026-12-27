@@ -39,7 +39,7 @@ Accounts share nothing. Each has its own copy of its workspace, and no server le
 ## Dictate on a Mac
 
 Press ⌃⌥D in any app, speak, and press it again: what you said is written where the cursor is, without _um_ and _uh_. Or hold the keys while you speak. Esc throws it away.
-The Mac shows around its camera that it listens.
+The Mac shows at the top of the screen that it listens.
 
 To type into other apps, unite needs the permission _Accessibility_, which the system asks for the first time. Without it, the text is in the clipboard. Choose other keys, or turn it off,
 under _Settings_, _Recording_. Nothing of it leaves the Mac or is kept.

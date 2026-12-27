@@ -63,7 +63,7 @@ Record only if everybody agrees. In many countries, anything else is forbidden.
 - **In one room**, up to eight people are told apart. Put the device in the middle. If somebody plugs in another microphone, the recording goes on with that one.
 - **Online**, a Mac hears both you and what the others say, in every program and with or without headphones. The system asks for that once. An iPhone or iPad hears
   the others only if they come out of a loudspeaker, because Apple lets no app listen to another one.
-- **Meanwhile**, you can do anything else. A Mac shows the recording around its camera: point at it to pause or end it. An iPhone shows it in the Dynamic Island and
+- **Meanwhile**, you can do anything else. A Mac shows the recording around its camera, or in the middle of the menu bar if it has none: point at it to pause or end it. An iPhone shows it in the Dynamic Island and
   on the lock screen. During a call it pauses, and goes on afterwards.
 - **Later**, also after hours or days, _Record more_ in the same meeting continues its transcript. Whoever spoke before keeps their name, as long as it is the same device
   that listens. The arrow above the transcript adds another part as a file.
