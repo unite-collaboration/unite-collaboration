@@ -111,6 +111,7 @@ export class SyncClient {
   private socket: WebSocket | undefined;
   private focus: Focus | null = null;
   private place: string | null = null;
+  private hasOpened = false;
   private isAway = false;
   private settleTimer: ReturnType<typeof setTimeout> | undefined;
   private idleTimer: ReturnType<typeof setTimeout> | undefined;
@@ -566,6 +567,13 @@ export class SyncClient {
     this.settle();
   }
 
+  /** Whether this person has the page of a record open, and has not only picked it in a list. */
+  setOpened(hasOpened: boolean) {
+    if (hasOpened === this.hasOpened) return;
+    this.hasOpened = hasOpened;
+    this.settle();
+  }
+
   /** The part of the app this person has open, by its name in the address. */
   setPlace(place: string | null) {
     if (place === this.place) return;
@@ -1013,7 +1021,8 @@ export class SyncClient {
   private sendFocus() {
     if (this.ownSessionId && this.socket?.readyState === WebSocket.OPEN) {
       const [focus, place] = this.isAway ? [null, null] : [this.focus, this.place];
-      this.socket.send(JSON.stringify({ event: "focus", data: focus }));
+      const data = focus && this.hasOpened ? { ...focus, isOpen: true } : focus;
+      this.socket.send(JSON.stringify({ event: "focus", data }));
       this.socket.send(JSON.stringify({ event: "place", data: place }));
     }
   }

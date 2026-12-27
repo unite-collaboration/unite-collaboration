@@ -15,6 +15,8 @@ so does signing out, which asks first.
 
 Files are uploaded on their own, after everything else, so a large one holds nothing up.
 
+The [apps for Apple devices](/docs/using/apps/#without-a-connection) can do all of this, too.
+
 ## Conflicts
 
 Changes are merged per field. If Anna changes the title and Ben the status, both stay. If both change

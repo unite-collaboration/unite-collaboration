@@ -21,7 +21,7 @@ description: From an opportunity to a proposal, to an invoice that holds up, to 
 - **Who has a say** lists the people at the customer: who speaks for you (`champion`), who signs (`decider`), who is
   against it (`blocker`) and who will work with it (`user`). One person can be several of these.
 - **Proposals** are listed on the page of an opportunity, and _New proposal_ makes one that knows the company and the contact.
-- **Won?** unite offers to start the project, with the company, the contact and the person responsible. From then on, each
+- **Won?** It counts as fixed income at once. unite offers to plan when it will be paid, and to start the project, with the company, the contact and the person responsible. From then on, each
   leads to the other.
 - **The page of a company or a contact** begins with what is going on: projects, open opportunities, proposals, and what has not been
   paid yet. The latest comment and what they said last are there, too, so that one look is enough before a call.
@@ -42,8 +42,11 @@ description: From an opportunity to a proposal, to an invoice that holds up, to 
   items before tax.
 - **What is charged every month,** quarter or year has a total of its own, below what is charged once. The two are never added up,
   because nobody knows for how long it goes on.
+- **As a PDF:** _PDF_ at the top of a proposal shows what the customer gets, and saves it: the text, the line items, and a total for what is charged once
+  and for each rhythm. It is in German for customers in Austria, Germany, Switzerland and Liechtenstein, otherwise in English. Pictures and files in the text
+  are left out.
 - **At most** is for what is charged by what is really used: 50 € per interview, 60 expected, at most 100. The total
-  counts what is expected. You find it behind the button at the end of a line item.
+  counts what is expected. You find it behind the pencil at the end of a line item, with everything else about it.
 
 ## Income and expenses
 
@@ -83,7 +86,7 @@ says what, and you can fill it in right there. unite looks for what Austrian law
 **Issue invoice** gives it the next number and today's date. From then on it cannot be changed or deleted, and unite keeps it for seven years after the one
 it is from. Numbers have no gaps, because only the server gives them. If something was wrong, _Cancel invoice_ in the menu makes a second one that takes it back.
 
-- **The PDF** can be read by people and programs: the electronic invoice (EN 16931, known as ZUGFeRD or Factur-X) is inside the file. You send it
+- **The PDF** is behind _PDF_ at the top, also as a preview before you issue it. It can be read by people and programs: the electronic invoice (EN 16931, known as ZUGFeRD or Factur-X) is inside the file. You send it
   yourself and mark it as sent.
 - **In advance:** charge 30 or 50 % of a proposal before you begin. The final invoice deducts it, with its tax.
 - **In parts:** enter each payment as it arrives. When all of it is there, the invoice is paid.
@@ -114,7 +117,7 @@ to keep.
 | Word          | What it is                                                                                                     |
 | ------------- | -------------------------------------------------------------------------------------------------------------- |
 | **Received**  | Money that has arrived                                                                                         |
-| **Fixed**     | Issued invoices, and what was agreed on: planned income that is certain                                        |
+| **Fixed**     | Issued invoices, what was won or accepted, and planned income that is certain                                  |
 | **Potential** | Open opportunities, proposals nobody has answered, income that is not certain, and drafts nobody has agreed to |
 | **Expenses**  | What was paid and what will have to be, with every date of what comes again, and forecasts                     |
 
@@ -123,6 +126,7 @@ to keep.
 - **Potential is weighted:** 10,000 € at 25 % count as 2,500 €. What it would be in full is written next to it. An opportunity and its
   proposal count only once.
 - **What has no day yet** counts in the sums but in no month, and the page says how much that is.
-- **What was won and is neither charged nor planned** would be missing. The page names it.
+- **What was won or accepted** counts as fixed at once, until its invoice or planned income takes its place. The page names what has neither,
+  and _Plan the income_ on the page of the opportunity makes one.
 
 There is no bank balance to keep up to date. All amounts have one currency, which is in the settings.

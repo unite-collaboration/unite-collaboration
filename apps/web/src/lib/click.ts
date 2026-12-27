@@ -1,4 +1,4 @@
-import type { MouseEvent } from "react";
+import type { MouseEvent, TouchEvent } from "react";
 
 const CONTROLS =
   "a, button, input, textarea, select, label, [role='button'], [role='combobox'], [contenteditable]";
@@ -43,5 +43,35 @@ export const opensLink = {
   },
   onAuxClick: (event: MouseEvent<HTMLElement>) => {
     if (event.button === 1 && isForAll(event)) follow(event, true);
+  },
+};
+
+/** Longer than that opens the menu, and further than that scrolls. */
+const TAP = { ms: 400, px: 10 };
+let tap: { link: HTMLElement; at: number; x: number; y: number } | undefined;
+
+/**
+ * Around a text that can be written in: a finger opens a record named there with one tap. Without it, iOS takes the first one for
+ * the text, to put the cursor there and to show the keyboard, and only the second one reaches the link.
+ */
+export const opensRecordsAtOnce = {
+  onTouchStartCapture: ({ target, touches, timeStamp }: TouchEvent) => {
+    const link = (target as Element).closest<HTMLElement>("a.mention");
+    const touch = touches[0];
+    tap =
+      link && touch && touches.length === 1
+        ? { link, at: timeStamp, x: touch.clientX, y: touch.clientY }
+        : undefined;
+  },
+  onTouchEndCapture: (event: TouchEvent) => {
+    const touch = event.changedTouches[0];
+    const begun = tap;
+    tap = undefined;
+    if (!begun || !touch || event.timeStamp - begun.at > TAP.ms) return;
+    if (Math.hypot(touch.clientX - begun.x, touch.clientY - begun.y) > TAP.px) return;
+    // Neither the text nor a click after it hears of this one.
+    event.preventDefault();
+    event.stopPropagation();
+    begun.link.click();
   },
 };

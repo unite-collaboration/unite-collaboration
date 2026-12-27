@@ -50,12 +50,12 @@ export function InboxPage() {
       </Toolbar>
       {view === "done" && listed.length === 0 && (
         <Nothing icon={CheckCheckIcon} title={t("Nothing done yet")}>
-          {t("What you tick off is here for 30 days, and can be put back.")}
+          {t("Done in the last 30 days.")}
         </Nothing>
       )}
       {view === "open" && listed.length === 0 && (
         <Nothing icon={InboxIcon} title={t("Nothing new")}>
-          {t("Here you find out when somebody mentions you, assigns you a task or answers you.")}
+          {t("Mentions, tasks and answers for you.")}
         </Nothing>
       )}
       {groups.map(({ title, news }) => (

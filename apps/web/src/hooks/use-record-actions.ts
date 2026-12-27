@@ -1,4 +1,11 @@
-import { type Actor, addDays, canAssignTo, displayName, type EntityType } from "@unite/contracts";
+import {
+  type Actor,
+  addDays,
+  canAssignTo,
+  displayName,
+  type EntityType,
+  inWords,
+} from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import {
   BanIcon,
@@ -224,7 +231,7 @@ export function useRecordActions(
       },
     };
     if (isText) {
-      const text = (entity.data as { body: string }).body;
+      const text = inWords((entity.data as { body: string }).body);
       return [
         text
           ? [

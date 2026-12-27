@@ -44,7 +44,7 @@ interface PageProps {
    * Between the sidebar and the page, for what there is to choose from. Not on a phone. Its title is that of the
    * place, so the page beside it only says what was chosen.
    */
-  bar?: { title: string; content: ReactNode };
+  bar?: { title: string; content: ReactNode; action?: ReactNode };
   /** On the right, for what is worth knowing about it. */
   panel?: ReactNode;
   /** At the bottom of the screen, wherever somebody is on the page. Only where the panel is below. */
@@ -73,7 +73,7 @@ export function Page(props: PageProps) {
   const { section, id } = useAddress();
   const isTop = isTab(section) && !id && !parents.length;
   // On a phone, where the sidebar would be.
-  const above = tabOf(section, id);
+  const above = tabOf(section);
   const isScrolled = useIsScrolled();
   const isBelowHeader = useIsBelowHeader();
   const parent = isTop
@@ -91,7 +91,8 @@ export function Page(props: PageProps) {
           <div className="sticky top-0 flex h-svh flex-col pt-(--top)">
             <div data-bar="" className="app-drag flex h-16 shrink-0 items-center gap-2 px-4">
               <FoldSidebar />
-              <h2 className="truncate text-sm">{bar.title}</h2>
+              <h2 className="min-w-0 flex-1 truncate text-sm">{bar.title}</h2>
+              {bar.action}
             </div>
             {bar.content}
           </div>
@@ -267,7 +268,13 @@ function Present({ recordId }: { recordId: string | undefined }) {
   const people = usePeopleHere(recordId);
   return (
     <section aria-label={t("Here right now")} className="flex shrink-0 empty:hidden">
-      <Circles present={people} size="default" max={3} className="max-sm:*:nth-[n+2]:hidden" />
+      <Circles
+        present={people}
+        size="default"
+        max={3}
+        canFollow
+        className="max-sm:*:nth-[n+2]:hidden"
+      />
     </section>
   );
 }

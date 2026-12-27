@@ -108,5 +108,6 @@ export function useViewing({ id }: Pick<Entity, "id">) {
 /** After editing something, also in a table, this person is back at what they have open. */
 export function leaveField(client: SyncClient) {
   const id = opened.at(-1)?.id;
+  client.setOpened(id !== undefined);
   client.setFocus(id ? { entityId: id, field: null, activity: "viewing" } : null);
 }

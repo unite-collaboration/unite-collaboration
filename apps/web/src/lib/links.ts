@@ -111,7 +111,7 @@ export const newNames: Partial<Record<EntityType, string>> = {
   feedback: t("New feedback"),
   proposal: t("New proposal"),
   invoice: t("New invoice"),
-  income: t("Other income"),
+  income: t("New income"),
   expense: t("New expense"),
 };
 export const newNameOf = (type: EntityType) => newNames[type] ?? typeNames[type];

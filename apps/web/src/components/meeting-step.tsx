@@ -42,7 +42,7 @@ export function MeetingStep({ meeting, part, onOpen }: MeetingStepProps) {
       }
     >
       {isThere
-        ? t("Write down what was decided, and add the tasks that came of it.")
+        ? t("Decisions and tasks that came of it.")
         : t("This meeting is over. What is to be done now?")}
     </Note>
   );

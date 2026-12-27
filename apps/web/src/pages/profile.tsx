@@ -9,9 +9,9 @@ import { useOwnActor } from "@/hooks/use-own-actor";
 import { appLink, canOpenApp, isInApp, showAccounts } from "@/lib/app";
 import { t } from "@/lib/i18n";
 import { places } from "@/lib/navigation";
-import { personalSettings } from "./settings";
+import { settingsGroups } from "./settings";
 
-/** What is about oneself, on a phone: what is new, the settings for this person, and the account. */
+/** What is about oneself, on a phone: what is new, the settings, the trash and the account. */
 export function ProfilePage() {
   const user = useOwnActor();
   const count = useInbox().items.length;
@@ -29,10 +29,15 @@ export function ProfilePage() {
           {count > 0 && <NewCount count={count} />}
         </MenuEntry>
       </MenuList>
-      <MenuList title={places.settings.title}>
-        {personalSettings.map(({ id, title, icon }) => (
-          <MenuEntry key={id} title={title} icon={icon} href={`/settings/${id}`} />
-        ))}
+      {settingsGroups.map(({ title, sections }) => (
+        <MenuList key={title} title={title}>
+          {sections.map(({ id, title, icon }) => (
+            <MenuEntry key={id} title={title} icon={icon} href={`/settings/${id}`} />
+          ))}
+        </MenuList>
+      ))}
+      <MenuList>
+        <MenuEntry {...places.trash} href="/trash" />
       </MenuList>
       <MenuList>
         {canOpenApp() && (

@@ -32,16 +32,22 @@ export const german = {
   "New contact": "Neuer Kontakt",
   "New document": "Neues Dokument",
   "New group": "Neue Gruppe",
+  "You follow {name}": "Du folgst {name}",
+  "{name} is not here at the moment": "{name} ist gerade nicht da",
+  "Stop following": "Nicht mehr folgen",
+  "Click to follow": "Klick, um zu folgen",
+  "Follow through the app": "Durch die App folgen",
+  "Write to somebody": "Jemandem schreiben",
   "New item": "Neue Position",
   "New meeting": "Neues Meeting",
-  "New opportunity": "Neue Verkaufschance",
+  "New opportunity": "Neuer Deal",
   "New project": "Neues Projekt",
   "New proposal": "Neues Angebot",
   "New task": "Neue Aufgabe",
   Notification: "Benachrichtigung",
   Notifications: "Benachrichtigungen",
-  Opportunities: "Verkaufschancen",
-  Opportunity: "Verkaufschance",
+  Opportunities: "Deals",
+  Opportunity: "Deal",
   Participant: "Beteiligte Person",
   Payment: "Zahlung",
   Payments: "Zahlungen",
@@ -161,6 +167,8 @@ export const german = {
   "Add an attendee": "Jemanden einladen",
   "Add files": "Dateien hinzufügen",
   "Add item": "Position hinzufügen",
+  "Edit {title}": "{title} bearbeiten",
+  "Saved while you type.": "Wird beim Tippen gespeichert.",
   "Add task": "Aufgabe hinzufügen",
   "Add subtask": "Unteraufgabe hinzufügen",
   "New subtask": "Neue Unteraufgabe",
@@ -179,11 +187,10 @@ export const german = {
   "Copy tasks from…": "Aufgaben kopieren …",
   "Copy from another project": "Aus anderem Projekt kopieren",
   "Copy tasks from another project": "Aufgaben aus einem anderen Projekt kopieren",
-  "Into “{title}”, with subtasks, texts and people. Nothing is ticked off, and the other project stays as it is.":
-    "Nach „{title}“, mit Unteraufgaben, Texten und Personen. Abgehakt ist noch nichts, und das andere Projekt bleibt, wie es ist.",
+  "Into “{title}”, with subtasks, texts and people. Nothing is ticked off.":
+    "Nach „{title}“, mit Unteraufgaben, Texten und Personen. Abgehakt ist noch nichts.",
   "The first one is due on": "Die erste ist fällig am",
-  "All others keep their distance. Leave it empty for tasks without a day.":
-    "Alle anderen behalten ihren Abstand. Lass es leer für Aufgaben ohne Tag.",
+  "All others keep their distance.": "Alle anderen behalten ihren Abstand.",
   "{n} task": "{n} Aufgabe",
   "{n} tasks": "{n} Aufgaben",
   "{n} task was copied": "{n} Aufgabe kopiert",
@@ -212,7 +219,6 @@ export const german = {
   "Delete {name}": "{name} löschen",
   "Delete for good": "Endgültig löschen",
   "Delete {title} for good": "{title} endgültig löschen",
-  "More about {title}": "Mehr zu {title}",
   Dismiss: "Verwerfen",
   Edit: "Bearbeiten",
   "Edit {field} of {title}": "{field} von {title} bearbeiten",
@@ -309,10 +315,9 @@ export const german = {
   "Set up your Claude": "Deinen Claude einrichten",
   "Drop the transcript here": "Transkript hierher ziehen",
   "or click to choose it: {types}": "oder klicken und auswählen: {types}",
-  "Whatever recorded the meeting can usually save it as text. Claude can add it, too.":
-    "Womit das Meeting aufgenommen wurde, kann es meist als Text speichern. Auch Claude kann es hinzufügen.",
-  "unite cannot listen to recordings. Drop the text that was made of it.":
-    "unite kann Aufnahmen nicht anhören. Zieh den Text hierher, der daraus gemacht wurde.",
+  "Add the recording as text. Claude can do it, too.":
+    "Füg die Aufnahme als Text hinzu. Auch Claude kann das.",
+  "Only text, no recordings.": "Nur Text, keine Aufnahmen.",
   "This file is too large for a transcript.": "Diese Datei ist zu groß für ein Transkript.",
   "This is not a text. It has to be a .txt, .vtt or .srt file.":
     "Das ist kein Text. Es muss eine Datei mit .txt, .vtt oder .srt sein.",
@@ -331,18 +336,15 @@ export const german = {
   Who: "Wer",
   "{field}: all": "{field}: alle",
   "{things}: nothing yet": "{things}: noch nichts da",
-  "Bring tasks, documents and meetings that belong together into one place.":
-    "Bring Aufgaben, Dokumente und Meetings, die zusammengehören, an einen Ort.",
-  "Drop pictures and documents here. Their text can be searched, too.":
-    "Zieh Bilder und Dokumente hierher. Auch ihr Text wird durchsuchbar.",
+  "Tasks, documents and meetings in one place.": "Aufgaben, Dokumente und Meetings an einem Ort.",
+  "Drop files here. Their text can be searched.":
+    "Zieh Dateien hierher. Auch ihr Text ist durchsuchbar.",
   "Everyone you work with, and everything that belongs to them.":
     "Alle, mit denen ihr arbeitet, und alles, was dazugehört.",
-  "Plan who meets when, and write down together what comes out of it.":
-    "Plant, wer sich wann trifft, und schreibt gemeinsam auf, was dabei herauskommt.",
+  "Prepare, take notes, keep the result.": "Vorbereiten, mitschreiben, Ergebnis festhalten.",
   "The people behind the companies, or on their own.":
     "Die Menschen hinter den Firmen, oder auch ohne Firma.",
-  "What could become a contract, from the first talk to the decision.":
-    "Was ein Auftrag werden könnte, vom ersten Gespräch bis zur Entscheidung.",
+  "From the first talk to the contract.": "Vom ersten Gespräch bis zum Auftrag.",
   "What you offer and for how much, with a number of its own.":
     "Was ihr zu welchem Preis anbietet, mit einer eigenen Nummer.",
   "Write together, and put documents inside each other.":
@@ -362,8 +364,7 @@ export const german = {
   "You finished {n} tasks today.": "Du hast heute {n} Aufgaben erledigt.",
   "See what comes next": "Ansehen, was als Nächstes kommt",
   "Nothing new": "Nichts Neues",
-  "Here you find out when somebody mentions you, assigns you a task or answers you.":
-    "Hier erfährst du, wenn dich jemand erwähnt, dir eine Aufgabe gibt oder dir antwortet.",
+  "Mentions, tasks and answers for you.": "Erwähnungen, Aufgaben und Antworten für dich.",
   "mentioned you in": "hat dich erwähnt in",
   "assigned you to": "hat dir zugewiesen:",
   "commented on": "hat kommentiert:",
@@ -398,8 +399,8 @@ export const german = {
   "Link something": "Verknüpfen",
   "Search or make something new": "Suchen oder neu anlegen",
   "New: “{name}”": "Neu: „{name}“",
-  "Everything this is about, and everywhere it comes up. In the text, @ links something, too.":
-    "Alles, worum es hier geht, und überall, wo es vorkommt. Im Text verknüpft auch @ etwas.",
+  "What belongs to it. In the text, @ links something, too.":
+    "Was dazugehört. Im Text verknüpft auch @ etwas.",
   "Unlink {title}": "Verknüpfung mit {title} lösen",
   "Add: {label}": "Hinzufügen: {label}",
   Related: "Verknüpft",
@@ -438,28 +439,24 @@ export const german = {
   "a file": "eine Datei",
   "An empty paragraph": "Ein leerer Absatz",
   "Change your message": "Nachricht ändern",
-  "Choose somebody on the left. Only those who take part can read it.":
-    "Wähle links jemanden aus. Nur wer beteiligt ist, kann mitlesen.",
   "No comments yet": "Noch keine Kommentare",
-  "Ask something or note what matters. With @ you bring somebody in.":
-    "Stell eine Frage oder halte fest, was wichtig ist. Mit @ holst du jemanden dazu.",
+  "@ brings somebody in.": "Mit @ holst du jemanden dazu.",
   "Comment deleted": "Kommentar gelöscht",
   "Comment on the whole record instead": "Stattdessen das Ganze kommentieren",
   "Comment, or @ somebody": "Kommentieren, oder jemanden mit @ erwähnen",
   Comments: "Kommentare",
   "Files to send": "Dateien zum Senden",
-  Groups: "Gruppen",
   "Leave conversation": "Unterhaltung verlassen",
   "Message deleted": "Nachricht gelöscht",
   "Message to {title}": "Nachricht an {title}",
   "Name and people": "Name und Personen",
-  "On this paragraph. Mention people or Claude in it.":
-    "Zu diesem Absatz. Du kannst darin Personen oder Claude erwähnen.",
+  "On this paragraph. @ mentions somebody.": "Zu diesem Absatz. @ erwähnt jemanden.",
   "Only those who take part can read it.": "Nur wer beteiligt ist, kann mitlesen.",
   "Only you": "Nur du",
   "Only {title} and you can read it.": "Nur {title} und du können mitlesen.",
   People: "Personen",
   "People to mention": "Personen zum Erwähnen",
+  "People and records to mention": "Personen und Einträge zum Erwähnen",
   "Reply to": "Antwort auf",
   "Sent a file": "Hat eine Datei gesendet",
   "Taking part": "Beteiligt",
@@ -470,8 +467,7 @@ export const german = {
   With: "Mit",
   "Write the first message": "Schreib die erste Nachricht",
   You: "Du",
-  "You are alone here so far. Colleagues appear as soon as they have signed in.":
-    "Noch bist du allein hier. Kolleginnen und Kollegen erscheinen, sobald sie sich angemeldet haben.",
+  "Nobody else has signed in yet.": "Noch hat sich sonst niemand angemeldet.",
   "no longer in the text": "nicht mehr im Text",
   "{n} resolved": "{n} erledigt",
   "to get an answer to comments like this.": "um auf solche Kommentare eine Antwort zu bekommen.",
@@ -504,10 +500,9 @@ export const german = {
   "Goes any moment": "Verschwindet gleich",
   "The trash is empty": "Der Papierkorb ist leer",
   "Time left": "Verbleibend",
-  "What is deleted stays here for {n} days and can be restored.":
-    "Gelöschtes bleibt {n} Tage hier und lässt sich wiederherstellen.",
-  "What was deleted stays here for {n} days, together with what belongs to it. After that, it is gone for good.":
-    "Gelöschtes bleibt {n} Tage hier, zusammen mit allem, was dazugehört. Danach ist es endgültig weg.",
+  "Deleted records stay here for {n} days.": "Gelöschtes bleibt {n} Tage hier.",
+  "Stays here for {n} days, then it is gone for good.":
+    "Bleibt {n} Tage hier, dann ist es endgültig weg.",
   "{n} day": "{n} Tag",
   "{n} days": "{n} Tage",
 
@@ -535,11 +530,11 @@ export const german = {
   Dark: "Dunkel",
   Devices: "Geräte",
   "Easier on the eyes at night": "Nachts angenehmer für die Augen",
-  "Everyone sees it. It comes from Google, unless you choose one yourself.":
-    "Alle sehen es. Es kommt von Google, außer du wählst selbst eines.",
+  "Everyone sees it. Comes from Google until you choose one.":
+    "Für alle sichtbar. Kommt von Google, bis du eines wählst.",
   "For everyone": "Für alle",
-  "For this device. Emails and notifications come in the same language.":
-    "Für dieses Gerät. E-Mails und Benachrichtigungen kommen in derselben Sprache.",
+  "For this device, its emails and notifications.":
+    "Für dieses Gerät, seine E-Mails und Benachrichtigungen.",
   Language: "Sprache",
   "Language and theme": "Sprache und Design",
   "Last used {day}": "Zuletzt verwendet am {day}",
@@ -556,8 +551,8 @@ export const german = {
   Theme: "Design",
   "This applies to everyone, and to what is new.": "Gilt für alle, und für alles Neue.",
   "This device": "Dieses Gerät",
-  "The workspace is stored on each of them, so that it also works without a connection. Signing out a device removes its copy, as soon as it is online.":
-    "Der Workspace ist auf jedem davon gespeichert, damit er auch ohne Verbindung funktioniert. Wenn du ein Gerät abmeldest, verschwindet die Kopie darauf, sobald es online ist.",
+  "Each has a copy of the workspace. Signing out removes it.":
+    "Jedes hat eine Kopie des Workspace. Abmelden entfernt sie.",
   "This picture cannot be read. Try a JPEG or PNG.":
     "Dieses Bild lässt sich nicht lesen. Versuch es mit JPEG oder PNG.",
   "This is not a picture that can be read.": "Dieses Bild lässt sich nicht lesen.",
@@ -565,10 +560,10 @@ export const german = {
   "Use the one from Google": "Das von Google verwenden",
   "Remove the picture": "Bild entfernen",
   "Your picture was removed": "Dein Bild wurde entfernt",
-  "Whoever belongs to your company joins by signing in with Google.":
-    "Wer zu eurer Firma gehört, kommt dazu, indem er oder sie sich mit Google anmeldet.",
-  "What is new in your inbox appears on this device. If you do not open it within an hour, you get an email.":
-    "Neues in deinem Eingang erscheint auf diesem Gerät. Wenn du es nicht binnen einer Stunde öffnest, bekommst du eine E-Mail.",
+  "Your company joins by signing in with Google.":
+    "Deine Firma kommt durch Anmelden mit Google dazu.",
+  "What is new appears on this device, and after an hour as an email.":
+    "Neues erscheint auf diesem Gerät, nach einer Stunde per E-Mail.",
   "Your devices": "Deine Geräte",
   "Your Claude": "Dein Claude",
   "Notifications are blocked. You can allow them in the settings of the browser.":
@@ -589,17 +584,16 @@ export const german = {
   "Contributes to": "Zahlt ein auf",
   "What does this file belong to?": "Wozu gehört diese Datei?",
   "What do these {n} files belong to?": "Wozu gehören diese {n} Dateien?",
-  "It is then on the page of that, too. You can also leave it empty.":
-    "Dann ist es auch dort zu finden. Du kannst es auch leer lassen.",
-  "Set the opportunity to {amount}": "Verkaufschance auf {amount} ändern",
-  "The opportunity still says {amount}.": "Bei der Verkaufschance stehen noch {amount}.",
+  "Optional. It then appears there, too.": "Optional. Erscheint dann auch dort.",
+  "Set the opportunity to {amount}": "Deal auf {amount} ändern",
+  "The opportunity still says {amount}.": "Beim Deal stehen noch {amount}.",
   "Not met for long": "Lange nicht gesprochen",
   "Last meeting": "Letztes Meeting",
   "Next meeting": "Nächstes Meeting",
   Never: "Noch nie",
   Call: "Telefonat",
-  "Whom nobody met for six weeks, or ever, and with whom nothing is planned. Calls count, too, once they are noted.":
-    "Wen seit sechs Wochen oder noch nie jemand getroffen hat und mit wem nichts geplant ist. Auch Telefonate zählen, sobald sie notiert sind.",
+  "No meeting or call for six weeks, and none planned.":
+    "Seit sechs Wochen kein Meeting oder Telefonat, und keines geplant.",
   "Note a call": "Telefonat notieren",
   "Call with {name}": "Telefonat mit {name}",
   "Only the names were searched, not what is inside.":
@@ -608,8 +602,7 @@ export const german = {
   "This meeting is over. What is to be done now?":
     "Dieses Meeting ist vorbei. Was ist jetzt zu tun?",
   "Make tasks from the notes": "Aufgaben aus den Notizen anlegen",
-  "Write down what was decided, and add the tasks that came of it.":
-    "Halte fest, was entschieden wurde, und leg die Aufgaben an, die daraus entstanden sind.",
+  "Decisions and tasks that came of it.": "Entscheidungen und Aufgaben daraus.",
   "Everything is written down": "Alles festgehalten",
   "Open the settings of the device": "Einstellungen des Geräts öffnen",
   "Only for this account. Each has a switch of its own.":
@@ -635,11 +628,11 @@ export const german = {
   "Your Google account": "Dein Google-Konto",
   "From now on, everybody signs in with Google. Connect your account while you are still signed in here.":
     "Ab jetzt melden sich alle mit Google an. Verbinde dein Konto, solange du hier noch angemeldet bist.",
-  "You sign in with {email}, and your name comes from there. You decide what else unite may do with it. Emails and appointments with a customer are then on the page of that contact or company. They stay at Google, and nothing of them is stored here.":
-    "Du meldest dich mit {email} an, und dein Name kommt von dort. Was unite sonst noch darf, entscheidest du. E-Mails und Termine mit einem Kunden stehen dann auf der Seite des Kontakts oder der Firma. Sie bleiben bei Google, hier wird nichts davon gespeichert.",
+  "Connected as {email}. Emails and appointments with customers appear on their page. They stay at Google, nothing is stored here.":
+    "Verbunden als {email}. E-Mails und Termine mit Kunden erscheinen auf deren Seite. Sie bleiben bei Google, hier wird nichts gespeichert.",
   "Share emails and appointments with customers": "E-Mails und Termine mit Kunden teilen",
-  "Then everybody here sees them at the contact or company: subject, first lines and time, from everyone whose address is entered there. Emails with the label “Private” and private appointments never.":
-    "Dann sehen sie alle hier beim Kontakt oder bei der Firma: Betreff, Anfang und Zeit, von allen, deren Adresse dort eingetragen ist. E-Mails mit dem Label „Privat“ und private Termine nie.",
+  "Everybody here then sees subject, first lines and time at the contact or company. Never what is marked as private.":
+    "Alle hier sehen dann Betreff, Anfang und Zeit beim Kontakt oder bei der Firma. Als privat Markiertes nie.",
   "Emails and appointments": "E-Mails und Termine",
   "Yours are shared": "Deine sind geteilt",
   "Only you see yours": "Deine siehst nur du",
@@ -738,8 +731,8 @@ export const german = {
   Prompt: "Prompt",
   "Stored. Leave empty to keep it.": "Gespeichert. Leer lassen, um ihn zu behalten.",
   "Token of the webhook": "Token des Webhooks",
-  "Write @claude in a comment, or assign a task to your own Claude, and it takes over. It may do what you may do, and everyone sees that it was your Claude.":
-    "Schreib @claude in einen Kommentar oder gib deinem eigenen Claude eine Aufgabe, und er übernimmt. Er darf, was du darfst, und alle sehen, dass es dein Claude war.",
+  "Write @claude in a comment, or assign it a task. It may do what you may do, and everyone sees that it was your Claude.":
+    "Schreib @claude in einen Kommentar oder gib ihm eine Aufgabe. Er darf, was du darfst, und alle sehen, dass es dein Claude war.",
   Connect: "Verbinden",
   "Connect your Claude": "Verbinde deinen Claude,",
   Disconnect: "Trennen",
@@ -838,8 +831,7 @@ export const german = {
   "Add somebody": "Person hinzufügen",
   "All day": "Ganztags",
   Amber: "Gelb",
-  "An accepted idea leads to a project or a task. Its progress comes from there.":
-    "Eine angenommene Idee führt zu einem Projekt oder einer Aufgabe. Von dort kommt ihr Fortschritt.",
+  "Turn it into a project or a task.": "Mach ein Projekt oder eine Aufgabe daraus.",
   "Another emoji": "Anderes Emoji",
   "Another name": "Anderer Name",
   Area: "Bereich",
@@ -848,16 +840,15 @@ export const german = {
   "Move to another day": "Auf einen anderen Tag legen",
   "Given to others": "Abgegeben",
   "Nothing is with others": "Nichts liegt bei anderen",
-  "Tasks you made for somebody else are here until they are done.":
-    "Aufgaben, die du für andere angelegt hast, stehen hier, bis sie erledigt sind.",
+  "Tasks you made for others.": "Aufgaben, die du für andere angelegt hast.",
   "Nobody has taken it yet": "Hat noch niemand übernommen",
   "I do it": "Mach ich",
-  "Until somebody takes it, everybody sees it under Today on that day":
-    "Bis es jemand übernimmt, steht es an diesem Tag bei allen unter „Heute“",
+  "Everybody sees it under Today until somebody takes it":
+    "Steht bei allen unter „Heute“, bis es jemand übernimmt",
   "Goals to look at again": "Ziele wieder ansehen",
   "Done, again on {day}": "Angesehen, wieder am {day}",
-  "You wanted to look at this again on {day}. Is what it says about where it stands still right?":
-    "Dieses Ziel wolltet ihr am {day} wieder ansehen. Stimmt der Stand noch?",
+  "Review was due on {day}. Is it still up to date?":
+    "Überprüfung war am {day}. Stimmt der Stand noch?",
   "How far it is today, for example 12 of 20": "Wie weit es heute ist, zum Beispiel 12 von 20",
   "{done} of {all} tasks of its projects are done":
     "{done} von {all} Aufgaben der Projekte erledigt",
@@ -870,14 +861,15 @@ export const german = {
   Unread: "Ungelesen",
   "To do": "Offen",
   "Nothing done yet": "Noch nichts erledigt",
-  "What you tick off is here for 30 days, and can be put back.":
-    "Was du abhakst, ist 30 Tage lang hier und lässt sich zurückholen.",
+  "Done in the last 30 days.": "Erledigtes der letzten 30 Tage.",
   Blocker: "Gegenstimme",
   Blue: "Blau",
   "By date": "Nach Datum",
   Callout: "Hinweis",
   Champion: "Fürsprache",
   "Change the emoji": "Emoji ändern",
+  "Change the emoji and the colour": "Emoji und Farbe ändern",
+  Colour: "Farbe",
   "Choose an emoji": "Emoji wählen",
   Communication: "Kommunikation",
   "Connect feedback": "Feedback verbinden",
@@ -927,14 +919,13 @@ export const german = {
   "Not one of the attendees yet": "Noch keinem Teilnehmenden zugeordnet",
   Note: "Notiz",
   Notes: "Notizen",
-  "Once it is accepted, a project or a task shows how far it is.":
-    "Ist sie angenommen, zeigt ein Projekt oder eine Aufgabe, wie weit sie ist.",
+  "Its progress comes from its project or task.": "Der Fortschritt kommt aus Projekt oder Aufgabe.",
   "Open page": "Seite öffnen",
   "Open the transcript": "Transkript öffnen",
   Organisation: "Organisation",
   "Outside of the inbox, every task has somebody who does it.":
     "Außerhalb des Eingangs gehört zu jeder Aufgabe eine Person.",
-  "Person in the opportunity": "Person in der Verkaufschance",
+  "Person in the opportunity": "Person im Deal",
   Preparation: "Vorbereitung",
   Product: "Produkt",
   "Reach by": "Erreichen bis",
@@ -962,11 +953,9 @@ export const german = {
   Violet: "Violett",
   "Waiting for": "Wartet auf",
   Imported: "Importiert",
-  "Brought here by an import. The history says who did that.":
-    "Durch einen Import hierhergekommen. Im Verlauf steht, von wem.",
+  "From an import, see the history.": "Aus einem Import, siehe Verlauf.",
   "What came of it": "Was daraus wurde",
-  "What could be built. The one most companies ask for is at the top.":
-    "Was man bauen könnte. Oben steht, was die meisten Firmen wollen.",
+  "What could be built, most wanted first.": "Was man bauen könnte, Gefragtestes zuerst.",
   "What does it lead to?": "Wohin führt sie?",
   "What it leads to": "Wohin sie führt",
   "What people said": "Was dazu gesagt wurde",
@@ -978,8 +967,7 @@ export const german = {
   "What was said": "Was gesagt wurde",
   "What was said is gone for everyone, also from the search. The meeting and its other texts stay. This cannot be undone.":
     "Das Gesagte ist für alle weg, auch aus der Suche. Das Meeting und seine anderen Texte bleiben. Das lässt sich nicht rückgängig machen.",
-  "What you want to reach, and how everybody can tell that you have.":
-    "Was ihr erreichen wollt, und woran alle merken, dass ihr es geschafft habt.",
+  "What you want to reach, and how to tell.": "Was ihr erreichen wollt, und woran man es merkt.",
   "Where it stands": "Stand",
   "Which need it meets": "Welchen Bedarf sie trifft",
   "Who does it?": "Wer macht das?",
@@ -987,15 +975,13 @@ export const german = {
   "Who is that? It applies to everything they said.":
     "Wer ist das? Gilt für alles, was die Person gesagt hat.",
   "Who speaks": "Wer spricht",
-  "Who speaks for you, who signs, who is against it, and who will work with it.":
-    "Wer für euch spricht, wer unterschreibt, wer dagegen ist und wer damit arbeiten wird.",
+  "Who decides, supports or objects.": "Wer entscheidet, unterstützt oder dagegen ist.",
   "Why now": "Warum jetzt",
   "Why was it lost?": "Warum ging sie verloren?",
   "Without a date": "Ohne Datum",
   "Without an emoji": "Ohne Emoji",
   "Won. It goes on in “{title}”.": "Gewonnen. Weiter geht es in „{title}“.",
-  "Won. The project can take over the company, the contact and the person responsible.":
-    "Gewonnen. Das Projekt kann Firma, Kontakt und verantwortliche Person übernehmen.",
+  "Won.": "Gewonnen.",
   "{n} companies": "{n} Firmen",
   "{n} company": "{n} Firma",
   "{n} utterance": "{n} Beitrag",
@@ -1024,8 +1010,7 @@ export const german = {
   "“{title}” was accepted": "„{title}“ ist angenommen",
   "Accepted. The project is set up.": "Angenommen. Das Projekt ist angelegt.",
   "Mark as accepted": "Als angenommen markieren",
-  "Something has come of this idea, but it is still not decided.":
-    "Aus dieser Idee ist schon etwas geworden, sie ist aber noch offen.",
+  "Already in progress, but not decided yet.": "Schon in Arbeit, aber noch nicht entschieden.",
   "It will be under Today on that day": "Erscheint an diesem Tag unter Heute",
   "Accepted. This is what usually comes next:": "Angenommen. So geht es meistens weiter:",
   "Mark the opportunity as won": "Als gewonnen markieren",
@@ -1064,18 +1049,17 @@ export const german = {
   "A draft. Before you can issue it, this is still missing:":
     "Ein Entwurf. Bevor du sie stellen kannst, fehlt noch:",
   "A few words before the items, if you like": "Ein paar Worte vor den Positionen, wenn du magst",
-  "A tax rate for every item, or another choice for VAT on the right":
-    "Ein Steuersatz für jede Position, oder in den Details eine andere Wahl bei der Umsatzsteuer",
-  "Accepted. The project is set up, and all of it is charged or planned.":
-    "Angenommen. Das Projekt steht, und alles ist verrechnet oder geplant.",
+  "A tax rate for every item, or another VAT choice":
+    "Ein Steuersatz je Position oder eine andere Wahl bei der USt.",
+  "Accepted. Everything is set up and planned.": "Angenommen. Alles angelegt und geplant.",
   "Advance of {percent}% for “{title}”": "Anzahlung von {percent} % für „{title}“",
   "Advance {number}": "Anzahlung {number}",
   "Advance: {title}": "Anzahlung: {title}",
   "At least one item, with its price": "Mindestens eine Position mit Preis",
-  "Attach bills as PDF or photo. Claude makes an expense of each, with amount, VAT and due date, and puts the file there.":
-    "Häng Rechnungen als PDF oder Foto an. Claude macht aus jeder eine Ausgabe mit Betrag, Umsatzsteuer und Fälligkeit und legt die Datei dort ab.",
-  "Attach the export of your bank: CAMT, MT940 or CSV. Claude marks what is paid. Whatever it cannot match becomes a task for you.":
-    "Häng den Export deiner Bank an: CAMT, MT940 oder CSV. Claude markiert, was bezahlt ist. Was sich nicht zuordnen lässt, wird eine Aufgabe für dich.",
+  "Attach bills as PDF or photo. Claude makes an expense of each.":
+    "Häng Rechnungen als PDF oder Foto an. Claude macht Ausgaben daraus.",
+  "CAMT, MT940 or CSV. Claude marks what is paid. The rest becomes a task.":
+    "CAMT, MT940 oder CSV. Claude markiert Bezahltes, der Rest wird eine Aufgabe.",
   "Before it can go out": "Bevor sie hinausgeht",
   Bill: "Beleg",
   Cancellation: "Storno",
@@ -1090,8 +1074,7 @@ export const german = {
   "Enter payment": "Zahlung eintragen",
   "Enter these bills as expenses": "Diese Rechnungen als Ausgaben eintragen",
   "Everything is paid.": "Alles ist bezahlt.",
-  "Everything the law wants is there. Issue it, and it gets its number.":
-    "Alles Vorgeschriebene ist da. Stell sie, dann bekommt sie ihre Nummer.",
+  "Complete and ready to issue.": "Vollständig, kann gestellt werden.",
   Expense: "Ausgabe",
   Expenses: "Ausgaben",
   "Fixed income covers all expenses: {n}%.": "Fixe Einnahmen decken alle Ausgaben: {n} %.",
@@ -1105,12 +1088,12 @@ export const german = {
   Income: "Einnahmen",
   Invoice: "Rechnung",
   Invoices: "Rechnungen",
-  "Invoices, other income and expenses are compared here. Open opportunities and proposals count as potential by themselves.":
-    "Hier siehst du Rechnungen und andere Einnahmen neben den Ausgaben. Offene Chancen und Angebote zählen von selbst als Potenzial.",
+  "Income next to expenses, with open opportunities as potential.":
+    "Einnahmen neben Ausgaben, offene Deals als Potenzial.",
   "Issue invoice": "Rechnung stellen",
   "Issue this invoice?": "Diese Rechnung stellen?",
-  "Issued. Download it and send it to your customer. The e-invoice is inside the PDF.":
-    "Gestellt. Lade sie herunter und schick sie an deinen Kunden. Die E-Rechnung steckt im PDF.",
+  "Issued. Send the PDF, the e-invoice is inside.":
+    "Gestellt. Schick das PDF, die E-Rechnung steckt darin.",
   "It gets its number as soon as this device is connected.":
     "Sie bekommt ihre Nummer, sobald dieses Gerät verbunden ist.",
   "Last year": "Letztes Jahr",
@@ -1124,32 +1107,30 @@ export const german = {
   "More was charged in advance than this adds up to":
     "Es wurde mehr angezahlt, als das hier ausmacht",
   "New expense": "Neue Ausgabe",
+  "New income": "Neue Einnahme",
+  "Plan the income": "Einnahme planen",
+  "Charge the proposal": "Angebot verrechnen",
+  "Page {n}": "Seite {n}",
   "New invoice": "Neue Rechnung",
   "Next 12 months": "Nächste 12 Monate",
   "Next {day}": "Wieder am {day}",
-  "No expenses yet. Enter them to see whether the income is enough.":
-    "Noch keine Ausgaben. Trag sie ein, dann siehst du, ob die Einnahmen reichen.",
+  "No expenses yet.": "Noch keine Ausgaben.",
   "No invoices yet.": "Noch keine Rechnungen.",
-  "No open opportunity or proposal. New ones appear here by themselves.":
-    "Keine offene Chance, kein offenes Angebot. Neue erscheinen hier von selbst.",
+  "No open opportunities or proposals.": "Keine offenen Deals oder Angebote.",
   "Nobody owes you anything right now.": "Gerade schuldet dir niemand etwas.",
   "Not sent yet": "Noch nicht verschickt",
   "Not yet": "Noch nicht",
-  "Note what you pay, once or every month, and attach the bill. With Claude, it is enough to give it the files.":
-    "Trag ein, was du zahlst, einmal oder jeden Monat, und häng den Beleg an. Mit Claude reicht es, die Dateien zu übergeben.",
-  "Nothing comes in again and again. Choose how often when you add an income.":
-    "Nichts kommt regelmäßig herein. Wähle beim Anlegen einer Einnahme, wie oft sie kommt.",
+  "What you pay, once or regularly.": "Was du zahlst, einmal oder regelmäßig.",
+  "No regular income yet.": "Noch keine regelmäßigen Einnahmen.",
   "Nothing covers the expenses yet.": "Noch deckt nichts die Ausgaben.",
   "Nothing has arrived yet.": "Noch ist nichts angekommen.",
   "Nothing has been paid yet.": "Noch ist nichts bezahlt.",
   "Nothing has come in yet.": "Noch ist nichts hereingekommen.",
-  "Nothing has to be paid again and again. Choose how often when you add an expense.":
-    "Nichts ist regelmäßig zu zahlen. Wähle beim Anlegen einer Ausgabe, wie oft sie kommt.",
+  "No regular expenses yet.": "Noch keine regelmäßigen Ausgaben.",
   "Nothing is charged yet.": "Noch ist nichts verrechnet.",
   "Nothing is on its way.": "Nichts ist unterwegs.",
   "Nothing to compare yet": "Noch nichts zu vergleichen",
   "Open since {day}": "Offen seit {day}",
-  "Other income": "Andere Einnahme",
   Overview: "Überblick",
   "Paid {day}": "Bezahlt {day}",
   "Paid. Nothing is left to do.": "Bezahlt. Es ist nichts mehr zu tun.",
@@ -1165,8 +1146,7 @@ export const german = {
   Recipient: "Empfänger",
   Regular: "Regelmäßig",
   "Remove the payment of {day}": "Zahlung vom {day} entfernen",
-  "Rent, salaries, tools: enter what you pay, once or every month.":
-    "Miete, Gehälter, Werkzeuge: Trag ein, was du zahlst, einmal oder jeden Monat.",
+  "Rent, salaries, tools and more.": "Miete, Gehälter, Werkzeuge und mehr.",
   "Sent. {amount} should be here by {day}.": "Verschickt. {amount} sollten bis {day} da sein.",
   "Show PDF": "PDF ansehen",
   "Still open": "Noch offen",
@@ -1174,29 +1154,25 @@ export const german = {
   "The advance invoice for it is still a draft:":
     "Die Anzahlungsrechnung dazu ist noch ein Entwurf:",
   There: "Da",
-  "This is on every invoice. The law wants the name, the address and the VAT number.":
-    "Das steht auf jeder Rechnung. Vorgeschrieben sind Name, Adresse und UID.",
+  "On every invoice. Name, address and VAT number are required.":
+    "Auf jeder Rechnung. Name, Adresse und UID sind Pflicht.",
   "This year": "Dieses Jahr",
   "To pay": "Zu zahlen",
   "VAT {rate}%": "{rate} % USt.",
   VAT: "USt.",
-  "What is left for certain": "Bleibt sicher übrig",
-  "What is left with the potential": "Bleibt mit dem Potenzial übrig",
+  "Left for certain": "Sicher übrig",
+  "Left with potential": "Mit Potenzial",
   "What it costs": "Was es kostet",
-  "What the potential consists of": "Woraus das Potenzial besteht",
-  "Where customers pay to, and how invoices are numbered. {year} becomes the year, and then the numbers start anew each year.":
-    "Wohin Kunden zahlen und wie Rechnungen nummeriert sind. Aus {year} wird das Jahr, dann beginnen die Nummern jedes Jahr neu.",
+  "Bank details and numbers. With {year}, they start anew each year.":
+    "Bankdaten und Nummern. Mit {year} beginnen sie jedes Jahr neu.",
   "With the potential, it is {n}%.": "Mit dem Potenzial sind es {n} %.",
   "Without VAT": "Ohne Umsatzsteuer",
-  "Without VAT. {amount} of the potential has no date yet and is not in it.":
-    "Ohne Umsatzsteuer. {amount} vom Potenzial haben noch keinen Termin und fehlen hier.",
+  "Without VAT. {amount} without a date is not in it.":
+    "Ohne USt. {amount} ohne Termin fehlen hier.",
   "Without category": "Ohne Kategorie",
-  "Won, but neither charged nor planned, so it is missing here:":
-    "Gewonnen, aber weder verrechnet noch geplant, und fehlt deshalb hier:",
-  "{n} are won, but neither charged nor planned, so they are missing here:":
-    "{n} sind gewonnen, aber weder verrechnet noch geplant, und fehlen deshalb hier:",
-  "Write an invoice, or note what else comes in, such as a grant or a contract that pays every month.":
-    "Schreib eine Rechnung oder trag ein, was sonst hereinkommt, etwa eine Förderung oder ein Vertrag, der jeden Monat zahlt.",
+  "Won, but no date for the payment yet:": "Gewonnen, aber noch keine Einnahme geplant:",
+  "{n} won, but no date for the payment yet:": "{n} gewonnen, aber noch keine Einnahme geplant:",
+  "Invoices, and whatever else comes in.": "Rechnungen und was sonst hereinkommt.",
   "Write email": "E-Mail schreiben",
   "Write invoice": "Rechnung schreiben",
   "Write reminder": "Erinnerung schreiben",
@@ -1204,25 +1180,22 @@ export const german = {
   Yours: "Eure",
   "no date yet": "noch kein Termin",
   "Fixed costs: {amount} every month": "Fixkosten: {amount} pro Monat",
-  "{amount}, as far as it is likely. {all} if all of it comes":
-    "{amount}, so weit es wahrscheinlich ist. {all}, wenn alles kommt",
+  "{amount} likely, {all} at most": "{amount} wahrscheinlich, {all} höchstens",
   "Rest: {title}": "Rest: {title}",
   "What is left of “{title}”": "Restbetrag von „{title}“",
-  "For this customer, VAT is usually: {name}. Leave it if you know better.":
-    "Bei diesem Kunden gilt für die Umsatzsteuer meist: {name}. Lass es, wenn du es besser weißt.",
+  "Usual VAT for this customer: {name}": "Übliche USt. bei diesem Kunden: {name}",
   "Change it": "Ändern",
-  "What was paid for it no longer counts: enter it at the new invoice, or pay it back.":
-    "Was dafür bezahlt wurde, zählt nicht mehr: Trag es bei der neuen Rechnung ein, oder zahl es zurück.",
+  "What was paid no longer counts. Enter it again, or pay it back.":
+    "Bezahltes zählt nicht mehr. Trag es neu ein, oder zahl es zurück.",
   "Fixed income": "Fixe Einnahmen",
   "With the potential": "Mit Potenzial",
   Forecast: "Prognose",
   "New forecast": "Neue Prognose",
-  "About what it will cost, once or again and again. It counts until the bill is there.":
-    "Was es ungefähr kosten wird, einmal oder regelmäßig. Es zählt, bis die Rechnung da ist.",
+  "Counts until the bill is there.": "Zählt, bis die Rechnung da ist.",
   "Only a guess. It counts until its bill is there":
     "Nur geschätzt. Zählt, bis die Rechnung da ist",
-  "Nothing is expected. Add what you will spend, such as about 200 every month for servers. Each bill then takes the place of its forecast.":
-    "Nichts geplant. Trag ein, was du ausgeben wirst, etwa ca. 200 im Monat für Server. Jede Rechnung ersetzt dann ihre Prognose.",
+  "No forecasts yet. A bill takes the place of its forecast.":
+    "Noch keine Prognosen. Eine Rechnung ersetzt ihre Prognose.",
   "Bill is missing": "Rechnung fehlt",
   "Missing since {day}": "Fehlt seit {day}",
   "Expected {day}": "Erwartet {day}",
@@ -1232,8 +1205,8 @@ export const german = {
   "Enter another bill": "Weitere Rechnung eintragen",
   "Enter the bill for “{title}”": "Rechnung für „{title}“ eintragen",
   "Bill instead of the forecast for {day}": "Rechnung statt der Prognose für {day}",
-  "Enter what the bill says and attach it. It takes the place of the forecast. An amount of 0 skips it.":
-    "Trag ein, was auf der Rechnung steht, und häng sie an. Sie ersetzt die Prognose. Betrag 0 lässt sie aus.",
+  "Takes the place of the forecast. An amount of 0 skips it.":
+    "Ersetzt die Prognose. Betrag 0 lässt sie aus.",
   "The bill has taken the place of this forecast.": "Die Rechnung hat diese Prognose ersetzt.",
   "This amount counts until the bill is there.": "Dieser Betrag zählt, bis die Rechnung da ist.",
   "Expenses that are a forecast": "Prognose bei den Ausgaben",
@@ -1245,11 +1218,11 @@ export const german = {
   "Invoice {number} of {day}": "Rechnung {number} vom {day}",
   "Cancel invoice": "Rechnung stornieren",
   "Cancel the invoice {number}?": "Rechnung {number} stornieren?",
-  "It stays, and another invoice takes it back. Send that one to your customer, too. This cannot be undone.":
-    "Sie bleibt, und eine Stornorechnung nimmt sie zurück. Schick auch die an deinen Kunden. Das lässt sich nicht rückgängig machen.",
+  "A cancellation invoice takes it back. This cannot be undone.":
+    "Eine Stornorechnung nimmt sie zurück. Das lässt sich nicht rückgängig machen.",
   "Keep it": "Behalten",
-  "{amount} for {name}. It gets the next number and today’s date, and cannot be changed or deleted after that, only cancelled.":
-    "{amount} für {name}. Sie bekommt die nächste Nummer und das heutige Datum. Danach kannst du sie nicht mehr ändern oder löschen, nur stornieren.",
+  "{amount} for {name}. After that, it can only be cancelled.":
+    "{amount} für {name}. Danach kannst du sie nur noch stornieren.",
   "{amount} should have been here on {day}.": "{amount} hätten am {day} da sein sollen.",
   "{n} times, from {day}": "{n}-mal, ab {day}",
   "{n}% likely": "{n} % wahrscheinlich",

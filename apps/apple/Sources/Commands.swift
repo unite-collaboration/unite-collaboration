@@ -117,7 +117,7 @@ private enum Entries {
     ],
     [
       Record(title: "New invoice", icon: "invoice", command: .newInvoice),
-      Record(title: "Other income", icon: "income", command: .newIncome),
+      Record(title: "New income", icon: "income", command: .newIncome),
       Record(title: "New expense", icon: "expense", command: .newExpense),
     ],
     [
@@ -141,6 +141,8 @@ private enum Entries {
     [
       Place(title: "Documents", icon: "document", page: "/documents"),
       Place(title: "Files", icon: "file", page: "/files"),
+      Place(title: "Ideas", icon: "idea", page: "/ideas"),
+      Place(title: "Feedback", icon: "feedback", page: "/feedback"),
     ],
     [
       Place(title: "Companies", icon: "company", page: "/companies"),
@@ -153,10 +155,6 @@ private enum Entries {
       Place(title: "Finances", icon: "finances", page: "/finances"),
       Place(title: "Income", icon: "income", page: "/income"),
       Place(title: "Expenses", icon: "expense", page: "/expenses"),
-    ],
-    [
-      Place(title: "Ideas", icon: "idea", page: "/ideas"),
-      Place(title: "Feedback", icon: "feedback", page: "/feedback"),
     ],
     [Place(title: "Trash", icon: "trash", page: "/trash")],
   ]

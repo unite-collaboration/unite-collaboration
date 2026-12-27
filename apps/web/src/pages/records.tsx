@@ -40,15 +40,15 @@ import { searchFor } from "@/lib/search";
 
 /** What belongs into each list, for as long as it is empty. */
 const purposes: Partial<Record<EntityType, string>> = {
-  project: t("Bring tasks, documents and meetings that belong together into one place."),
-  meeting: t("Plan who meets when, and write down together what comes out of it."),
+  project: t("Tasks, documents and meetings in one place."),
+  meeting: t("Prepare, take notes, keep the result."),
   document: t("Write together, and put documents inside each other."),
-  goal: t("What you want to reach, and how everybody can tell that you have."),
-  idea: t("What could be built. The one most companies ask for is at the top."),
+  goal: t("What you want to reach, and how to tell."),
+  idea: t("What could be built, most wanted first."),
   feedback: t("What people say about the product, who said it and where."),
   company: t("Everyone you work with, and everything that belongs to them."),
   contact: t("The people behind the companies, or on their own."),
-  opportunity: t("What could become a contract, from the first talk to the decision."),
+  opportunity: t("From the first talk to the contract."),
   proposal: t("What you offer and for how much, with a number of its own."),
 };
 
@@ -129,9 +129,7 @@ export function RecordsPage({ type }: { type: EntityType }) {
       )}
       {view === QUIET && !find && (
         <p className="text-muted-foreground text-sm">
-          {t(
-            "Whom nobody met for six weeks, or ever, and with whom nothing is planned. Calls count, too, once they are noted.",
-          )}
+          {t("No meeting or call for six weeks, and none planned.")}
         </p>
       )}
       {everything.length === 0 ? (
@@ -154,13 +152,7 @@ export function RecordsPage({ type }: { type: EntityType }) {
       ) : isCards && entities.length > 0 ? (
         <RecordCards entities={sorted} search={search} />
       ) : entities.length ? (
-        <RecordTable
-          type={type}
-          entities={sorted}
-          depths={sorting.by ? undefined : depths}
-          search={search}
-          sorting={sorting}
-        />
+        <RecordTable type={type} entities={sorted} search={search} sorting={sorting} />
       ) : (
         <Nothing
           icon={SearchXIcon}

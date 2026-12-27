@@ -18,7 +18,7 @@ function Inbox() {
     <div className="flex h-full flex-col overflow-auto px-4 py-2 sm:p-5">
       {items.length === 0 && (
         <Nothing icon={InboxIcon} title="Nothing new">
-          Here you find out when somebody mentions you, assigns you a task or answers you.
+          Mentions, tasks and answers for you.
         </Nothing>
       )}
       <NewsList items={items} />

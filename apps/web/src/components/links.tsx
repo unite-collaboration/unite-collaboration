@@ -62,9 +62,7 @@ export function Links({ entity, connections, ...links }: LinksProps) {
       ))}
       {!groups.length && (
         <p className="text-muted-foreground">
-          {t(
-            "Everything this is about, and everywhere it comes up. In the text, @ links something, too.",
-          )}
+          {t("What belongs to it. In the text, @ links something, too.")}
         </p>
       )}
     </section>

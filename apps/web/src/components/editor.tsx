@@ -181,7 +181,7 @@ function Surface(props: SurfaceProps) {
             [
               {
                 title: t("Comment"),
-                subtext: t("On this paragraph. Mention people or Claude in it."),
+                subtext: t("On this paragraph. @ mentions somebody."),
                 aliases: ["kommentar", "note"],
                 icon: <MessageSquareIcon />,
                 onItemClick: () => commentHere(),

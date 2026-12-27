@@ -53,7 +53,7 @@ export function PhotoSettings({ account, onChange }: PhotoSettingsProps) {
   return (
     <SettingsCard
       title={t("Profile picture")}
-      description={t("Everyone sees it. It comes from Google, unless you choose one yourself.")}
+      description={t("Everyone sees it. Comes from Google until you choose one.")}
     >
       <div className="flex flex-wrap items-center gap-4">
         <span className="*:size-20! [&_[data-slot=avatar-fallback]]:text-2xl">

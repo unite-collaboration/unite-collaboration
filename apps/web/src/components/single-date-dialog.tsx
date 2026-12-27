@@ -44,9 +44,7 @@ export function SingleDateDialog({ entity, on, ...dialog }: SingleDateDialogProp
       }
       description={
         isBill
-          ? t(
-              "Enter what the bill says and attach it. It takes the place of the forecast. An amount of 0 skips it.",
-            )
+          ? t("Takes the place of the forecast. An amount of 0 skips it.")
           : t("Only this date changes. An amount of 0 skips it.")
       }
       {...dialog}

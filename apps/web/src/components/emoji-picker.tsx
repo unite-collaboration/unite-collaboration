@@ -18,13 +18,16 @@ interface EmojiPickerProps {
   /** What opens it, and what is on it. */
   trigger: ReactElement;
   children: ReactNode;
+  /** What else is chosen here, and what all of it is called then. */
+  above?: ReactNode;
+  label?: string;
   /** Whether there can also be none. */
   isOptional?: boolean;
 }
 
 /** For the sign in front of a title or a callout. */
 export function EmojiPicker(props: EmojiPickerProps) {
-  const { value, onChange, trigger, children, isOptional = false } = props;
+  const { value, onChange, trigger, children, above, label, isOptional = false } = props;
   const [isOpen, setIsOpen] = useState(false);
   const choose = (emoji: string) => {
     onChange(emoji);
@@ -33,7 +36,12 @@ export function EmojiPicker(props: EmojiPickerProps) {
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger render={trigger}>{children}</PopoverTrigger>
-      <PopoverContent align="start" aria-label={t("Choose an emoji")} className="w-72 gap-3 p-3">
+      <PopoverContent
+        align="start"
+        aria-label={label ?? t("Choose an emoji")}
+        className="w-72 gap-3 p-3"
+      >
+        {above}
         <Input
           aria-label={t("Another emoji")}
           placeholder={t("Another emoji")}

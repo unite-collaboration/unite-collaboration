@@ -102,8 +102,8 @@ const groups: { title: string; note: string; sections: SettingsSection[] }[] = [
   },
 ];
 
-/** Also on the page about oneself on a phone. */
-export const personalSettings = groups[0]?.sections ?? [];
+/** On a phone, they are on the page about oneself. */
+export const settingsGroups = groups;
 
 export function SettingsPage({ section }: { section?: string | undefined }) {
   const isPhone = useIsPhone();
@@ -117,8 +117,6 @@ export function SettingsPage({ section }: { section?: string | undefined }) {
     <Page
       title={open.title}
       layout="narrow"
-      // What is about oneself is on the page about oneself.
-      parents={personalSettings.includes(open) ? [] : [{ title: t("Settings"), href: "/settings" }]}
       bar={{ title: t("Settings"), content: <Sections open={open.id} /> }}
     >
       <Content />
@@ -192,7 +190,7 @@ function LanguageSettings() {
   return (
     <SettingsCard
       title={t("Language")}
-      description={t("For this device. Emails and notifications come in the same language.")}
+      description={t("For this device, its emails and notifications.")}
     >
       <RadioGroup
         value={chosenLanguage() ?? ""}
@@ -257,9 +255,7 @@ function NotificationsSection() {
   return (
     <SettingsCard
       title={t("Notifications")}
-      description={t(
-        "What is new in your inbox appears on this device. If you do not open it within an hour, you get an email.",
-      )}
+      description={t("What is new appears on this device, and after an hour as an email.")}
     >
       <FieldGroup>
         <Field orientation="horizontal" data-disabled={!push.possible || undefined}>
@@ -343,9 +339,7 @@ function DevicesSection() {
   return (
     <SettingsCard
       title={t("Your devices")}
-      description={t(
-        "The workspace is stored on each of them, so that it also works without a connection. Signing out a device removes its copy, as soon as it is online.",
-      )}
+      description={t("Each has a copy of the workspace. Signing out removes it.")}
     >
       <ItemGroup>
         {sessions?.map((session) => (
@@ -401,7 +395,7 @@ function PeopleSection() {
     <>
       <SettingsCard
         title={t("Members")}
-        description={t("Whoever belongs to your company joins by signing in with Google.")}
+        description={t("Your company joins by signing in with Google.")}
       >
         <ItemGroup>
           {members.map((actor) => (
@@ -456,17 +450,14 @@ function WorkspaceSection() {
   const cards = [
     {
       title: t("Your company"),
-      description: t(
-        "This is on every invoice. The law wants the name, the address and the VAT number.",
-      ),
+      description: t("On every invoice. Name, address and VAT number are required."),
       names: companyFields,
     },
     {
       title: t("Invoices"),
-      description: t(
-        "Where customers pay to, and how invoices are numbered. {year} becomes the year, and then the numbers start anew each year.",
-        { year: "{year}" },
-      ),
+      description: t("Bank details and numbers. With {year}, they start anew each year.", {
+        year: "{year}",
+      }),
       names: invoiceFields,
     },
     {

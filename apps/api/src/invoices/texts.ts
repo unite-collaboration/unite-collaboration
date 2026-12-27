@@ -6,7 +6,7 @@ export interface PrintedInvoice {
   invoice: Invoice;
   content: IssuedInvoice;
 }
-type Language = Invoice["language"];
+export type Language = Invoice["language"];
 
 const german = {
   invoice: "Rechnung",
@@ -44,6 +44,15 @@ const german = {
   taxNumber: "Steuernummer",
   page: "Seite {page} von {pages}",
   person: "z. H.",
+  proposal: "Angebot",
+  proposalNumber: "Angebotsnummer",
+  proposalDate: "Datum",
+  validUntil: "Gültig bis",
+  atMost: "höchstens {n}",
+  once: "Einmalig",
+  monthly: "Monatlich",
+  quarterly: "Vierteljährlich",
+  yearly: "Jährlich",
 };
 const english: typeof german = {
   invoice: "Invoice",
@@ -81,6 +90,15 @@ const english: typeof german = {
   taxNumber: "Tax number",
   page: "Page {page} of {pages}",
   person: "Attn.",
+  proposal: "Proposal",
+  proposalNumber: "Proposal number",
+  proposalDate: "Date",
+  validUntil: "Valid until",
+  atMost: "at most {n}",
+  once: "Once",
+  monthly: "Every month",
+  quarterly: "Every quarter",
+  yearly: "Every year",
 };
 export const wordsIn = (language: Language) => (language === "de" ? german : english);
 

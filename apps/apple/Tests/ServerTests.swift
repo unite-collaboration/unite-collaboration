@@ -135,6 +135,36 @@ struct ServerTests {
     await store.remove(account)
   }
 
+  @Test(.timeLimit(.minutes(6)))
+  func startsWithoutAConnection() async throws {
+    let mira = try await signIn("Mira")
+    try await until { OfflinePage.isKept(for: mira.id) }
+    let page = try #require(OfflinePage.read(for: mira.id))
+    // Nothing is loaded twice.
+    #expect(await OfflinePage.load(from: server, knowing: page.version) == nil)
+
+    // Another account has the page, but its server is gone.
+    let away = Account(id: UUID(), server: ServerAddress("localhost:3999")!)
+    try page.keep(for: away.id)
+    let session = Session(account: away)
+    try await until { session.isOffline && !session.webView.isLoading }
+    #expect(!session.isUnreachable)
+    #expect(session.webView.url?.absoluteString.hasPrefix("http://localhost:3999/") == true)
+    // The app itself runs, not only its page.
+    let shown = "return document.getElementById('root').childElementCount > 0"
+    for _ in 0..<100 where try await run(shown, in: session) != true { try await Task.sleep(for: .milliseconds(100)) }
+    #expect(try await run(shown, in: session) == true)
+    session.close()
+    OfflinePage.forget(away.id)
+
+    await store.remove(mira)
+    #expect(!OfflinePage.isKept(for: mira.id))
+  }
+
+  private func run(_ script: String, in session: Session) async throws -> Bool? {
+    try await session.webView.callAsyncJavaScript(script, contentWorld: .page) as? Bool
+  }
+
   @Test(.timeLimit(.minutes(3)))
   func staysSignedOutIfSomebodyClosesTheWindow() async throws {
     let account = store.add(server)
@@ -160,6 +190,13 @@ func saysWhenAServerCannotBeReached() async throws {
   let session = Session(account: Account(id: UUID(), server: ServerAddress("localhost:3999")!))
   try await until { session.isUnreachable }
   session.close()
+}
+
+@Test
+func keepsOnlyThePageOfUnite() {
+  let page = #"<!doctype html><html><head><meta charset="utf-8" /><meta name="unite-offline" content="1" />"#
+  #expect(OfflinePage(Data(page.utf8), version: "1")?.html == page)
+  #expect(OfflinePage(Data("<!doctype html><title>Hotel</title>".utf8), version: nil) == nil)
 }
 
 /// Follows until the address belongs to an app.

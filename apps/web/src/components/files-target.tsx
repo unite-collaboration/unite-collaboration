@@ -62,9 +62,7 @@ export function FilesTarget({ files, onAdd, onClose }: FilesTargetProps) {
                 value={targetId}
                 onChange={({ target }) => setTargetId(target.value)}
               />
-              <FieldDescription>
-                {t("It is then on the page of that, too. You can also leave it empty.")}
-              </FieldDescription>
+              <FieldDescription>{t("Optional. It then appears there, too.")}</FieldDescription>
             </Field>
           )}
           <DialogFooter>

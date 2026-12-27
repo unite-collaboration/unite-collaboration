@@ -51,7 +51,7 @@ export function OutlookMonths({
         </CardTitle>
         <CardDescription className="order-last w-full">
           {undated > 0
-            ? t("Without VAT. {amount} of the potential has no date yet and is not in it.", {
+            ? t("Without VAT. {amount} without a date is not in it.", {
                 amount: money(undated, 0),
               })
             : t("Without VAT")}

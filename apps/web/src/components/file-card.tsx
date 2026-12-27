@@ -25,10 +25,7 @@ export function FileCard({ file, isInText, hasTarget }: FileCardProps) {
       className="group flex flex-col gap-2 rounded-2xl text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
     >
       <span className="relative">
-        <Thumbnail
-          file={file}
-          className="lifts aspect-4/3 w-full rounded-2xl ring-1 ring-foreground/10 ring-inset"
-        />
+        <Thumbnail file={file} className="lifts aspect-4/3 w-full rounded-2xl" />
         {isInText && (
           <Badge variant="secondary" className="absolute top-2 left-2">
             {t("In the text")}

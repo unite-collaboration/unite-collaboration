@@ -82,6 +82,7 @@ People see what you are looking at: reading or changing a record moves your focu
 Call who_is_here to see what others are looking at. If someone is editing a field, do not change that field. The body of a document is different: there, everyone can write at the same time.
 Most records have a text that consists of blocks. Read it with get, then use edit_text to change only the blocks you mean to change. For a long one, get with outline shows its headings first.
 In a text, [Title](unite:task/<id>) mentions a record: people see its current title, and the record shows where it is mentioned. [Name](unite:member/<id>) mentions a person, who then hears about it. Only the id counts. <details><summary>Title</summary> with a blank line, any content and </details> is a toggle. A quote that starts with [!NOTE] 💡 blue is a callout, with any emoji and gray, blue, violet, amber, green or red.
+Messages and comments are plain words: there, only [Title](unite:task/<id>) for a record works, and @Name for a person.
 A meeting has three texts: preparation, notes and result. What was said is in its transcript, which only read_transcript shows. Write [16:45] in the result to point to that place in it. Feedback has such places in at and alsoAt, and a reference between a meeting and anything else, such as an idea, has one in at. If there is a second recording of the same meeting, its times go on after the first one: see shift in append_transcript.
 Records point to each other with fields such as projectId. find with linkedTo returns what points to a record. Attendees of a meeting and line items of a proposal or an invoice are records of their own.
 A record has the address ${publicUrl().origin}/<list>/<id>, without a # in it. The list is tasks, projects, documents, meetings, companies, contacts, opportunities, proposals, invoices, income, expenses, goals, ideas, feedback or files. Give people this link when you tell them about a record outside of unite.
@@ -212,7 +213,7 @@ export class McpToolsService {
       "finances",
       {
         description:
-          "What came in and went out, and what will, month by month: done, fixed (invoices, contracts, regular costs) and possible (open opportunities and proposals, as much as is likely, and drafts of invoices nobody has agreed to). Without VAT, in cents. overdue should have been paid by now, undated has no day yet, and both count as well.",
+          "What came in and went out, and what will, month by month: done, fixed (invoices, contracts, regular costs, and what was won or accepted but is not charged yet) and possible (open opportunities and proposals, as much as is likely, and drafts of invoices nobody has agreed to). Without VAT, in cents. overdue should have been paid by now, undated has no day yet, and both count as well.",
         inputSchema: {
           from: z
             .string()
@@ -226,17 +227,19 @@ export class McpToolsService {
       async ({ from, months }) => {
         const all = <T extends EntityType>(type: T) =>
           this.entities.all(actor, type) as Promise<Entity<T>[]>;
-        const [income, expense, invoice, line_item, proposal, opportunity] = await Promise.all([
-          all("income"),
-          all("expense"),
-          all("invoice"),
-          all("line_item"),
-          all("proposal"),
-          all("opportunity"),
-        ]);
+        const [income, expense, invoice, line_item, proposal, opportunity, reference] =
+          await Promise.all([
+            all("income"),
+            all("expense"),
+            all("invoice"),
+            all("line_item"),
+            all("proposal"),
+            all("opportunity"),
+            all("reference"),
+          ]);
         const today = dayOf(new Date());
         const result = outlook(
-          { income, expense, invoice, line_item, proposal, opportunity },
+          { income, expense, invoice, line_item, proposal, opportunity, reference },
           `${from ?? today.slice(0, 7)}-01`,
           months,
           today,
@@ -358,7 +361,7 @@ export class McpToolsService {
       {
         description:
           "Show people what you are looking at or about to edit. Name a field to point at it.",
-        inputSchema: focusSchema.omit({ cursor: true }).shape,
+        inputSchema: focusSchema.omit({ cursor: true, isOpen: true }).shape,
       },
       async (focus) => {
         if (!(await this.entities.get(actor, focus.entityId)))
@@ -537,7 +540,7 @@ export class McpToolsService {
       "create_download",
       {
         description:
-          "Get addresses from which you can save originals to where you work, for example with curl -o bill.pdf <url>: files as they were uploaded, and invoices as PDF. ids are those of files or invoices, not of the records a file is attached to: find with type file and linkedTo names those. The addresses need no token and work for some minutes, so never write them into a record or a message. If your environment refuses to connect, somebody has to allow the domain in the settings of Claude.",
+          "Get addresses from which you can save originals to where you work, for example with curl -o bill.pdf <url>: files as they were uploaded, and invoices and proposals as PDF. ids are those of files, invoices or proposals, not of the records a file is attached to: find with type file and linkedTo names those. The addresses need no token and work for some minutes, so never write them into a record or a message. If your environment refuses to connect, somebody has to allow the domain in the settings of Claude.",
         inputSchema: { ids: z.array(id).min(1).max(200) },
         annotations: { readOnlyHint: true },
       },
@@ -777,7 +780,10 @@ export class McpToolsService {
       const [income, invoice] = await Promise.all([linked("income"), linked("invoice")]);
       const charged = await Promise.all(invoice.map((each) => linked("line_item", each.id)));
       const billing = billingOf(id, total.gross, { income, invoice, line_item: charged.flat() });
-      return { money: { ...total, ...billing } };
+      return {
+        money: { ...total, ...billing },
+        pdf: `${publicUrl().origin}/api/proposals/${id}/pdf`,
+      };
     }
     if (type !== "invoice") return {};
     const invoice = data as EntityDataByType["invoice"];
@@ -830,8 +836,8 @@ export class McpToolsService {
   }
 }
 
-/** The cursor means something to editors only. */
-const describeFocus = ({ cursor: _, ...focus }: Focus) => focus;
+/** The rest means something to devices only. */
+const describeFocus = ({ cursor: _, isOpen: __, ...focus }: Focus) => focus;
 
 /** Parts are shown where they belong, so that is where people see the agent at work. */
 function placeOf(type: EntityType, data: object) {

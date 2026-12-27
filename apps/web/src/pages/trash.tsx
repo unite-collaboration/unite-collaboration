@@ -67,16 +67,13 @@ export function TrashPage() {
     >
       {items.length === 0 ? (
         <Nothing icon={Trash2Icon} title={t("The trash is empty")}>
-          {t("What is deleted stays here for {n} days and can be restored.", { n: TRASH_DAYS })}
+          {t("Deleted records stay here for {n} days.", { n: TRASH_DAYS })}
         </Nothing>
       ) : (
         <>
           <Toolbar>
             <p className="min-w-0 flex-1 basis-64 text-muted-foreground text-sm">
-              {t(
-                "What was deleted stays here for {n} days, together with what belongs to it. After that, it is gone for good.",
-                { n: TRASH_DAYS },
-              )}
+              {t("Stays here for {n} days, then it is gone for good.", { n: TRASH_DAYS })}
             </p>
             {types.length > 1 && (
               <FilterSelect
@@ -94,13 +91,13 @@ export function TrashPage() {
           </Toolbar>
           <TableFrame>
             <Table aria-label={t("Trash")}>
-              <TableHeader>
+              <TableHeader className="max-sm:sr-only">
                 <TableRow className="*:text-muted-foreground">
                   <TableHead>{t("Name")}</TableHead>
                   <TableHead className="hidden sm:table-cell">{t("Type")}</TableHead>
                   <TableHead className="hidden lg:table-cell">{t("Deleted by")}</TableHead>
                   <TableHead className="hidden md:table-cell">{t("Deleted")}</TableHead>
-                  <TableHead>{t("Time left")}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t("Time left")}</TableHead>
                   <TableHead>
                     <span className="sr-only">{t("Actions")}</span>
                   </TableHead>
@@ -112,8 +109,13 @@ export function TrashPage() {
                     <TableCell className="w-full max-w-0 min-w-32">
                       <span className="flex items-center gap-2">
                         <Picture entity={entity} />
-                        <span className="truncate font-medium">
-                          {titleOf(entity) || t("Untitled")}
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium">
+                            {titleOf(entity) || t("Untitled")}
+                          </span>
+                          <span className="block text-muted-foreground text-xs sm:hidden">
+                            <TimeLeft days={daysLeft} />
+                          </span>
                         </span>
                       </span>
                     </TableCell>
@@ -131,17 +133,17 @@ export function TrashPage() {
                     <TableCell className="hidden text-muted-foreground md:table-cell">
                       <Ago at={entity.updatedAt} />
                     </TableCell>
-                    <TableCell
-                      className={cn(
-                        "text-muted-foreground tabular-nums",
-                        daysLeft <= 3 && "text-destructive",
-                      )}
-                    >
-                      {daysLeft === 0 ? t("Goes any moment") : n(daysLeft, "{n} day", "{n} days")}
+                    <TableCell className="hidden text-muted-foreground sm:table-cell">
+                      <TimeLeft days={daysLeft} />
                     </TableCell>
                     <TableCell>
                       <span className="flex items-center justify-end gap-1">
-                        <Button variant="outline" size="sm" onClick={() => restore(entity)}>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="max-sm:size-8 max-sm:p-0!"
+                          onClick={() => restore(entity)}
+                        >
                           <RotateCcwIcon data-icon="inline-start" />
                           <span className="max-sm:sr-only">{t("Restore")}</span>
                         </Button>
@@ -194,6 +196,12 @@ export function TrashPage() {
     </Page>
   );
 }
+
+const TimeLeft = ({ days }: { days: number }) => (
+  <span className={cn("tabular-nums", days <= 3 && "text-destructive")}>
+    {days === 0 ? t("Goes any moment") : n(days, "{n} day", "{n} days")}
+  </span>
+);
 
 function Picture({ entity }: { entity: LocalEntity }) {
   const Icon = typeIcons[entity.type];

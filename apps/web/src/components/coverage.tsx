@@ -30,9 +30,9 @@ export function Coverage({ finances }: { finances: Finances }) {
     { id: "possible", name: t("Potential"), amount: income.possible },
   ] as const;
   const results = [
-    { name: t("What is left for certain"), amount: left },
+    { name: t("Left for certain"), amount: left },
     ...(income.possible
-      ? [{ name: t("What is left with the potential"), amount: left + income.possible }]
+      ? [{ name: t("Left with potential"), amount: left + income.possible }]
       : []),
   ];
   return (
@@ -136,7 +136,7 @@ function Sentence({
   covered,
   coveredAtMost,
 }: Pick<Finances, "fixed" | "expenses" | "covered" | "coveredAtMost">) {
-  if (!expenses) return t("No expenses yet. Enter them to see whether the income is enough.");
+  if (!expenses) return t("No expenses yet.");
   if (!fixed && !coveredAtMost) return t("Nothing covers the expenses yet.");
   const first =
     covered >= 100

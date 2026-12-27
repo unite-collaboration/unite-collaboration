@@ -1,9 +1,9 @@
 import { createReactBlockSpec } from "@blocknote/react";
 import { type CalloutColor, calloutColors, calloutConfig } from "@unite/contracts";
+import { CheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { type Tone, textTones } from "@/lib/choices";
 import { t } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 import { EmojiPicker } from "./emoji-picker";
 
 const colorNames: Record<CalloutColor, string> = {
@@ -15,7 +15,37 @@ const colorNames: Record<CalloutColor, string> = {
   red: t("Red"),
 };
 
-/** Something that stands out, with a sign and a colour. */
+interface ColorsProps {
+  value: CalloutColor;
+  onChange: (color: CalloutColor) => void;
+}
+
+const Colors = ({ value, onChange }: ColorsProps) => (
+  <fieldset className="flex justify-between">
+    <legend className="sr-only">{t("Colour")}</legend>
+    {calloutColors.map((each) => (
+      <Button
+        key={each}
+        variant="ghost"
+        size="icon-sm"
+        aria-label={colorNames[each]}
+        title={colorNames[each]}
+        aria-pressed={each === value}
+        onClick={() => onChange(each)}
+        className={textTones[each satisfies Tone]}
+      >
+        <span className="flex size-5 items-center justify-center rounded-full bg-current">
+          {each === value && <CheckIcon aria-hidden="true" className="size-3 text-background" />}
+        </span>
+      </Button>
+    ))}
+  </fieldset>
+);
+
+/**
+ * Something that stands out, with a sign and a colour. Both are chosen at the sign, so that the text has all the width there is,
+ * on every device.
+ */
 export const calloutBlock = createReactBlockSpec(calloutConfig, {
   // Whoever goes on writing stays inside, until they leave an empty line at the end.
   experimental_keyboard: { enter: "into-children", emptyEnterResets: true },
@@ -27,12 +57,19 @@ export const calloutBlock = createReactBlockSpec(calloutConfig, {
           <EmojiPicker
             value={icon}
             onChange={(chosen) => editor.updateBlock(block, { props: { icon: chosen } })}
+            label={t("Change the emoji and the colour")}
+            above={
+              <Colors
+                value={color}
+                onChange={(chosen) => editor.updateBlock(block, { props: { color: chosen } })}
+              />
+            }
             trigger={
               <Button
                 variant="ghost"
                 size="icon-xs"
                 className="text-base"
-                aria-label={t("Change the emoji")}
+                aria-label={t("Change the emoji and the colour")}
               />
             }
           >
@@ -40,22 +77,6 @@ export const calloutBlock = createReactBlockSpec(calloutConfig, {
           </EmojiPicker>
         </span>
         <span ref={contentRef} className="min-w-0 flex-1" />
-        <span contentEditable={false} className="callout-colors shrink-0 select-none">
-          {calloutColors.map((each) => (
-            <button
-              key={each}
-              type="button"
-              aria-label={colorNames[each]}
-              title={colorNames[each]}
-              aria-pressed={each === color}
-              onClick={() => editor.updateBlock(block, { props: { color: each } })}
-              className={cn(
-                "size-3.5 cursor-pointer rounded-full bg-current outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring aria-pressed:ring-1 aria-pressed:ring-current",
-                textTones[each satisfies Tone],
-              )}
-            />
-          ))}
-        </span>
       </div>
     );
   },

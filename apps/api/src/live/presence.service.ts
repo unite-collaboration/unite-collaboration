@@ -9,6 +9,10 @@ import { isAmong, viewersOf } from "../sync/visibility.js";
 
 /** Agents call in instead of staying connected, so they count as present for a while. */
 const AGENT_PRESENCE_MS = 2 * 60_000;
+/** What it does next may be about something else, and says so only if it is a record: a search does not. */
+const AGENT_FOCUS_MS = 60_000;
+/** An agent goes from one record to the next within moments, and would flicker. */
+const AGENT_STAY_MS = 1_000;
 /** An agent's edit takes milliseconds. People should still get to see where it happened. */
 const AGENT_EDITING_MS = 5_000;
 
@@ -29,6 +33,8 @@ const shownTo = (reader: Actor, { presence, viewers }: Pick<Session, "presence" 
 export class PresenceService implements OnApplicationShutdown {
   private readonly sessions = new Map<string, Session>();
   private readonly timers = new Map<string, NodeJS.Timeout>();
+  /** Where each agent was seen last, and since when. */
+  private readonly agents = new Map<string, { at: number; focus: Focus }>();
   /** Emits functions that say what a certain reader gets to see of a change. */
   private readonly changed = new Subject<(reader: Actor) => Move>();
   readonly changes = this.changed.asObservable();
@@ -64,6 +70,7 @@ export class PresenceService implements OnApplicationShutdown {
   }
 
   leave(sessionId: string) {
+    this.agents.delete(sessionId);
     if (this.sessions.delete(sessionId)) {
       this.changed.next(() => ({ event: "left", data: { sessionId } }));
     }
@@ -73,16 +80,32 @@ export class PresenceService implements OnApplicationShutdown {
   touchAgent(actor: Actor, focus?: Focus) {
     const sessionId = `agent:${actor.id}`;
     if (!this.sessions.has(sessionId)) this.enter(sessionId, actor);
-    if (focus) void this.focus(sessionId, actor, focus);
-
+    if (focus) this.moveAgent(sessionId, actor, focus);
     this.later(sessionId, AGENT_PRESENCE_MS, () => this.leave(sessionId));
-    if (focus?.activity === "editing") {
+  }
+
+  /** Not faster than people can see it. Of what an agent does in between, only the last counts. */
+  private moveAgent(sessionId: string, actor: Actor, focus: Focus) {
+    const last = this.agents.get(sessionId);
+    const isSame = last?.focus.entityId === focus.entityId && last.focus.field === focus.field;
+    const wait = !last || isSame ? 0 : last.at + AGENT_STAY_MS - Date.now();
+    const move = () => {
+      this.agents.set(sessionId, { at: isSame ? last.at : Date.now(), focus });
+      void this.focus(sessionId, actor, focus);
+      this.later(`${sessionId}:focus`, AGENT_FOCUS_MS, () => {
+        this.agents.delete(sessionId);
+        void this.focus(sessionId, actor, null);
+      });
+      if (focus.activity !== "editing") return;
       this.later(`${sessionId}:editing`, AGENT_EDITING_MS, () => {
         if (this.sessions.get(sessionId)?.presence.focus === focus) {
           void this.focus(sessionId, actor, { ...focus, activity: "viewing" });
         }
       });
-    }
+    };
+    // Also takes the place of a move that was still waiting.
+    this.later(`${sessionId}:move`, Math.max(0, wait), wait > 0 ? move : () => {});
+    if (wait <= 0) move();
   }
 
   onApplicationShutdown() {

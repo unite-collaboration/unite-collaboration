@@ -10,6 +10,8 @@ export const focusSchema = z.strictObject({
   activity: z.enum(["viewing", "editing"]),
   /** Text cursor in the body. Both ends are the same unless text is selected. */
   cursor: z.strictObject({ anchor: position, head: position }).optional(),
+  /** Whether they have its page open, or have only picked it in a list. Whoever follows them opens it only then. */
+  isOpen: z.boolean().optional(),
 });
 
 export type Focus = z.infer<typeof focusSchema>;

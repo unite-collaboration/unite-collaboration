@@ -1,7 +1,7 @@
 import { type Actor, displayName } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { ContactIcon, PlusIcon, UserIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -18,8 +18,9 @@ import { rememberedActor } from "@/lib/session";
 import { Chip } from "./chip";
 import { Person } from "./presence";
 import { Section } from "./section";
+import { Sideways } from "./sideways";
 
-/** Who takes part: members, then contacts, then those who are just a name. */
+/** Who takes part, in one line that moves sideways: members, then contacts, then those who are just a name. */
 export function Attendees({ meetingId }: { meetingId: string }) {
   const client = useSync();
   const { actors } = client;
@@ -33,49 +34,61 @@ export function Attendees({ meetingId }: { meetingId: string }) {
     return contact ? [{ id, contact }] : [];
   });
   const others = attendees.filter(({ data }) => data.name);
+  const row = useRef<HTMLDivElement>(null);
+  const known = useRef(attendees.length);
+  useEffect(() => {
+    // Shows whom somebody has just added.
+    if (attendees.length > known.current) row.current?.scrollTo({ left: row.current.scrollWidth });
+    known.current = attendees.length;
+  }, [attendees.length]);
   const remove = (id: string) => void client.delete("attendee", id);
 
   return (
     <Section title={t("Attendees")} note={attendees.length || undefined}>
-      <ul className="flex flex-wrap items-center gap-2">
-        {members.map(({ id, actor }) => (
-          <Chip
-            key={id}
-            name={displayName(actor, actors, language)}
-            kind={t("Member")}
-            href={hrefOfPerson(actor)}
-            icon={<Person actor={actor} />}
-            className="border-transparent bg-secondary pl-1"
-            removeLabel={t("Remove {name}", { name: displayName(actor, actors, language) })}
-            onRemove={() => remove(id)}
-          />
-        ))}
-        {contacts.map(({ id, contact }) => (
-          <Chip
-            key={id}
-            record={contact.id}
-            name={titleOf(contact)}
-            kind={t("Contact")}
-            href={hrefOf(contact)}
-            icon={<ContactIcon aria-hidden="true" className="text-muted-foreground" />}
-            removeLabel={t("Remove {name}", { name: titleOf(contact) })}
-            onRemove={() => remove(id)}
-          />
-        ))}
-        {others.map(({ id, data }) => (
-          <Chip
-            key={id}
-            name={data.name ?? ""}
-            kind={t("Somebody else")}
-            className="bg-transparent pl-3 font-normal text-muted-foreground"
-            removeLabel={t("Remove {name}", { name: data.name ?? "" })}
-            onRemove={() => remove(id)}
-          />
-        ))}
-        <li>
+      <div className="flex items-center">
+        <Sideways ref={row} fades>
+          <ul className="flex w-max items-center gap-2 pr-3 *:shrink-0">
+            {members.map(({ id, actor }) => (
+              <Chip
+                key={id}
+                name={displayName(actor, actors, language)}
+                kind={t("Member")}
+                href={hrefOfPerson(actor)}
+                icon={<Person actor={actor} />}
+                className="border-transparent bg-secondary pl-1"
+                removeLabel={t("Remove {name}", { name: displayName(actor, actors, language) })}
+                onRemove={() => remove(id)}
+              />
+            ))}
+            {contacts.map(({ id, contact }) => (
+              <Chip
+                key={id}
+                record={contact.id}
+                name={titleOf(contact)}
+                kind={t("Contact")}
+                href={hrefOf(contact)}
+                icon={<ContactIcon aria-hidden="true" className="text-muted-foreground" />}
+                removeLabel={t("Remove {name}", { name: titleOf(contact) })}
+                onRemove={() => remove(id)}
+              />
+            ))}
+            {others.map(({ id, data }) => (
+              <Chip
+                key={id}
+                name={data.name ?? ""}
+                kind={t("Somebody else")}
+                className="bg-transparent pl-3 font-normal text-muted-foreground"
+                removeLabel={t("Remove {name}", { name: data.name ?? "" })}
+                onRemove={() => remove(id)}
+              />
+            ))}
+          </ul>
+        </Sideways>
+        {/* Never out of sight, however many there are. */}
+        <div className="shrink-0">
           <AddAttendee meetingId={meetingId} attendees={attendees} />
-        </li>
-      </ul>
+        </div>
+      </div>
     </Section>
   );
 }

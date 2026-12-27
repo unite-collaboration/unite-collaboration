@@ -77,7 +77,7 @@ the others, and the filter narrows them down to any status.
 
 Opportunities and proposals have a board as well. Drag a card to another column to change its status
 or stage. On a phone, hold it for a moment before you move it. With the keyboard, press Space, move with the arrows, and
-press Space again; Escape puts it back.
+press Space again; Escape puts it back. The + of a column opens the form for a new one, with that status or stage already chosen.
 
 Click the head of a column to sort a table by it, again to turn the order around, and once more to go back.
 
@@ -150,7 +150,12 @@ has the name on it.
 
 A pencil at the circle means that they are editing. After a minute without typing, they only count as looking. Somebody who
 closes unite or goes to another tab of the browser disappears. Of a private conversation, only those who take part see
-who is in it. Agents look the same.
+who is in it. Agents look the same, and are shown only at what they work on: at least for a second, so that you can see it, and at most
+for a minute.
+
+**Follow somebody:** click their circle at the top of a page or in the sidebar, or choose _Follow through the app_ in the menu of your
+conversation with them. You then see every page and every record they open. It ends with the cross, with Esc, as soon as you go
+somewhere else yourself, and before it would take you away from something you are writing.
 
 ## Your day
 

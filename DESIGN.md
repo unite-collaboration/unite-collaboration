@@ -49,20 +49,22 @@ make something look different only on iOS.
 | A new record                           | `CreateDialog`. Only the title is needed. It asks before it throws away what was written                                    |
 | A short question                       | `AlertDialog`, only for what cannot be taken back. The button names the deed: _Delete account_                              |
 | Views and filters above a list         | `Toolbar`, `Views`, and `FilterField` in a `FilterMenu`: one button on a phone                                              |
-| Tabs that may be too wide              | `Sideways` around the `TabsList`: they move sideways, never up or down                                                      |
+| What may be too wide for one line      | `Sideways`, around a `TabsList` or the attendees of a meeting: moves sideways, never up or down. What adds one stays beside |
 | A list with its filters, to keep       | `SavedViews`: comes with every `FilterMenu`                                                                                 |
 | A table                                | `RecordTable` or `TableFrame`. On a phone it becomes a list, without a head                                                 |
 | Documents inside each other            | `DocumentTable` with a `DocumentList`: a button to unfold, `DocumentIcon` and the title, the same on every device           |
 | Projects, goals                        | `RecordCards`, with how far each one is. Planned and active projects, the others are one click away                         |
-| A board                                | `useBoard`, with `+` in the head of each column                                                                             |
+| A board                                | `useBoard`, with `+` in the head of each column. A task is written right there, a deal or a proposal opens the form         |
 | Invoices, income and expenses          | `MoneyList`, by when it is due. How sure money is: full, half, `striped`, see `certaintyFills`, for expenses `expenseFills` |
 | An overview by topic                   | `Topic`, `TopicPart`                                                                                                        |
 | A list of places or settings           | `MenuList`, `MenuEntry`                                                                                                     |
 | One more task, below others            | `AddTask`: the outline of the row it will become                                                                            |
 | Another record                         | `RecordBadge` or `Chip`, with the icon of its list in the colour of its status                                              |
+| A proposal or an invoice as PDF        | `PdfButton`: the pages in a panel, and a button to save the file                                                            |
 | Nothing there yet                      | `Nothing`: what will be here, and a button to make the first                                                                |
 | Something was done and is out of sight | `offerUndo`                                                                                                                 |
 | A finger that pulls a row              | `useSwipe` with `SwipeHint`                                                                                                 |
+| Following somebody                     | `Here` with `canFollow`, in the header and the sidebar. `Following` says so at the lower end, with a frame in their colour  |
 | How much is new                        | `NewCount`, always in the red of `--news`                                                                                   |
 
 ## Sizes and text
@@ -75,10 +77,13 @@ make something look different only on iOS.
   whoever does it at the bottom right.
 - People are called by their first name wherever their face is next to it, and Claude is _Anna's Claude_. The whole name is only for two with the same first
   name, for a face alone when somebody points at it, and for accounts. `displayName` decides it.
+- A list of conversations has one order, the latest first, people and groups alike. Its faces are large, and on a phone a line begins where the names do. A
+  heading inside a list on a phone is as large as in the apps of the system, never small and grey.
 - All tables have rows of the same height, as high as those of the contacts, whatever is in them.
 - An outline has no lines and no frame, on every device: how far something is indented says enough. It shows no handle, no face and no date. The whole row moves it, and everything else is in its menu.
 - An outline on a phone is folded at first. The title has the whole width and up to three lines. What unfolds it is a button in front, as high as the row, so that a finger does
   not open the document instead. Everything else is in the menu of the row.
+- A picture always has a thin edge, drawn on top of it by `Thumbnail`: a white one would have no end otherwise.
 - The emoji of a document takes the place of its icon in the outline and on small cards, and is never next to it.
 - What is inside of a document is above its text, as in the outline. What it is inside of is only above its title, and _Move…_ in its menu changes it.
 - Favorites and what was used last are in one row of equal cards above the outline: on a phone an icon and up to two lines, elsewhere with the
@@ -110,7 +115,9 @@ All of it is in `motion.css`. It is subtle and answers somebody:
 
 - **Every deed has more than one way.** A swipe, a shortcut or a right click is never the only one. A finger that rests does what a right click does:
   give everything that shows a record `data-record`.
+- **Whatever opens can be closed.** A row never turns into a form: what does not fit into it is in a `Panel`, see `LineItemPanel`.
 - **Undo instead of asking.** ⌘Z takes back every change to a record. Only what is gone for good asks first.
+- **One tap opens.** A record named in a text opens with the first tap of a finger, never only after the text has the cursor (`opensRecordsAtOnce`).
 - **Moving by hand** works with mouse, finger and keyboard.
 - **The search is ready to type in** as soon as it opens, on a phone with its keyboard. At the end of its field, two quiet buttons narrow it down to one kind and close it. Before somebody types, it offers what can be made and where to go. If nothing contains the
   words, it says so first. What is only similar comes below.
@@ -122,13 +129,14 @@ All of it is in `motion.css`. It is subtle and answers somebody:
 - **With a finger, texts say what a finger does:** _Choose files_ instead of _Drag files here_, see `hasFinger`.
 - **Without colour, mouse or sight:** every icon button has an `aria-label`, focus is visible, headings and lists are real ones.
 - **On a Mac**, what is done often is in the menus as well, see `Commands.swift`. Do not reuse a shortcut of the system.
-- **Words:** short, in sentence case, and the same for the same thing everywhere. English through `t()`, German in `lib/german.ts`, with _du_.
+- **Words:** short, and no prose. An empty place says in a few words what belongs there, a hint is one short sentence at most, and nobody is told what a button
+  next to it says already. Only what cannot be taken back, costs something or is about privacy says a bit more. In sentence case, and the same for the same thing everywhere. English through `t()`, German in `lib/german.ts`, with _du_.
 
 ## Decided, do not change without asking
 
 Inter and Lucide instead of the fonts and icons of the system. A setting for light and dark. An opaque sidebar with a fixed width. No tabs on tablets.
 No names below the icons in the tabs, as in Safari: labels were tried and rejected. No "More": it is called _Content_. No projects or documents inside the sidebar. In the sidebar, only
-content has names: _Today_, _Inbox_, _Messages_ and the search are four icons side by side above it, on the left, on a Mac in one line with the buttons of the window. They never move, and a line that does not reach the edges is below them. Folded, the sidebar on a Mac stays as wide as these buttons. _Settings_ and _Trash_ are in the menu of the person below. Its icons are larger when it is folded.
+content has names: _Today_, _Inbox_, _Messages_ and the search are four icons side by side above it, on the left, on a Mac in one line with the buttons of the window. They never move, and a line that does not reach the edges is below them. Folded, the sidebar on a Mac stays as wide as these buttons. _Settings_ and _Trash_ are in the menu of the person below, and on a phone on their _Profile_. Its icons are larger when it is folded.
 New records in a panel, never in a small window. There, the text has all the room there is, and the files are at the lower end.
 
 ## Before you are done

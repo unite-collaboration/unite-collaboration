@@ -60,7 +60,7 @@ function Outcomes({ idea }: { idea: LocalEntity<"idea"> }) {
             </Button>
           }
         >
-          {t("Something has come of this idea, but it is still not decided.")}
+          {t("Already in progress, but not decided yet.")}
         </Note>
       )}
       {outcomes.length > 0 ? (
@@ -89,9 +89,7 @@ function Outcomes({ idea }: { idea: LocalEntity<"idea"> }) {
           </ul>
         </TableFrame>
       ) : (
-        <p className="text-muted-foreground">
-          {t("Once it is accepted, a project or a task shows how far it is.")}
-        </p>
+        <p className="text-muted-foreground">{t("Its progress comes from its project or task.")}</p>
       )}
     </Section>
   );

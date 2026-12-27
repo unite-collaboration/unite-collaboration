@@ -1,7 +1,7 @@
 import { arrayMove } from "@dnd-kit/sortable";
 import { comparePositions, type EntityDataByType, type Total, totalOf } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
-import { PlusIcon, Settings2Icon, XIcon } from "lucide-react";
+import { PencilIcon, PlusIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,19 +18,19 @@ import { useClient, useList } from "@/hooks/use-sync";
 import { type Field, fieldOf, nameOfOption } from "@/lib/fields";
 import { t, translate } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { FieldInput } from "./field-input";
+import { LineItemPanel } from "./line-item-panel";
 import { LongLine } from "./long-line";
-import { Mark } from "./presence";
 import { QuietInput } from "./quiet-input";
 import { Section } from "./section";
 import { type Drop, SortableRow, SortableRows } from "./sortable-rows";
 import { TableFrame } from "./table-frame";
+import { Value } from "./value";
 
 const allColumns = ["title", "quantity", "unit", "unitPrice", "taxRate"].flatMap(
   (name) => fieldOf("line_item", name) ?? [],
 );
 
-/** What is offered and for how much. Each cell is edited live. */
+/** What is offered and for how much. Titles and numbers are edited live in their cells. */
 export function LineItems({ owner }: { owner: LocalEntity }) {
   const client = useClient();
   const link = owner.type === "invoice" ? "invoiceId" : "proposalId";
@@ -51,6 +51,14 @@ export function LineItems({ owner }: { owner: LocalEntity }) {
     await client.move("line_item", id, afterId, items).finally(() => setHeld(undefined));
   }
 
+  /** The one whose fields are open. It stays known while the panel closes. */
+  const [chosen, setChosen] = useState({ id: "", isNew: false, isOpen: false });
+  const chosenItem = items.find(({ id }) => id === chosen.id);
+  async function add() {
+    const id = await client.create("line_item", { [link]: owner.id, title: t("New item") });
+    setChosen({ id, isNew: true, isOpen: true });
+  }
+
   return (
     <Section
       title={t("Line items")}
@@ -61,13 +69,7 @@ export function LineItems({ owner }: { owner: LocalEntity }) {
         t("Proposal {number}", { number: data.number })
       }
       action={
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() =>
-            void client.create("line_item", { [link]: owner.id, title: t("New item") })
-          }
-        >
+        <Button variant="outline" size="sm" onClick={() => void add()}>
           <PlusIcon data-icon="inline-start" />
           {t("Add item")}
         </Button>
@@ -109,6 +111,7 @@ export function LineItems({ owner }: { owner: LocalEntity }) {
                       columns={columns}
                       // An invoice is written once, for what was really done.
                       canRepeat={link === "proposalId"}
+                      onOpen={() => setChosen({ id: item.id, isNew: false, isOpen: true })}
                     />
                   ))}
                 </TableBody>
@@ -119,6 +122,18 @@ export function LineItems({ owner }: { owner: LocalEntity }) {
       )}
       {items.length > 0 && owner.type === "proposal" && (
         <ProposalSums proposal={owner as LocalEntity<"proposal">} items={items} />
+      )}
+      {chosenItem && (
+        <LineItemPanel
+          item={chosenItem as LocalEntity}
+          except={[
+            ...(isTaxed ? [] : ["taxRate"]),
+            ...(link === "proposalId" ? [] : ["rhythm", "maxQuantity"]),
+          ]}
+          isNew={chosen.isNew}
+          open={chosen.isOpen}
+          onOpenChange={(isOpen) => setChosen((current) => ({ ...current, isOpen }))}
+        />
       )}
     </Section>
   );
@@ -209,18 +224,23 @@ const placeOf: Record<string, string> = {
   quantity: "@max-lg:col-start-2",
 };
 
-const description = fieldOf("line_item", "description");
 const maxQuantity = fieldOf("line_item", "maxQuantity");
 const rhythm = fieldOf("line_item", "rhythm");
+
+/** What is only shown in a row, and changed in the panel. */
+const more =
+  "block w-full cursor-pointer rounded-lg px-2 py-1 text-left text-muted-foreground outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 interface LineItemProps {
   item: LocalEntity;
   columns: readonly Field[];
   canRepeat: boolean;
+  /** Shows all of its fields. */
+  onOpen: () => void;
 }
 
-/** One thing that is offered. What it includes can be written below its title. */
-function LineItem({ item, columns, canRepeat }: LineItemProps) {
+/** One thing that is offered. Title and numbers are changed right here, everything else only stands below them and is in the panel. */
+function LineItem({ item, columns, canRepeat, onOpen }: LineItemProps) {
   const client = useClient();
   const {
     title,
@@ -228,8 +248,6 @@ function LineItem({ item, columns, canRepeat }: LineItemProps) {
     maxQuantity: most,
     rhythm: every,
   } = item.data as EntityDataByType["line_item"];
-  const [isDescribed, setIsDescribed] = useState(false);
-  const isComplete = isDescribed || (text && (!canRepeat || (most !== null && every)));
   return (
     <SortableRow
       id={item.id}
@@ -254,45 +272,34 @@ function LineItem({ item, columns, canRepeat }: LineItemProps) {
           ) : (
             <QuietInput entity={item} field={field} />
           )}
-          {field.name === "unitPrice" && rhythm && canRepeat && (every || isDescribed) && (
-            <div className="-mr-10">
-              <QuietInput entity={item} field={rhythm} />
-            </div>
+          {field.name === "unitPrice" && rhythm && canRepeat && every && (
+            <button type="button" className={more} onClick={onOpen}>
+              <Value entity={item} field={rhythm} />
+            </button>
           )}
-          {field.name === "title" && description && (text || isDescribed) && (
-            <div className="relative">
-              <FieldInput
-                entity={item}
-                field={description}
-                placeholder={t("What it includes")}
-                className="min-h-9 whitespace-pre-wrap rounded-lg border-transparent bg-transparent px-2 py-1 text-muted-foreground hover:bg-muted dark:bg-transparent"
-              />
-              <Mark id={item.id} field={description.name} />
-            </div>
-          )}
-          {field.name === "title" && maxQuantity && canRepeat && (most !== null || isDescribed) && (
-            <div className="flex items-center gap-1 px-2 text-muted-foreground">
-              {maxQuantity.label}
-              <div className="w-24">
-                <QuietInput entity={item} field={maxQuantity} />
-              </div>
-            </div>
+          {field.name === "title" && (text || (canRepeat && most !== null)) && (
+            <button type="button" className={more} onClick={onOpen}>
+              {text && <span className="wrap-anywhere block whitespace-pre-wrap">{text}</span>}
+              {maxQuantity && canRepeat && most !== null && (
+                <span className="block">
+                  {maxQuantity.label} <Value entity={item} field={maxQuantity} />
+                </span>
+              )}
+            </button>
           )}
         </TableCell>
       ))}
       <TableCell className="px-0 py-2 align-top @max-lg:col-start-5 @max-lg:row-start-1 @max-lg:py-1">
         <div className="flex justify-end text-muted-foreground pointer-fine:opacity-0 focus-within:opacity-100 group-hover/row:opacity-100">
-          {!isComplete && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t("More about {title}", { title })}
-              title={canRepeat ? t("Description, rhythm and maximum") : t("Description")}
-              onClick={() => setIsDescribed(true)}
-            >
-              <Settings2Icon />
-            </Button>
-          )}
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t("Edit {title}", { title })}
+            title={canRepeat ? t("Description, rhythm and maximum") : t("Description")}
+            onClick={onOpen}
+          >
+            <PencilIcon />
+          </Button>
           <Button
             variant="ghost"
             size="icon-sm"

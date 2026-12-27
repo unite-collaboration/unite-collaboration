@@ -28,6 +28,7 @@ import { LineItems } from "./line-items";
 import { LinkButton } from "./link-button";
 import { MeetingContent } from "./meeting-content";
 import { OpportunityContent } from "./opportunity-content";
+import { PdfButton } from "./pdf-preview";
 import { ProjectGoal } from "./project-goal";
 import { ProjectTasks } from "./project-tasks";
 import { ProposalStep } from "./proposal-step";
@@ -59,6 +60,14 @@ export function RecordContent({ entity, draft, onComment }: RecordContentProps) 
 /** What can be done with some types only. */
 export function RecordActions({ entity }: { entity: LocalEntity }) {
   if (entity.type === "file") return <FileActions file={entity as LocalEntity<"file">} />;
+  if (entity.type === "proposal") return <PdfButton entity={entity as LocalEntity<"proposal">} />;
+  if (isInvoice(entity))
+    return (
+      <>
+        <PdfButton entity={entity} />
+        <MoneyActions entity={entity as LocalEntity as Movement} />
+      </>
+    );
   if (isMovement(entity)) return <MoneyActions entity={entity} />;
   if (entity.type === "contact") return <NoteCall contact={entity as LocalEntity<"contact">} />;
   return null;
@@ -174,6 +183,7 @@ function MoneyActions({ entity }: { entity: Movement }) {
         <Button
           size="sm"
           variant="outline"
+          className="max-sm:size-8 max-sm:p-0!"
           aria-label={t("Write invoice")}
           onClick={() => void write()}
         >

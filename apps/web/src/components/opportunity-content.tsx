@@ -4,11 +4,13 @@ import { ArrowRightIcon, TrophyIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useClient, useList } from "@/hooks/use-sync";
+import { useToday } from "@/hooks/use-today";
+import { useUnplanned } from "@/hooks/use-unplanned";
 import { fieldOf } from "@/lib/fields";
 import { t } from "@/lib/i18n";
 import { hrefOf, titleOf } from "@/lib/links";
 import { isOpen, projectFrom, projectOf, tasksAbout } from "@/lib/opportunities";
-import { bringPayments } from "@/lib/proposals";
+import { bringPayments, incomeFrom } from "@/lib/proposals";
 import { AddRecord } from "./add-record";
 import { AddTask } from "./add-task";
 import { LinkButton } from "./link-button";
@@ -47,31 +49,45 @@ function Won({ opportunity }: { opportunity: Opportunity }) {
   const client = useClient();
   useList("project");
   const project = projectOf(client, opportunity.id);
+  const unplanned = useUnplanned();
+  const today = useToday();
+  const isUnplanned = unplanned.some(({ entity }) => entity.id === opportunity.id);
+  const proposal = unplanned.find(
+    ({ entity }) => (entity.data as { opportunityId?: string }).opportunityId === opportunity.id,
+  )?.entity;
   return (
     <Note
       icon={TrophyIcon}
       tone="green"
       action={
-        project ? (
-          <LinkButton size="sm" variant="outline" href={hrefOf(project)}>
-            {t("Go to the project")}
-            <ArrowRightIcon data-icon="inline-end" />
-          </LinkButton>
-        ) : (
-          <AddRecord
-            type="project"
-            label={t("Start the project")}
-            preset={projectFrom(opportunity)}
-            suggest={{ name: opportunity.data.name }}
-            onCreated={(projectId) => bringPayments(client, projectId)}
-            isMain
-          />
-        )
+        <div className="flex flex-wrap gap-2">
+          {isUnplanned && (
+            <AddRecord {...incomeFrom(client, opportunity, today)} label={t("Plan the income")} />
+          )}
+          {proposal && (
+            <LinkButton size="sm" variant="outline" href={hrefOf(proposal)}>
+              {t("Charge the proposal")}
+            </LinkButton>
+          )}
+          {project ? (
+            <LinkButton size="sm" variant="outline" href={hrefOf(project)}>
+              {t("Go to the project")}
+              <ArrowRightIcon data-icon="inline-end" />
+            </LinkButton>
+          ) : (
+            <AddRecord
+              type="project"
+              label={t("Start the project")}
+              preset={projectFrom(opportunity)}
+              suggest={{ name: opportunity.data.name }}
+              onCreated={(projectId) => bringPayments(client, projectId)}
+              isMain
+            />
+          )}
+        </div>
       }
     >
-      {project
-        ? t("Won. It goes on in “{title}”.", { title: titleOf(project) })
-        : t("Won. The project can take over the company, the contact and the person responsible.")}
+      {project ? t("Won. It goes on in “{title}”.", { title: titleOf(project) }) : t("Won.")}
     </Note>
   );
 }
@@ -187,9 +203,7 @@ function People({ opportunityId }: { opportunityId: string }) {
         </TableFrame>
       )}
       {!people.length && !isAdding && (
-        <p className="text-muted-foreground">
-          {t("Who speaks for you, who signs, who is against it, and who will work with it.")}
-        </p>
+        <p className="text-muted-foreground">{t("Who decides, supports or objects.")}</p>
       )}
       {isAdding && contact && (
         <Picker

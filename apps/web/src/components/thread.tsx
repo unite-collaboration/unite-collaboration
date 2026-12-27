@@ -1,4 +1,4 @@
-import { displayName } from "@unite/contracts";
+import { displayName, inWords } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import {
   MessageCircleIcon,
@@ -188,7 +188,7 @@ function Composer(props: ComposerProps) {
             <span className="font-medium text-foreground">
               {isEditing ? t("Change your message") : t("Reply to")}
             </span>{" "}
-            {intent.message.data.body || t("a file")}
+            {inWords(intent.message.data.body) || t("a file")}
           </Quote>
           <Button variant="ghost" size="icon-xs" aria-label={t("Cancel")} onClick={onDone}>
             <XIcon />
@@ -222,6 +222,7 @@ function Composer(props: ComposerProps) {
         placeholder={t("Message to {title}", { title })}
         defaultValue={isEditing ? intent.message.data.body : ""}
         hasClaude={false}
+        hasRecords
         canBeEmpty={files.length > 0 && !isEditing}
         before={
           !isEditing && (
@@ -325,7 +326,7 @@ function MessageRow({ message, before, answered, files, onIntent }: MessageRowPr
             className="flex max-w-[80%] cursor-pointer px-3.5 text-xs"
             onClick={() => scrollToMessage(answered.id, { align: "center", behavior: "smooth" })}
           >
-            <Quote>{answered.data.body || t("A file")}</Quote>
+            <Quote>{inWords(answered.data.body) || t("A file")}</Quote>
           </button>
         )}
         {files.map((file) => (
@@ -335,7 +336,7 @@ function MessageRow({ message, before, answered, files, onIntent }: MessageRowPr
           {data.body && (
             <Bubble variant={isOwn ? "default" : "muted"}>
               <BubbleContent className="whitespace-pre-wrap">
-                <WithMentions text={data.body} known={data.mentions} />
+                <WithMentions text={data.body} known={data.mentions} isFilled={isOwn} />
               </BubbleContent>
             </Bubble>
           )}

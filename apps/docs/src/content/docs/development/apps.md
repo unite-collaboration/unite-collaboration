@@ -7,6 +7,11 @@ description: How the app for iOS and macOS works, and how to change it without a
 `apps/apple` is a shell in Swift. It shows the page that the server delivers, so app and server always fit
 together.
 
+For when the server cannot be reached, the app keeps that page. WebKit gives apps no service worker, and lets a page of the server load
+nothing from the app, so the page has to be one file: `offline.html`, made by `vite.offline.config.ts` with every build of the client.
+`OfflinePage.swift` asks for it each time the page has loaded, and gets it only if it has changed. It is shown at the address of the server, where
+it finds the copy of the workspace, and goes when its account is removed. Its policy lets only the scripts in it run.
+
 On an iPhone, the page goes from edge to edge and keeps clear of the bars of the system by itself. The tabs at the bottom are native: the
 page says what is in them, when they are shown and which one is open (`lib/app.ts`), and hears which one somebody has chosen. In a browser,
 the page shows its own in the same place.

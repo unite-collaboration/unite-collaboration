@@ -15,17 +15,13 @@ const errands = {
     icon: FileSearchIcon,
     label: t("Match bank statement"),
     title: t("Match the bank statement with invoices and expenses"),
-    description: t(
-      "Attach the export of your bank: CAMT, MT940 or CSV. Claude marks what is paid. Whatever it cannot match becomes a task for you.",
-    ),
+    description: t("CAMT, MT940 or CSV. Claude marks what is paid. The rest becomes a task."),
   },
   receipts: {
     icon: ScanTextIcon,
     label: t("Read bills"),
     title: t("Enter these bills as expenses"),
-    description: t(
-      "Attach bills as PDF or photo. Claude makes an expense of each, with amount, VAT and due date, and puts the file there.",
-    ),
+    description: t("Attach bills as PDF or photo. Claude makes an expense of each."),
   },
 } as const;
 
@@ -37,7 +33,13 @@ export function AskClaude({ about }: { about: keyof typeof errands }) {
   const { icon: Icon, label, title, description } = errands[about];
   return (
     <>
-      <Button size="sm" variant="outline" aria-label={label} onClick={() => setIsOpen(true)}>
+      <Button
+        size="sm"
+        variant="outline"
+        className="max-sm:size-8 max-sm:p-0!"
+        aria-label={label}
+        onClick={() => setIsOpen(true)}
+      >
         <Icon data-icon="inline-start" className="max-sm:mx-0" />
         <span className="max-sm:hidden">{label}</span>
       </Button>

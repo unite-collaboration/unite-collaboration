@@ -1,4 +1,4 @@
-import { billingOf, totalOf } from "@unite/contracts";
+import { billingOf, isBilled, totalOf } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { useMemo } from "react";
 import { useList } from "./use-sync";
@@ -10,13 +10,14 @@ export interface Unplanned {
   worth: Worth;
 }
 
-/** What was agreed on, but nobody has planned or charged: it would be missing in every sum. */
+/** What was agreed on, but nobody has planned or charged. It counts as fixed, but nobody has said when it will be paid. */
 export function useUnplanned(): Unplanned[] {
   const proposals = useList("proposal");
   const opportunities = useList("opportunity");
   const income = useList("income");
   const invoice = useList("invoice");
   const line_item = useList("line_item");
+  const reference = useList("reference");
   return useMemo(() => {
     const accepted = proposals.filter(({ data }) => data.status === "accepted");
     const ofProposals = accepted.flatMap((entity): Unplanned[] => {
@@ -36,19 +37,11 @@ export function useUnplanned(): Unplanned[] {
     });
     const offered = new Set(accepted.map(({ data }) => data.opportunityId));
     const ofOpportunities = opportunities.flatMap((entity): Unplanned[] => {
-      const { stage, amount, companyId } = entity.data;
+      const { stage, amount } = entity.data;
       if (stage !== "won" || !amount || offered.has(entity.id)) return [];
-      const own = new Set(
-        proposals.filter(({ data }) => data.opportunityId === entity.id).map(({ id }) => id),
-      );
-      // Without a proposal, only the company says what belongs together.
-      const isKnown = [...income, ...invoice].some(({ data }) =>
-        data.proposalId
-          ? own.has(data.proposalId)
-          : companyId !== null && data.companyId === companyId,
-      );
+      const isKnown = isBilled(entity, { income, invoice, proposal: proposals, reference });
       return isKnown ? [] : [{ entity: entity as LocalEntity, worth: { once: amount } }];
     });
     return [...ofProposals, ...ofOpportunities];
-  }, [proposals, opportunities, income, invoice, line_item]);
+  }, [proposals, opportunities, income, invoice, line_item, reference]);
 }

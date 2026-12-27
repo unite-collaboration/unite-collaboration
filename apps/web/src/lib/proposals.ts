@@ -4,6 +4,8 @@ import {
   type CreateData,
   comparePositions,
   type EntityType,
+  SETTINGS_ID,
+  settingsDefaults,
   totalOfInvoice,
 } from "@unite/contracts";
 import type { LocalEntity, SyncClient } from "@unite/sync";
@@ -232,4 +234,27 @@ export function invoiceForIncome(client: SyncClient, income: LocalEntity<"income
       },
     ],
   });
+}
+
+/** What was won without a proposal is planned with what somebody has guessed, and the usual tax on top. */
+export function incomeFrom(
+  client: SyncClient,
+  opportunity: LocalEntity<"opportunity">,
+  today: string,
+): NextRecord {
+  const { name, amount, companyId, contactId } = opportunity.data;
+  const known = client.get(SETTINGS_ID) as LocalEntity<"settings"> | undefined;
+  const { smallBusiness, taxRate } = known?.data ?? settingsDefaults;
+  const tax = smallBusiness ? 0 : Math.round(((amount ?? 0) * taxRate) / 100);
+  return {
+    type: "income",
+    preset: { companyId, contactId, projectId: projectOf(client, opportunity.id)?.id ?? null },
+    suggest: {
+      title: name,
+      amount: (((amount ?? 0) + tax) / 100).toFixed(2),
+      tax: (tax / 100).toFixed(2),
+      dueOn: addDays(today, DAYS_TO_PAY),
+    },
+    sourceId: opportunity.id,
+  };
 }

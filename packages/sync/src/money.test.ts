@@ -6,6 +6,8 @@ import {
   type EntityType,
   entityDefinitions,
   findMentions,
+  fromFieldText,
+  inWords,
   isIban,
   isInvoiceLate,
   mentionsIn,
@@ -14,6 +16,7 @@ import {
   outlook,
   partsOfAddress,
   settingsDefaults,
+  toFieldText,
   totalOf,
   totalOfInvoice,
 } from "@unite/contracts";
@@ -27,6 +30,7 @@ const none: OutlookData = {
   line_item: [],
   proposal: [],
   opportunity: [],
+  reference: [],
 };
 /** Rows with ids such as "income 0", made of what is said here and the defaults for everything else. */
 const rows = <T extends EntityType>(type: T, ...all: Partial<EntityDataByType[T]>[]) =>
@@ -208,6 +212,36 @@ describe("outlook", () => {
     ).toEqual({ done: 0, fixed: 1_000, possible: 0 });
   });
 
+  it("counts what was won as certain, until something was planned or charged for it", () => {
+    const won = rows("opportunity", {
+      stage: "won",
+      amount: 5_000,
+      companyId: "company 0",
+      closesOn: "2025-12-01",
+    });
+    const fixed = { done: 0, fixed: 5_000, possible: 0 };
+    expect(look({ opportunity: won }).in).toEqual(fixed);
+    // It cannot be paid in the past.
+    expect(look({ opportunity: won }).entries).toMatchObject([{ on: today, certainty: "fixed" }]);
+    const planned = { done: 0, fixed: 1_000, possible: 0 };
+    expect(look({ opportunity: won, ...income({ companyId: "company 0" }) }).in).toEqual(planned);
+
+    const alone = rows("opportunity", { stage: "won", amount: 5_000 });
+    const both = { done: 0, fixed: 6_000, possible: 0 };
+    expect(look({ opportunity: alone, ...income({}) }).in).toEqual(both);
+    const reference = rows("reference", { fromId: "income 0", toId: "opportunity 0" });
+    expect(look({ opportunity: alone, ...income({}), reference }).in).toEqual(planned);
+  });
+
+  it("counts an accepted proposal as certain, and only what is not charged yet", () => {
+    const proposal = rows("proposal", { status: "accepted" });
+    const line_item = rows("line_item", { ...work, proposalId: "proposal 0" });
+    const { net } = totalOf(line_item.map(({ data }) => data));
+    expect(look({ proposal, line_item }).in).toEqual({ done: 0, fixed: net, possible: 0 });
+    const part = income({ proposalId: "proposal 0" });
+    expect(look({ proposal, line_item, ...part }).in).toEqual({ done: 0, fixed: net, possible: 0 });
+  });
+
   it("weighs opportunities, and counts nothing twice", () => {
     const opportunity = rows(
       "opportunity",
@@ -233,6 +267,7 @@ describe("outlook", () => {
     expect(
       entries.map(({ id, on, full, amount, isRecurring }) => [id, on, full, amount, isRecurring]),
     ).toEqual([
+      ["opportunity 3", today, 5_000, 5_000, false],
       ["opportunity 0", "2026-02-01", 100_000, 10_000, false],
       ["proposal 1", "2026-02-02", 10_000, 5_000, false],
       ["opportunity 1", "2026-03-01", 10_000, 6_000, false],
@@ -432,6 +467,30 @@ describe("mentions", () => {
     // Writing on in the text changes nothing about that. Taking a name out does.
     expect(mentionsIn(`${text}!`, later, mentions)).toEqual(mentions);
     expect(mentionsIn("@Ben", later, mentions)).toEqual([mentions[1]]);
+  });
+
+  it("name records as links that nobody has to see", () => {
+    const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+    const named = [
+      { type: "task", id: id(1), title: "Ask @Anna [soon]" },
+      { type: "project", id: id(2), title: "Relaunch" },
+      { type: "task", id: id(3), title: "Relaunch" },
+      { type: "task", id: id(4), title: "Relaunch Vienna" },
+    ];
+    const written =
+      "@Relaunch, @Relaunch and @Relaunch Vienna, not @Relaunches: @Ask @Anna [soon]!";
+    const text = fromFieldText(written, named);
+    expect(text).toContain(`[Relaunch](unite:project/${id(2)}), [Relaunch](unite:task/${id(3)})`);
+    expect(text).toContain(`[Relaunch Vienna](unite:task/${id(4)}), not @Relaunches`);
+    expect(toFieldText(text)).toBe(written);
+    expect(inWords(text)).toBe(
+      "Relaunch, Relaunch and Relaunch Vienna, not @Relaunches: Ask @Anna [soon]!",
+    );
+    // The title of a task calls nobody.
+    expect(mentionsIn(text, [actor("Anna")])).toEqual([]);
+    expect(mentionsIn(`${text} @Anna`, [actor("Anna")])).toEqual([
+      { actorId: "Anna", name: "Anna" },
+    ]);
   });
 
   it("can tell people with the same name apart", () => {

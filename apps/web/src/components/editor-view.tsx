@@ -63,6 +63,7 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import { type ComponentProps, createContext, type ReactNode, use, useRef } from "react";
+import { opensRecordsAtOnce } from "@/lib/click";
 import { t } from "@/lib/i18n";
 import { useIsDark } from "@/lib/theme";
 import { calloutBlock } from "./callout-block";
@@ -175,6 +176,7 @@ export function EditorView({
       emojiPicker={false}
       formattingToolbar={false}
       linkToolbar={false}
+      {...opensRecordsAtOnce}
     >
       <input
         ref={input}
