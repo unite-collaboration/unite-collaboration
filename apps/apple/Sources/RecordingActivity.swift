@@ -40,7 +40,7 @@ enum Tone {
     // There is another one for shortcuts, which opens the app.
     static let isDiscoverable = false
     static let authenticationPolicy = IntentAuthenticationPolicy.alwaysAllowed
-    func perform() async throws -> some IntentResult {
+    @MainActor func perform() async throws -> some IntentResult {
       try await RecordingRemote.act(.start)
       return .result()
     }
@@ -51,7 +51,7 @@ enum Tone {
     static let title: LocalizedStringResource = "Record a meeting"
     static let isDiscoverable = false
     static let openAppWhenRun = true
-    func perform() async throws -> some IntentResult {
+    @MainActor func perform() async throws -> some IntentResult {
       try await RecordingRemote.act(.open)
       return .result()
     }
@@ -61,7 +61,7 @@ enum Tone {
     static let title: LocalizedStringResource = "Pause the recording"
     static let isDiscoverable = false
     static let authenticationPolicy = IntentAuthenticationPolicy.alwaysAllowed
-    func perform() async throws -> some IntentResult {
+    @MainActor func perform() async throws -> some IntentResult {
       try await RecordingRemote.act(.pause)
       return .result()
     }
@@ -71,7 +71,7 @@ enum Tone {
     static let title: LocalizedStringResource = "Go on recording"
     static let isDiscoverable = false
     static let authenticationPolicy = IntentAuthenticationPolicy.alwaysAllowed
-    func perform() async throws -> some IntentResult {
+    @MainActor func perform() async throws -> some IntentResult {
       try await RecordingRemote.act(.resume)
       return .result()
     }
@@ -85,7 +85,7 @@ enum Tone {
     static let title: LocalizedStringResource = "End the recording"
     static let isDiscoverable = false
     static let authenticationPolicy = IntentAuthenticationPolicy.alwaysAllowed
-    func perform() async throws -> some IntentResult {
+    @MainActor func perform() async throws -> some IntentResult {
       try await RecordingRemote.act(.stop)
       return .result()
     }

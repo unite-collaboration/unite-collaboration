@@ -213,7 +213,8 @@ final class Studio {
     }
 
     private func goOn(_ task: BGTask) {
-      task.expirationHandler = {
+      // The system calls this from a thread of its own.
+      task.expirationHandler = { @Sendable in
         Task { @MainActor in await Studio.shared.recorder.rest() }
       }
       recorder.work()
