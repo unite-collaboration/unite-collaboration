@@ -312,7 +312,7 @@
           let far = abs(place)
           // Towards its ends a hint of the logo, only while it hears somebody.
           let end = place < 0 ? Tone.violet : Tone.green
-          let tone = bars > 5 && tone == Tone.running ? tone.mix(with: end, by: 0.6 * far) : tone
+          let tone = bars > 5 && self.tone == Tone.running ? self.tone.mix(with: end, by: 0.6 * far) : self.tone
           Capsule()
             .fill(LinearGradient(colors: [tone.mix(with: .white, by: 0.45 * (1 - far)), tone], startPoint: .top, endPoint: .bottom))
             .frame(width: width, height: max(width, height * level(at: index)))
