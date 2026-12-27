@@ -15,6 +15,11 @@ import Testing
       ("Uh, I think uhm we should go.", "I think we should go."),
       ("Euh, oui.", "Oui."),
       ("Ähm.", ""),
+      // What the model makes of it.
+      ("Wir sollten im das Angebot heute noch schicken.", "Wir sollten das Angebot heute noch schicken."),
+      ("Ich glaube, im, wir sollten das tun.", "Ich glaube, wir sollten das tun."),
+      ("Im, wir fangen an.", "Wir fangen an."),
+      ("I think we should, uh, send the offer.", "I think we should send the offer."),
       ("Ähm, äh, hm.", ""),
       ("Geht das, äh?", "Geht das?"),
       ("Hmm, iPhone geht.", "iPhone geht."),
@@ -28,7 +33,7 @@ import Testing
       "Das ist eh klar.", "Mhm, genau.", "Das sind 5 mm.", "Um 10 Uhr geht es um das Budget.", "Er hat er gesagt.",
       "Ah, verstehe.", "Oh, schade.", "Vor- und Nachteile", "Ein- und Ausgang", "Die, die da waren, sind gegangen.",
       "I know that that is right.", "Ja, ja, nein, nein.", "Sehr, sehr gut.", "Das 1., das 2.", "Uh-huh, sure.",
-      "Meeting um 9.", "É um dia bom para uma pausa.", "10 10 20", "",
+      "Meeting um 9.", "Wir sind im Büro.", "Im Januar, im Februar und im März.", "Was im Ich steckt, im Großen und im Kleinen.", "Das hat er das letzte Mal gesagt.", "É um dia bom para uma pausa.", "10 10 20", "",
     ])
   func words(text: String) { #expect(Cleaning.clean(text) == text) }
 

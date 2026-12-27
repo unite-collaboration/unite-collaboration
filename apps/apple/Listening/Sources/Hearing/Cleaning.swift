@@ -34,9 +34,19 @@ public enum Cleaning {
     // "a.m.", "Uh-huh" and whatever else has something in it are words.
     let core = word.core
     if isSound(core) { return true }
+    // The model has never seen "ähm" written, and takes the closest word. "Im das" is not German, so nobody has said it.
+    if core == "im", index + 1 < words.count {
+      let next = words[index + 1]
+      return next.text.first?.isLowercase == true && neverAfterIm.contains(next.core)
+    }
     // "um 10 Uhr" is German, and "er" as well.
     return (core == "um" || core == "er") && isEnglish(around: index, in: words)
   }
+
+  private static let neverAfterIm: Set<String> = [
+    "der", "die", "das", "den", "dem", "ein", "eine", "einen", "einem", "ich", "wir", "du", "er", "sie", "es", "ihr", "man", "und",
+    "aber", "wenn", "weil", "dass", "ist", "sind", "haben", "nicht",
+  ]
 
   private static func withoutFillers(_ words: [Word]) -> [Word] {
     var kept: [Word] = []
@@ -79,7 +89,7 @@ public enum Cleaning {
     "der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem", "einer", "ich", "wir", "du", "er", "sie", "es",
     "ihr", "man", "und", "oder", "aber", "mit", "von", "für", "in", "im", "auf", "zu", "zum", "zur", "am", "bei", "wenn", "weil",
     "dass", "the", "a", "an", "i", "we", "you", "he", "she", "they", "and", "or", "but", "to", "of", "for", "with", "at", "if",
-    "because", "my", "our", "your",
+    "because", "my", "our", "your", "should", "would", "could",
   ]
 
   // MARK: Repeats

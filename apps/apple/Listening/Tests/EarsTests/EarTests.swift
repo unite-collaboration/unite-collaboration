@@ -233,7 +233,7 @@ import Testing
         print("▸ \(raw) → \(clean)")
         let heard = Meeting.words(clean)
         #expect(words.allSatisfy(heard.contains))
-        #expect(!heard.contains { ["ähm", "äh", "um", "uh", "uhm"].contains($0) })
+        #expect(!heard.contains { ["ähm", "äh", "um", "uh", "uhm", "im"].contains($0) })
       }
     }
   #endif
