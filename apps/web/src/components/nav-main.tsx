@@ -11,8 +11,10 @@ import {
 import { useFoldedGroups } from "@/hooks/use-folded-groups";
 import { usePeopleByPlace } from "@/hooks/use-presence";
 import { opensLink } from "@/lib/click";
+import { foldedButton } from "@/lib/folded";
 import { t } from "@/lib/i18n";
 import { navigation, type PlaceName, places } from "@/lib/navigation";
+import { cn } from "@/lib/utils";
 import { Circles } from "./presence";
 
 /** The content of the workspace. What else there is are icons above it, and the menu below, see `NavPersonal`. */
@@ -47,7 +49,7 @@ export function NavMain({ current }: { current: PlaceName }) {
                 <SidebarMenuItem key={name} {...opensLink}>
                   <SidebarMenuButton
                     size="sm"
-                    className="text-sm"
+                    className={cn("text-sm", foldedButton)}
                     tooltip={title}
                     isActive={name === current}
                     aria-current={name === current ? "page" : undefined}

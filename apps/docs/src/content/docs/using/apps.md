@@ -41,13 +41,15 @@ On a Mac and an iPad with a keyboard, the menus have what is needed most:
 
 | Shortcut  | What it does                                      |
 | --------- | ------------------------------------------------- |
-| ⌘N        | A new task. Other records are in the menu below   |
+| ⌘N        | A new task                                        |
 | ⇧⌘N       | The same page in a window of its own, on a Mac    |
 | ⌘F or ⌘K  | Search                                            |
 | ⌘Z, ⇧⌘Z   | [Undo](/docs/using/history-and-trash/#undo), redo |
 | ⌘[ and ⌘] | Back and forward                                  |
 | ⌘1 to ⌘9  | One of your accounts                              |
 | ⌘,        | Settings                                          |
+
+The menu _File_ makes any kind of record, from a task to an invoice, and _Go_ leads to every page.
 
 On a Mac, a click with ⌘ on a link opens it in a new window, too.
 

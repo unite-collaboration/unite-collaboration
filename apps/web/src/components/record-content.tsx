@@ -17,6 +17,7 @@ import { BodyEditor } from "./body-editor";
 import { CallStatus } from "./call-status";
 import { CorrespondenceWith } from "./correspondence";
 import { CustomerOverview } from "./customer-overview";
+import { DocumentsInside } from "./documents-inside";
 import { FeedbackContent } from "./feedback-content";
 import { FileActions, FileContent } from "./file-content";
 import { GoalContent } from "./goal-content";
@@ -115,6 +116,7 @@ function Content({ entity, draft, onComment }: RecordContentProps) {
       {isMovement(entity) && !isWaiting && <Bills entity={entity as LocalEntity} />}
       {type === "project" && <ProjectTasks project={entity} />}
       {type === "task" && <Subtasks task={entity as LocalEntity<"task">} />}
+      {type === "document" && <DocumentsInside document={entity as LocalEntity<"document">} />}
       {hasBody(type) && (
         <BodyEditor entity={entity} type={type} draft={draft} onComment={onComment} />
       )}

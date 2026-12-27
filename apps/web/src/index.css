@@ -157,7 +157,7 @@
   --bottom: env(safe-area-inset-bottom, 0px);
   --header: 4rem;
   /* How wide the sidebar is when it is folded. */
-  --rail: 3rem;
+  --rail: 3.25rem;
 }
 [data-slot="sidebar-header"] {
   margin-top: var(--top);
@@ -306,6 +306,16 @@
   }
 }
 
+/*
+ * Below 16 px, iOS zooms into the page as soon as somebody writes, and does not go back. In no layer, so that it wins over the
+ * classes of the parts. What is larger, such as a title, stays as it is.
+ */
+@media (pointer: coarse) {
+  :is(input, textarea, select):is(.text-xs, .text-sm, .text-base, .md\:text-sm) {
+    font-size: max(1rem, 16px);
+  }
+}
+
 /* Its thumb grows with the rest, so what the thumb moves in has to as well. */
 [data-slot="switch"] {
   &[data-size="default"] {
@@ -427,9 +437,9 @@
     margin-bottom: 0.5rem;
   }
   /* Folded, it stays as wide as the buttons of the window with the same room on both sides, and the icons are below them. */
-  --rail: max(3rem, calc(var(--bar-left) + 7px));
+  --rail: max(3.25rem, calc(var(--bar-left) + 7px));
   [data-slot="sidebar"][data-state="collapsed"] [data-slot="sidebar-menu-item"] {
-    width: 2rem;
+    width: 2.25rem;
     margin-inline: auto;
   }
   [data-slot="sidebar"][data-state="collapsed"] [data-slot="sidebar-header"] {
@@ -489,6 +499,10 @@
   color: var(--foreground);
   font-family: inherit;
   font-size: 0.9375rem;
+  /* As with every other field, so that iOS does not zoom. */
+  @media (pointer: coarse) {
+    font-size: max(0.9375rem, 16px);
+  }
 }
 .bn-container.bn-container .bn-block-outer {
   line-height: 1.6;
@@ -741,6 +755,15 @@
   body {
     @apply bg-background text-foreground;
   }
+  /*
+   * With a mouse or a trackpad, a page stops at its ends. Otherwise all of it moves on for a moment, also the sidebar and the
+   * header, which stay where they are. Only up and down: sideways, two fingers go back.
+   */
+  @media (pointer: fine) {
+    html {
+      overscroll-behavior-y: none;
+    }
+  }
   /* A page never moves sideways as a whole. What is wider, such as a board, scrolls by itself. */
   #root {
     overflow-x: clip;
@@ -757,10 +780,6 @@
       --size: var(--system-text, 17px);
       --spacing: calc(0.125rem + 2.125px);
       font-size: var(--size);
-    }
-    /* Below 16 px, iOS would zoom into the page as soon as somebody writes. */
-    [data-slot="command-input"] {
-      font-size: max(1rem, 16px);
     }
     /* What a finger can hit is 44 px high, however it looks. Here, so that whatever is placed somewhere stays there. */
     :is([data-slot="button"], [data-slot="select-trigger"], [data-slot="combobox-trigger"]) {

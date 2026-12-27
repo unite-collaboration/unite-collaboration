@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import { places } from "./navigation";
 
 /** Where the address is kept. The website has one of its own for the parts of the app it shows. */
@@ -12,7 +13,7 @@ let bar: AddressBar = {
   write: (href, isStep) => {
     if (!isStep) return history.replaceState(history.state, "", href);
     const isSamePage = href.split("?")[0] === location.pathname;
-    history.pushState({ isStep }, "", href);
+    history.pushState({ isStep, step: Date.now() }, "", href);
     // Going back leads to where somebody was on the page before, and a new one starts at its top.
     if (!isSamePage) scrollTo(0, 0);
   },
@@ -34,19 +35,33 @@ function setReturning(isReturning: boolean) {
   if (isReturning) returning = setTimeout(() => setReturning(false), RETURN_MS);
 }
 
+/** How far down somebody was on each page they can go back to. */
+const positions = new Map<string | number, number>();
+const stepNow = (): string | number => history.state?.step ?? location.pathname;
+const keepPosition = () => positions.set(stepNow(), scrollY);
+
 function onPopState(event: PopStateEvent) {
   // The app for iOS opens a page with an event of its own, see `Session.swift`. That page is new.
   setReturning(event.isTrusted && !isByButton);
   isByButton = false;
-  tell();
+  if (!event.isTrusted) return tell();
+  // iOS scrolls only once the page is there, and draws it for a moment without its header. So all of it happens at once.
+  const position = positions.get(stepNow());
+  flushSync(tell);
+  if (position !== undefined) scrollTo({ top: position, behavior: "instant" });
 }
 
 function subscribe(listener: () => void) {
-  if (!listeners.size) addEventListener("popstate", onPopState);
+  if (!listeners.size) {
+    addEventListener("popstate", onPopState);
+    addEventListener("scroll", keepPosition, { passive: true });
+  }
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
-    if (!listeners.size) removeEventListener("popstate", onPopState);
+    if (listeners.size) return;
+    removeEventListener("popstate", onPopState);
+    removeEventListener("scroll", keepPosition);
   };
 }
 

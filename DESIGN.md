@@ -73,12 +73,16 @@ make something look different only on iOS.
 - Tabs have to fit on a phone of 375 px in German without scrolling. Below 48rem their text is 0.8125rem.
 - A task looks the same on a phone in every view, as on its card: the title in full, below it small what there is to say, and the face of
   whoever does it at the bottom right.
+- People are called by their first name wherever their face is next to it, and Claude is _Franz's Claude_. The whole name is only for two with the same first
+  name, for a face alone when somebody points at it, and for accounts. `displayName` decides it.
+- All tables have rows of the same height, as high as those of the contacts, whatever is in them.
 - An outline has no lines and no frame, on every device: how far something is indented says enough. It shows no handle, no face and no date. The whole row moves it, and everything else is in its menu.
 - An outline on a phone is folded at first. The title has the whole width and up to three lines. What unfolds it is a button in front, as high as the row, so that a finger does
   not open the document instead. Everything else is in the menu of the row.
 - The emoji of a document takes the place of its icon in the outline and on small cards, and is never next to it.
+- What is inside of a document is above its text, as in the outline. What it is inside of is only above its title, and _Move…_ in its menu changes it.
 - Favorites and what was used last are in one row of equal cards above the outline: on a phone an icon and up to two lines, elsewhere with the
-  beginning of the text. A star says which ones are favorites.
+  beginning of the text. Where there is room, they are beside the outline on the right, two next to each other. A star says which ones are favorites.
 - What is finished does not pile up: a board shows what was done in the last 14 days, and the number of the rest on a button.
 - When it gets narrow or text gets large, break lines and put labels above their fields. Never cut off an amount, a title in its own header, or a button.
   Badges and table cells may be cut, because the whole is one click away.
@@ -108,7 +112,10 @@ All of it is in `motion.css`. It is subtle and answers somebody:
   give everything that shows a record `data-record`.
 - **Undo instead of asking.** ⌘Z takes back every change to a record. Only what is gone for good asks first.
 - **Moving by hand** works with mouse, finger and keyboard.
-- **The search is ready to type in** as soon as it opens, on a phone with its keyboard.
+- **The search is ready to type in** as soon as it opens, on a phone with its keyboard. Before that, it offers what can be made and where to go. If nothing contains the
+  words, it says so first. What is only similar comes below.
+- **Only the page scrolls.** With a mouse or a trackpad it stops at its ends, so that the header and the sidebar never move.
+- **Nothing zooms by itself.** With a finger, no text somebody writes is smaller than 16 px, or iOS enlarges the whole page.
 - **The keyboard moves nothing.** A window stays where it is, makes room at its lower end and scrolls only as far as it takes to see the cursor, which is where
   the finger was. `lib/keyboard.ts` does that for every window, so nothing else may measure the keyboard or scroll to a field.
 - **The right keyboard** for each field: numbers, addresses, mail, and a fitting return key.
@@ -121,7 +128,8 @@ All of it is in `motion.css`. It is subtle and answers somebody:
 
 Inter and Lucide instead of the fonts and icons of the system. A setting for light and dark. An opaque sidebar with a fixed width. No tabs on tablets.
 No names below the icons in the tabs, as in Safari: labels were tried and rejected. No "More": it is called _Content_. No projects or documents inside the sidebar. In the sidebar, only
-content has names: _Today_, _Inbox_, _Messages_ and the search are four icons side by side above it, on the left, on a Mac in one line with the buttons of the window. They never move, and a line that does not reach the edges is below them. Folded, the sidebar on a Mac stays as wide as these buttons. _Settings_ and _Trash_ are in the menu of the person below. New records in a panel, never in a small window.
+content has names: _Today_, _Inbox_, _Messages_ and the search are four icons side by side above it, on the left, on a Mac in one line with the buttons of the window. They never move, and a line that does not reach the edges is below them. Folded, the sidebar on a Mac stays as wide as these buttons. _Settings_ and _Trash_ are in the menu of the person below. Its icons are larger when it is folded.
+New records in a panel, never in a small window. There, the text has all the room there is, and the files are at the lower end.
 
 ## Before you are done
 

@@ -5,10 +5,18 @@ import SwiftUI
 enum Command: String {
   case newTask = "new:task"
   case newProject = "new:project"
+  case newGoal = "new:goal"
   case newMeeting = "new:meeting"
   case newDocument = "new:document"
   case newCompany = "new:company"
   case newContact = "new:contact"
+  case newOpportunity = "new:opportunity"
+  case newProposal = "new:proposal"
+  case newInvoice = "new:invoice"
+  case newIncome = "new:income"
+  case newExpense = "new:expense"
+  case newIdea = "new:idea"
+  case newFeedback = "new:feedback"
   case search
   case sidebar
 }
@@ -78,6 +86,96 @@ extension FocusedValues {
   }
 }
 
+/// In the same groups and with the same names and icons as in the sidebar, see `apps/web/src/lib/navigation.ts`.
+@MainActor
+private enum Entries {
+  struct Record {
+    let title: LocalizedStringKey
+    let icon: String
+    let command: Command
+  }
+
+  struct Place {
+    let title: LocalizedStringKey
+    let icon: String
+    let page: String
+  }
+
+  static let records: [[Record]] = [
+    [
+      Record(title: "New task", icon: "task", command: .newTask),
+      Record(title: "New project", icon: "project", command: .newProject),
+      Record(title: "New goal", icon: "goal", command: .newGoal),
+      Record(title: "New meeting", icon: "meeting", command: .newMeeting),
+      Record(title: "New document", icon: "document", command: .newDocument),
+    ],
+    [
+      Record(title: "New company", icon: "company", command: .newCompany),
+      Record(title: "New contact", icon: "contact", command: .newContact),
+      Record(title: "New opportunity", icon: "opportunity", command: .newOpportunity),
+      Record(title: "New proposal", icon: "proposal", command: .newProposal),
+    ],
+    [
+      Record(title: "New invoice", icon: "invoice", command: .newInvoice),
+      Record(title: "Other income", icon: "income", command: .newIncome),
+      Record(title: "New expense", icon: "expense", command: .newExpense),
+    ],
+    [
+      Record(title: "New idea", icon: "idea", command: .newIdea),
+      Record(title: "New feedback", icon: "feedback", command: .newFeedback),
+    ],
+  ]
+
+  static let places: [[Place]] = [
+    [
+      Place(title: "Today", icon: "today", page: "/today"),
+      Place(title: "Inbox", icon: "inbox", page: "/inbox"),
+      Place(title: "Messages", icon: "messages", page: "/messages"),
+    ],
+    [
+      Place(title: "Tasks", icon: "task", page: "/tasks"),
+      Place(title: "Projects", icon: "project", page: "/projects"),
+      Place(title: "Goals", icon: "goal", page: "/goals"),
+      Place(title: "Meetings", icon: "meeting", page: "/meetings"),
+    ],
+    [
+      Place(title: "Documents", icon: "document", page: "/documents"),
+      Place(title: "Files", icon: "file", page: "/files"),
+    ],
+    [
+      Place(title: "Companies", icon: "company", page: "/companies"),
+      Place(title: "Contacts", icon: "contact", page: "/contacts"),
+      Place(title: "Opportunities", icon: "opportunity", page: "/opportunities"),
+      Place(title: "Proposals", icon: "proposal", page: "/proposals"),
+    ],
+    [
+      // Alone in a menu, "Overview" would not say of what.
+      Place(title: "Finances", icon: "finances", page: "/finances"),
+      Place(title: "Income", icon: "income", page: "/income"),
+      Place(title: "Expenses", icon: "expense", page: "/expenses"),
+    ],
+    [
+      Place(title: "Ideas", icon: "idea", page: "/ideas"),
+      Place(title: "Feedback", icon: "feedback", page: "/feedback"),
+    ],
+    [Place(title: "Trash", icon: "trash", page: "/trash")],
+  ]
+}
+
+/// With one of the icons of the page, `Menu-…` in `Assets.xcassets`.
+private struct MenuButton: View {
+  let title: LocalizedStringKey
+  let icon: String
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      Label { Text(title) } icon: { Image("Menu-\(icon)") }
+    }
+    .labelStyle(.titleAndIcon)
+  }
+}
+
 /// The menus of a Mac, and of an iPad with a keyboard.
 struct UniteCommands: Commands {
   let store: AccountStore
@@ -90,13 +188,12 @@ struct UniteCommands: Commands {
 
   var body: some Commands {
     CommandGroup(replacing: .newItem) {
-      Button("New task") { run(.newTask) }.keyboardShortcut("n").disabled(isEmpty)
-      Menu("New") {
-        Button("Project") { run(.newProject) }
-        Button("Meeting") { run(.newMeeting) }
-        Button("Document") { run(.newDocument) }
-        Button("Company") { run(.newCompany) }
-        Button("Contact") { run(.newContact) }
+      ForEach(Entries.records.indices, id: \.self) { group in
+        if group > 0 { Divider() }
+        ForEach(Entries.records[group], id: \.command) { record in
+          MenuButton(title: record.title, icon: record.icon) { run(record.command) }
+            .keyboardShortcut(record.command == .newTask ? KeyboardShortcut("n") : nil)
+        }
       }
       .disabled(isEmpty)
       #if os(macOS)
@@ -107,10 +204,12 @@ struct UniteCommands: Commands {
       #endif
     }
     CommandGroup(replacing: .appSettings) {
-      Button("Settings…") { go(to: "/settings") }.keyboardShortcut(",").disabled(isEmpty)
+      MenuButton(title: "Settings…", icon: "settings") { go(to: "/settings") }
+        .keyboardShortcut(",").disabled(isEmpty)
     }
     CommandGroup(replacing: .textEditing) {
-      Button("Search…") { run(.search) }.keyboardShortcut("f").disabled(isEmpty)
+      MenuButton(title: "Search…", icon: "search") { run(.search) }
+        .keyboardShortcut("f").disabled(isEmpty)
     }
     CommandGroup(replacing: .sidebar) {
       Button("Show or hide sidebar") { run(.sidebar) }
@@ -122,16 +221,11 @@ struct UniteCommands: Commands {
     CommandMenu("Go") {
       Button("Back") { session?.webView.goBack() }.keyboardShortcut("[").disabled(isEmpty)
       Button("Forward") { session?.webView.goForward() }.keyboardShortcut("]").disabled(isEmpty)
-      Divider()
-      Group {
-        Button("Today") { go(to: "/today") }
-        Button("Inbox") { go(to: "/inbox") }
-        Button("Messages") { go(to: "/messages") }
-        Button("Tasks") { go(to: "/tasks") }
-        Button("Projects") { go(to: "/projects") }
-        Button("Meetings") { go(to: "/meetings") }
-        Button("Documents") { go(to: "/documents") }
-        Button("Contacts") { go(to: "/contacts") }
+      ForEach(Entries.places.indices, id: \.self) { group in
+        Divider()
+        ForEach(Entries.places[group], id: \.page) { place in
+          MenuButton(title: place.title, icon: place.icon) { go(to: place.page) }
+        }
       }
       .disabled(isEmpty)
     }

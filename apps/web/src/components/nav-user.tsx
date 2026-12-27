@@ -21,8 +21,10 @@ import {
 } from "@/components/ui/sidebar";
 import { useOwnActor } from "@/hooks/use-own-actor";
 import { appLink, canOpenApp, isInApp, showAccounts } from "@/lib/app";
+import { foldedButton } from "@/lib/folded";
 import { t } from "@/lib/i18n";
 import { type PlaceName, places, secondary } from "@/lib/navigation";
+import { cn } from "@/lib/utils";
 import { Person } from "./presence";
 import { SignOutDialog, useSignOut } from "./sign-out-dialog";
 
@@ -42,13 +44,18 @@ export function NavUser({ current }: { current: PlaceName }) {
                 size="lg"
                 // As these places are in here, it says where somebody is.
                 isActive={secondary.includes(current)}
-                className="aria-expanded:bg-muted"
+                className={cn(
+                  "aria-expanded:bg-muted group-data-[collapsible=icon]:justify-center",
+                  foldedButton,
+                )}
               />
             }
           >
             <Person actor={user} size="default" />
-            <span className="flex-1 truncate font-medium">{user.name}</span>
-            <ChevronsUpDownIcon className="ml-auto size-4" />
+            <span className="flex-1 truncate font-medium group-data-[collapsible=icon]:sr-only">
+              {user.name}
+            </span>
+            <ChevronsUpDownIcon className="ml-auto size-4 group-data-[collapsible=icon]:hidden" />
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="min-w-56"

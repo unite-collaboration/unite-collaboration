@@ -7,6 +7,7 @@ import {
   CircleDotIcon,
   CopyIcon,
   CopyPlusIcon,
+  FolderInputIcon,
   HistoryIcon,
   LinkIcon,
   ListPlusIcon,
@@ -115,13 +116,13 @@ const icons: Partial<Record<Field["kind"], LucideIcon>> = {
 /**
  * What can be done with a record, in groups. The menu on its page and the one that opens with a right click
  * offer the same. `onNew` opens the drawer for something that belongs to it, `onHistory` that with its
- * earlier versions, `onDay` asks for any day, `onCancel` whether an invoice should really be taken back,
+ * earlier versions, `onAsk` asks for any day or another record, `onCancel` whether an invoice should really be taken back,
  * and `onCopyInto` from which other project tasks should be copied into this one.
  */
 export function useRecordActions(
   onNew: (record: NewRecord) => void,
   onHistory: (entity: LocalEntity) => void,
-  onDay: (day: { entity: LocalEntity; field: Field }) => void,
+  onAsk: (value: { entity: LocalEntity; field: Field }) => void,
   onCancel: (invoice: Invoice) => void,
   onCopyInto: (project: LocalEntity) => void,
 ) {
@@ -177,7 +178,7 @@ export function useRecordActions(
           options: optionsOf(field, current),
           run: (value) => saveChange({ id, type }, { [name]: value || null }),
           ...(field.kind === "day" && {
-            more: { label: t("Another day…"), run: () => onDay({ entity, field }) },
+            more: { label: t("Another day…"), run: () => onAsk({ entity, field }) },
           }),
         },
       },
@@ -240,6 +241,7 @@ export function useRecordActions(
     }
     const href = hrefOf(entity);
     const isUnpaid = canBePaid(entity);
+    const inside = fieldOf(type, "parentId");
     return [
       isOpen
         ? []
@@ -303,6 +305,16 @@ export function useRecordActions(
           : []),
         ...(type === "document"
           ? [
+              ...(inside
+                ? [
+                    {
+                      id: "move",
+                      label: t("Move…"),
+                      icon: FolderInputIcon,
+                      run: () => onAsk({ entity, field: inside }),
+                    },
+                  ]
+                : []),
               {
                 id: "star",
                 label: hasStar(entity) ? t("Remove from favorites") : t("Add to favorites"),

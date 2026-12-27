@@ -185,15 +185,19 @@ interface DocumentsProps {
   isFound: boolean;
 }
 
-/** What somebody wants to have at hand, and below it everything where it belongs. */
+/** What somebody wants to have at hand, and everything where it belongs: below it, or beside it where there is room. */
 function Documents({ entities, isFound, ...props }: DocumentsProps) {
   // The order by hand is only there when everything is.
   if (isFound) return <DocumentList documents={entities} search={props.search} isFound />;
   return (
-    <>
-      <RecentDocuments documents={entities} />
-      <DocumentTable entities={entities} {...props} />
-    </>
+    <div className="@container">
+      <div className="flex flex-col gap-6 @4xl:flex-row-reverse @4xl:items-start @4xl:gap-10">
+        <RecentDocuments documents={entities} />
+        <div className="min-w-0 flex-1">
+          <DocumentTable entities={entities} {...props} />
+        </div>
+      </div>
+    </div>
   );
 }
 

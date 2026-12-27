@@ -92,22 +92,12 @@
         }
       }
     },
-    "Company": {
+    "Companies": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Firma"
-          }
-        }
-      }
-    },
-    "Contact": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kontakt"
+            "value": "Firmen"
           }
         }
       }
@@ -128,16 +118,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Weiter"
-          }
-        }
-      }
-    },
-    "Document": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dokument"
           }
         }
       }
@@ -172,6 +152,46 @@
         }
       }
     },
+    "Expenses": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgaben"
+          }
+        }
+      }
+    },
+    "Feedback": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feedback"
+          }
+        }
+      }
+    },
+    "Files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien"
+          }
+        }
+      }
+    },
+    "Finances": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finanzen"
+          }
+        }
+      }
+    },
     "Forward": {
       "localizations": {
         "de": {
@@ -192,12 +212,32 @@
         }
       }
     },
+    "Goals": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziele"
+          }
+        }
+      }
+    },
     "Help for unite": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Hilfe zu unite"
+          }
+        }
+      }
+    },
+    "Ideas": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ideen"
           }
         }
       }
@@ -212,12 +252,12 @@
         }
       }
     },
-    "Meeting": {
+    "Income": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Meeting"
+            "value": "Einnahmen"
           }
         }
       }
@@ -252,12 +292,122 @@
         }
       }
     },
-    "New": {
+    "New company": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neu"
+            "value": "Neue Firma"
+          }
+        }
+      }
+    },
+    "New contact": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer Kontakt"
+          }
+        }
+      }
+    },
+    "New document": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Dokument"
+          }
+        }
+      }
+    },
+    "New expense": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Ausgabe"
+          }
+        }
+      }
+    },
+    "New feedback": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Feedback"
+          }
+        }
+      }
+    },
+    "New goal": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Ziel"
+          }
+        }
+      }
+    },
+    "New idea": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Idee"
+          }
+        }
+      }
+    },
+    "New invoice": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Rechnung"
+          }
+        }
+      }
+    },
+    "New meeting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Meeting"
+          }
+        }
+      }
+    },
+    "New opportunity": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Verkaufschance"
+          }
+        }
+      }
+    },
+    "New project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Projekt"
+          }
+        }
+      }
+    },
+    "New proposal": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Angebot"
           }
         }
       }
@@ -312,12 +462,22 @@
         }
       }
     },
-    "Project": {
+    "Opportunities": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Projekt"
+            "value": "Verkaufschancen"
+          }
+        }
+      }
+    },
+    "Other income": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Einnahme"
           }
         }
       }
@@ -328,6 +488,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Projekte"
+          }
+        }
+      }
+    },
+    "Proposals": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angebote"
           }
         }
       }
@@ -498,6 +668,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Heute"
+          }
+        }
+      }
+    },
+    "Trash": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Papierkorb"
           }
         }
       }

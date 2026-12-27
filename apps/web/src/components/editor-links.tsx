@@ -6,7 +6,6 @@ import {
 } from "@blocknote/react";
 import { type Actor, canBeMentioned, displayName, MEMBER } from "@unite/contracts";
 import type { SyncClient } from "@unite/sync";
-import { BotIcon } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { stateOf } from "@/lib/choices";
 import { language, t } from "@/lib/i18n";
@@ -15,7 +14,7 @@ import { typeIcons } from "@/lib/navigation";
 import { findRecords } from "@/lib/records";
 import { navigate } from "@/lib/route";
 import { recordIdOf, recordIdOfAddress } from "@/lib/text-files";
-import { Person } from "./presence";
+import { ClaudeFace, Person } from "./presence";
 import { kindOf, RecordIcon } from "./record-badge";
 
 const MAX_OFFERED = 8;
@@ -44,7 +43,7 @@ export function claudeItems(
     {
       title: t("Ask Claude in a comment"),
       subtext: t("Claude does not read along in the text."),
-      icon: <BotIcon />,
+      icon: <ClaudeFace />,
       onItemClick: () => onAsk(`@claude ${request.join(" ")}`),
     },
   ];

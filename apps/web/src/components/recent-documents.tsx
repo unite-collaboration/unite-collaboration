@@ -19,6 +19,8 @@ import { RecordTitle } from "./record-badge";
 const MAX_TILES = 4;
 /** How many cards fit next to each other on a Mac, along with the favorites. */
 const MAX_CARDS = 5;
+/** One more fills the last row where two are side by side. */
+const isOneMore = (index: number, all: number) => index === MAX_CARDS && all === MAX_CARDS + 1;
 /** Also with many favorites. */
 const MIN_RECENT = 2;
 /** With only a few documents, those that were used last are in sight anyway. */
@@ -26,7 +28,8 @@ const MIN_FOR_RECENT = 5;
 
 /**
  * What somebody wants to have at hand, in one row: their favorites, then what they opened last on this device, and after that what
- * people have worked on last. Low on a phone, elsewhere with the beginning of the text.
+ * people have worked on last. Low on a phone, elsewhere with the beginning of the text. Beside the outline, if its container is wide
+ * enough, two of them are next to each other and stay in sight.
  */
 export function RecentDocuments({ documents }: { documents: readonly LocalEntity[] }) {
   // Texts opened before everything was loaded anew are no longer up to date.
@@ -40,7 +43,7 @@ export function RecentDocuments({ documents }: { documents: readonly LocalEntity
     const edited = documents.toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     return new Set([...opened.flatMap((each) => byId.get(each) ?? []), ...edited]);
   }, [documents, opened]);
-  const max = isPhone ? MAX_TILES : Math.max(MIN_RECENT, MAX_CARDS - favorites.length);
+  const max = isPhone ? MAX_TILES : Math.max(MIN_RECENT, MAX_CARDS + 1 - favorites.length);
   const recent =
     documents.length >= MIN_FOR_RECENT
       ? [...used].filter((document) => !favorites.includes(document)).slice(0, max)
@@ -48,7 +51,10 @@ export function RecentDocuments({ documents }: { documents: readonly LocalEntity
   if (!favorites.length && !recent.length) return null;
   const Card = isPhone ? Tile : PreviewCard;
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-1">
+    <section
+      aria-labelledby={id}
+      className="flex min-w-0 flex-col gap-1 @4xl:sticky @4xl:top-[calc(var(--header)+var(--top)+--spacing(4))] @4xl:w-100 @4xl:shrink-0"
+    >
       <h2 id={id} className="font-medium text-muted-foreground text-sm">
         {!favorites.length
           ? t("Used last")
@@ -56,12 +62,15 @@ export function RecentDocuments({ documents }: { documents: readonly LocalEntity
             ? t("Favorites and used last")
             : t("Favorites")}
       </h2>
-      <ul className="pointer-coarse:no-scrollbar -mx-4 flex gap-2 overflow-x-auto overflow-y-hidden px-4 py-1 [scrollbar-width:thin] md:gap-3">
+      <ul className="pointer-coarse:no-scrollbar -mx-4 flex gap-2 overflow-x-auto overflow-y-hidden px-4 py-1 [scrollbar-width:thin] md:gap-3 @4xl:grid @4xl:max-h-[calc(100svh-var(--header)-var(--top)-var(--bottom)-5rem)] @4xl:grid-cols-2 @4xl:overflow-y-auto">
         {[...favorites, ...recent].map((document, index) => (
           <li
             key={`${document.id} ${resets}`}
             data-record={document.id}
-            className="flex w-32 shrink-0 md:w-auto md:min-w-44 md:max-w-60 md:flex-1"
+            className={cn(
+              "flex w-32 shrink-0 md:w-auto md:min-w-44 md:max-w-60 md:flex-1 @4xl:min-w-0 @4xl:max-w-none",
+              !isPhone && isOneMore(index, favorites.length + recent.length) && "@max-4xl:hidden",
+            )}
           >
             <Card document={document} hasStar={index < favorites.length} />
           </li>

@@ -34,7 +34,7 @@ Choose a member instead, and they find it in their inbox.
 
 ## Find your way
 
-The list begins with your favorites and what you used last on this device, with the beginning of each text. Below it is the outline of all
+The list begins with your favorites and what you used last on this device, with the beginning of each text. Below it, or beside it on a wide screen, is the outline of all
 documents: fold what you do not need, drag a row to put it elsewhere, and find everything else in its menu,
 with a right click. _Table_ shows the project, company and
 contact of each document, and lets you change them.
@@ -47,8 +47,8 @@ is inside. A document with an emoji has it as its icon. Rest a finger on a row f
 
 ## Nest documents
 
-A document can be inside another one, as deep as you like, and has its place among the others there. Set
-_Inside_ to move it, along with everything inside it, or drag it in the list: up and down to change its place,
+A document can be inside another one, as deep as you like, and has its place among the others there. Its
+page shows what is inside of it above the text. Choose _Move…_ in its menu to put it elsewhere, along with everything inside it, or drag it in the list: up and down to change its place,
 to the side to move it into or out of another one. It can belong to a company, a contact, a project or any other record, or
 to nothing: general knowledge needs no owner. What a document belongs to says nothing about those inside it.
 
