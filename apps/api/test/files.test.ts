@@ -6,7 +6,6 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, onTestFinished, v
 import { Helper, HelperStoppedError } from "../src/background/helper.js";
 import { FilesService } from "../src/files/files.service.js";
 import { StorageService } from "../src/files/storage.service.js";
-import { SyncService } from "../src/sync/sync.service.js";
 import { Device, haveSettled, type Member, startWorkspace } from "./workspace.js";
 
 let workspace: Awaited<ReturnType<typeof startWorkspace>>;
@@ -191,26 +190,16 @@ it("waits for the bucket while it is away", async () => {
   await vi.waitFor(() => expect(laptop.client.uploadProblem).toBeUndefined(), slow);
 });
 
-it("keeps what it has uploaded until the server knows the file as well", async () => {
+it("keeps a file on the device until it knows that the server has it", async () => {
   const content = "Closed at a bad moment";
-  const push = vi
-    .spyOn(workspace.app.get(SyncService), "push")
-    .mockRejectedValue(new Error("Busy"));
+  laptop.loseAnswerTo("PUT");
   const id = await laptop.client.addFile(new File([content], "moment.txt"));
-  const isStored = async () => {
-    const { rows } = await workspace.sql.query("select from blob where hash = $1", [
-      hashOf(content),
-    ]);
-    return rows.length > 0;
-  };
-  await vi.waitFor(async () => expect(await isStored()).toBe(true), slow);
+  await vi.waitFor(() => expect(laptop.isOffline).toBe(true), slow);
   laptop.crash();
-  // Content without a file is removed after a day.
   await workspace.sql.query("delete from blob where hash = $1", [hashOf(content)]);
   await laptop.start();
   expect(await (await laptop.client.localFile(id))?.text()).toBe(content);
-  push.mockRestore();
-  laptop.client.requestSync();
+  laptop.goOnline();
   await vi.waitFor(() => expect(contentOn(phone, id)?.text).toBe(content), slow);
   await vi.waitFor(async () => expect(await laptop.client.localFile(id)).toBeUndefined(), slow);
 }, 20_000);
