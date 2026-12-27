@@ -21,6 +21,12 @@
     @ObservationIgnored private var wasActive = false
     /// How long its movement takes, before the window behind it may shrink.
     fileprivate static let movement = 0.35
+    #if DEBUG
+      /// With a camera and with movement: the computers at GitHub have neither.
+      fileprivate static let isForPictures = CommandLine.arguments.contains("--camera")
+    #else
+      fileprivate static let isForPictures = false
+    #endif
 
     init(recorder: Recorder, dictation: Dictation) {
       self.recorder = recorder
@@ -100,8 +106,8 @@
       bar = max(24, NSStatusBar.system.thickness, screen.map { $0.frame.maxY - $0.visibleFrame.maxY } ?? 0)
       housing = screen.flatMap { screen in
         #if DEBUG
-          // For the pictures: no computer at GitHub has a camera.
-          if CommandLine.arguments.contains("--camera") { return Island.Housing(width: 185, height: 32) }
+          // No computer at GitHub has a camera.
+          if Notch.isForPictures { return Island.Housing(width: 185, height: 32) }
         #endif
         guard screen.safeAreaInsets.top > 0, let left = screen.auxiliaryTopLeftArea, let right = screen.auxiliaryTopRightArea
         else { return nil }
@@ -140,7 +146,8 @@
 
   private struct NotchView: View {
     let notch: Notch
-    @Environment(\.accessibilityReduceMotion) private var hasLessMotion
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    private var hasLessMotion: Bool { reducesMotion && !Notch.isForPictures }
     /// It grows out of the camera when it appears.
     @State private var isThere = false
 
@@ -289,7 +296,8 @@
   /// Follows the voice, and rests when nobody speaks.
   private struct Wave: View {
     let levels: [Float]
-    @Environment(\.accessibilityReduceMotion) private var hasLessMotion
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    private var hasLessMotion: Bool { reducesMotion && !Notch.isForPictures }
 
     var body: some View {
       GeometryReader { space in
