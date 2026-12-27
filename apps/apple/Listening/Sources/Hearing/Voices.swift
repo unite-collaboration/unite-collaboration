@@ -1,0 +1,201 @@
+import Foundation
+
+/// Somebody who has a voice: a member, a contact, or only a name.
+public struct Person: Codable, Hashable, Sendable {
+  public enum Kind: String, Codable, Sendable { case member, contact, name }
+
+  public var kind: Kind
+  /// Empty if there is only a name.
+  public var id: String
+  public var name: String
+
+  public init(kind: Kind, id: String = "", name: String) {
+    self.kind = kind
+    self.id = kind == .name ? "" : id
+    self.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+  }
+
+  /// A name can change, whoever has it stays the same.
+  public var key: String {
+    kind == .name ? "name:\(name.lowercased())" : "\(kind.rawValue):\(id)"
+  }
+
+  public static func == (a: Self, b: Self) -> Bool { a.key == b.key }
+  public func hash(into hasher: inout Hasher) { hasher.combine(key) }
+}
+
+/// What a voice sounds like in numbers. Nobody can make speech out of it, but it recognizes a person: it never leaves the device.
+public struct Voiceprint: Codable, Equatable, Sendable {
+  public var values: [Float]
+  /// How long this voice was heard, in seconds. A second is not enough to know somebody.
+  public var seconds: Double
+
+  public init(_ values: [Float], seconds: Double) {
+    let length = values.reduce(0) { $0 + $1 * $1 }.squareRoot()
+    self.values = length > 0 && length.isFinite ? values.map { $0 / length } : []
+    self.seconds = seconds
+  }
+
+  public func likeness(to other: Voiceprint) -> Double {
+    guard !values.isEmpty, values.count == other.values.count else { return -1 }
+    return Double(zip(values, other.values).reduce(0) { $0 + $1.0 * $1.1 })
+  }
+
+  /// From many pieces of the same voice, the longer ones count for more.
+  public static func average(_ parts: [Voiceprint]) -> Voiceprint? {
+    let parts = parts.filter { !$0.values.isEmpty }
+    guard let size = parts.first?.values.count else { return nil }
+    var sum = [Float](repeating: 0, count: size)
+    for part in parts where part.values.count == size {
+      for index in 0..<size { sum[index] += part.values[index] * Float(part.seconds) }
+    }
+    let result = Voiceprint(sum, seconds: parts.reduce(0) { $0 + $1.seconds })
+    return result.values.isEmpty ? nil : result
+  }
+}
+
+/// All voices one account knows on this device.
+public struct VoiceBook: Codable, Equatable, Sendable {
+  /// Less than that says too little about a voice.
+  public static let enough = 3.0
+  /// Whoever is in the meeting anyway may sound a bit different today.
+  static let sureOfAttendee = 0.45
+  static let sure = 0.6
+  /// How much closer somebody has to be than the next one.
+  static let margin = 0.08
+  static let mostSamples = 10
+  static let keepsUnknown: TimeInterval = 90 * 24 * 3600
+
+  public struct Sample: Codable, Equatable, Sendable {
+    /// Which voice of which meeting, so that a correction finds it again.
+    var source: String
+    var print: Voiceprint
+    var date: Date
+  }
+
+  public struct Known: Codable, Equatable, Sendable {
+    public var person: Person
+    var samples: [Sample]
+    public var lastHeard: Date { samples.map(\.date).max() ?? .distantPast }
+  }
+
+  /// A voice of a meeting, whether somebody has said whose it is or not.
+  struct Heard: Codable, Equatable, Sendable {
+    var meeting: String
+    /// What the transcript calls it.
+    var label: String
+    var print: Voiceprint
+    var date: Date
+    var source: String { "\(meeting)/\(label)" }
+  }
+
+  public private(set) var known: [Known] = []
+  private(set) var heard: [Heard] = []
+
+  public init() {}
+
+  // MARK: Recognizing
+
+  /// Whose voices these are. Rather nobody than the wrong person: a wrong name in a transcript is worse than "Person 1".
+  public func recognize(_ voices: [VoiceKey: Voiceprint], attendees: [Person] = []) -> [VoiceKey: Person] {
+    let expected = Set(attendees.map(\.key))
+    var found: [(voice: VoiceKey, person: Person, score: Double)] = []
+    for (voice, print) in voices where print.seconds >= Self.enough {
+      let scores = known.map { ($0.person, score(print, $0)) }.sorted { $0.1 > $1.1 }
+      guard let best = scores.first else { continue }
+      let isExpected = expected.contains(best.0.key)
+      let isSure = best.1 >= (isExpected ? Self.sureOfAttendee : Self.sure)
+      // Between somebody who is there and somebody who is not, whoever is there is more likely.
+      let next = scores.dropFirst().first { !isExpected || expected.contains($0.0.key) || $0.1 > best.1 - 0.03 }
+      if isSure, best.1 - (next?.1 ?? -1) >= Self.margin { found.append((voice, best.0, best.1)) }
+    }
+    // Nobody speaks with two voices in one track, except if one voice was taken for two: then both are very close.
+    var result: [VoiceKey: Person] = [:]
+    for match in found.sorted(by: { $0.score > $1.score }) {
+      let isTaken = result.contains { $0.value == match.person && $0.key.track == match.voice.track }
+      if !isTaken || match.score >= Self.sure + 0.1 { result[match.voice] = match.person }
+    }
+    return result
+  }
+
+  private func score(_ print: Voiceprint, _ known: Known) -> Double {
+    // The best two of all: people sound different on the phone and in a room.
+    let best = known.samples.map { print.likeness(to: $0.print) }.sorted(by: >).prefix(2)
+    guard let first = best.first else { return -1 }
+    return best.count > 1 ? first * 0.7 + best[1] * 0.3 : first
+  }
+
+  // MARK: Learning
+
+  /// Keeps the voices of a transcript under the names they have there, until somebody says who it is.
+  public mutating func keep(_ voices: [(label: String, print: Voiceprint)], of meeting: String, now: Date = .now) {
+    heard.removeAll { now.timeIntervalSince($0.date) > Self.keepsUnknown }
+    for label in Set(voices.map(\.label)) {
+      let parts = voices.filter { $0.label == label }.map(\.print)
+      let print = parts.count == 1 ? parts[0] : Voiceprint.average(parts)
+      guard let print, print.seconds >= Self.enough else { continue }
+      heard.removeAll { $0.meeting == meeting && $0.label == label }
+      heard.append(Heard(meeting: meeting, label: label, print: print, date: now))
+    }
+  }
+
+  /// Somebody has said who this is. Whoever it was taken for before loses this sample again.
+  /// `false` if the voice is not known here, for example because somebody else recorded the meeting.
+  @discardableResult
+  public mutating func learn(_ label: String, of meeting: String, is person: Person, now: Date = .now) -> Bool {
+    guard let index = heard.firstIndex(where: { $0.meeting == meeting && $0.label == label }) else { return false }
+    let voice = heard[index]
+    unlearn(source: voice.source)
+    var one = known.first { $0.person == person } ?? Known(person: person, samples: [])
+    one.person = person
+    one.samples.append(Sample(source: voice.source, print: voice.print, date: now))
+    if one.samples.count > Self.mostSamples {
+      // What is shortest helps least.
+      let least = one.samples.dropLast().indices.min { one.samples[$0].print.seconds < one.samples[$1].print.seconds }
+      if let least { one.samples.remove(at: least) }
+    }
+    known.removeAll { $0.person == person }
+    known.append(one)
+    return true
+  }
+
+  /// The transcript calls somebody something else now.
+  public mutating func rename(_ label: String, to other: String, of meeting: String) {
+    guard label != other, let index = heard.firstIndex(where: { $0.meeting == meeting && $0.label == label }) else { return }
+    let old = heard[index].source
+    if let same = heard.firstIndex(where: { $0.meeting == meeting && $0.label == other }) {
+      // Two voices turned out to be one person. Each stays a sample of its own.
+      if heard[same].print.seconds >= heard[index].print.seconds {
+        heard.remove(at: index)
+        return
+      }
+      heard.remove(at: same)
+      rename(label, to: other, of: meeting)
+      return
+    }
+    heard[index].label = other
+    let new = heard[index].source
+    for person in known.indices {
+      for sample in known[person].samples.indices where known[person].samples[sample].source == old {
+        known[person].samples[sample].source = new
+      }
+    }
+  }
+
+  private mutating func unlearn(source: String) {
+    for index in known.indices { known[index].samples.removeAll { $0.source == source } }
+    known.removeAll(where: \.samples.isEmpty)
+  }
+
+  /// This was not that person after all.
+  public mutating func unlearn(_ label: String, of meeting: String) { unlearn(source: "\(meeting)/\(label)") }
+
+  // MARK: Forgetting
+
+  public mutating func forget(_ person: Person) { known.removeAll { $0.person == person } }
+
+  /// The transcript is gone, and with it the voices nobody has a name for. What people have confirmed stays.
+  public mutating func forget(meeting: String) { heard.removeAll { $0.meeting == meeting } }
+
+  public mutating func forgetAll() { self = VoiceBook() }
+}

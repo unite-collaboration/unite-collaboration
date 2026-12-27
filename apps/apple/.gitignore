@@ -2,3 +2,4 @@
 *.xcodeproj/
 Generated/
 build/
+.build/
