@@ -24,7 +24,7 @@ struct RecordingWidget: Widget {
           Title(state: context.state).font(.headline).lineLimit(1).privacySensitive()
           HStack(spacing: 4) {
             Text(context.state.isPaused ? "Paused" : "Recording")
-            Time(state: context.state)
+            Time(state: context.state, alignment: .leading)
           }
           .font(.subheadline).foregroundStyle(.secondary)
         }

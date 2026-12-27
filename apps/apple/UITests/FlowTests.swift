@@ -250,17 +250,26 @@ final class FlowTests: XCTestCase {
       // The system has never drawn it before, and a machine at GitHub is slow.
       if isPhone { XCTAssert(sign.waitForExistence(timeout: 60), "The Dynamic Island does not say that it records") }
       picture("recording in the background")
-      let top = system.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.035))
-      top.press(forDuration: 1.5)
-      RunLoop.current.run(until: .now + 1)
-      picture("recording in the open island")
-      XCUIDevice.shared.press(.home)
-      RunLoop.current.run(until: .now + 1)
-      // What comes from the top looks like the lock screen, and has the same in it.
-      system.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.005))
-        .press(forDuration: 0.1, thenDragTo: system.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.9)))
-      RunLoop.current.run(until: .now + 2)
-      XCTAssert(sign.waitForExistence(timeout: 60), "The lock screen does not say that it records")
+      if isPhone {
+        system.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.035)).press(forDuration: 1.5)
+        RunLoop.current.run(until: .now + 1)
+        picture("recording in the open island")
+        XCUIDevice.shared.press(.home)
+        RunLoop.current.run(until: .now + 1)
+        // What comes from the top looks like the lock screen, and has the same in it.
+        system.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.005))
+          .press(forDuration: 0.1, thenDragTo: system.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.9)))
+        XCTAssert(sign.waitForExistence(timeout: 60), "The lock screen does not say that it records")
+      } else {
+        // On a tablet it has nothing of that. The second press wakes it up again.
+        let lock = NSSelectorFromString("pressLockButton")
+        if XCUIDevice.shared.responds(to: lock) {
+          for _ in 1...2 {
+            XCUIDevice.shared.perform(lock)
+            RunLoop.current.run(until: .now + 3)
+          }
+        }
+      }
       picture("recording on the lock screen")
       XCUIDevice.shared.press(.home)
       app.activate()
@@ -278,7 +287,8 @@ final class FlowTests: XCTestCase {
     #if os(macOS)
       press(app.webViews.popUpButtons.matching(NSPredicate(format: "title CONTAINS 'Person 1'")).firstMatch)
     #else
-      press(app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Person 1'")).firstMatch)
+      // What opens a menu is no button there.
+      press(app.webViews.otherElements.matching(NSPredicate(format: "label ENDSWITH 'yet Person 1'")).firstMatch)
     #endif
     RunLoop.current.run(until: .now + 2)
     picture("who is that")
