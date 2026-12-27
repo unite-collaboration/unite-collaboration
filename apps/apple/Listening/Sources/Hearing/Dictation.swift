@@ -184,10 +184,11 @@ public protocol Writer: Sendable {
     }
   }
 
-  /// Throws away what was said.
+  /// Throws away what was said. Afterwards the microphone is off, also if it was still on its way.
   public func cancel() async {
     guard isActive else {
       phase = .idle
+      await last?.value
       return
     }
     run += 1

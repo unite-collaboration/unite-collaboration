@@ -59,8 +59,8 @@ public struct VoiceBook: Codable, Equatable, Sendable {
   /// Less than that says too little about a voice.
   public static let enough = 3.0
   /// Whoever is in the meeting anyway may sound a bit different today.
-  static let sureOfAttendee = 0.42
-  static let sure = 0.52
+  static let sureOfAttendee = 0.45
+  static let sure = 0.6
   /// How much closer somebody has to be than the next one.
   static let margin = 0.08
   static let mostSamples = 10
