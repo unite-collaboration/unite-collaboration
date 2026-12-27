@@ -58,6 +58,10 @@ interface Word {
 
 const WIDTH = RIGHT - LEFT;
 const INDENT = 5 * MM;
+/** What is deeper inside of something else is not indented any further, or no room would be left for words. */
+const MAX_INDENT = WIDTH / 2;
+/** With more, a table has no room for words, and each row becomes a line of text. */
+const MAX_COLUMNS = 8;
 const HEADINGS = [13, 11.5, 10.5];
 
 class ProposalLetter extends Letter {
@@ -153,7 +157,8 @@ class ProposalLetter extends Letter {
       if (index && !(isItem && blocks[index - 1]?.type === block.type)) this.y -= 5;
       this.drawBlock(block, indent, count);
       const isInside = isItem || block.type === "callout";
-      if (block.children.length) this.drawBlocks(block.children, indent + (isInside ? INDENT : 0));
+      if (block.children.length)
+        this.drawBlocks(block.children, Math.min(MAX_INDENT, indent + (isInside ? INDENT : 0)));
     }
   }
 
@@ -169,11 +174,11 @@ class ProposalLetter extends Letter {
       const headRows = content.headerRows ?? 0;
       const count = Math.max(1, ...content.rows.map(({ cells }) => cells.length));
       for (const [index, { cells }] of content.rows.entries()) {
-        this.drawRow(
-          cells.map((cell) => wordsOf(Array.isArray(cell) ? cell : cell.content, index < headRows)),
-          indent,
-          (WIDTH - indent) / count,
+        const words = cells.map((cell) =>
+          wordsOf(Array.isArray(cell) ? cell : cell.content, index < headRows),
         );
+        const row = count > MAX_COLUMNS ? [words.flat()] : words;
+        this.drawRow(row, indent, (WIDTH - indent) / (count > MAX_COLUMNS ? 1 : count));
       }
       return;
     }

@@ -1,6 +1,8 @@
 import type { EntityDataByType, EntityType, IssuedInvoice, PdfPages } from "@unite/contracts";
-import { invoiceNumber, SETTINGS_ID } from "@unite/contracts";
+import { entityDefinitions, invoiceNumber, SETTINGS_ID } from "@unite/contracts";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
+import type { PlainBlock } from "../src/documents/markdown.js";
+import { toProposalPdf } from "../src/invoices/proposal-pdf.js";
 import { toXml } from "../src/invoices/xml.js";
 import { dayOf } from "../src/sync/invoices.js";
 import { SyncService } from "../src/sync/sync.service.js";
@@ -449,4 +451,37 @@ it("makes a PDF of a proposal, and shows its pages", async () => {
   const wrong = await fetch(`${workspace.url}/api/invoices/${id}/pdf`, { headers });
   expect(wrong.status).toBe(404);
   expect((await fetch(`${workspace.url}/api/proposals/${id}/pdf`)).status).toBe(401);
+});
+
+it("makes a PDF of a text that leaves no room for words", async () => {
+  const words = [{ type: "text" as const, text: "Everything has to fit somehow", styles: {} }];
+  const block = (type: string, more: Partial<PlainBlock> = {}): PlainBlock => ({
+    id: type,
+    type,
+    props: {},
+    content: words,
+    children: [],
+    ...more,
+  });
+  let deep = block("bulletListItem");
+  for (let level = 0; level < 100; level++) deep = block("bulletListItem", { children: [deep] });
+  const table = (columns: number) =>
+    block("table", {
+      content: { type: "tableContent", rows: [{ cells: Array(columns).fill(words) }] },
+    } as Partial<PlainBlock>);
+  const pdf = await toProposalPdf({
+    proposal: {
+      ...entityDefinitions.proposal.defaults,
+      title: "Deep",
+    } as EntityDataByType["proposal"],
+    items: [],
+    text: [deep, table(8), table(300)],
+    seller: { name: "Example Ltd", address: "", country: "AT" } as IssuedInvoice["seller"],
+    buyer: { name: "Customer Ltd", address: "", country: "AT" } as IssuedInvoice["buyer"],
+    currency: "EUR",
+    language: "en",
+    day: today,
+    isSmallBusiness: false,
+  });
+  expect(Buffer.from(pdf).subarray(0, 5).toString()).toBe("%PDF-");
 });

@@ -135,7 +135,8 @@ export abstract class Letter {
           continue;
         }
         if (line) lines.push(line);
-        while (!fits(word)) {
+        // A single letter gets a line, however narrow it is, or this would never end.
+        while (word.length > 1 && !fits(word)) {
           // Looks at no more than twice as much as fits, however long the word is.
           let [end, tooMuch] = [1, 2];
           while (fits(word.slice(0, tooMuch))) [end, tooMuch] = [tooMuch, tooMuch * 2];
