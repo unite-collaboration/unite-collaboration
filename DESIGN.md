@@ -77,7 +77,8 @@ make something look different only on iOS.
 - An outline on a phone is folded at first. The title has the whole width and up to three lines. What unfolds it is a button in front, as high as the row, so that a finger does
   not open the document instead. Everything else is in the menu of the row.
 - The emoji of a document takes the place of its icon in the outline and on small cards, and is never next to it.
-- Favorites and what was used last are small cards above the outline: an icon and up to two lines. A star says which ones are favorites.
+- Favorites and what was used last are in one row of equal cards above the outline: on a phone an icon and up to two lines, elsewhere with the
+  beginning of the text. A star says which ones are favorites.
 - What is finished does not pile up: a board shows what was done in the last 14 days, and the number of the rest on a button.
 - When it gets narrow or text gets large, break lines and put labels above their fields. Never cut off an amount, a title in its own header, or a button.
   Badges and table cells may be cut, because the whole is one click away.

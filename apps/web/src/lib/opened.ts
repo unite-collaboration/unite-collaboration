@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 
 const KEY = "unite:opened";
 /** More than anybody sees, because some of them may be gone. */
@@ -24,4 +24,7 @@ function subscribe(listener: () => void) {
 }
 
 /** The last one first. */
-export const useOpened = () => useSyncExternalStore(subscribe, read).split(" ").filter(Boolean);
+export function useOpened() {
+  const ids = useSyncExternalStore(subscribe, read);
+  return useMemo(() => ids.split(" ").filter(Boolean), [ids]);
+}

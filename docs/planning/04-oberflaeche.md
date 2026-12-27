@@ -96,11 +96,11 @@ Im eigenen Menü sind das Konto, die Settings, der Trash und das Abmelden.
   Geld geht. Daneben dieselbe Tabelle wie überall.
 - **Listen** ohne Board zeigen zuerst, was offen ist; Erledigtes ist ein Reiter weiter. In der
   Tabelle ändert man nur Status oder Phase, alles andere auf der Seite des Eintrags. Jede Spalte sortiert.
-- **Documents:** oben, woran zuletzt geschrieben wurde, mit dem Anfang des Textes. Darunter die Gliederung:
+- **Documents:** oben Favoriten und zuletzt Verwendetes. Darunter die Gliederung:
   auf- und zuklappen, verschieben, und im Menü der Zeile Neues darin anlegen. Projekt, Firma und
   Kontakt zeigt die Tabelle daneben. Die Gliederung ist überall ein ruhiger Baum ohne Linien: Pfeil, Icon oder Emoji, Titel,
   sonst nichts, auch kein Gesicht und kein Griff. Die ganze Zeile lässt sich ziehen. Am Telefon ist sie anfangs zugeklappt. Darüber stehen kleine Karten mit den Favoriten (Stern im Menü, für jede
-  Person eigene, auf allen ihren Geräten) und dem, was sie auf diesem Gerät zuletzt geöffnet hat. Auf großen Geräten stehen die Favoriten über den Vorschauen. Unterwegs wird nachgelesen, nicht umgebaut: Verschieben und
+  Person eigene, auf allen ihren Geräten) und dem, was sie auf diesem Gerät zuletzt geöffnet hat. Beides steht überall in einer Zeile, auf großen Geräten mit dem Anfang des Textes. Unterwegs wird nachgelesen, nicht umgebaut: Verschieben und
   Neues darin sind im Menü der Zeile.
 - **Opportunities** zeigen in Liste und Board den nächsten Schritt: die früheste offene Aufgabe dazu. Fehlt er, fällt das auf.
 - **Ideas** stehen nach der Zahl der verschiedenen Unternehmen, die dahinterstehen.

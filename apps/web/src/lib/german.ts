@@ -283,7 +283,6 @@ export const german = {
   Empty: "Leer",
   Everyone: "Alle",
   "Filter by name": "Nach Namen filtern",
-  "Edited last": "Zuletzt bearbeitet",
   "in {title}": "in {title}",
   "Inside {title}": "In {title}",
   "My tasks": "Meine Aufgaben",
