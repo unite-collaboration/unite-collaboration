@@ -83,11 +83,17 @@
     /// Gets brighter with the voice, and only with it.
     @ViewBuilder private var glow: some View {
       if isLarge {
-        RadialGradient(
-          colors: [glowTone.opacity(!shines ? 0.16 : 0.1 + 0.24 * voice), glowTone.opacity(0)], center: UnitPoint(x: 0.5, y: 1.15),
-          startRadius: 0, endRadius: size.width * 0.5
-        )
-        .overlay { if shines { logo.transition(.opacity) } }
+        ZStack {
+          if shines {
+            logo.transition(.opacity)
+          } else {
+            RadialGradient(
+              colors: [Tone.waiting.opacity(0.18), Tone.waiting.opacity(0)], center: UnitPoint(x: 0.5, y: 1.15), startRadius: 0,
+              endRadius: size.width * 0.5
+            )
+            .transition(.opacity)
+          }
+        }
         .animation(look.hasLessMotion ? nil : .easeOut(duration: 0.25), value: voice)
         .transition(.opacity)
       }
@@ -111,8 +117,6 @@
       if case .meeting(true, _) = look.content { true } else { false }
     }
 
-    private var tone: Color { isPaused ? Tone.waiting : Tone.running }
-    private var glowTone: Color { shines ? Tone.running : Tone.waiting }
 
     // MARK: Inside
 
@@ -136,13 +140,13 @@
         VStack(spacing: 0) {
           if look.housing != nil {
             sides {
-              Image(systemName: "mic.fill").foregroundStyle(Tone.running).accessibilityLabel(Text("Dictation"))
+              Image(systemName: "mic.fill").foregroundStyle(Tone.logo).accessibilityLabel(Text("Dictation"))
             } right: {
               Text("esc").font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.6)).opacity(isWriting ? 0 : 1)
             }
           }
           Wave(
-            levels: isWriting ? look.levels.map { _ in 0 } : look.levels, bars: 35, tone: Tone.running,
+            levels: isWriting ? look.levels.map { _ in 0 } : look.levels, bars: 35,
             hasLessMotion: look.hasLessMotion
           )
           .frame(height: look.housing == nil ? 24 : 30)
@@ -153,7 +157,7 @@
         .transition(change)
       case .note(let note):
         HStack(spacing: 7) {
-          Image(systemName: icon(of: note)).foregroundStyle(isBad(note) ? Tone.waiting : Tone.running)
+          Image(systemName: icon(of: note)).foregroundStyle(Tone.sign(isPaused: isBad(note)))
           Text(words(of: note)).lineLimit(1).minimumScaleFactor(0.8)
         }
         .font(.system(size: 13, weight: .semibold))
@@ -168,9 +172,9 @@
     @ViewBuilder private func sign(isPaused: Bool, isOpen: Bool) -> some View {
       ZStack(alignment: .leading) {
         if isPaused || isOpen {
-          Image(systemName: isPaused ? "pause.fill" : "mic.fill").foregroundStyle(tone).transition(change)
+          Image(systemName: isPaused ? "pause.fill" : "mic.fill").foregroundStyle(Tone.sign(isPaused: isPaused)).transition(change)
         } else {
-          Wave(levels: look.levels, bars: 5, tone: Tone.running, hasLessMotion: look.hasLessMotion)
+          Wave(levels: look.levels, bars: 5, hasLessMotion: look.hasLessMotion)
             .frame(width: 21, height: 14)
             .transition(change)
         }
@@ -210,7 +214,7 @@
           round("stop.fill", "End the recording", isMain: true) { act(.stop) }
         }
         Button { act(.open) } label: {
-          Wave(levels: look.levels, bars: 47, tone: tone, hasLessMotion: look.hasLessMotion).frame(height: 30).contentShape(.rect)
+          Wave(levels: look.levels, bars: 47, isPaused: isPaused, hasLessMotion: look.hasLessMotion).frame(height: 30).contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityHidden(true)
@@ -290,7 +294,7 @@
     /// The latest one is the last. It is in the middle.
     let levels: [Float]
     let bars: Int
-    let tone: Color
+    var isPaused = false
     let hasLessMotion: Bool
 
     var body: some View {
@@ -310,17 +314,23 @@
         ForEach(0..<bars, id: \.self) { index in
           let place = (Double(index) - Double(bars - 1) / 2) / (Double(bars - 1) / 2)
           let far = abs(place)
-          // Towards its ends a hint of the logo, only while it hears somebody.
-          let end = place < 0 ? Tone.violet : Tone.green
-          let tone = bars > 5 && self.tone == Tone.running ? self.tone.mix(with: end, by: 0.6 * far) : self.tone
+          let tone = colour(at: (place + 1) / 2)
           Capsule()
-            .fill(LinearGradient(colors: [tone.mix(with: .white, by: 0.45 * (1 - far)), tone], startPoint: .top, endPoint: .bottom))
+            .fill(LinearGradient(colors: [tone.mix(with: .white, by: 0.25 * (1 - far)), tone], startPoint: .top, endPoint: .bottom))
             .frame(width: width, height: max(width, height * level(at: index)))
-            .opacity(1 - (bars > 5 ? 0.75 : 0.35) * pow(far, 1.6))
+            .opacity(1 - (bars > 5 ? 0.55 : 0) * pow(far, 1.6))
           if index < bars - 1 { Spacer(minLength: 0) }
         }
       }
       .frame(height: height)
+    }
+
+    /// All bars together have the colours of the logo, from the left to the right.
+    private func colour(at place: Double) -> Color {
+      if isPaused { return Tone.waiting }
+      let step = max(0, min(1, place)) * Double(Tone.colours.count - 1)
+      let index = min(Int(step), Tone.colours.count - 2)
+      return Tone.colours[index].mix(with: Tone.colours[index + 1], by: step - Double(index))
     }
 
     private func level(at index: Int) -> Double {

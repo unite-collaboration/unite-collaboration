@@ -18,7 +18,7 @@ struct RecordingWidget: Widget {
       HStack(spacing: 12) {
         Sign(isPaused: context.state.isPaused).font(.title3)
           .frame(width: 44, height: 44)
-          .background(Tone.of(context.state).opacity(0.2), in: .circle)
+          .background(.white.opacity(0.12), in: .circle)
         VStack(alignment: .leading, spacing: 2) {
           // Whoever finds the phone need not know what the meeting is about.
           Title(state: context.state).font(.headline).lineLimit(1).privacySensitive()
@@ -57,7 +57,7 @@ struct RecordingWidget: Widget {
             .font(.subheadline.weight(.semibold))
             Time(state: context.state, alignment: .leading)
               .font(.system(size: 34, weight: .semibold))
-              .foregroundStyle(Tone.of(context.state))
+              .foregroundStyle(context.state.isPaused ? Tone.waiting : .white)
           }
           .dynamicIsland(verticalPlacement: .belowIfTooWide)
           .padding(.leading, 6)
@@ -68,12 +68,12 @@ struct RecordingWidget: Widget {
       } compactLeading: {
         Sign(isPaused: context.state.isPaused)
       } compactTrailing: {
-        Time(state: context.state).foregroundStyle(Tone.of(context.state)).frame(maxWidth: 52)
+        Time(state: context.state).foregroundStyle(context.state.isPaused ? Tone.waiting : .white).frame(maxWidth: 52)
       } minimal: {
         Sign(isPaused: context.state.isPaused)
       }
       .widgetURL(context.state.link)
-      .keylineTint(Tone.of(context.state))
+      .keylineTint(context.state.isPaused ? Tone.waiting : Tone.colours[0])
     }
   }
 }
@@ -143,10 +143,6 @@ private struct RecordButton: View {
   }
 }
 
-extension Tone {
-  fileprivate static func of(_ state: RecordingAttributes.ContentState) -> Color { state.isPaused ? waiting : running }
-}
-
 private struct Title: View {
   let state: RecordingAttributes.ContentState
   var body: some View {
@@ -158,7 +154,7 @@ private struct Sign: View {
   let isPaused: Bool
   var body: some View {
     Image(systemName: isPaused ? "pause.fill" : "mic.fill")
-      .foregroundStyle(isPaused ? Tone.waiting : Tone.running)
+      .foregroundStyle(Tone.sign(isPaused: isPaused))
       .accessibilityLabel(isPaused ? Text("Paused") : Text("Recording"))
   }
 }
