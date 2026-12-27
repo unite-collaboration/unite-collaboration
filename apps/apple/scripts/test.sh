@@ -15,7 +15,8 @@ if [ "$destination" != platform=macOS ]; then
   device="${device%%,*}"
   xcrun simctl bootstatus "$device" -b >/dev/null 2>&1 || true
   xcrun simctl spawn "$device" log stream --level info --style compact \
-    --predicate 'subsystem == "com.unite-collaboration.app"' >build/app.log 2>&1 &
+    --predicate 'subsystem == "com.unite-collaboration.app" OR process == "UniteWidgets"
+      OR (process IN {"chronod", "liveactivitiesd", "SpringBoard"} AND eventMessage CONTAINS "unite-collaboration" AND messageType IN {"error", "fault"})' >build/app.log 2>&1 &
   listener=$!
 fi
 run_tests() {
@@ -36,6 +37,8 @@ if [ -n "${listener:-}" ]; then
   # Two devices at once are too much for a small machine.
   xcrun simctl shutdown "$device" >/dev/null 2>&1 || true
   cut -c 1-400 build/app.log | tail -n 300 >"$results/app.txt"
+  # The lock screen and the Dynamic Island are a program of their own, and nothing else says when it ends.
+  find ~/Library/Logs/DiagnosticReports -name "Unite*" -mmin -60 -exec head -c 6000 {} \; >"$results/crashes.txt" 2>/dev/null
 fi
 {
   grep -a "^On the screen:" build/xcodebuild.log | tail -n 2

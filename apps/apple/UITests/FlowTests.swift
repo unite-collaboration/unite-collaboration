@@ -216,6 +216,10 @@ final class FlowTests: XCTestCase {
     recordMeeting()
   }
 
+  #if os(iOS)
+    private var isRecording = false
+  #endif
+
   /// With invented voices: a simulator has neither ears nor the models.
   private func recordMeeting() {
     let meeting = UUID().uuidString.lowercased()
@@ -239,10 +243,13 @@ final class FlowTests: XCTestCase {
       picture("pointing at the island")
     #endif
     #if os(iOS)
+      isRecording = true
       XCUIDevice.shared.press(.home)
-      RunLoop.current.run(until: .now + 3)
-      picture("recording in the background")
       let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+      let sign = system.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Recording'")).firstMatch
+      // The system has never drawn it before, and a machine at GitHub is slow.
+      if isPhone { XCTAssert(sign.waitForExistence(timeout: 60), "The Dynamic Island does not say that it records") }
+      picture("recording in the background")
       let top = system.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.035))
       top.press(forDuration: 1.5)
       RunLoop.current.run(until: .now + 1)
@@ -253,6 +260,7 @@ final class FlowTests: XCTestCase {
       system.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.005))
         .press(forDuration: 0.1, thenDragTo: system.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.9)))
       RunLoop.current.run(until: .now + 2)
+      XCTAssert(sign.waitForExistence(timeout: 60), "The lock screen does not say that it records")
       picture("recording on the lock screen")
       XCUIDevice.shared.press(.home)
       app.activate()
@@ -343,7 +351,13 @@ final class FlowTests: XCTestCase {
       // `app.open` would start the app once more.
       XCTAssert(NSWorkspace.shared.open(link))
     #else
-      app.open(link)
+      if isRecording {
+        // `app.open` starts the app anew, and a recording ends with it.
+        XCUIDevice.shared.system.open(link)
+        XCTAssert(app.wait(for: .runningForeground, timeout: 30), "The link opened something else")
+      } else {
+        app.open(link)
+      }
     #endif
   }
 
