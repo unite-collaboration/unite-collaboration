@@ -15,6 +15,7 @@ public actor Ear: Listener, Writer {
   private let onBroken: @Sendable () -> Void
   /// Another model that writes down what was said, to compare it.
   private var instead: (@Sendable (URL) async throws -> [Word])?
+  private let other: AsrManager?
   private var speech: AsrManager?
   private var letGo: Task<Void, Never>?
   private let log = Logger(subsystem: "unite", category: "ear")
@@ -23,13 +24,15 @@ public actor Ear: Listener, Writer {
     isReady = { Models.areHere }
     onBroken = { Task { @MainActor in models.broken() } }
     instead = nil
+    other = nil
   }
 
   /// For the tests, which load them by themselves.
-  init(instead: (@Sendable (URL) async throws -> [Word])? = nil) {
+  init(instead: (@Sendable (URL) async throws -> [Word])? = nil, speech: AsrManager? = nil) {
     isReady = { true }
     onBroken = {}
     self.instead = instead
+    other = speech
   }
 
   // MARK: Dictation
@@ -189,6 +192,7 @@ public actor Ear: Listener, Writer {
   // MARK: Models
 
   private func loadSpeech() async throws -> AsrManager {
+    if let other { return other }
     guard isReady() else { throw Recorder.NotReady() }
     letGo?.cancel()
     if let speech { return speech }

@@ -1,3 +1,4 @@
+@preconcurrency import CoreML
 import FluidAudio
 import Foundation
 import Testing
@@ -99,7 +100,7 @@ import Testing
     return (room, others)
   }
 
-  enum Model: String, CaseIterable { case ultra, nanoClean, nanoVerbatim, nanoCleanAnyLanguage }
+  enum Model: String, CaseIterable { case ultra, fluid, nanoClean, nanoVerbatim, nanoCleanAnyLanguage }
 
   static let nano = Task {
     let repo = Repo.cohereTranscribe2NanoCoreml
@@ -108,14 +109,26 @@ import Testing
     return try await CoherePipeline.loadModels(encoderDir: folder, decoderDir: folder, vocabDir: folder, model: .transcribe2Nano)
   }
 
+  /// Fluid Speech Pro by FluidVoice, CC BY 4.0. The same shape as Parakeet v3, only one file has another name.
+  static let fluid = Task {
+    let configuration = MLModelConfiguration()
+    configuration.computeUnits = .cpuAndNeuralEngine
+    let models = try AsrModels.loadLocal(
+      from: URL(filePath: ProcessInfo.processInfo.environment["FLUID"]!), version: .ultra, configuration: configuration)
+    let manager = AsrManager()
+    try await manager.loadModels(models)
+    return manager
+  }
+
   static func hear(_ samples: [Float], _ model: Model) async throws -> CoherePipeline.TranscriptionResult {
     try await CoherePipeline().transcribeLong(
       audio: samples, models: try await nano.value, language: model == .nanoCleanAnyLanguage ? nil : .german,
       transcriptMode: model == .nanoVerbatim ? .verbatim : .clean, skipSilentWindows: true)
   }
 
-  static func ear(_ model: Model) -> Ear {
+  static func ear(_ model: Model) async throws -> Ear {
     if model == .ultra { return Ear() }
+    if model == .fluid { return Ear(speech: try await fluid.value) }
     return Ear { url in
       let result = try await hear(try Sounds.read(url), model)
       if result.cappedWindows > 0 || result.alignmentError != nil {
@@ -130,13 +143,14 @@ import Testing
     ModelHub.offlineMode = false
     let begin = ContinuousClock.now
     _ = try await Self.nano.value
+    _ = try await Self.fluid.value
     _ = try await CampPlusEmbedder.load()
     print("▸ loaded in \(ContinuousClock.now - begin)")
     #expect(Self.people.count == 30)
   }
 
   @Test("Meetings", arguments: Model.allCases) func meetings(model: Model) async throws {
-    let ear = Self.ear(model)
+    let ear = try await Self.ear(model)
     for scene in Scene.allCases {
       for number in 0..<3 {
         let (room, others) = try Self.stage(scene, number)
@@ -190,7 +204,8 @@ import Testing
     let lines = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self).split(separator: "\n")
     let voices = lines.filter { $0.contains("de_DE") }.map { $0.components(separatedBy: "  ")[0].replacing(" de_DE", with: "") }
     print("▸ voices: \(voices)")
-    let ear = Ear()
+    let ultra = Ear()
+    let fluid = try await Self.ear(.fluid)
     for voice in voices.prefix(4) {
       for text in Self.sentences {
         let url = EarTests.folder.appending(path: "\(UUID().uuidString).aiff")
@@ -202,7 +217,12 @@ import Testing
         say.waitUntilExit()
         let samples = try Sounds.read(url)
         for model in Model.allCases {
-          let heard = model == .ultra ? try await ear.text(of: samples) : try await Self.hear(samples, model).text
+          let heard =
+            switch model {
+            case .ultra: try await ultra.text(of: samples)
+            case .fluid: try await fluid.text(of: samples)
+            default: try await Self.hear(samples, model).text
+            }
           try Self.write([
             "kind": "work", "model": model.rawValue, "voice": voice, "said": text, "heard": heard, "clean": Cleaning.clean(heard),
           ])
