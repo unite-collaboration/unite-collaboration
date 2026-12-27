@@ -362,6 +362,23 @@
 }
 
 /*
+ * What is over the page makes room for the keyboard, which `lib/keyboard.ts` measures. While somebody writes, its height changes at
+ * once: a movement of its own would run after that of the keyboard.
+ */
+:is([data-slot="drawer-popup"], [data-slot="sheet-content"]) {
+  padding-bottom: var(--keyboard, 0px);
+}
+:root[data-writing] [data-slot="drawer-popup"] {
+  transition-property: transform, opacity, filter;
+}
+/* The search has a place and a height of its own. */
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]):not(:has([cmdk-root])) {
+  margin-top: calc(var(--keyboard, 0px) / -2);
+  max-height: calc(100dvh - var(--top) - var(--keyboard, 0px) - 1rem);
+  overflow-y: auto;
+}
+
+/*
  * Installed on a computer, unite goes up to the top of its window, and what is there moves the window. The
  * buttons of the window are on the left on a Mac and on the right elsewhere. See `titlebar.js` and `lib/app.ts`.
  */
@@ -668,8 +685,16 @@
   /* Above the keyboard, with some air, and without the comment that is written at the foot of the page. */
   .bn-mobile-formatting-toolbar.bn-mobile-formatting-toolbar {
     padding: 0 0.5rem 0.375rem;
+    /* Also above a window. */
+    z-index: 60;
   }
-  :root:has(.bn-mobile-formatting-toolbar) [data-slot="page-foot"] {
+  /* Over what is written in, not in the middle of the screen. */
+  :root:has([data-slot="sheet-content"]) .bn-mobile-formatting-toolbar .bn-toolbar {
+    margin-right: 1rem;
+    margin-left: auto;
+  }
+  :root:has(.bn-mobile-formatting-toolbar)
+    :is([data-slot="page-foot"], [data-slot="drawer-footer"], [data-slot="sheet-footer"]) {
     visibility: hidden;
   }
 }

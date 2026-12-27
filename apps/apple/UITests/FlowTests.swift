@@ -106,6 +106,31 @@ final class FlowTests: XCTestCase {
         // Fails if the field does not have the focus.
         app.typeText("program")
         picture("search with words")
+
+        // The keyboard must not move a window, or what somebody writes in would be out of sight.
+        follow("/meetings")
+        let new = app.webViews.buttons["New meeting"].firstMatch
+        XCTAssert(new.waitForExistence(timeout: 60))
+        press(new)
+        let heading = app.webViews.staticTexts["New meeting"].firstMatch
+        XCTAssert(heading.waitForExistence(timeout: 20))
+        app.swipeUp()
+        app.swipeUp()
+        let files = app.webViews.buttons["Choose files"].firstMatch
+        XCTAssert(files.waitForExistence(timeout: 20))
+        picture("new meeting")
+        let place = heading.frame.minY
+        // The text is right above.
+        files.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0)).withOffset(CGVector(dx: 0, dy: -110)).tap()
+        picture("writing in a window")
+        for line in 1...14 { app.typeText("Line \(line)\n") }
+        app.typeText("The end")
+        picture("writing more")
+        let end = app.webViews.staticTexts["The end"].firstMatch
+        XCTAssert(end.waitForExistence(timeout: 20), "Nothing was written")
+        XCTAssertEqual(heading.frame.minY, place, accuracy: 4, "The window has moved")
+        XCTAssertLessThan(end.frame.maxY, app.keyboards.firstMatch.frame.minY, "The keyboard is in front of the text")
+        XCTAssertGreaterThan(end.frame.minY, heading.frame.maxY, "The text is out of sight")
       }
     #endif
 

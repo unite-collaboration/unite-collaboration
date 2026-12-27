@@ -370,7 +370,7 @@ function CreateForm(props: CreateFormProps) {
           ))}
         </FieldGroup>
         {hasBody(type) && (
-          <div className="min-h-36 border-t pt-5">
+          <div className="min-h-36 shrink-0 border-t pt-5">
             <Suspense>
               <DraftEditor
                 doc={draft}

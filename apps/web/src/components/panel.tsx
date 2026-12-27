@@ -1,4 +1,3 @@
-import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import { XIcon } from "lucide-react";
 import { type ComponentProps, createContext, type ReactNode, useContext, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -48,9 +47,7 @@ export function Panel({ open, onOpenChange, children }: PanelProps) {
     <IsDrawer value={isDrawer}>
       {isDrawer ? (
         <Drawer open={open} onOpenChange={change} showSwipeHandle>
-          <DrawerPrimitive.VirtualKeyboardProvider>
-            {children}
-          </DrawerPrimitive.VirtualKeyboardProvider>
+          {children}
         </Drawer>
       ) : (
         <Sheet open={open} onOpenChange={change}>
@@ -88,7 +85,7 @@ export function PanelContent(props: PanelContentProps) {
       <DrawerContent
         {...focus}
         className={cn(
-          "pb-[var(--drawer-keyboard-inset,0px)] data-[swipe-axis=y]:[--drawer-content-max-height:calc(100dvh-var(--top)-1.5rem)]",
+          "data-[swipe-axis=y]:[--drawer-content-max-height:calc(100dvh-var(--top)-1.5rem)]",
           isTall && "[--drawer-content-height:100dvh]",
         )}
       >
