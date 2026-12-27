@@ -135,6 +135,42 @@ struct ServerTests {
     await store.remove(account)
   }
 
+  /// Each page that opens ends the last question for the page without a connection, at any point of it.
+  @Test(.timeLimit(.minutes(6)))
+  func stopsAskingAtAnyTime() async throws {
+    for round in 0..<200 {
+      await withTaskGroup(of: Void.self) { group in
+        for _ in 0..<20 {
+          let asking = Task { await OfflinePage.load(from: server, knowing: nil) }
+          let moment = Duration.microseconds(Int.random(in: 0..<(round % 2 == 0 ? 5_000 : 60_000)))
+          group.addTask {
+            try? await Task.sleep(for: moment)
+            asking.cancel()
+            _ = await asking.value
+          }
+        }
+      }
+    }
+    let page = await OfflinePage.load(from: server, knowing: nil)
+    #expect(page != nil)
+  }
+
+  /// The way back from Google stops at an address no server has.
+  @Test(.timeLimit(.minutes(6)))
+  func stopsOnTheWayBack() async throws {
+    for _ in 0..<40 {
+      await withTaskGroup(of: Void.self) { group in
+        for _ in 0..<20 {
+          group.addTask {
+            let session = URLSession(configuration: .ephemeral, delegate: NoRedirects(), delegateQueue: nil)
+            defer { session.finishTasksAndInvalidate() }
+            _ = try? await session.data(for: URLRequest(url: server.page("/api/session/google")))
+          }
+        }
+      }
+    }
+  }
+
   @Test(.timeLimit(.minutes(6)))
   func startsWithoutAConnection() async throws {
     let mira = try await signIn("Mira")
