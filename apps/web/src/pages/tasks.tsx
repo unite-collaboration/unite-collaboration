@@ -30,7 +30,10 @@ const DONE_DAYS = 14;
 /** What there is to do: as a board to plan with, or as a table to work through. */
 export function TasksPage() {
   const { current, filter, search, change } = useTaskView();
-  const { tasks, given, add, place } = useTasks(filter, current.view === "days");
+  const { tasks, given, add, place } = useTasks(filter, {
+    keepsDated: current.view === "days",
+    keepsInbox: current.view === "board" || current.view === "table",
+  });
   const listed = tasks.filter(({ data }) => !current.status || data.status === current.status);
   const hasAny = useList("task").length > 0;
   const { sorted, sorting } = useSorting("task", listed as readonly LocalEntity[]);

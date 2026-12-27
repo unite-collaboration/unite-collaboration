@@ -58,7 +58,7 @@ Tasks are shown as a board, by date, as a table, or as what you have _given to o
 somebody else, by person. _By date_ has four parts: today and overdue, the next 7 days,
 later, and without a date. Nobody has to plan that by hand: on its day, a task is under today by itself. All of them can be limited to a person, a project, and what is due today
 or in the next 7 days, including everything overdue. Until you choose somebody, you see your own tasks: choose _Everyone_ for all of them, or _Nobody yet_ for
-what nobody has taken on. The table can also show just one status. Point at a column and an empty card appears: click it and
+what nobody has taken on. In the board and the table, the inbox always shows those that belong to nobody, too. The table can also show just one status. Point at a column and an empty card appears: click it and
 type. A task you add there gets the same person, project
 and day. What you finish today stays in sight until tomorrow. The board shows what was done in the last 14 days, and a button below it
 shows the rest.

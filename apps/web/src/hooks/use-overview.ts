@@ -13,7 +13,7 @@ export function useOverview() {
   const client = useClient();
   const today = useToday();
   const me = rememberedActor()?.id ?? null;
-  const { tasks } = useTasks({ assigneeId: me }, true);
+  const { tasks } = useTasks({ assigneeId: me }, { keepsDated: true });
   const all = useList("task");
   const meetings = useList("meeting");
   const change = useChange();

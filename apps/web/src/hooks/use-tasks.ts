@@ -19,9 +19,13 @@ import { useToday } from "./use-today";
 
 /**
  * The tasks somebody wants to see, in order, and how to add one that belongs there. A subtask is not listed
- * next to its main task, except with `keepsDated`, if it has a day.
+ * next to its main task, except with `keepsDated`, if it has a day. With `keepsInbox`, what is in the inbox and belongs to nobody
+ * yet is there whoever the tasks are of: somebody has to take it on.
  */
-export function useTasks({ assigneeId, projectId, dueWithin }: TaskFilter, keepsDated = false) {
+export function useTasks(
+  { assigneeId, projectId, dueWithin }: TaskFilter,
+  { keepsDated = false, keepsInbox = false } = {},
+) {
   const client = useClient();
   const change = useChange();
   const all = useList("task");
@@ -30,10 +34,15 @@ export function useTasks({ assigneeId, projectId, dueWithin }: TaskFilter, keeps
     () => ({ assigneeId, projectId, dueWithin }),
     [assigneeId, projectId, dueWithin],
   );
-  const tasks = useMemo(
-    () => tasksToShow(all, filter, today, keepsDated).sort(compareTasks),
-    [all, filter, today, keepsDated],
-  );
+  const tasks = useMemo(() => {
+    const shown = tasksToShow(all, filter, today, keepsDated);
+    if (keepsInbox && filter.assigneeId) {
+      const unclaimed = tasksToShow(all, { ...filter, assigneeId: null }, today);
+      // A step without anybody is up to whoever does its main task.
+      shown.push(...unclaimed.filter(({ data }) => data.status === "inbox" && !data.parentId));
+    }
+    return shown.sort(compareTasks);
+  }, [all, filter, today, keepsDated, keepsInbox]);
   return {
     tasks,
     /** Of all that fit, those this person gave to others: also a single step of a task they do themselves. */
