@@ -1,5 +1,5 @@
 import type { LocalEntity } from "@unite/sync";
-import { ChevronRightIcon, FileTextIcon, NotebookTextIcon, PlusIcon } from "lucide-react";
+import { ChevronRightIcon, PlusIcon } from "lucide-react";
 import { memo, useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,21 +12,18 @@ import {
 } from "@/components/ui/table";
 import { useIsPhone } from "@/hooks/use-mobile";
 import { useSteady } from "@/hooks/use-steady";
-import { useClient, useEntity } from "@/hooks/use-sync";
+import { useEntity } from "@/hooks/use-sync";
 import { opensLink } from "@/lib/click";
-import { fieldOf } from "@/lib/fields";
 import { t } from "@/lib/i18n";
-import { hrefOf, titleOf, typeNames } from "@/lib/links";
-import { typeIcons } from "@/lib/navigation";
+import { hrefOf, titleOf } from "@/lib/links";
 import { cn } from "@/lib/utils";
 import { Ago } from "./ago";
 import { CreateDialog } from "./create-record";
+import { DocumentIcon } from "./document-icon";
 import { DocumentList } from "./document-list";
 import { Visitors } from "./presence";
-import { emojiOf, RecordTitle } from "./record-badge";
 import { SortableRow } from "./sortable-rows";
-import { TableFrame } from "./table-frame";
-import { PersonOf, Value } from "./value";
+import { PersonOf } from "./value";
 
 interface DocumentRowsProps {
   documents: readonly LocalEntity[];
@@ -41,7 +38,7 @@ interface DocumentRowsProps {
   onFold?: (id: string, isFolded: boolean) => void;
 }
 
-/** Documents, what they belong to, and who edited them last. Needs `SortableRows` around it to move them. */
+/** Documents, and who edited them last. What they belong to is in the table. Needs `SortableRows` around it to move them. */
 export function DocumentRows({
   documents,
   search,
@@ -78,17 +75,18 @@ export function DocumentRows({
   }
   return (
     <div className="flex min-w-0 flex-col items-start gap-2">
-      <TableFrame>
+      {/* The rows are rounded, so what they are called starts where everything else on the page does. */}
+      <div className="-mx-2 w-[calc(100%+1rem)]">
         <Table aria-label={t("Documents")}>
-          <TableHeader>
-            <TableRow className="*:text-muted-foreground">
+          {/* A tree needs no head to be understood, except by those who cannot see it. */}
+          <TableHeader className="sr-only">
+            <TableRow>
               {!isFound && (
                 <TableHead>
                   <span className="sr-only">{t("Move")}</span>
                 </TableHead>
               )}
               <TableHead>{t("Title")}</TableHead>
-              <TableHead>{t("Belongs to")}</TableHead>
               <TableHead>{t("Edited")}</TableHead>
               <TableHead>
                 <span className="sr-only">{t("Add")}</span>
@@ -111,7 +109,7 @@ export function DocumentRows({
             ))}
           </TableBody>
         </Table>
-      </TableFrame>
+      </div>
       {more}
       {addingTo && (
         <CreateDialog
@@ -139,23 +137,19 @@ interface DocumentRowProps {
 /** Deeper ones are not indented any further, so that there is room for the title. */
 const MAX_INDENT = 10;
 
-const rowStyle = "cursor-pointer [&>td]:py-1";
+/** Without any lines, as on a phone: how far something is indented says enough. */
+const rowStyle =
+  "cursor-pointer border-0 not-hover:bg-transparent has-aria-expanded:not-hover:bg-transparent [&>td]:py-0.5 [&>td:first-child]:rounded-l-xl [&>td:last-child]:rounded-r-xl";
 
 const DocumentRow = memo(function DocumentRow(props: DocumentRowProps) {
   const { document, search, isFound, depth, hasInside, isFolded, onFold, onAdd } = props;
   const { id, updatedAt, updatedBy } = document;
   const title = titleOf(document) || t("Untitled");
-  const Icon = hasInside ? NotebookTextIcon : FileTextIcon;
-  const levels = Array.from({ length: Math.min(depth, MAX_INDENT) }, (_, level) => level);
   const cells = (
     <>
       <TableCell className="w-full max-w-0 pl-1">
         <span className="flex h-9 items-center">
-          {levels.map((level) => (
-            <span key={level} className="-my-1 flex w-6 shrink-0 justify-center self-stretch">
-              <span className="w-px bg-border" />
-            </span>
-          ))}
+          <span className="shrink-0" style={{ width: `${Math.min(depth, MAX_INDENT) * 1.5}rem` }} />
           {hasInside ? (
             <Button
               variant="ghost"
@@ -174,19 +168,14 @@ const DocumentRow = memo(function DocumentRow(props: DocumentRowProps) {
             href={hrefOf(document) + search}
             className="flex min-w-0 flex-1 items-center gap-2 self-stretch rounded-lg px-1.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
-            {!emojiOf(document) && (
-              <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-            )}
-            <span className="truncate font-medium">
-              <RecordTitle entity={document} />
+            <DocumentIcon document={document} hasInside={hasInside} className="text-base" />
+            <span className={cn("truncate", (depth === 0 || isFound) && "font-medium")}>
+              {title}
             </span>
             <Visitors id={id} />
             {isFound && <Around document={document as LocalEntity<"document">} />}
           </a>
         </span>
-      </TableCell>
-      <TableCell className="max-w-64">
-        <BelongsTo document={document} />
       </TableCell>
       <TableCell className="text-muted-foreground">
         <span className="flex items-center gap-2">
@@ -229,35 +218,5 @@ function Around({ document }: { document: LocalEntity<"document"> }) {
         {t("in {title}", { title: titleOf(parent) })}
       </span>
     )
-  );
-}
-
-const owners = ["projectId", "companyId", "contactId", "aboutId"];
-
-function BelongsTo({ document }: { document: LocalEntity }) {
-  const client = useClient();
-  const data = document.data as unknown as Record<string, string | null>;
-  return (
-    <span className="flex items-center gap-3 text-muted-foreground text-xs empty:hidden">
-      {owners.map((name) => {
-        const owner = client.get(data[name] ?? "");
-        const field = fieldOf("document", name);
-        const Icon = owner && typeIcons[owner.type];
-        if (!owner || !field || !Icon) return null;
-        return (
-          <a
-            key={name}
-            href={hrefOf(owner)}
-            className="flex min-w-0 items-center gap-1.5 rounded-sm outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          >
-            <Icon aria-hidden="true" className="size-3.5 shrink-0" />
-            <span className="sr-only">{typeNames[owner.type]}: </span>
-            <span className="truncate">
-              <Value entity={document} field={field} />
-            </span>
-          </a>
-        );
-      })}
-    </span>
   );
 }

@@ -53,8 +53,8 @@ export function RecentDocuments({ documents }: { documents: readonly LocalEntity
       {hasEnough && (
         <ul
           aria-label={t("Edited last")}
-          // One row, with as many cards as there is room for.
-          className="-mx-4 grid auto-rows-[0] grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] grid-rows-1 gap-x-3 overflow-hidden px-4 py-1"
+          // One row, with as many cards as there is room for. The gap keeps the edge of the others out of sight.
+          className="-mx-4 grid auto-rows-[0] grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] grid-rows-1 gap-x-3 gap-y-2 overflow-hidden px-4 py-1"
         >
           {edited.slice(0, MAX_CARDS).map((document) => (
             <li key={`${document.id} ${resets}`} data-record={document.id}>
