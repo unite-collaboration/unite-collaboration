@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useActors, useClient, usePresence } from "@/hooks/use-sync";
-import { colorOf, initialsOf } from "@/lib/faces";
+import { AGENT_COLOR, colorOf, initialsOf } from "@/lib/faces";
 import { labelOf } from "@/lib/fields";
 import { language, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -52,9 +52,20 @@ export function Person({ actor, size = "sm" }: PersonProps) {
   );
 }
 
+/** The face of Claude where it can be called, whether somebody has connected theirs or not. */
+export const ClaudeFace = () => (
+  <Avatar size="sm" aria-hidden="true">
+    <AvatarFallback className="text-white" style={{ backgroundColor: AGENT_COLOR }}>
+      <BotIcon className="size-3.5" />
+    </AvatarFallback>
+  </Avatar>
+);
+
 /** Just the face, with the name for whoever points at it or cannot see it. */
 export function NamedPerson({ actor, size }: PersonProps) {
-  const name = displayName(actor, useActors(), language);
+  const short = displayName(actor, useActors(), language);
+  // There is room for all of it.
+  const name = actor.kind === "human" ? actor.name : short;
   return (
     <Tooltip>
       <TooltipTrigger render={<span className="inline-flex" />}>
@@ -79,18 +90,10 @@ export function useOthers(present: readonly Presence[]): Presence[] {
   return [...people.values()];
 }
 
-/** Their first name, as long as it is the only one of its kind. */
-function shortNameOf(actor: Actor, actors: readonly Actor[]) {
-  if (actor.kind === "agent") return displayName(actor, actors, language);
-  const first = actor.name.split(/\s+/)[0] ?? actor.name;
-  const isShared = actors.some(({ id, name }) => id !== actor.id && name.split(/\s+/)[0] === first);
-  return isShared ? displayName(actor, actors, language) : first;
-}
-
 /** What it says at their cursor in a text. */
 export function nameAtCursor(actors: readonly Actor[], actorId: string) {
   const actor = actors.find(({ id }) => id === actorId);
-  return actor ? shortNameOf(actor, actors) : "";
+  return actor ? displayName(actor, actors, language) : "";
 }
 
 /** The ring lies around these, and a gap between the two keeps it in sight around a face of the same colour. */

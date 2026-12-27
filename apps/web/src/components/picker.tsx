@@ -237,7 +237,7 @@ function RecordPicker(props: PickerProps) {
           option.kind === "new" ||
           (option.kind === "none"
             ? !text
-            : contains(`${option.label} ${option.typeName ?? ""}`, text))
+            : contains(`${option.label} ${option.actor?.name ?? option.typeName ?? ""}`, text))
         }
         limit={LIMIT}
         autoHighlight

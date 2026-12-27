@@ -68,7 +68,6 @@ final class AccountStore {
     if let session = sessions[account.id] { return session }
     let session = Session(account: account)
     session.onPerson = { [weak self] person in self?.rename(account.id, to: person) }
-    session.onPage = { [weak self] page in self?.remember(page, of: account.id) }
     connect(session)
     sessions[account.id] = session
     return session
@@ -237,13 +236,6 @@ final class AccountStore {
     guard let index = accounts.firstIndex(where: { $0.id == id }), accounts[index].person != person
     else { return }
     accounts[index].person = person
-    save()
-  }
-
-  private func remember(_ page: String?, of id: UUID) {
-    guard let index = accounts.firstIndex(where: { $0.id == id }), accounts[index].page != page
-    else { return }
-    accounts[index].page = page
     save()
   }
 

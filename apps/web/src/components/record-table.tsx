@@ -247,7 +247,7 @@ const Row = memo(function Row(props: RowProps) {
     <TableRow
       data-record={entity.id}
       {...opensLink}
-      className="group/row cursor-pointer @max-lg:flex @max-lg:flex-wrap @max-lg:items-center @max-lg:gap-x-3 @max-lg:gap-y-0.5 @max-lg:px-3 @max-lg:py-2 @max-lg:has-data-face:pr-13 @max-lg:relative @max-lg:before:order-1 @max-lg:before:basis-full"
+      className="group/row cursor-pointer @lg:h-11.5 @max-lg:flex @max-lg:flex-wrap @max-lg:items-center @max-lg:gap-x-3 @max-lg:gap-y-0.5 @max-lg:px-3 @max-lg:py-2 @max-lg:has-data-face:pr-13 @max-lg:relative @max-lg:before:order-1 @max-lg:before:basis-full"
     >
       <TableCell className="whitespace-normal py-1.5 @max-lg:min-w-0 @max-lg:flex-1 @max-lg:px-0 @max-lg:py-1">
         <span
@@ -283,6 +283,8 @@ const Row = memo(function Row(props: RowProps) {
           className={cn(
             // Whatever is long must not push the list out of the screen.
             "py-1.5 @max-lg:max-w-full @max-lg:p-0",
+            // What can be pressed is higher than text, and no table should have higher rows for it.
+            isStep(field) && "py-1",
             field.kind !== "money" &&
               "@max-lg:order-2 @max-lg:text-muted-foreground @max-lg:text-xs",
             field.kind === "actor" && "@max-lg:absolute @max-lg:right-3 @max-lg:bottom-2.5",

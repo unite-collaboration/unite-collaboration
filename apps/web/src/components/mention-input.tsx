@@ -1,4 +1,4 @@
-import { BotIcon, SendHorizontalIcon, UserIcon } from "lucide-react";
+import { SendHorizontalIcon } from "lucide-react";
 import {
   type ClipboardEvent,
   type FormEvent,
@@ -15,6 +15,8 @@ import {
 } from "@/components/ui/input-group";
 import { useMentions } from "@/hooks/use-mentions";
 import { t } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import { ClaudeFace, Person } from "./presence";
 
 interface MentionInputProps {
   label: string;
@@ -25,6 +27,8 @@ interface MentionInputProps {
   hasClaude?: boolean;
   /** Whether there is something to send without a text, such as a file. */
   canBeEmpty?: boolean;
+  /** Room for two lines from the start, where the placeholder may need them. */
+  isTall?: boolean;
   /** Left of the text. */
   before?: ReactNode;
   onSend: (text: string) => void;
@@ -40,6 +44,7 @@ export function MentionInput({
   defaultValue = "",
   hasClaude = true,
   canBeEmpty = false,
+  isTall = false,
   before,
   onSend,
   onPaste,
@@ -74,14 +79,14 @@ export function MentionInput({
               role="option"
               tabIndex={-1}
               aria-selected={index === mentions.index}
-              className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-1.5 aria-selected:bg-muted [&_svg]:size-4"
+              className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-1.5 aria-selected:bg-muted"
               // Before the input loses the focus.
               onMouseDown={(event) => {
                 event.preventDefault();
                 mentions.choose(suggestion);
               }}
             >
-              {suggestion.actor ? <UserIcon /> : <BotIcon />}
+              {suggestion.actor ? <Person actor={suggestion.actor} /> : <ClaudeFace />}
               {suggestion.label}
             </div>
           ))}
@@ -99,7 +104,7 @@ export function MentionInput({
           aria-controls={listId}
           placeholder={placeholder}
           autoComplete="off"
-          className="max-h-48 min-h-9"
+          className={cn("max-h-48 min-h-9", isTall && "min-h-[calc(2lh+--spacing(4))]")}
           onInput={mentions.update}
           onSelect={mentions.update}
           onBlur={mentions.close}

@@ -1,7 +1,7 @@
 import { SearchIcon, SearchXIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { AskClaude } from "@/components/ask-claude";
-import { CreateButton, CreateDialog } from "@/components/create-record";
+import { CreateButton, CreateDialog, openInvoice } from "@/components/create-record";
 import { FilterField, FilterMenu } from "@/components/filter-menu";
 import { ChoiceFilter } from "@/components/filter-select";
 import { MoneyList } from "@/components/money-list";
@@ -13,7 +13,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/in
 import { type MoneyView, useMoneyList } from "@/hooks/use-money-list";
 import { fieldOf } from "@/lib/fields";
 import { t } from "@/lib/i18n";
-import { hrefOf, newNameOf } from "@/lib/links";
+import { newNameOf } from "@/lib/links";
 import { places } from "@/lib/navigation";
 import { navigate, setQuery, useAddress } from "@/lib/route";
 
@@ -34,9 +34,6 @@ const expenseViews: View[] = [
   { id: "regular", title: t("Regular") },
   { id: "forecast", title: t("Forecast") },
 ];
-
-/** The rest of an invoice is on its page. */
-const openInvoice = (id: string) => navigate(hrefOf({ type: "invoice", id }));
 
 /** What customers pay with an invoice, and whatever else comes in. */
 export function IncomePage() {

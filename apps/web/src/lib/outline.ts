@@ -17,3 +17,15 @@ export function documentsAround(documents: readonly Document[], id: string): Doc
   }
   return around;
 }
+
+/** Everything inside of a document, however deep, in the order of the outline. What is directly inside has no depth. */
+export function documentsInside(documents: readonly Document[], id: string) {
+  const outline = outlineOf(documents);
+  const start = outline.findIndex(({ item }) => item.id === id);
+  const depth = outline[start]?.depth ?? 0;
+  const after = outline.slice(start + 1);
+  const end = after.findIndex((each) => each.depth <= depth);
+  return after
+    .slice(0, end < 0 ? undefined : end)
+    .map((each) => ({ ...each, depth: each.depth - depth - 1 }));
+}

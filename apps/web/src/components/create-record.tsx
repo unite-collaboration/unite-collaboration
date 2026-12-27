@@ -46,7 +46,8 @@ import {
 } from "@/lib/fields";
 import { describeSize } from "@/lib/files";
 import { t } from "@/lib/i18n";
-import { newNameOf } from "@/lib/links";
+import { hrefOf, newNameOf } from "@/lib/links";
+import { navigate } from "@/lib/route";
 import { AnyInput, maxLengthOf } from "./field-input";
 import { DropZone } from "./file-drop";
 import {
@@ -105,6 +106,9 @@ function fieldsToFill(type: EntityType) {
     .filter((field) => !isTitle(field) && !isLater(type, field))
     .toSorted((a, b) => rank(a) - rank(b));
 }
+
+/** The rest of an invoice is on its page. */
+export const openInvoice = (id: string) => navigate(hrefOf({ type: "invoice", id }));
 
 export interface CreateDialogProps {
   type: EntityType;
@@ -370,7 +374,8 @@ function CreateForm(props: CreateFormProps) {
           ))}
         </FieldGroup>
         {hasBody(type) && (
-          <div className="shrink-0 border-t pt-5 [&_.bn-editor]:min-h-30">
+          // As high as there is room, so that the files are at the lower end, and a click anywhere in it begins to write.
+          <div className="flex shrink-0 grow flex-col border-t pt-5 [&_.bn-container]:flex [&_.bn-container]:grow [&_.bn-container]:flex-col [&_.bn-editor]:min-h-30 [&_.bn-editor]:grow">
             <Suspense>
               <DraftEditor
                 doc={draft}
@@ -380,7 +385,7 @@ function CreateForm(props: CreateFormProps) {
             </Suspense>
           </div>
         )}
-        <DropZone onFiles={(added) => added.forEach(add)} />
+        <DropZone onFiles={(added) => added.forEach(add)} className="mt-auto" />
         <ul aria-label={t("Files")} className="-mt-3 flex flex-col gap-1 empty:hidden">
           {files.map(({ file, url }, index) => (
             <li key={url} className="flex items-center gap-2">

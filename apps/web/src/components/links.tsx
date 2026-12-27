@@ -133,7 +133,9 @@ function AddLink({ entity, isLinked, link, refer }: Omit<LinksProps, "connection
   const [creating, setCreating] = useState<{ type: EntityType; title: string }>();
   const title = text.trim();
   const found = isOpen ? findRecords(client, title, isLinked) : [];
-  const field = creating && fieldBetween(creating.type, entity.type);
+  const between = creating && fieldBetween(creating.type, entity.type);
+  // What is inside of something is made there. Here, it is only linked, as with one that is there already.
+  const field = between === "parentId" ? undefined : between;
 
   return (
     <>

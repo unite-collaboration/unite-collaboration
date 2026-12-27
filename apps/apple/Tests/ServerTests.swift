@@ -127,6 +127,11 @@ struct ServerTests {
     try await until { session.webView.url?.path() == "/tasks" }
     #expect(session.webView.url?.query() == "who=me")
     #expect(try await session.webView.callAsyncJavaScript("return window.kept", contentWorld: .page) as? Bool == true)
+
+    // The next start begins with the first page again.
+    let next = Session(account: try #require(store.accounts.first), isExtra: true)
+    #expect(next.webView.url?.path() == "/")
+    next.close()
     await store.remove(account)
   }
 

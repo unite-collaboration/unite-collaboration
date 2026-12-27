@@ -18,8 +18,7 @@ import { t } from "@/lib/i18n";
 import { hrefOfPlace, newNameOf, sections, titleOf, typeNames } from "@/lib/links";
 import { onlyOnPhones, type PlaceName, places, typeIcons } from "@/lib/navigation";
 import { navigate } from "@/lib/route";
-import { cn } from "@/lib/utils";
-import { CreateDialog } from "./create-record";
+import { CreateDialog, openInvoice } from "./create-record";
 import { Nothing } from "./nothing";
 import { SearchField } from "./search-field";
 import { Thumbnail } from "./thumbnail";
@@ -50,6 +49,7 @@ export function Search({ open, words = "", onOpenChange }: SearchProps) {
           type={creating}
           open
           onOpenChange={(open) => !open && setCreating(undefined)}
+          {...(creating === "invoice" && { onCreated: openInvoice })}
         />
       )}
     </>
@@ -106,12 +106,44 @@ function Results({ words: start, onDone, onCreate }: ResultsProps) {
         .some((_, index, all) => all.slice(index).join(" ").startsWith(words)),
   );
   const offlineHint = offline && t("Offline: only what is on this device, and only exact words.");
-  const isEmpty =
-    matches?.length === 0 && !related.length && !goTo.length && !create.length && query !== "";
+  // What is about something similar is always a guess, and there is always something: it does not count as found.
+  const isEmpty = matches?.length === 0 && !goTo.length && !create.length && query !== "";
   const open = (href: string) => {
     onDone();
     navigate(href);
   };
+
+  const toGo = goTo.length > 0 && (
+    <CommandGroup heading={t("Go to")} className={tiles}>
+      {goTo.map(([name, { title, icon: Icon }]) => (
+        <CommandItem key={name} value={`go ${name}`} onSelect={() => open(`/${name}`)}>
+          <Icon className="text-muted-foreground" />
+          <span className="truncate">{title}</span>
+        </CommandItem>
+      ))}
+    </CommandGroup>
+  );
+  const toCreate = create.length > 0 && (
+    <CommandGroup heading={t("Create")} className={tiles}>
+      {create.map((type) => {
+        const Icon = typeIcons[type];
+        return (
+          <CommandItem
+            key={type}
+            value={`new ${type}`}
+            aria-label={newNameOf(type)}
+            onSelect={() => {
+              onDone();
+              onCreate(type);
+            }}
+          >
+            {Icon && <Icon className="text-muted-foreground" />}
+            <span className="truncate">{typeNames[type]}</span>
+          </CommandItem>
+        );
+      })}
+    </CommandGroup>
+  );
 
   return (
     // The server and the device do the searching.
@@ -128,38 +160,10 @@ function Results({ words: start, onDone, onCreate }: ResultsProps) {
         style={{ "--room": `calc(100svh - var(--top) - ${keyboard}px - 6rem)` } as CSSProperties}
         className="max-h-[min(70vh,36rem,var(--room))] min-h-[min(50vh,24rem,var(--room))]"
       >
-        {/* On a phone, there is a page with all of them. */}
-        {goTo.length > 0 && (
-          <CommandGroup heading={t("Go to")} className={cn(tiles, !text && "max-md:hidden")}>
-            {goTo.map(([name, { title, icon: Icon }]) => (
-              <CommandItem key={name} value={`go ${name}`} onSelect={() => open(`/${name}`)}>
-                <Icon className="text-muted-foreground" />
-                <span className="truncate">{title}</span>
-              </CommandItem>
-            ))}
-          </CommandGroup>
-        )}
-        {create.length > 0 && (
-          <CommandGroup heading={t("Create")} className={tiles}>
-            {create.map((type) => {
-              const Icon = typeIcons[type];
-              return (
-                <CommandItem
-                  key={type}
-                  value={`new ${type}`}
-                  aria-label={newNameOf(type)}
-                  onSelect={() => {
-                    onDone();
-                    onCreate(type);
-                  }}
-                >
-                  {Icon && <Icon className="text-muted-foreground" />}
-                  <span className="truncate">{typeNames[type]}</span>
-                </CommandItem>
-              );
-            })}
-          </CommandGroup>
-        )}
+        {/* Before somebody types, both are suggestions. Making something comes first, because there are tabs or a sidebar for the rest. */}
+        {!text && toCreate}
+        {toGo}
+        {text && toCreate}
         {recent.length > 0 && (
           <CommandGroup heading={t("Changed last")}>
             {recent.map((hit) => (
@@ -174,16 +178,10 @@ function Results({ words: start, onDone, onCreate }: ResultsProps) {
             ))}
           </CommandGroup>
         )}
-        {related.length > 0 && (
-          <CommandGroup heading={t("About something similar")}>
-            {related.map((hit) => (
-              <Hit key={hit.id} hit={hit} onOpen={open} />
-            ))}
-          </CommandGroup>
-        )}
         <div role="status">
           {isEmpty ? (
-            <div className="flex min-h-[min(50vh,24rem)]">
+            // Always as high, so that nothing moves when what is similar follows.
+            <div className="flex min-h-60">
               <Nothing
                 icon={SearchXIcon}
                 title={t("Nothing found for “{text}”", {
@@ -200,6 +198,13 @@ function Results({ words: start, onDone, onCreate }: ResultsProps) {
             </p>
           )}
         </div>
+        {related.length > 0 && (
+          <CommandGroup heading={t("About something similar")}>
+            {related.map((hit) => (
+              <Hit key={hit.id} hit={hit} onOpen={open} />
+            ))}
+          </CommandGroup>
+        )}
       </CommandList>
     </Command>
   );

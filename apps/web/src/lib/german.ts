@@ -223,6 +223,7 @@ export const german = {
   "More actions": "Weitere Aktionen",
   "Comment actions": "Aktionen für den Kommentar",
   Move: "Verschieben",
+  "Move…": "Verschieben…",
   "Move {name}": "{name} verschieben",
   New: "Neu",
   Open: "Öffnen",

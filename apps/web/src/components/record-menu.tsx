@@ -45,9 +45,9 @@ import { CancelInvoice } from "./cancel-invoice";
 import { ChoiceIcon } from "./choice";
 import { CopyTasks } from "./copy-tasks";
 import { CreateDialog } from "./create-record";
-import { DayDialog, type DayToChoose } from "./day-dialog";
 import { HistoryDrawer } from "./history-drawer";
 import { Person } from "./presence";
+import { ValueDialog, type ValueToChoose } from "./value-dialog";
 
 type Part = ComponentType<{
   children?: ReactNode;
@@ -154,17 +154,17 @@ function Choices({ action, kit }: { action: RecordAction; kit: Kit }) {
 function useActions() {
   const [adding, setAdding] = useState<NewRecord>();
   const [past, setPast] = useState<LocalEntity>();
-  const [day, setDay] = useState<DayToChoose>();
+  const [asked, setAsked] = useState<ValueToChoose>();
   const [wrong, setWrong] = useState<Invoice>();
   const [target, setTarget] = useState<LocalEntity>();
   return {
-    actionsOf: useRecordActions(setAdding, setPast, setDay, setWrong, setTarget),
+    actionsOf: useRecordActions(setAdding, setPast, setAsked, setWrong, setTarget),
     drawers: (
       <>
         {adding && (
           <CreateDialog {...adding} open onOpenChange={(open) => !open && setAdding(undefined)} />
         )}
-        {day && <DayDialog {...day} onClose={() => setDay(undefined)} />}
+        {asked && <ValueDialog {...asked} onClose={() => setAsked(undefined)} />}
         {wrong && <CancelInvoice invoice={wrong} onClose={() => setWrong(undefined)} />}
         {target && <CopyTasks project={target} onClose={() => setTarget(undefined)} />}
         {past && <HistoryDrawer id={past.id} onClose={() => setPast(undefined)} />}

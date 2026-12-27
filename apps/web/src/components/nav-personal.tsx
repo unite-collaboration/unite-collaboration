@@ -7,8 +7,10 @@ import {
 } from "@/components/ui/sidebar";
 import { usePeopleByPlace } from "@/hooks/use-presence";
 import { opensLink } from "@/lib/click";
+import { foldedButton } from "@/lib/folded";
 import { t } from "@/lib/i18n";
 import { type PlaceName, personal, places } from "@/lib/navigation";
+import { cn } from "@/lib/utils";
 import { NewCount } from "./new-count";
 import { Circles } from "./presence";
 
@@ -46,7 +48,7 @@ export function NavPersonal({ current, news, onSearch }: NavPersonalProps) {
           return (
             <SidebarMenuItem key={name} className={item} {...opensLink}>
               <SidebarMenuButton
-                className={look}
+                className={cn(look, foldedButton)}
                 tooltip={nameOf(title)}
                 isActive={isCurrent}
                 aria-current={isCurrent ? "page" : undefined}
@@ -72,7 +74,7 @@ export function NavPersonal({ current, news, onSearch }: NavPersonalProps) {
         })}
         <SidebarMenuItem className={item}>
           <SidebarMenuButton
-            className={look}
+            className={cn(look, foldedButton)}
             tooltip={nameOf(`${t("Search")} ${shortcut}`)}
             aria-label={t("Search")}
             onClick={onSearch}

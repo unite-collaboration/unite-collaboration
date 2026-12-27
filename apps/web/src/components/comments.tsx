@@ -83,6 +83,7 @@ export function Comments({ targetId, draft, onDraftDone }: CommentsProps) {
           ref={input}
           label={t("Comment")}
           placeholder={t("Comment, or @ somebody")}
+          isTall
           onSend={(text) => {
             actions.add(text, draft && { blockId: draft.blockId, quote: draft.quote });
             onDraftDone();

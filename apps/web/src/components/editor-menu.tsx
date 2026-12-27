@@ -10,7 +10,13 @@ export function EditorMenu({
 }: SuggestionMenuProps<DefaultReactSuggestionItem>) {
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    list.current?.querySelector(`#${idOf(selectedIndex)}`)?.scrollIntoView({ block: "nearest" });
+    const box = list.current;
+    const item = box?.querySelector<HTMLElement>(`#${idOf(selectedIndex)}`);
+    if (!box || !item) return;
+    // Only the menu itself: when it opens, it has no place yet, and `scrollIntoView` would move the page to where it is not.
+    const { top, bottom } = box.getBoundingClientRect();
+    const { top: from, bottom: to } = item.getBoundingClientRect();
+    box.scrollTop += Math.min(0, from - top) || Math.max(0, to - bottom);
   }, [selectedIndex]);
   if (!items.length) return null;
   return (

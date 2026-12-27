@@ -38,6 +38,10 @@ const isSettled = (entity: LocalEntity, { name }: AnyField) =>
 const isPossible = (client: SyncClient, { id, type }: LocalEntity, { name }: AnyField) =>
   type !== "task" || name !== "parentId" || !tasksInside(client, id).length;
 
+/** What a document is inside of is above its title, and is changed in the outline or with its menu. */
+const isAbove = ({ type }: LocalEntity, { name }: AnyField) =>
+  type === "document" && name === "parentId";
+
 /** Everything short there is to say about a record, one below the other. With `names`, only some of it. */
 export function RecordFields({ entity, names }: { entity: LocalEntity; names?: string[] }) {
   const client = useClient();
@@ -45,6 +49,7 @@ export function RecordFields({ entity, names }: { entity: LocalEntity; names?: s
   const fields = fieldsOf(entity.type).filter(
     (field) =>
       !isTitle(field) &&
+      !isAbove(entity, field) &&
       (!names || names.includes(field.name)) &&
       field.kind !== "long text" &&
       isUseful(field, entity.data) &&

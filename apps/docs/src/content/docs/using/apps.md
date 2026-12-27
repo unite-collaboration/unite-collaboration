@@ -29,7 +29,7 @@ The server has to be up to date. If it is too old, the app says so.
 _Switch account_ in the menu with your name, on an iPhone under _Profile_, opens the overview of all accounts on this device, on a Mac in a window of its own.
 There, you add more: on another server, or as somebody else on the same one. Before you have signed in, _Another server or account_
 leads there. On a Mac, they are also in the menu _Accounts_, with
-a shortcut for each. The app starts with the account you used last.
+a shortcut for each. The app starts with the account you used last, and always with _Today_.
 
 Accounts share nothing. Each has its own copy of its workspace, and no server learns which others you use.
 
@@ -41,13 +41,15 @@ On a Mac and an iPad with a keyboard, the menus have what is needed most:
 
 | Shortcut  | What it does                                      |
 | --------- | ------------------------------------------------- |
-| ⌘N        | A new task. Other records are in the menu below   |
+| ⌘N        | A new task                                        |
 | ⇧⌘N       | The same page in a window of its own, on a Mac    |
 | ⌘F or ⌘K  | Search                                            |
 | ⌘Z, ⇧⌘Z   | [Undo](/docs/using/history-and-trash/#undo), redo |
 | ⌘[ and ⌘] | Back and forward                                  |
 | ⌘1 to ⌘9  | One of your accounts                              |
 | ⌘,        | Settings                                          |
+
+The menu _File_ makes any kind of record, from a task to an invoice, and _Go_ leads to every page.
 
 On a Mac, a click with ⌘ on a link opens it in a new window, too.
 

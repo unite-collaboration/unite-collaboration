@@ -14,7 +14,7 @@ const colors = [
 ];
 
 /** Every agent, whoever it belongs to and whenever it joined, so that people know it at once. */
-const AGENT_COLOR = "#d97757";
+export const AGENT_COLOR = "#d97757";
 
 /**
  * Members get colours in the order they joined: the same on every device, and different for as long

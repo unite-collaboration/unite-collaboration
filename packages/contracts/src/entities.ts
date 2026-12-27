@@ -1141,19 +1141,34 @@ export interface Actor {
 export const photoUrl = ({ id, photo }: Pick<Actor, "id" | "photo">) =>
   `/api/actors/${id}/photo?v=${photo}`;
 
-/** How an actor is called on screen, such as "Anna's Claude". */
+const firstNameOf = ({ name }: Actor) => name.trim().split(/\s+/)[0] ?? name;
+
+/** The first name of a person, as long as nobody else has the same one. */
+function shortNameOf(actor: Actor, actors: readonly Actor[]) {
+  const first = firstNameOf(actor);
+  const isShared = actors.some(
+    (other) => other.kind === "human" && other.id !== actor.id && firstNameOf(other) === first,
+  );
+  return isShared ? actor.name : first;
+}
+
+/**
+ * How an actor is called on screen, next to their face: "Anna", or "Anna's Claude". The whole name is `name`, for where
+ * somebody has to be told apart or is found by it.
+ */
 export function displayName(
   actor: Actor,
   actors: readonly Actor[],
   language: "en" | "de" = "en",
 ): string {
-  const owner = actor.ownerId && actors.find(({ id }) => id === actor.ownerId);
+  const owner = actors.find(({ id }) => id === actor.ownerId);
   if (owner) {
-    return language === "de" ? `${actor.name} von ${owner.name}` : `${owner.name}'s ${actor.name}`;
+    const name = shortNameOf(owner, actors);
+    return language === "de" ? `${actor.name} von ${name}` : `${name}'s ${actor.name}`;
   }
   return actor.kind === "agent"
     ? `${actor.name} (${language === "de" ? "Agent" : "agent"})`
-    : actor.name;
+    : shortNameOf(actor, actors);
 }
 
 /** Whether a comment calls the agent of whoever wrote it. */

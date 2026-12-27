@@ -11,6 +11,8 @@ interface DocumentTableProps {
   entities: readonly LocalEntity[];
   depths: ReadonlyMap<string, number>;
   search: string;
+  /** What all of them are inside of, if these are not all documents there are. */
+  wholeId?: string;
 }
 
 interface Row {
@@ -46,10 +48,10 @@ function rowsAfter(all: readonly Row[], { id, overId }: Drop, depth: number): Ro
 }
 
 /**
- * All documents, inside of each other. Dragging one up or down changes its place, and to the side what it
+ * Documents inside of each other: all there are, or all inside of one. Dragging one up or down changes its place, and to the side what it
  * is inside of. What is inside it goes along.
  */
-export function DocumentTable({ entities, depths, search }: DocumentTableProps) {
+export function DocumentTable({ entities, depths, search, wholeId }: DocumentTableProps) {
   const client = useClient();
   const [drag, setDrag] = useState<Drop>();
   /** Shown at once, until it has been stored. */
@@ -79,7 +81,8 @@ export function DocumentTable({ entities, depths, search }: DocumentTableProps) 
     setHeld(rowsAfter(all, target, depth));
     if (parentId) setFolded(parentId, false);
     const position = positionAfter(siblings, afterId);
-    await client.update("document", id, { parentId, position }).finally(() => setHeld(undefined));
+    const change = { parentId: parentId ?? wholeId ?? null, position };
+    await client.update("document", id, change).finally(() => setHeld(undefined));
   }
 
   return (
