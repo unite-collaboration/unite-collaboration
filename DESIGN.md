@@ -25,7 +25,7 @@ make something look different only on iOS.
 - A tablet is used mostly across. Design for that first, then for upright.
 - What depends on the finger asks for `pointer: coarse` or `hasFinger`, never for the width: a tablet is wide and has fingers.
 - Tabs are _Profile_, _Today_, _Messages_ and _Content_, then the search. _Profile_ is the face. They are icons without names. The name appears above a tab
-  as long as a finger is on it, also while it slides along, and screen readers always read it. The one that is open is filled. In the app for iOS, the system shows the search as
+  as long as a finger is on it, also while it slides along, and screen readers always read it. The one that is open is filled, and the face looks the same open or not: only what is behind it marks it, never a ring. In the app for iOS, the system shows the search as
   a button apart from the others, elsewhere it is in the same bar. It opens over the page. No other tabs: new places go into
   `navigation.ts` and appear in the sidebar and under _Content_. Tabs stay on a record, and are gone only in a conversation.
 

@@ -47,12 +47,8 @@ export function TabBar() {
                   }}
                 >
                   {place === "profile" && user ? (
-                    <span
-                      className={cn(
-                        "rounded-full ring-foreground/80 transition-shadow",
-                        isCurrent && "ring-2",
-                      )}
-                    >
+                    // Hardly larger than an icon and without a ring: what is behind it says that it is open, as for all others.
+                    <span className="*:data-[slot=avatar]:size-7">
                       <Person actor={user} size="default" />
                     </span>
                   ) : (
