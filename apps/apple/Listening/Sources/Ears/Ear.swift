@@ -3,6 +3,12 @@ import Foundation
 import Hearing
 import OSLog
 
+/// The package does not say so, but these are used by one meeting at a time, and only here.
+private struct Own<Value>: @unchecked Sendable {
+  let value: Value
+  init(_ value: Value) { self.value = value }
+}
+
 /// Understands what was recorded, on this device. Nothing of it is ever sent anywhere.
 public actor Ear: Listener, Writer {
   private let isReady: @Sendable () -> Bool
@@ -71,14 +77,14 @@ public actor Ear: Listener, Writer {
 
     var spans: [Track: [Span]] = [:]
     if !words.isEmpty {
-      let models = try await load { try await Models.speakers() }
-      for track in words.keys { spans[track] = try await speakers(in: sounds[track]!, models) }
+      let models = try await load { Own(try await Models.speakers()) }
+      for track in words.keys { spans[track] = try await speakers(in: sounds[track]!, models.value) }
     }
 
     var lines: [Track: [Line]] = [:]
     var voices: [Understood.Voice] = []
     if !words.isEmpty {
-      let fingerprints = try await load { try await Models.fingerprints() }
+      let fingerprints = try await load { Own(try await Models.fingerprints()) }
       for track in Track.allCases {
         guard let said = words[track], let who = spans[track] else { continue }
         let (merged, prints) = try await self.voices(who, in: sounds[track]!, fingerprints)
@@ -132,7 +138,7 @@ public actor Ear: Listener, Writer {
     return speaking.spans()
   }
 
-  private func voices(_ spans: [Span], in url: URL, _ fingerprints: OfflineDiarizerManager) async throws
+  private func voices(_ spans: [Span], in url: URL, _ fingerprints: Own<OfflineDiarizerManager>) async throws
     -> ([Span], [Int: Voiceprint?])
   {
     let sound = try AudioSourceFactory().makeDiskBackedSource(from: url, targetSampleRate: soundRate).source
@@ -140,7 +146,7 @@ public actor Ear: Listener, Writer {
     func print(_ pieces: [Range<Double>]) async throws -> Voiceprint? {
       let pieces = pieces.map { $0.clamped(to: 0..<end) }.filter { $0.upperBound - $0.lowerBound > 0.5 }
       guard !pieces.isEmpty else { return nil }
-      let values = try await fingerprints.embedSpans(audioSource: sound, spans: pieces)
+      let values = try await fingerprints.value.embedSpans(audioSource: sound, spans: pieces)
       return Voiceprint.average(zip(values, pieces).map { Voiceprint($0, seconds: $1.upperBound - $1.lowerBound) })
     }
     var prints: [Int: Voiceprint] = [:]
