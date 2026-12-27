@@ -39,7 +39,7 @@ import Testing
 
   @Test("In English, um and er are sounds")
   func english() {
-    #expect(Cleaning.clean("So, um, I think that we should, er, go.") == "So, I think that we should, go.")
+    #expect(Cleaning.clean("So, um, I think that we should, er, go.") == "So, I think that we should go.")
     #expect(Cleaning.clean("Um, yes, I think that is it.") == "Yes, I think that is it.")
     // In a sentence of both, German wins.
     #expect(Cleaning.clean("Das Meeting ist um zehn und the call is later.").contains(" um "))
