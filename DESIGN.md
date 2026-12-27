@@ -73,7 +73,7 @@ make something look different only on iOS.
 - Tabs have to fit on a phone of 375 px in German without scrolling. Below 48rem their text is 0.8125rem.
 - A task looks the same on a phone in every view, as on its card: the title in full, below it small what there is to say, and the face of
   whoever does it at the bottom right.
-- People are called by their first name wherever their face is next to it, and Claude is _Franz's Claude_. The whole name is only for two with the same first
+- People are called by their first name wherever their face is next to it, and Claude is _Anna's Claude_. The whole name is only for two with the same first
   name, for a face alone when somebody points at it, and for accounts. `displayName` decides it.
 - All tables have rows of the same height, as high as those of the contacts, whatever is in them.
 - An outline has no lines and no frame, on every device: how far something is indented says enough. It shows no handle, no face and no date. The whole row moves it, and everything else is in its menu.
