@@ -450,6 +450,33 @@ actor FakeListener: Listener {
     #expect(stage.recorder.understood(of: "one").map(\.attempts) == [1])
   }
 
+  @Test("Starts without a meeting from the lock screen, and gets one later")
+  func loose() async throws {
+    let stage = Stage()
+    await stage.recorder.start(account: "one", meeting: "", title: "")
+    stage.capture.hear(5)
+    stage.recorder.assign("m1", title: "Weekly")
+    stage.recorder.assign("m2", title: "Another")
+    #expect(stage.recorder.current?.meeting == "m1")
+    // Also after the app has ended.
+    stage.restart()
+    #expect(stage.recorder.waiting().map(\.meeting) == ["m1"])
+  }
+
+  @Test("A meeting goes on while its first part is still being understood")
+  func goesOn() async throws {
+    let stage = Stage()
+    await stage.listener.wait(.milliseconds(80))
+    for part in 1...3 {
+      #expect(await stage.start())
+      stage.capture.hear(Double(part))
+      await stage.recorder.stop()
+    }
+    while !stage.recorder.waiting().isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+    // In the order in which they were said.
+    #expect(stage.recorder.understood(of: "one").map { Int($0.seconds.rounded()) } == [1, 2, 3])
+  }
+
   @Test("Rests without anything to do")
   func nothing() async {
     let stage = Stage()
@@ -482,7 +509,9 @@ actor FakeListener: Listener {
     #expect(try SoundFile.repair(url) == Double(20_005) / 16_000)
     data = try Data(contentsOf: url)
     #expect(data.count == 44 + 20_005 * 2)
-    #expect(data[40..<44].enumerated().reduce(0) { $0 + Int($1.element) << ($1.offset * 8) } == 40_010)
+    var length = 0
+    for byte in data[40..<44].reversed() { length = length << 8 + Int(byte) }
+    #expect(length == 40_010)
 
     // Not even a head.
     try Data([1, 2]).write(to: url)

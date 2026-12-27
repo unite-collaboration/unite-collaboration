@@ -72,6 +72,15 @@ import Observation
     return true
   }
 
+  /// It was started outside of the page, and only now it is known which meeting this is.
+  public func assign(_ meeting: String, title: String) {
+    guard var recording = current, recording.meeting.isEmpty else { return }
+    (recording.meeting, recording.title) = (meeting, title)
+    do { try recordings.save(recording) } catch { return problem = Tape.problem(of: error) }
+    current = recording
+    revision += 1
+  }
+
   /// `false` if it did not work, or if somebody stopped it meanwhile.
   private func listen() async -> Bool {
     run += 1

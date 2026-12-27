@@ -12,6 +12,8 @@ marked open there is not decided.
 - One package only: `pnpm --filter @unite/api test`
 - `git push && apps/apple/scripts/results.sh` builds and tests the app for iOS and macOS at GitHub and fetches pictures of
   every step into `apps/apple/build/results`. Works without a Mac, also in a cloud session.
+- `swift test --package-path apps/apple/Listening` tests what the app does with a recording. Works on Linux. The models themselves are tested at GitHub
+  (`listening.yml`): the lines with `▸` in its log say how well they understood.
 - `pnpm build:site` builds website and docs into `apps/website/dist`
 
 ## Conventions
@@ -144,6 +146,11 @@ marked open there is not decided.
   and its account hears nothing.
   On a Mac the page goes up to the top of the window: `data-titlebar` in `index.css` makes room for its buttons. After a change, look at the pictures of all three devices. Texts go into
   `Localizable.xcstrings`, with their German.
+- Meetings are recorded and understood only on the device, in `apps/apple/Listening`: what needs neither a microphone nor a model is in `Hearing` and has a test there, the rest is in
+  `Ears`. The sound and the voices never leave the device, not even to the server, and are never logged. The sound goes as soon as the text is there, both go with the account (`Studio.forget`).
+  The page writes the transcript (`use-recording.ts`). A voice belongs to a person only because somebody said so. A change to models or thresholds needs a look at the numbers in `EarsTests`.
+  A meeting has one transcript, and every later part goes on in it (`openTranscript`). A recording from the lock screen has no meeting until a page is open: then `meetingId` is empty.
+  FluidVoice is GPL: never look at its code. What the notch of a Mac shows is decided only in `Island.swift`.
 - Google refuses to be shown in an app, so that part happens in the browser of the system. The app needs no client of
   its own: `isFromApp` in `google.service.ts` marks the way, and the cookie with the verifier never leaves the app.
 - How everything people see has to look and behave is in `DESIGN.md`, below. It holds for every new screen and every change to one. A decision about

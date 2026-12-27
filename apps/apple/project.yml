@@ -70,7 +70,9 @@ targets:
         NSMicrophoneUsageDescription: To write the transcript of a meeting, on this device.
         NSAudioCaptureUsageDescription: To hear what others say in online meetings, on this device.
         # A meeting goes on while somebody looks something up.
-        UIBackgroundModes: [audio]
+        # A long transcript goes on when the system has time for it.
+        UIBackgroundModes: [audio, processing]
+        BGTaskSchedulerPermittedIdentifiers: [$(UNITE_ID).transcripts]
         NSSupportsLiveActivities: true
     entitlements:
       path: Generated/Unite.entitlements

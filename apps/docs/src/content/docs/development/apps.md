@@ -20,6 +20,27 @@ The menus, the shortcuts, the actions for Siri and those at the icon are native 
 what somebody wants, and the page does it (`hooks/use-commands.ts`). A button in a notification calls the server directly, because the page may
 not be running.
 
+## Listening
+
+`apps/apple/Listening` is a Swift package that turns meetings into transcripts, in two parts:
+
+- **`Hearing`** decides everything that needs neither a microphone nor a model: when a recording runs, who said what, which words go, whose voice it is, what the camera of a Mac shows.
+  It is tested on Linux as well, with `swift test --package-path apps/apple/Listening`.
+- **`Ears`** has the microphone, the sound of other apps and the models, through [FluidAudio](https://github.com/FluidInference/FluidAudio). GitHub tests it on a Mac with
+  the real models and with recordings of real people, who talk in turns, at the same time, and out of a loudspeaker.
+
+In the app, `Studio.swift` connects them with the pages. A page asks with JSON (`lib/recorder.ts`, answered by `Desk.swift`) and writes the transcript itself, as any other. With the argument
+`--invented-voices`, a debug build records without a microphone.
+
+| Model                                    | For                                     | License     |
+| ---------------------------------------- | --------------------------------------- | ----------- |
+| Parakeet Ultra by NVIDIA                 | From speech to words                    | CC-BY-4.0   |
+| Nemotron 3 Diarization by NVIDIA         | Who speaks when                         | OpenMDW-1.1 |
+| WeSpeaker, from the pipeline by pyannote | What a voice sounds like                | CC-BY-4.0   |
+| LocalVQE                                 | Without what the loudspeaker plays, Mac | Apache-2.0  |
+
+They are converted for Apple devices by FluidInference and come from Hugging Face, never from your server.
+
 ## Without a Mac
 
 GitHub builds and tests the app with every push that concerns it. A test goes through it like a person, on an iPhone, an

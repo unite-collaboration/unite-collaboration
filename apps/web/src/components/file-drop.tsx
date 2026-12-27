@@ -84,6 +84,34 @@ function useChoice(onFiles: OnFiles, { isSingle, accept }: Choice = {}) {
   };
 }
 
+/** Only an icon, for one file. `label` says what becomes of it. */
+export function ChooseFileButton({
+  onFile,
+  label,
+  accept,
+}: {
+  onFile: (file: File) => void;
+  label: string;
+  accept: string;
+}) {
+  const choice = useChoice(([file]) => file && onFile(file), { isSingle: true, accept });
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        title={label}
+        aria-label={label}
+        className="text-muted-foreground"
+        onClick={choice.open}
+      >
+        <UploadIcon />
+      </Button>
+      {choice.element}
+    </>
+  );
+}
+
 export function AddFilesButton({
   add,
   variant = "default",

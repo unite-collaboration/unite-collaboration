@@ -17,12 +17,11 @@ export function useSpeaker(
     () => all.filter(({ data }) => data.meetingId === meetingId),
     [all, meetingId],
   );
-  const learn = (person: VoicePerson | undefined, label?: string) =>
+  const learn = (person: VoicePerson | undefined) =>
     void askRecorder("learn", {
       meetingId,
       speaker,
       ...(person && { person }),
-      ...(label && { label }),
     });
 
   return {
@@ -37,11 +36,6 @@ export function useSpeaker(
     choose: async (who: Somebody) => {
       const person = personOf(client, who);
       if (!person) return;
-      if (person.kind === "name") {
-        // Whoever is only a name need not become an attendee.
-        onChange({ speaker: person.name, attendeeId: null });
-        return learn(person, person.name);
-      }
       onChange({ attendeeId: await attendeeFor(client, meetingId, person) });
       learn(person);
     },

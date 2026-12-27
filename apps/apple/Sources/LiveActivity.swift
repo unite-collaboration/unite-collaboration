@@ -8,7 +8,7 @@
   @MainActor
   final class LiveActivity {
     private var activity: Activity<RecordingAttributes>?
-    private var shown: RecordingAttributes.ContentState?
+    private var shown: Shown?
     private var last: Task<Void, Never>?
     private var link: @MainActor (Recording) -> URL? = { _ in nil }
 
@@ -19,30 +19,41 @@
       follow(recorder)
     }
 
+    private struct Shown: Equatable {
+      var isPaused: Bool
+      var title: String
+      var link: URL?
+    }
+
+    /// At once: whoever starts it from the lock screen has to see it before the system asks.
+    func update(_ recorder: Recorder) {
+      guard let recording = recorder.current, recorder.phase == .recording || recorder.phase == .paused else { return }
+      let isPaused = recorder.phase == .paused
+      let now = Shown(isPaused: isPaused, title: recording.title, link: link(recording))
+      guard now != shown else { return }
+      shown = now
+      show(
+        .init(
+          isPaused: isPaused, since: .now - recorder.seconds, seconds: recorder.seconds, title: now.title, link: now.link))
+    }
+
     private func follow(_ recorder: Recorder) {
-      let (phase, recording) = withObservationTracking {
-        (recorder.phase, recorder.current)
+      let phase = withObservationTracking {
+        _ = recorder.current
+        return recorder.phase
       } onChange: {
         Task { @MainActor [weak self] in self?.follow(recorder) }
       }
-      guard let recording, phase != .idle else { return end() }
-      // One moment later it records.
-      if phase == .starting { return }
-      let state = RecordingAttributes.ContentState(
-        isPaused: phase == .paused, since: .now - recorder.seconds, seconds: recorder.seconds)
-      show(state, recording)
+      if phase == .idle { end() } else { update(recorder) }
     }
 
-    private func show(_ state: RecordingAttributes.ContentState, _ recording: Recording) {
-      guard state.isPaused != shown?.isPaused else { return }
-      shown = state
+    private func show(_ state: RecordingAttributes.ContentState) {
       let content = ActivityContent(state: state, staleDate: nil)
       if let activity {
         inOrder { await activity.update(content) }
       } else {
         // Without the permission there is none, and the recording goes on.
-        let attributes = RecordingAttributes(title: recording.title, link: link(recording))
-        activity = try? Activity.request(attributes: attributes, content: content)
+        activity = try? Activity.request(attributes: RecordingAttributes(), content: content)
       }
     }
 

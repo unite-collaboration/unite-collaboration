@@ -47,11 +47,11 @@ export function RecordingSettings() {
       <SettingsCard
         title={t("Speech model")}
         description={t("Understands 25 languages on this device. Nothing is sent anywhere.")}
-        action={<LoadModel />}
       >
-        <p role="status" className="text-sm">
-          {nameOfModel[state.model.state]}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+          <p role="status">{nameOfModel[state.model.state]}</p>
+          <LoadModel />
+        </div>
       </SettingsCard>
       <Voices />
       {state.dictation && <DictationSettings {...state.dictation} />}

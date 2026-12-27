@@ -1,7 +1,9 @@
-import { readRecording, UTTERANCES, type Utterance } from "@unite/contracts";
+import { readRecording, readUtterance, UTTERANCES, type Utterance } from "@unite/contracts";
+import type { SyncClient } from "@unite/sync";
 import { useState } from "react";
 import { Map as YMap } from "yjs";
 import { t } from "@/lib/i18n";
+import { endOf } from "@/lib/recorded";
 import { useAttendees } from "./use-attendees";
 import { useClient } from "./use-sync";
 
@@ -15,8 +17,20 @@ async function textOf(file: File) {
   return new TextDecoder(isWide ? "utf-16le" : "utf-8").decode(bytes);
 }
 
+/** The transcript of a meeting with what is in it already, or a new one. Close its body when done. */
+export async function openTranscript(client: SyncClient, meetingId: string) {
+  const [known] = client
+    .list("transcript")
+    .filter(({ data }) => data.meetingId === meetingId)
+    .toSorted((a, b) => a.createdAt.localeCompare(b.createdAt) || (a.id < b.id ? -1 : 1));
+  const id = known?.id ?? (await client.create("transcript", { meetingId }));
+  const body = await client.openBody("transcript", id);
+  const list = body.doc.getArray<YMap<unknown>>(UTTERANCES);
+  return { body, list, before: list.toArray().flatMap((entry) => readUtterance(entry) ?? []) };
+}
+
 /**
- * Makes the transcript of a meeting from a file. The file itself is not kept: what is corrected or deleted in the
+ * Adds to the transcript of a meeting from a file. The file itself is not kept: what is corrected or deleted in the
  * transcript would still be in there.
  */
 export function useAddTranscript(meetingId: string) {
@@ -42,11 +56,17 @@ export function useAddTranscript(meetingId: string) {
         attendeeId: known.get(each.speaker.toLowerCase()) ?? null,
       }),
     );
-    const id = await client.create("transcript", { meetingId });
-    const body = await client.openBody("transcript", id);
-    body.doc
-      .getArray(UTTERANCES)
-      .push(utterances.map((each) => new YMap<unknown>(Object.entries(each))));
+    const { body, list, before } = await openTranscript(client, meetingId);
+    // Another part of the same meeting: its times go on where the first one ended, unless they do so already.
+    const first = utterances.find(({ at }) => at !== null)?.at ?? 0;
+    const end = endOf(before);
+    const shift = first < end ? end : 0;
+    list.push(
+      utterances.map(
+        ({ at, ...each }) =>
+          new YMap<unknown>(Object.entries({ ...each, at: at === null ? null : at + shift })),
+      ),
+    );
     await body.flush();
     body.close();
     return "";

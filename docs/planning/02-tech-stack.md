@@ -102,9 +102,11 @@ Zwei Einschränkungen:
 - **Vite statt Next.js:** Die App liegt hinter dem Login und läuft später in nativen WebViews.
   Server-Rendering brächte wenig. Die Website nutzt Astro.
 - **Transkription: [FluidAudio](https://github.com/FluidInference/FluidAudio)** (Apache-2.0) für macOS und
-  iOS: Parakeet mit 25 europäischen Sprachen, Sprechertrennung und Stimm-Embeddings für
-  Sprecherprofile. Stimmprofile sind heikle personenbezogene Daten: lokal halten, Einwilligung
-  einholen, rechtlich prüfen.
+  iOS: Parakeet Ultra für 25 europäische Sprachen (633 MB), Nemotron 3 trennt bis zu acht Stimmen (102 MB), WeSpeaker
+  macht den Stimmabdruck (22 MB), LocalVQE nimmt am Mac den Lautsprecher aus dem Mikrofon (19 MB). Niemand wählt ein Modell.
+  Geladen wird beim ersten Start im WLAN. Die Version ist fest, weil die Schwellen damit gemessen sind (`EarsTests`).
+  Stimmprofile sind heikle personenbezogene Daten: Sie bleiben auf dem Gerät und je Konto getrennt, auch der eigene Server
+  bekommt sie nicht. Einwilligung einholen, rechtlich prüfen.
 
 ## Lizenz
 
@@ -114,8 +116,10 @@ Dafür gilt für uns:
 | Baustein                                                        | Lizenz                   | Nutzbar                             |
 | --------------------------------------------------------------- | ------------------------ | ----------------------------------- |
 | [FluidAudio](https://github.com/FluidInference/FluidAudio)      | Apache-2.0               | Ja, als Bibliothek                  |
-| Parakeet v3 (Spracherkennung)                                   | CC-BY-4.0                | Ja, mit Namensnennung               |
-| Sprechertrennung, Modellsatz „Community-1“                      | CC-BY-4.0                | Ja, mit Namensnennung               |
+| Parakeet Ultra (Spracherkennung)                                | CC-BY-4.0                | Ja, mit Namensnennung               |
+| Nemotron 3 (Sprechertrennung)                                   | OpenMDW-1.1              | Ja                                  |
+| WeSpeaker (Stimmabdruck), Modellsatz „Community-1“              | CC-BY-4.0                | Ja, mit Namensnennung               |
+| LocalVQE (Echo)                                                 | Apache-2.0               | Ja                                  |
 | [FluidVoice](https://github.com/altic-dev/FluidVoice) (Mac-App) | GPL-3.0                  | Nein, nur als Vorbild               |
 | BlockNote, Kern                                                 | MPL-2.0                  | Ja, geänderte Dateien bleiben offen |
 | BlockNote, `xl-*`                                               | GPL-3.0 oder kommerziell | Nein                                |

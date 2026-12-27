@@ -20,6 +20,8 @@ import Testing
     let link = Studio.link(to: "abc", of: account)
     #expect(link?.absoluteString == "unite://unite.example.org/meetings/abc?part=notes")
     #expect(link.flatMap(DeepLink.init)?.page == "/meetings/abc?part=notes")
+    // Nobody knows yet which meeting it is.
+    #expect(Studio.link(to: "", of: account).flatMap(DeepLink.init)?.page == "/meetings")
   }
 
   #if os(macOS)

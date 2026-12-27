@@ -5,6 +5,7 @@ public struct Recording: Codable, Equatable, Identifiable, Sendable {
   public var id: UUID
   /// Which account it belongs to.
   public var account: String
+  /// Empty if it was started from the lock screen: then the page finds one, or makes a new one.
   public var meeting: String
   public var title: String
   public var startedAt: Date

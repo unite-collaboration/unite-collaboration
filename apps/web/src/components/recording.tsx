@@ -45,35 +45,41 @@ export function MeetingRecorder({ meeting }: { meeting: LocalEntity<"meeting"> }
   const { recording, waiting, problem } = state;
   if (recording?.meetingId === meeting.id) return <Running />;
   const own = waiting.filter(({ meetingId }) => meetingId === meeting.id);
-  const isOver = meeting.data.status === "debriefed" || hasTranscript || own.length > 0;
+  // Many meetings go on hours later. Only once everything is written down, that is not offered here any longer.
+  const isMore = hasTranscript || own.length > 0;
+  const isOver = meeting.data.status === "debriefed";
+  const canStart = !isOver && !recording && !state.isBusy;
+  if (!canStart && !own.length && (!problem || problem === "notUnderstood")) return null;
   return (
-    <>
+    <div className="flex flex-col gap-3">
       {problem && problem !== "notUnderstood" && <Problem problem={problem} />}
       {own.map((each) => (
         <Waiting key={each.id} {...each} />
       ))}
-      {!isOver && !recording && !state.isBusy && (
+      {canStart && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Button variant="outline" onClick={() => void start(titled(meeting))}>
             <MicIcon data-icon="inline-start" />
-            {t("Record")}
+            {isMore ? t("Record more") : t("Record")}
           </Button>
           <span className="text-muted-foreground text-sm">
-            {t("Only if everybody agrees. The sound stays on this device.")}
+            {isMore
+              ? t("Continues the transcript.")
+              : t("Only if everybody agrees. The sound stays on this device.")}
           </span>
         </div>
       )}
-    </>
+    </div>
   );
 }
 
 const titled = ({ id, data }: LocalEntity<"meeting">) => ({ id, title: data.title });
 
-/** Where there is a transcript already, the meeting may go on. */
+/** Next to the transcript of a meeting that is done, in case it goes on after all. */
 export function RecordMore({ meeting }: { meeting: LocalEntity<"meeting"> }) {
   const state = useRecorder();
   const start = useStartRecording();
-  if (!state || state.recording || state.isBusy) return null;
+  if (!state || state.recording || state.isBusy || meeting.data.status !== "debriefed") return null;
   return (
     <Button variant="outline" size="sm" onClick={() => void start(titled(meeting))}>
       <MicIcon data-icon="inline-start" />
@@ -88,12 +94,12 @@ function Problem({ problem }: { problem: RecorderProblem }) {
       icon={TriangleAlertIcon}
       tone="red"
       action={
-        <>
+        <span className="flex flex-wrap gap-2">
           {problem === "notAllowed" && <OpenSettings about="microphone" />}
           <Button variant="ghost" size="sm" onClick={() => void askRecorder("dismiss", {})}>
             {t("Close")}
           </Button>
-        </>
+        </span>
       }
     >
       <span role="alert">{problems[problem]}</span>
@@ -146,13 +152,13 @@ function Running() {
   if (!recording) return null;
   const isPaused = recording.phase === "paused";
   return (
-    <>
+    <div className="flex flex-col gap-3">
       <Note
         icon={isPaused ? PauseIcon : MicIcon}
         tone={isPaused ? "amber" : "blue"}
         action={
           recording.phase !== "starting" && (
-            <span className="flex gap-2">
+            <span className="flex flex-wrap gap-2">
               <Controls isPaused={isPaused} />
             </span>
           )
@@ -168,7 +174,7 @@ function Running() {
           {t("unite hears only you. It may not listen to what the others say.")}
         </Note>
       )}
-    </>
+    </div>
   );
 }
 
@@ -186,7 +192,7 @@ function Waiting({ id, isGivenUp }: { id: string; isGivenUp: boolean }) {
         icon={TriangleAlertIcon}
         tone="red"
         action={
-          <span className="flex gap-2">
+          <span className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => void askRecorder("retry", { id })}>
               {t("Try again")}
             </Button>
@@ -240,7 +246,8 @@ export function RecordingPill() {
   const meeting = useEntity(recording?.meetingId, "meeting");
   const { actorId } = useFollowing();
   const { section, id } = useAddress();
-  if (!recording || recording.phase === "starting" || id === recording.meetingId) return null;
+  if (!recording?.meetingId || recording.phase === "starting" || id === recording.meetingId)
+    return null;
   const isPaused = recording.phase === "paused";
   return (
     <div

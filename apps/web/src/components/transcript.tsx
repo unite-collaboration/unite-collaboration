@@ -29,7 +29,7 @@ import { dayOfMeeting } from "@/lib/meetings";
 import { CreateDialog } from "./create-record";
 import { RecordMore } from "./recording";
 import { SpeakerPicker } from "./speaker-picker";
-import { TranscriptDrop } from "./transcript-drop";
+import { AddToTranscript, TranscriptDrop } from "./transcript-drop";
 
 interface TranscriptProps {
   meeting: LocalEntity<"meeting">;
@@ -95,17 +95,20 @@ export function Transcript({ meeting, at, asked }: TranscriptProps) {
         <span role="status" className="text-muted-foreground">
           {n(shown.length, "{n} utterance", "{n} utterances")}
         </span>
-        <span className="ml-auto" />
-        <RecordMore meeting={meeting} />
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-muted-foreground"
-          onClick={() => setIsRemoving(true)}
-        >
-          <Trash2Icon data-icon="inline-start" />
-          {t("Delete the transcript")}
-        </Button>
+        <span className="ml-auto flex items-center gap-1">
+          <RecordMore meeting={meeting} />
+          <AddToTranscript meetingId={meeting.id} />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            title={t("Delete the transcript")}
+            aria-label={t("Delete the transcript")}
+            className="text-muted-foreground"
+            onClick={() => setIsRemoving(true)}
+          >
+            <Trash2Icon />
+          </Button>
+        </span>
       </div>
       <section aria-label={t("Who speaks")} className="flex flex-wrap items-center gap-2">
         <UserPenIcon aria-hidden="true" className="size-4 text-muted-foreground" />

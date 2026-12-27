@@ -78,6 +78,8 @@ public enum ModelState: Codable, Equatable, Sendable {
     struct Voice: Encodable {
       var key: String
       var person: Person?
+      /// What an earlier part of the same transcript calls this voice.
+      var label: String?
       var seconds: Double
     }
     struct Said: Encodable {
@@ -122,7 +124,9 @@ public enum ModelState: Codable, Equatable, Sendable {
 
   /// - Parameter isMain: one page of each account takes what is done, or a transcript would be written twice.
   public func state(of account: String, isMain: Bool = true) -> State {
-    let current = recorder.current
+    // One page finds a meeting for it. The others hear about it when there is one.
+    let isLoose = !isMain && recorder.current?.meeting.isEmpty == true
+    let current = isLoose ? nil : recorder.current
     let model: State.Model =
       switch modelState() {
       case .waiting: .init(state: "waiting", progress: 0)
@@ -141,7 +145,7 @@ public enum ModelState: Codable, Equatable, Sendable {
             id: $0.id, meetingId: $0.meeting, phase: recorder.phase.rawValue, seconds: Int(recorder.seconds),
             isOnline: recorder.hasOthers, isDeaf: recorder.isDeaf, isInterrupted: recorder.isInterrupted) : nil
       },
-      isBusy: current != nil && current?.account != account,
+      isBusy: isLoose || (current != nil && current?.account != account),
       waiting: recorder.waiting(of: account).map {
         .init(id: $0.id, meetingId: $0.meeting, isGivenUp: recorder.isGivenUp($0))
       },
@@ -175,8 +179,11 @@ public enum ModelState: Codable, Equatable, Sendable {
     switch request.action {
     case "state": return text(of: state(of: account, isMain: isMain))
     case "start":
-      guard let meeting = request.meetingId else { return nil }
+      guard let meeting = request.meetingId, !meeting.isEmpty else { return nil }
       return await recorder.start(account: account, meeting: meeting, title: request.title ?? "") ? "true" : "false"
+    case "assign" where mine && isMain:
+      guard let meeting = request.meetingId, !meeting.isEmpty, request.id == recorder.current?.id else { return nil }
+      recorder.assign(meeting, title: request.title ?? "")
     case "pause" where mine: await recorder.pause()
     case "resume" where mine: await recorder.resume()
     case "stop" where mine: await recorder.stop()
@@ -246,12 +253,16 @@ public enum ModelState: Codable, Equatable, Sendable {
     else { return nil }
     let prints = Dictionary(
       result.voices.compactMap { voice in voice.print.map { (voice.key, $0) } }, uniquingKeysWith: { first, _ in first })
-    let people = voices.book(of: account).recognize(prints, attendees: request.people ?? [])
+    let book = voices.book(of: account)
+    let people = book.recognize(prints, attendees: request.people ?? [])
+    let labels = book.again(prints, of: recording.meeting)
     return Self.json(
       Result(
         id: id, meetingId: recording.meeting, title: recording.title, startedAt: recording.startedAt, seconds: recording.seconds,
         isOnline: result.isOnline,
-        voices: result.voices.map { .init(key: Self.name($0.key), person: people[$0.key], seconds: $0.seconds) },
+        voices: result.voices.map {
+          .init(key: Self.name($0.key), person: people[$0.key], label: labels[$0.key], seconds: $0.seconds)
+        },
         lines: result.lines.map { .init(id: $0.id, at: $0.line.at, voice: Self.name($0.line.voice), text: $0.line.text) }))
   }
 

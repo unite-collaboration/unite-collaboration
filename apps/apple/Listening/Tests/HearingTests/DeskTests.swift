@@ -38,6 +38,18 @@ private struct TwoPeople: Listener {
     ((await ask(#"{"action":"voices"}"#, account) as! [String: Any])["voices"] as! [Any]).count
   }
 
+  @Test("A recording from the lock screen belongs to no meeting until the first page finds one") func loose() async {
+    await desk.recorder.start(account: "one", meeting: "", title: "")
+    #expect((await state()["recording"] as? [String: Any])?["meetingId"] as? String == "")
+    #expect(await state(isMain: false)["recording"] == nil)
+    #expect(await state(isMain: false)["isBusy"] as? Bool == true)
+    let id = desk.recorder.current!.id
+    #expect(await ask(#"{"action":"assign","id":"\#(id)","meetingId":"m9"}"#, isMain: false) == nil)
+    #expect(await ask(#"{"action":"assign","id":"\#(id)","meetingId":"m9"}"#, "two") == nil)
+    #expect(await ask(#"{"action":"assign","id":"\#(id)","meetingId":"m9"}"#) as? Bool == true)
+    #expect((await state(isMain: false)["recording"] as? [String: Any])?["meetingId"] as? String == "m9")
+  }
+
   @Test("Who does not want voices to be recognized") func off() async {
     _ = await ask(#"{"action":"recognize","isOn":false}"#)
     let id = await record("m1")

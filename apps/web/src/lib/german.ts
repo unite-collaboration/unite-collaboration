@@ -991,6 +991,8 @@ export const german = {
   Recording: "Aufnahme",
   "Only if everybody agrees. The sound stays on this device.":
     "Nur, wenn alle einverstanden sind. Der Ton bleibt auf diesem Gerät.",
+  "Continues the transcript.": "Setzt das Transkript fort.",
+  "Add another part as text": "Weiteren Teil als Text anhängen",
   "One moment…": "Einen Moment …",
   "Paused during the call": "Während des Anrufs pausiert",
   Pause: "Pause",

@@ -195,7 +195,10 @@ immer zusammen, und jeder Server funktioniert ohne eigene App.
   die gefragt hat: Nur dort liegt das Cookie mit dem Schlüssel dazu (PKCE).
 - **Entwickelt und getestet wird ohne eigenen Mac:** GitHub baut die App auf macOS, geht sie auf iPhone, iPad und Mac wie ein
   Mensch durch und legt Bilder von jedem Schritt in den Branch `app-results`.
-- **Offen:** Schlüssel und Signatur für Push über Apple, Start ohne Verbindung auf dem iPhone, Verteilung (TestFlight, Signatur), Transkription.
+- **Transkription:** ganz auf dem Gerät (`apps/apple/Listening`), siehe `02-tech-stack.md`. Der Ton verlässt es nie und wird gelöscht, sobald
+  der Text da ist. Das Transkript schreibt die Seite, wie jedes andere. Am Mac hört die App Mikrofon und Ausgabe getrennt: So steht fest, wer im
+  Raum ist und wer am Computer. Auf dem iPhone lässt Apple das nicht zu. Diktiert wird nur am Mac.
+- **Offen:** Schlüssel und Signatur für Push über Apple, Start ohne Verbindung auf dem iPhone, Verteilung (TestFlight, Signatur).
 
 ## Agents und Aufgaben
 

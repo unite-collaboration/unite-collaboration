@@ -160,6 +160,22 @@ private func taught(_ people: [(Person, Int)]) -> VoiceBook {
     #expect(Voiceprint.average([Voiceprint([1, 0], seconds: 3), Voiceprint([0, 1], seconds: 1)])?.seconds == 4)
   }
 
+  @Test("Knows the voices of the same meeting when it goes on hours later, also without a name")
+  func goesOn() {
+    var book = VoiceBook()
+    book.keep([("Person 1", print(1)), ("Person 2", print(2)), ("Anna", print(3))], of: "m")
+    let later = [VoiceKey(.room, 0): print(2, day: 1), VoiceKey(.room, 1): print(3, day: 1), VoiceKey(.others, 0): print(4, day: 1)]
+    do { let got = book.again(later, of: "m"); #expect(got == [VoiceKey(.room, 0): "Person 2", VoiceKey(.room, 1): "Anna"]) }
+    do { let got = book.again(later, of: "other"); #expect(got.isEmpty) }
+    book.keep([("Person 2", print(2, day: 1))], of: "m")
+    #expect(book.heard.count == 3)
+    #expect(book.heard.first { $0.label == "Person 2" }?.print.seconds == 40)
+    book.learn("Person 2", of: "m", is: Person(kind: .name, name: "Ben"))
+    do { let got = book.again([VoiceKey(.room, 0): print(2, day: 2)], of: "m"); #expect(got == [VoiceKey(.room, 0): "Person 2"]) }
+    book.forget(meeting: "m")
+    do { let got = book.again(later, of: "m"); #expect(got.isEmpty) }
+  }
+
   @Test("People") func people() {
     #expect(Person(kind: .name, id: "x", name: " Eva ") == Person(kind: .name, name: "eva"))
     #expect(Person(kind: .member, id: "1", name: "Eva") != Person(kind: .contact, id: "1", name: "Eva"))

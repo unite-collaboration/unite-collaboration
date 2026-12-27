@@ -65,6 +65,7 @@ make something look different only on iOS.
 | Something was done and is out of sight | `offerUndo`                                                                                                                 |
 | A finger that pulls a row              | `useSwipe` with `SwipeHint`                                                                                                 |
 | Following somebody                     | `Here` with `canFollow`, in the header and the sidebar. `Following` says so at the lower end, with a frame in their colour  |
+| Something is being recorded            | In the meeting `MeetingRecorder`, elsewhere `RecordingPill`. Blue while it runs, amber while it is paused, never red        |
 | How much is new                        | `NewCount`, always in the red of `--news`                                                                                   |
 
 ## Sizes and text
@@ -128,6 +129,8 @@ All of it is in `motion.css`. It is subtle and answers somebody:
 - **The right keyboard** for each field: numbers, addresses, mail, and a fitting return key.
 - **With a finger, texts say what a finger does:** _Choose files_ instead of _Drag files here_, see `hasFinger`.
 - **Without colour, mouse or sight:** every icon button has an `aria-label`, focus is visible, headings and lists are real ones.
+- **Whoever is recorded can see it.** As long as unite listens, it says so: in the meeting, on every other page, and outside of the app around the camera of a Mac, in the Dynamic Island and
+  on the lock screen. From everywhere it can be paused and ended. The waves there move only with the voice.
 - **On a Mac**, what is done often is in the menus as well, see `Commands.swift`. Do not reuse a shortcut of the system.
 - **Words:** short, and no prose. An empty place says in a few words what belongs there, a hint is one short sentence at most, and nobody is told what a button
   next to it says already. Only what cannot be taken back, costs something or is about privacy says a bit more. In sentence case, and the same for the same thing everywhere. English through `t()`, German in `lib/german.ts`, with _du_.

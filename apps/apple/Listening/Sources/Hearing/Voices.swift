@@ -125,6 +125,23 @@ public struct VoiceBook: Codable, Equatable, Sendable {
     return result
   }
 
+  /// The same meeting went on, perhaps hours later: what its transcript calls these voices already.
+  public func again(_ voices: [VoiceKey: Voiceprint], of meeting: String) -> [VoiceKey: String] {
+    let before = heard.filter { $0.meeting == meeting }
+    var found: [(voice: VoiceKey, label: String, score: Double)] = []
+    for (voice, print) in voices where print.seconds >= Self.enough {
+      let scores = before.map { ($0.label, print.likeness(to: $0.print)) }.sorted { $0.1 > $1.1 }
+      guard let best = scores.first, best.1 >= Self.sureOfAttendee else { continue }
+      if best.1 - (scores.dropFirst().first?.1 ?? -1) >= Self.margin { found.append((voice, best.0, best.1)) }
+    }
+    var result: [VoiceKey: String] = [:]
+    for match in found.sorted(by: { $0.score > $1.score }) {
+      let isTaken = result.contains { $0.value == match.label && $0.key.track == match.voice.track }
+      if !isTaken || match.score >= Self.sure + 0.1 { result[match.voice] = match.label }
+    }
+    return result
+  }
+
   func score(_ print: Voiceprint, _ known: Known) -> Double {
     // The best two of all: people sound different on the phone and in a room.
     let best = known.samples.map { print.likeness(to: $0.print) }.sorted(by: >).prefix(2)
@@ -141,7 +158,11 @@ public struct VoiceBook: Codable, Equatable, Sendable {
     for label in Set(voices.map(\.label)) {
       let parts = voices.filter { $0.label == label }.map(\.print)
       let print = parts.count == 1 ? parts[0] : Voiceprint.average(parts)
-      guard let print, print.seconds >= Self.enough else { continue }
+      guard var print, print.seconds >= Self.enough else { continue }
+      // From an earlier part of the same meeting.
+      if let before = heard.first(where: { $0.meeting == meeting && $0.label == label }) {
+        print = Voiceprint.average([before.print, print]) ?? print
+      }
       heard.removeAll { $0.meeting == meeting && $0.label == label }
       heard.append(Heard(meeting: meeting, label: label, print: print, date: now))
     }

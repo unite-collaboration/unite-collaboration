@@ -20,6 +20,7 @@ struct UniteApp: App {
     Actions.shared.listen { store.run($0) }
     Studio.shared.onOpen = { store.open($1, in: $0) }
     Studio.shared.accountOf = { id in store.accounts.first { $0.id == id } }
+    Studio.shared.currentAccount = { store.current }
     Studio.shared.begin()
     #if os(macOS)
       store.connectAll()

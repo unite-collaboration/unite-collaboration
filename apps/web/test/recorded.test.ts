@@ -35,11 +35,29 @@ function meeting(
   };
 }
 
-const names = (recorded: Recorded, taken: string[] = []) =>
+const said = (speaker: string, attendeeId: string | null = null): Utterance => ({
+  id: speaker,
+  at: 0,
+  speaker,
+  attendeeId,
+  text: "",
+});
+
+const names = (
+  recorded: Recorded,
+  before: Utterance[] = [],
+  attendeeOf: (person: VoicePerson) => string | undefined = () => undefined,
+) =>
   Object.fromEntries(
-    [...namesOf({ recorded, me, taken, nameOfUnknown: (number) => `Person ${number}` })].map(
-      ([voice, { label }]) => [voice, label],
-    ),
+    [
+      ...namesOf({
+        recorded,
+        me,
+        before,
+        attendeeOf,
+        nameOfUnknown: (number) => `Person ${number}`,
+      }),
+    ].map(([voice, { label }]) => [voice, label]),
   );
 
 describe("the names of the voices", () => {
@@ -79,10 +97,46 @@ describe("the names of the voices", () => {
   });
 
   it("does not take a name the first part of the meeting uses already", () => {
-    expect(names(meeting(["room-0", "room-1"]), ["Person 1", "Ben", "Person 3"])).toEqual({
+    expect(
+      names(
+        meeting(["room-0", "room-1"]),
+        ["Person 1", "Ben", "Person 3"].map((each) => said(each)),
+      ),
+    ).toEqual({
       "room-0": "Person 2",
       "room-1": "Person 4",
     });
+  });
+});
+
+describe("a meeting that goes on later", () => {
+  const later = meeting(["room-0", "room-1", "room-2"], { "room-1": ben });
+  later.voices[0] = { ...later.voices[0], key: "room-0", seconds: 10, label: "Person 2" };
+
+  it("calls the same voices the same, and only new ones something new", () => {
+    expect(names(later, [said("Person 1", "x"), said("Person 2", "y")])).toEqual({
+      "room-0": "Person 2",
+      "room-1": "Ben",
+      "room-2": "Person 3",
+    });
+  });
+
+  it("keeps whom somebody has named, without another speaker for the same person", () => {
+    const before = [said("Person 1", "ben"), said("Person 2", "lena")];
+    const known = namesOf({
+      recorded: later,
+      me,
+      before,
+      attendeeOf: ({ id }) => id,
+      nameOfUnknown: (number) => `Person ${number}`,
+    });
+    expect(known.get("room-0")).toEqual({ label: "Person 2", attendeeId: "lena" });
+    expect(known.get("room-1")).toEqual({ label: "Person 1", attendeeId: "ben" });
+  });
+
+  it("does not use a name that somebody has corrected away", () => {
+    expect(names(later, [said("Person 1")])["room-0"]).toBe("Person 2");
+    expect(names(later, [said("Anna"), said("Person 1")])["room-0"]).toBe("Person 2");
   });
 });
 
@@ -103,7 +157,13 @@ describe("the transcript", () => {
 
   it("keeps the ids, so that nothing is ever written twice", () => {
     const recorded = meeting(["room-0", "room-1"], { "room-1": ben });
-    const known = namesOf({ recorded, me, taken: [], nameOfUnknown: (number) => `P${number}` });
+    const known = namesOf({
+      recorded,
+      me,
+      before: [],
+      attendeeOf: () => undefined,
+      nameOfUnknown: (number) => `P${number}`,
+    });
     expect(utterancesOf(recorded, known, new Map([["room-1", "attendee"]]), 111)).toEqual([
       { id: "l0", at: 111, speaker: "P1", attendeeId: null, text: "Yes." },
       { id: "l1", at: 113.35, speaker: "Ben", attendeeId: "attendee", text: "Yes." },

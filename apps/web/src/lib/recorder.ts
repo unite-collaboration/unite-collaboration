@@ -25,6 +25,7 @@ export interface RecorderState {
   };
   recording?: {
     id: string;
+    /** Empty if it was started from the lock screen: then the page finds a meeting for it. */
     meetingId: string;
     phase: "starting" | "recording" | "paused";
     seconds: number;
@@ -53,7 +54,13 @@ export interface Recorded {
   seconds: number;
   isOnline: boolean;
   /** `room` is what the microphone heard, `others` what the computer played. */
-  voices: { key: `room-${number}` | `others-${number}`; person?: VoicePerson; seconds: number }[];
+  voices: {
+    key: `room-${number}` | `others-${number}`;
+    person?: VoicePerson;
+    /** What an earlier part of the same transcript calls this voice. */
+    label?: string;
+    seconds: number;
+  }[];
   lines: { id: string; at: number; voice: string; text: string }[];
 }
 
@@ -66,6 +73,7 @@ export interface KnownVoices {
 interface Asks {
   state: [object, RecorderState];
   start: [{ meetingId: string; title: string }, boolean];
+  assign: [{ id: string; meetingId: string; title: string }, true];
   pause: [object, true];
   resume: [object, true];
   stop: [object, true];
@@ -77,8 +85,8 @@ interface Asks {
   result: [{ id: string; people: VoicePerson[] }, Recorded];
   /** The transcript is written, and these are the names of its voices. */
   keep: [{ id: string; meetingId: string; labels: Record<string, string> }, boolean];
-  /** `speaker` is what the transcript called them until now, `label` what it does from now on. */
-  learn: [{ meetingId: string; speaker: string; person?: VoicePerson; label?: string }, boolean];
+  /** `speaker` is what the transcript calls them. Without a person, the voice belongs to nobody again. */
+  learn: [{ meetingId: string; speaker: string; person?: VoicePerson }, boolean];
   forgetMeeting: [{ meetingId: string }, true];
   voices: [object, KnownVoices];
   recognize: [{ isOn: boolean }, true];

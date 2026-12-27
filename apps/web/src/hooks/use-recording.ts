@@ -1,4 +1,4 @@
-import { displayName, readUtterance, UTTERANCES, type Utterance } from "@unite/contracts";
+import { displayName, type Utterance } from "@unite/contracts";
 import type { LocalEntity, SyncClient } from "@unite/sync";
 import { useCallback, useEffect, useRef } from "react";
 import { Map as YMap } from "yjs";
@@ -8,6 +8,7 @@ import { endOf, namesOf, type Speaker, utterancesOf } from "@/lib/recorded";
 import { askRecorder, type Recorded, type VoicePerson } from "@/lib/recorder";
 import { isPageOf, navigate } from "@/lib/route";
 import { rememberedActor } from "@/lib/session";
+import { openTranscript } from "./use-add-transcript";
 import { useRecorder } from "./use-recorder";
 import { useClient } from "./use-sync";
 
@@ -41,13 +42,16 @@ interface PersonIds {
 const attendeesOf = (client: SyncClient, meetingId: string) =>
   client.list("attendee").filter(({ data }) => data.meetingId === meetingId);
 
-/** The attendee that is this person. Whoever is recognized took part, so they become one. */
-export async function attendeeFor(client: SyncClient, meetingId: string, person: VoicePerson) {
-  const known = attendeesOf(client, meetingId).find(({ data }) => {
+const knownAttendee = (client: SyncClient, meetingId: string, person: VoicePerson) =>
+  attendeesOf(client, meetingId).find(({ data }) => {
     if (person.kind === "member") return data.actorId === person.id;
     if (person.kind === "contact") return data.contactId === person.id;
     return data.name?.toLowerCase() === person.name.toLowerCase();
   });
+
+/** The attendee that is this person. Whoever is recognized took part, so they become one. */
+export async function attendeeFor(client: SyncClient, meetingId: string, person: VoicePerson) {
+  const known = knownAttendee(client, meetingId, person);
   if (known) return known.id;
   if (person.kind === "member") {
     return client.create("attendee", { meetingId, actorId: person.id });
@@ -70,19 +74,11 @@ async function write(client: SyncClient, recorded: Recorded) {
   let { meetingId } = recorded;
   if (!client.get(meetingId)) {
     // Somebody has deleted the meeting meanwhile. What was said is still worth something.
-    meetingId = await client.create("meeting", {
-      title: recorded.title || t("Meeting"),
-      startsAt: new Date(recorded.startedAt).toISOString(),
-    });
+    meetingId =
+      (recorded.meetingId ? undefined : meetingAt(client, recorded.startedAt)?.id) ??
+      (await createMeeting(client, recorded.title || t("Meeting"), recorded.startedAt));
   }
-  const [transcript] = client
-    .list("transcript")
-    .filter(({ data }) => data.meetingId === meetingId)
-    .toSorted((a, b) => a.createdAt.localeCompare(b.createdAt) || (a.id < b.id ? -1 : 1));
-  const id = transcript?.id ?? (await client.create("transcript", { meetingId }));
-  const body = await client.openBody("transcript", id);
-  const list = body.doc.getArray<YMap<unknown>>(UTTERANCES);
-  const before = list.toArray().flatMap((entry) => readUtterance(entry) ?? []);
+  const { body, list, before } = await openTranscript(client, meetingId);
 
   const labels: Record<string, string> = {};
   const written = new Map(before.map((each): [string, Utterance] => [each.id, each]));
@@ -101,7 +97,8 @@ async function write(client: SyncClient, recorded: Recorded) {
         ),
       },
       me: personOf(client, { actorId: rememberedActor()?.id ?? null }),
-      taken: before.map(({ speaker }) => speaker),
+      before,
+      attendeeOf: (person) => knownAttendee(client, meetingId, person)?.id,
       nameOfUnknown: (number) => t("Person {number}", { number }),
     });
     const attendees = await attendeesFor(client, meetingId, names);
@@ -122,8 +119,9 @@ async function attendeesFor(
 ) {
   const attendees = new Map<string, string>();
   // One after the other: one person can have two voices, in the room and at the computer.
-  for (const [voice, { person }] of names) {
-    if (person) attendees.set(voice, await attendeeFor(client, meetingId, person));
+  for (const [voice, { person, attendeeId }] of names) {
+    if (attendeeId) attendees.set(voice, attendeeId);
+    else if (person) attendees.set(voice, await attendeeFor(client, meetingId, person));
   }
   return attendees;
 }
@@ -133,16 +131,21 @@ export function useTakeRecordings() {
   const client = useClient();
   const done = useRecorder()?.done;
   const taken = useRef(new Set<string>());
+  // One after the other: two parts of the same meeting have to follow each other.
+  const last = useRef(Promise.resolve());
   useEffect(() => {
     for (const { id, meetingId } of done ?? []) {
       if (taken.current.has(id)) continue;
       taken.current.add(id);
-      void take(client, id, meetingId).catch(() => {
-        // Nothing is lost: the app still has it, and offers it again.
-        setTimeout(() => taken.current.delete(id), 30_000);
-      });
+      last.current = last.current
+        .then(() => take(client, id, meetingId))
+        .catch(() => {
+          // Nothing is lost: the app still has it, and offers it again.
+          setTimeout(() => taken.current.delete(id), 30_000);
+        });
     }
   }, [client, done]);
+  useMeetingOfLooseRecording();
 }
 
 async function take(client: SyncClient, id: string, meetingId: string) {
@@ -171,9 +174,36 @@ async function take(client: SyncClient, id: string, meetingId: string) {
 
 const MINUTE = 60_000;
 
-/** The meeting that is going on right now, if there is only one. */
-function currentMeeting(client: SyncClient) {
-  const now = Date.now();
+async function createMeeting(client: SyncClient, title: string, startsAt: number) {
+  const id = await client.create("meeting", { title, startsAt: new Date(startsAt).toISOString() });
+  const me = rememberedActor();
+  if (me) await client.create("attendee", { meetingId: id, actorId: me.id });
+  return id;
+}
+
+/** Whatever was started from the lock screen gets a meeting as soon as somebody opens the app. */
+function useMeetingOfLooseRecording() {
+  const client = useClient();
+  const recording = useRecorder()?.recording;
+  const looseId = recording?.meetingId === "" ? recording.id : undefined;
+  const seconds = useRef(0);
+  seconds.current = recording?.seconds ?? 0;
+  const found = useRef<string>(undefined);
+  useEffect(() => {
+    if (!looseId || found.current === looseId) return;
+    found.current = looseId;
+    void (async () => {
+      const startedAt = Date.now() - seconds.current * 1_000;
+      const known = meetingAt(client, startedAt);
+      const title = known?.data.title ?? t("Meeting");
+      const meetingId = known?.id ?? (await createMeeting(client, title, startedAt));
+      await askRecorder("assign", { id: looseId, meetingId, title });
+    })();
+  }, [client, looseId]);
+}
+
+/** The meeting that is going on at that time, if there is only one. */
+function meetingAt(client: SyncClient, now: number) {
   const mine = rememberedActor()?.id;
   const running = client.list("meeting").filter(({ id, data }) => {
     if (!data.startsAt) return false;
@@ -194,15 +224,12 @@ export function useStartRecording() {
       if (running) return navigate(`/meetings/${running}`);
       let meeting = known;
       if (!meeting) {
-        const current = currentMeeting(client);
+        const current = meetingAt(client, Date.now());
         if (current) meeting = { id: current.id, title: current.data.title };
       }
       if (!meeting) {
         const title = t("Meeting");
-        const id = await client.create("meeting", { title, startsAt: new Date().toISOString() });
-        const me = rememberedActor();
-        if (me) await client.create("attendee", { meetingId: id, actorId: me.id });
-        meeting = { id, title };
+        meeting = { id: await createMeeting(client, title, Date.now()), title };
       }
       if (!isPageOf(meeting.id)) navigate(`/meetings/${meeting.id}?part=notes`);
       await askRecorder("start", { meetingId: meeting.id, title: meeting.title });

@@ -18,24 +18,51 @@ enum Tone {
       /// From here on, the system counts by itself.
       var since: Date
       var seconds: Double
+      /// Empty as long as nobody knows which meeting it is, see `StartRecordingIntent`.
+      var title: String
+      /// Leads back to the meeting.
+      var link: URL?
     }
-    var title: String
-    /// Leads back to the meeting.
-    var link: URL?
   }
 
   /// What the buttons there do. The system runs them in the app.
   @MainActor
   enum RecordingRemote {
-    enum Action: Sendable { case pause, resume, stop }
-    static var act: (Action) async -> Void = { _ in }
+    enum Action: Sendable { case start, open, pause, resume, stop }
+    static var act: (Action) async throws -> Void = { _ in }
+  }
+
+  /// Without unlocking and without opening the app: a meeting begins when it begins. Which one it is turns out later. The system
+  /// allows it only together with what the lock screen then shows, so nobody is recorded without a sign of it.
+  @available(iOS 18.0, *)
+  struct StartRecordingIntent: AudioRecordingIntent, LiveActivityIntent {
+    static let title: LocalizedStringResource = "Record a meeting"
+    // There is another one for shortcuts, which opens the app.
+    static let isDiscoverable = false
+    static let authenticationPolicy = IntentAuthenticationPolicy.alwaysAllowed
+    func perform() async throws -> some IntentResult {
+      try await RecordingRemote.act(.start)
+      return .result()
+    }
+  }
+
+  /// Before iOS 18, a microphone starts only in an app that is open.
+  struct OpenToRecordIntent: AppIntent {
+    static let title: LocalizedStringResource = "Record a meeting"
+    static let isDiscoverable = false
+    static let openAppWhenRun = true
+    func perform() async throws -> some IntentResult {
+      try await RecordingRemote.act(.open)
+      return .result()
+    }
   }
 
   struct PauseRecordingIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Pause the recording"
     static let isDiscoverable = false
+    static let authenticationPolicy = IntentAuthenticationPolicy.alwaysAllowed
     func perform() async throws -> some IntentResult {
-      await RecordingRemote.act(.pause)
+      try await RecordingRemote.act(.pause)
       return .result()
     }
   }
@@ -43,17 +70,23 @@ enum Tone {
   struct ResumeRecordingIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Go on recording"
     static let isDiscoverable = false
+    static let authenticationPolicy = IntentAuthenticationPolicy.alwaysAllowed
     func perform() async throws -> some IntentResult {
-      await RecordingRemote.act(.resume)
+      try await RecordingRemote.act(.resume)
       return .result()
     }
   }
 
+  /// Or the system leaves the microphone off while the device is locked.
+  @available(iOS 18.0, *)
+  extension ResumeRecordingIntent: AudioRecordingIntent {}
+
   struct StopRecordingIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "End the recording"
     static let isDiscoverable = false
+    static let authenticationPolicy = IntentAuthenticationPolicy.alwaysAllowed
     func perform() async throws -> some IntentResult {
-      await RecordingRemote.act(.stop)
+      try await RecordingRemote.act(.stop)
       return .result()
     }
   }

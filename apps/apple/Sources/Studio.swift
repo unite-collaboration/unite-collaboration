@@ -1,3 +1,8 @@
+#if os(iOS)
+  import ActivityKit
+  import AVFAudio
+  import BackgroundTasks
+#endif
 import Ears
 import Hearing
 import OSLog
@@ -26,6 +31,8 @@ final class Studio {
   /// Somebody wants to see the meeting that is being recorded: the account and the page.
   var onOpen: (UUID, String) -> Void = { _, _ in }
   var accountOf: (UUID) -> Account? = { _ in nil }
+  /// The account that is open, for what begins without a page.
+  var currentAccount: () -> Account? = { nil }
 
   private var pages: [Page] = []
   private var ticking: Task<Void, Never>?
@@ -111,7 +118,8 @@ final class Studio {
       activity.begin(recorder) { [weak self] recording in
         UUID(uuidString: recording.account).flatMap { self?.accountOf($0) }.flatMap { Studio.link(to: recording.meeting, of: $0) }
       }
-      RecordingRemote.act = { [weak self] in await self?.act($0) }
+      RecordingRemote.act = { [weak self] in try await self?.act($0) }
+      prepareForLater()
       NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
         MainActor.assumeIsolated { Studio.shared.stayAwake() }
       }
@@ -172,6 +180,7 @@ final class Studio {
 
     private func goToSleep() {
       guard !recorder.isActive else { return endBackgroundTask() }
+      goOnLater()
       Task { await recorder.rest() }
       // Whoever takes longer is ended by the system.
       Task {
@@ -186,9 +195,63 @@ final class Studio {
       sleeping = .invalid
     }
 
-    /// From the lock screen or the Dynamic Island.
-    private func act(_ action: RecordingRemote.Action) async {
+    private static let later = "\(Bundle.main.bundleIdentifier ?? "").transcripts"
+
+    /// The transcript of a long meeting takes more than the moment the system leaves an app. It gives more time later, mostly while the
+    /// device is not in use, so that the text is there when somebody opens unite.
+    private func prepareForLater() {
+      BGTaskScheduler.shared.register(forTaskWithIdentifier: Self.later, using: .main) { task in
+        nonisolated(unsafe) let task = task
+        MainActor.assumeIsolated { Studio.shared.goOn(task) }
+      }
+    }
+
+    private func goOnLater() {
+      guard recorder.working != nil || !recorder.waiting().isEmpty else { return }
+      let request = BGProcessingTaskRequest(identifier: Self.later)
+      try? BGTaskScheduler.shared.submit(request)
+    }
+
+    private func goOn(_ task: BGTask) {
+      task.expirationHandler = {
+        Task { @MainActor in await Studio.shared.recorder.rest() }
+      }
+      recorder.work()
+      Task {
+        await recorder.finishWork()
+        let isDone = !recorder.waiting().contains { !recorder.isGivenUp($0) }
+        if !isDone { goOnLater() }
+        task.setTaskCompleted(success: isDone)
+      }
+    }
+
+    /// Why it does not record from the lock screen. The system shows it.
+    private enum Refusal: Error, CustomLocalizedStringResourceConvertible {
+      case account, microphone, activity
+      var localizedStringResource: LocalizedStringResource {
+        switch self {
+        case .account: "Sign in to unite first."
+        case .microphone: "Allow unite to use the microphone first."
+        case .activity: "Allow Live Activities for unite first."
+        }
+      }
+    }
+
+    /// Nobody can be asked for anything there. Which meeting it is, the page finds out as soon as it is open.
+    private func startFromOutside() async throws {
+      guard !recorder.isActive else { return }
+      guard let account = currentAccount(), account.person != nil else { throw Refusal.account }
+      guard AVAudioApplication.shared.recordPermission == .granted else { throw Refusal.microphone }
+      guard ActivityAuthorizationInfo().areActivitiesEnabled else { throw Refusal.activity }
+      guard await recorder.start(account: account.id.uuidString, meeting: "", title: "") else { throw Refusal.microphone }
+      activity.update(recorder)
+    }
+
+    /// From the lock screen, the control center or the Dynamic Island.
+    private func act(_ action: RecordingRemote.Action) async throws {
       switch action {
+      case .start: try await startFromOutside()
+      case .open: Actions.shared.run(.record)
       case .pause: await recorder.pause()
       case .resume: await recorder.resume()
       case .stop:
@@ -217,7 +280,9 @@ final class Studio {
   }
 
   static func link(to meeting: String, of account: Account) -> URL? {
-    let page = account.server.page("/meetings/\(meeting)", [URLQueryItem(name: "part", value: "notes")])
+    let page =
+      meeting.isEmpty
+      ? account.server.page("/meetings") : account.server.page("/meetings/\(meeting)", [URLQueryItem(name: "part", value: "notes")])
     return URL(string: page.absoluteString.replacing(/^https?/, with: Route.scheme))
   }
 

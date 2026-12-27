@@ -4,7 +4,11 @@ import WidgetKit
 
 @main
 struct UniteWidgets: WidgetBundle {
-  var body: some Widget { RecordingWidget() }
+  var body: some Widget {
+    RecordingWidget()
+    RecordWidget()
+    if #available(iOS 18.0, *) { RecordControl() }
+  }
 }
 
 /// A recording on the lock screen and in the Dynamic Island. The app says when something changes, see `LiveActivity.swift`.
@@ -15,7 +19,7 @@ struct RecordingWidget: Widget {
         Sign(isPaused: context.state.isPaused).font(.title3)
         VStack(alignment: .leading, spacing: 2) {
           // Whoever finds the phone need not know what the meeting is about.
-          Text(context.attributes.title).font(.headline).lineLimit(1).privacySensitive()
+          Title(state: context.state).font(.headline).lineLimit(1).privacySensitive()
           HStack(spacing: 4) {
             Text(context.state.isPaused ? "Paused" : "Recording")
             Time(state: context.state)
@@ -29,7 +33,7 @@ struct RecordingWidget: Widget {
       .activityBackgroundTint(.black)
       .activitySystemActionForegroundColor(.white)
       .environment(\.colorScheme, .dark)
-      .widgetURL(context.attributes.link)
+      .widgetURL(context.state.link)
     } dynamicIsland: { context in
       DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
@@ -39,7 +43,7 @@ struct RecordingWidget: Widget {
           Time(state: context.state).font(.title3).padding(.trailing, 8).frame(maxHeight: .infinity)
         }
         DynamicIslandExpandedRegion(.center) {
-          Text(context.attributes.title).font(.headline).lineLimit(1).frame(maxHeight: .infinity)
+          Title(state: context.state).font(.headline).lineLimit(1).frame(maxHeight: .infinity)
         }
         DynamicIslandExpandedRegion(.bottom) {
           Buttons(isPaused: context.state.isPaused)
@@ -51,8 +55,80 @@ struct RecordingWidget: Widget {
       } minimal: {
         Sign(isPaused: context.state.isPaused)
       }
-      .widgetURL(context.attributes.link)
+      .widgetURL(context.state.link)
     }
+  }
+}
+
+/// Below the clock of the lock screen: one press, and it records.
+struct RecordWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: "record", provider: Always()) { _ in
+      RecordButton().containerBackground(.clear, for: .widget)
+    }
+    .configurationDisplayName("Record a meeting")
+    .description("Records right away. The transcript is in unite.")
+    .supportedFamilies([.accessoryCircular, .accessoryRectangular])
+  }
+}
+
+/// For the control center, the action button, and in place of the torch or the camera on the lock screen.
+@available(iOS 18.0, *)
+struct RecordControl: ControlWidget {
+  var body: some ControlWidgetConfiguration {
+    StaticControlConfiguration(kind: "record-control") {
+      ControlWidgetButton(action: StartRecordingIntent()) { Label("Record a meeting", systemImage: "mic.fill") }
+    }
+    .displayName("Record a meeting")
+    .description("Records right away. The transcript is in unite.")
+  }
+}
+
+/// It never says anything else.
+private struct Always: TimelineProvider {
+  struct Entry: TimelineEntry { let date: Date }
+  func placeholder(in _: Context) -> Entry { Entry(date: .now) }
+  func getSnapshot(in _: Context, completion: @escaping (Entry) -> Void) { completion(Entry(date: .now)) }
+  func getTimeline(in _: Context, completion: @escaping (Timeline<Entry>) -> Void) {
+    completion(Timeline(entries: [Entry(date: .now)], policy: .never))
+  }
+}
+
+private struct RecordButton: View {
+  @Environment(\.widgetFamily) private var family
+  var body: some View {
+    Group {
+      if #available(iOS 18.0, *) {
+        Button(intent: StartRecordingIntent()) { label }
+      } else {
+        Button(intent: OpenToRecordIntent()) { label }
+      }
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(Text("Record a meeting"))
+  }
+
+  @ViewBuilder private var label: some View {
+    if family == .accessoryCircular {
+      ZStack {
+        AccessoryWidgetBackground()
+        Image(systemName: "mic.fill").font(.title2)
+      }
+    } else {
+      HStack(spacing: 8) {
+        Image(systemName: "mic.fill").font(.title3)
+        Text("Record a meeting").font(.headline).lineLimit(2)
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+      .contentShape(.rect)
+    }
+  }
+}
+
+private struct Title: View {
+  let state: RecordingAttributes.ContentState
+  var body: some View {
+    if state.title.isEmpty { Text("Meeting") } else { Text(verbatim: state.title) }
   }
 }
 
