@@ -18,6 +18,19 @@ interface Row {
   depth: number;
 }
 
+/** How many are directly inside of each one that has any. */
+function countInside(rows: readonly Row[]) {
+  const counts = new Map<string, number>();
+  const above: Row[] = [];
+  for (const row of rows) {
+    while ((above.at(-1)?.depth ?? -1) >= row.depth) above.pop();
+    const parent = above.at(-1);
+    if (parent) counts.set(parent.id, (counts.get(parent.id) ?? 0) + 1);
+    above.push(row);
+  }
+  return counts;
+}
+
 /** What the rows are like after something was dropped, with everything that is inside it. */
 function rowsAfter(all: readonly Row[], { id, overId }: Drop, depth: number): Row[] {
   const rows = rowsWhileDragging(all, id);
@@ -41,14 +54,10 @@ export function DocumentTable({ entities, depths, search }: DocumentTableProps) 
   const [drag, setDrag] = useState<Drop>();
   /** Shown at once, until it has been stored. */
   const [held, setHeld] = useState<Row[]>();
-  const { folded, setFolded } = useFolded();
   const everything = entities.map(({ id }) => ({ id, depth: depths.get(id) ?? 0 }));
+  const inside = countInside(everything);
+  const { folded, setFolded } = useFolded(inside);
   const all = unfoldedRows(everything, folded);
-  const withInside = new Set(
-    everything.flatMap(({ id, depth }, index) =>
-      (everything[index + 1]?.depth ?? 0) > depth ? [id] : [],
-    ),
-  );
   const place = drag && placeInOutline(all, drag.id, drag.overId, drag.steps);
   const rows = held ?? (drag ? rowsWhileDragging(all, drag.id) : all);
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
@@ -83,7 +92,7 @@ export function DocumentTable({ entities, depths, search }: DocumentTableProps) 
       <DocumentRows
         documents={rows.flatMap(({ id }) => byId.get(id) ?? [])}
         depths={depthOf}
-        withInside={withInside}
+        inside={inside}
         folded={folded}
         onFold={setFolded}
         search={search}

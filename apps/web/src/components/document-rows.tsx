@@ -10,6 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useIsPhone } from "@/hooks/use-mobile";
 import { useSteady } from "@/hooks/use-steady";
 import { useClient, useEntity } from "@/hooks/use-sync";
 import { opensLink } from "@/lib/click";
@@ -20,6 +21,7 @@ import { typeIcons } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { Ago } from "./ago";
 import { CreateDialog } from "./create-record";
+import { DocumentList } from "./document-list";
 import { Visitors } from "./presence";
 import { emojiOf, RecordTitle } from "./record-badge";
 import { SortableRow } from "./sortable-rows";
@@ -33,8 +35,8 @@ interface DocumentRowsProps {
   /** Whether these are only the ones somebody is looking for. They say what they are inside of. */
   isFound?: boolean;
   depths?: ReadonlyMap<string, number>;
-  /** The documents that others are inside of. */
-  withInside?: ReadonlySet<string>;
+  /** How many are directly inside of each document that has any. */
+  inside?: ReadonlyMap<string, number>;
   folded?: ReadonlySet<string>;
   onFold?: (id: string, isFolded: boolean) => void;
 }
@@ -45,13 +47,35 @@ export function DocumentRows({
   search,
   isFound = false,
   depths,
-  withInside,
+  inside,
   folded,
   onFold,
 }: DocumentRowsProps) {
   const { shown, hidden, showMore } = useSteady(documents);
   const [addingTo, setAddingTo] = useState<string>();
   const add = useCallback((id: string) => setAddingTo(id), []);
+  const isPhone = useIsPhone();
+  const more = hidden > 0 && (
+    <Button variant="ghost" size="sm" onClick={showMore}>
+      {t("Show more ({n})", { n: hidden })}
+    </Button>
+  );
+  if (isPhone) {
+    return (
+      <div className="flex min-w-0 flex-col items-start gap-2">
+        <DocumentList
+          documents={shown}
+          search={search}
+          isFound={isFound}
+          depths={depths}
+          inside={inside}
+          folded={folded}
+          onFold={onFold}
+        />
+        {more}
+      </div>
+    );
+  }
   return (
     <div className="flex min-w-0 flex-col items-start gap-2">
       <TableFrame>
@@ -64,11 +88,8 @@ export function DocumentRows({
                 </TableHead>
               )}
               <TableHead>{t("Title")}</TableHead>
-              <TableHead className="hidden sm:table-cell">{t("Belongs to")}</TableHead>
-              <TableHead>
-                {/* On a phone, the title needs the room. */}
-                <span className="max-sm:sr-only">{t("Edited")}</span>
-              </TableHead>
+              <TableHead>{t("Belongs to")}</TableHead>
+              <TableHead>{t("Edited")}</TableHead>
               <TableHead>
                 <span className="sr-only">{t("Add")}</span>
               </TableHead>
@@ -82,7 +103,7 @@ export function DocumentRows({
                 search={search}
                 isFound={isFound}
                 depth={depths?.get(document.id) ?? 0}
-                hasInside={withInside?.has(document.id) ?? false}
+                hasInside={inside?.has(document.id) ?? false}
                 isFolded={folded?.has(document.id) ?? false}
                 onFold={onFold}
                 onAdd={add}
@@ -91,11 +112,7 @@ export function DocumentRows({
           </TableBody>
         </Table>
       </TableFrame>
-      {hidden > 0 && (
-        <Button variant="ghost" size="sm" onClick={showMore}>
-          {t("Show more ({n})", { n: hidden })}
-        </Button>
-      )}
+      {more}
       {addingTo && (
         <CreateDialog
           type="document"
@@ -168,13 +185,13 @@ const DocumentRow = memo(function DocumentRow(props: DocumentRowProps) {
           </a>
         </span>
       </TableCell>
-      <TableCell className="hidden max-w-64 sm:table-cell">
+      <TableCell className="max-w-64">
         <BelongsTo document={document} />
       </TableCell>
       <TableCell className="text-muted-foreground">
         <span className="flex items-center gap-2">
           <PersonOf id={updatedBy} />
-          <Ago at={updatedAt} className="hidden min-w-24 text-xs md:inline" />
+          <Ago at={updatedAt} className="min-w-24 text-xs" />
         </span>
       </TableCell>
       <TableCell className="w-8 pl-0">

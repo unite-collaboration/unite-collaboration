@@ -104,6 +104,13 @@ export function RecordsPage({ type }: { type: EntityType }) {
       {t("Show paused and finished ({n})", { n: others })}
     </Button>
   );
+  // Only the names are searched here, and people often remember what something was about, not how it is called.
+  const searchEverywhere = find !== "" && (
+    <Button variant="outline" className="self-start" onClick={() => searchFor(find)}>
+      <SearchIcon data-icon="inline-start" />
+      {t("Search for “{text}” in everything", { text: find })}
+    </Button>
+  );
 
   return (
     <Page
@@ -158,22 +165,14 @@ export function RecordsPage({ type }: { type: EntityType }) {
         <Nothing
           icon={SearchXIcon}
           title={t("Nothing here")}
-          action={
-            showOthers ||
-            (find && (
-              <Button variant="outline" onClick={() => searchFor(find)}>
-                <SearchIcon data-icon="inline-start" />
-                {t("Search for “{text}” in everything", { text: find })}
-              </Button>
-            ))
-          }
+          action={showOthers || searchEverywhere}
         >
           {find
             ? t("Only the names were searched, not what is inside.")
             : t("Nothing in this list matches what you are looking for.")}
         </Nothing>
       )}
-      {entities.length > 0 && showOthers}
+      {entities.length > 0 && (showOthers || searchEverywhere)}
     </Page>
   );
 }

@@ -1,6 +1,7 @@
 import type { LocalEntity } from "@unite/sync";
 import { useMemo } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useIsPhone } from "@/hooks/use-mobile";
 import { type PreviewLine, usePreview } from "@/hooks/use-preview";
 import { useSync } from "@/hooks/use-sync";
 import { t } from "@/lib/i18n";
@@ -21,22 +22,50 @@ export function RecentDocuments({ documents }: { documents: readonly LocalEntity
     () => documents.toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, MAX_CARDS),
     [documents],
   );
+  if (useIsPhone()) return <RecentOnPhone documents={recent} />;
   return (
     <ul
       aria-label={t("Edited last")}
-      // One row, with as many cards as there is room for. On a phone, they are swiped.
-      className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 py-1 sm:grid sm:snap-none sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] sm:grid-rows-1 sm:auto-rows-[0] sm:gap-y-0 sm:overflow-hidden"
+      // One row, with as many cards as there is room for.
+      className="-mx-4 grid auto-rows-[0] grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] grid-rows-1 gap-x-3 overflow-hidden px-4 py-1"
     >
       {recent.map((document) => (
-        <li
-          key={`${document.id} ${resets}`}
-          data-record={document.id}
-          className="w-3/5 shrink-0 snap-start sm:w-auto"
-        >
+        <li key={`${document.id} ${resets}`} data-record={document.id}>
           <DocumentCard document={document} />
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Low, so that the outline below is in sight: only what it takes to find what somebody has just been working on. */
+const RecentOnPhone = ({ documents }: { documents: readonly LocalEntity[] }) => (
+  <section aria-labelledby="edited-last" className="flex flex-col gap-2">
+    <h2 id="edited-last" className="font-medium text-muted-foreground text-sm">
+      {t("Edited last")}
+    </h2>
+    <ul className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto overflow-y-hidden px-4">
+      {documents.map((document) => (
+        <li key={document.id} data-record={document.id} className="flex w-[42%] shrink-0">
+          <RecentTile document={document} />
+        </li>
+      ))}
+    </ul>
+  </section>
+);
+
+function RecentTile({ document }: { document: LocalEntity }) {
+  return (
+    <a
+      href={hrefOf(document)}
+      style={useOutline(document.id)}
+      className="flex min-w-0 flex-1 flex-col justify-between gap-1 rounded-2xl border bg-card px-3 py-2.5 outline-none [-webkit-touch-callout:none] focus-visible:ring-[3px] focus-visible:ring-ring/50"
+    >
+      <span className="wrap-anywhere line-clamp-2 font-medium text-sm">
+        <RecordTitle entity={document} />
+      </span>
+      <Ago at={document.updatedAt} className="truncate text-muted-foreground text-xs" />
+    </a>
   );
 }
 

@@ -97,7 +97,9 @@ Im eigenen Menü sind das Konto, die Settings, der Trash und das Abmelden.
   Tabelle ändert man nur Status oder Phase, alles andere auf der Seite des Eintrags. Jede Spalte sortiert.
 - **Documents:** oben, woran zuletzt geschrieben wurde, mit dem Anfang des Textes. Darunter die Gliederung:
   auf- und zuklappen, verschieben, darin Neues anlegen, und wer wann zuletzt daran war. Projekt, Firma und
-  Kontakt zeigt die Tabelle daneben.
+  Kontakt zeigt die Tabelle daneben. Am Telefon ist die Gliederung anfangs zugeklappt, jede Zeile zeigt den ganzen Titel und wer
+  zuletzt daran war, und oben stehen flache Kacheln ohne Vorschau. Unterwegs wird nachgelesen, nicht umgebaut: Verschieben und
+  Neues darin sind im Menü der Zeile.
 - **Opportunities** zeigen in Liste und Board den nächsten Schritt: die früheste offene Aufgabe dazu. Fehlt er, fällt das auf.
 - **Ideas** stehen nach der Zahl der verschiedenen Unternehmen, die dahinterstehen.
 - **Income und Expenses:** je eine Liste nach Fälligkeit, Überfälliges zuerst, jede Gruppe mit Summe. Einmaliges und Regelmäßiges unterscheidet ein Reiter, kein
