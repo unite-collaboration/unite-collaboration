@@ -371,6 +371,12 @@
 :root[data-writing] [data-slot="drawer-popup"] {
   transition-property: transform, opacity, filter;
 }
+/* Below 16 px, iOS zooms into the page as soon as somebody writes. Outside of the layers, or `text-sm` would win. */
+@media (pointer: coarse) {
+  :is(input, textarea)[class*="text-sm"] {
+    font-size: max(1rem, 16px);
+  }
+}
 /* The search has a place and a height of its own. */
 :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]):not(:has([cmdk-root])) {
   margin-top: calc(var(--keyboard, 0px) / -2);
@@ -757,10 +763,6 @@
       --size: var(--system-text, 17px);
       --spacing: calc(0.125rem + 2.125px);
       font-size: var(--size);
-    }
-    /* Below 16 px, iOS would zoom into the page as soon as somebody writes. */
-    [data-slot="command-input"] {
-      font-size: max(1rem, 16px);
     }
     /* What a finger can hit is 44 px high, however it looks. Here, so that whatever is placed somewhere stays there. */
     :is([data-slot="button"], [data-slot="select-trigger"], [data-slot="combobox-trigger"]) {
