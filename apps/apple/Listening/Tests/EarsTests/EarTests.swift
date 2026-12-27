@@ -223,6 +223,9 @@ import Testing
     @Test("Without ähm") func fillers() async throws {
       for (text, voice, words) in [
         ("Ähm, wir sollten, ähm, das Angebot heute noch schicken.", "Anna", ["angebot", "schicken"]),
+        ("Wir sollten, äh, das Angebot heute noch schicken.", "Anna", ["angebot", "schicken"]),
+        ("Wir sollten, ehm, das Angebot, öh, heute noch schicken.", "Anna", ["angebot", "schicken"]),
+        ("Ich glaube, em, wir sollten das Angebot heute noch schicken.", "Anna", ["angebot", "schicken"]),
         ("Um, I think we should, uh, send the offer today.", "Samantha", ["send", "offer"]),
       ] {
         let raw = try await Self.ear.text(of: spoken(text, voice))
