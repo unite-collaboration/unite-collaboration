@@ -432,6 +432,9 @@ export const german = {
   "Change your message": "Nachricht ändern",
   "Choose somebody on the left. Only those who take part can read it.":
     "Wähle links jemanden aus. Nur wer beteiligt ist, kann mitlesen.",
+  "No comments yet": "Noch keine Kommentare",
+  "Ask something or note what matters. With @ you bring somebody in.":
+    "Stell eine Frage oder halte fest, was wichtig ist. Mit @ holst du jemanden dazu.",
   "Comment deleted": "Kommentar gelöscht",
   "Comment on the whole record instead": "Stattdessen das Ganze kommentieren",
   "Comment, or @ somebody": "Kommentieren, oder jemanden mit @ erwähnen",

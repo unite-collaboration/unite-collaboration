@@ -184,6 +184,8 @@ export function Page(props: PageProps) {
             "flex w-full flex-1 flex-col gap-6 p-4 pt-2 pb-[max(1rem,var(--bottom))]",
             layout === "narrow" && "mx-auto max-w-3xl",
             layout === "screen" && "min-h-0",
+            // What is below keeps clear of the tabs.
+            panel && "max-lg:pb-4",
           )}
         >
           {entity && <WayHere parents={parents} />}
@@ -193,7 +195,13 @@ export function Page(props: PageProps) {
       {panel && (
         // The line goes from the top to the bottom, however long either side is.
         <div className="w-full shrink-0 border-t lg:w-88 lg:border-t-0 lg:border-l xl:w-[26rem]">
-          <div className="p-4 lg:sticky lg:top-0 lg:h-svh lg:overflow-y-auto lg:pt-[max(1rem,var(--top))] lg:overflow-x-hidden">
+          <div
+            className={cn(
+              "p-4 lg:sticky lg:top-0 lg:h-svh lg:overflow-y-auto lg:pt-[max(1rem,var(--top))] lg:overflow-x-hidden",
+              // Otherwise the foot keeps clear of the tabs.
+              !foot && "max-lg:pb-[calc(var(--bottom)+1rem)]",
+            )}
+          >
             {panel}
           </div>
         </div>

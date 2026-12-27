@@ -2,6 +2,7 @@ import { callsAgent, displayName } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import {
   CheckIcon,
+  MessageCircleIcon,
   MoreHorizontalIcon,
   PencilIcon,
   ReplyIcon,
@@ -30,6 +31,7 @@ import { rememberedActor } from "@/lib/session";
 import { Ago } from "./ago";
 import { CallStatus } from "./call-status";
 import { MentionInput } from "./mention-input";
+import { Nothing } from "./nothing";
 import { Person } from "./presence";
 import { WithMentions } from "./with-mentions";
 
@@ -55,6 +57,11 @@ export function Comments({ targetId, draft, onDraftDone }: CommentsProps) {
 
   return (
     <section aria-label={t("Comments")} className="flex flex-col gap-4">
+      {!threads.length && !draft && (
+        <Nothing icon={MessageCircleIcon} title={t("No comments yet")} className="px-4 py-6">
+          {t("Ask something or note what matters. With @ you bring somebody in.")}
+        </Nothing>
+      )}
       {open.map((thread) => (
         <Thread key={thread.first.id} {...thread} {...actions} />
       ))}
