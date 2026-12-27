@@ -22,12 +22,31 @@ const tell = () => {
   for (const listener of listeners) listener();
 };
 
+/** Longer than anything in `motion.css` that plays when a page opens, and than the browser needs to scroll to where somebody was. */
+const RETURN_MS = 500;
+let returning: ReturnType<typeof setTimeout> | undefined;
+let isByButton = false;
+
+/** Whether somebody comes back with a swipe, which has already shown them the page as it was, see `motion.css`. */
+function setReturning(isReturning: boolean) {
+  clearTimeout(returning);
+  document.documentElement.toggleAttribute("data-returning", isReturning);
+  if (isReturning) returning = setTimeout(() => setReturning(false), RETURN_MS);
+}
+
+function onPopState(event: PopStateEvent) {
+  // The app for iOS opens a page with an event of its own, see `Session.swift`. That page is new.
+  setReturning(event.isTrusted && !isByButton);
+  isByButton = false;
+  tell();
+}
+
 function subscribe(listener: () => void) {
-  if (!listeners.size) addEventListener("popstate", tell);
+  if (!listeners.size) addEventListener("popstate", onPopState);
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
-    if (!listeners.size) removeEventListener("popstate", tell);
+    if (!listeners.size) removeEventListener("popstate", onPopState);
   };
 }
 
@@ -45,6 +64,7 @@ export const useRoute = () => useSyncExternalStore(subscribe, addressNow, () => 
 /** Goes to a page of the app. With `replace`, going back leads to where somebody was before this one. */
 export function navigate(to: string, { replace = false } = {}) {
   const href = withoutHash(to);
+  setReturning(false);
   bar.write(href, !replace && href !== bar.read());
   tell();
 }
@@ -52,6 +72,7 @@ export function navigate(to: string, { replace = false } = {}) {
 /** Goes back to where somebody came from. Says whether there is such a page: a link from outside has none. */
 export function goBack() {
   if (!history.state?.isStep) return false;
+  isByButton = true;
   history.back();
   return true;
 }

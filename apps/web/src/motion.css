@@ -102,6 +102,12 @@
     }
   }
 
+  /* The first line of a page goes below the header of a phone. */
+  header.app-drag::before,
+  header.app-drag::after {
+    transition: opacity 200ms ease-out;
+  }
+
   /* There is something new. */
   @keyframes count-in {
     from {
@@ -110,5 +116,16 @@
   }
   [data-slot="new-count"] {
     animation: count-in 300ms var(--spring);
+  }
+
+  /*
+   * Whoever comes back with a swipe has seen the page as it was under their finger. It stays like that, instead of opening once
+   * more. A duration and not `none`: what is over does not start again when this ends.
+   */
+  :root[data-returning] *,
+  :root[data-returning] *::before,
+  :root[data-returning] *::after {
+    transition-duration: 0s;
+    animation-duration: 0s;
   }
 }

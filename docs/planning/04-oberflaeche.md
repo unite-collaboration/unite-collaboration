@@ -147,6 +147,8 @@ Titel. In Tabellen, auf Karten, in Feldern und im Text.
 Wo jemand danach entscheidet, steht der Stand auch als Wort daneben: bei Verknüpftem und bei dem, was aus einer Aussage wurde. Farbe allein
 genügt nicht.
 
+**Am Telefon** steht über dem Titel klein, was der Eintrag ist, etwa _Aufgaben_ oder _Dokumente › Handbuch_, und führt dorthin. Liegt mehr dazwischen, steht dort nur das Nächste.
+
 **Am Telefon** ist unten immer ein Feld für einen Kommentar. Im Text ruft `@claude` niemanden, deshalb wird dort angeboten, einen Kommentar daraus zu machen.
 
 **Im Text:** `/` und das Plus fügen Neues ein, auch Dateien. `@` erwähnt einen Eintrag oder eine Person. Die Marke zeigt immer den heutigen Titel, bei Aufgaben auch den Status, und verknüpft beide, solange sie im Text steht. Aufklapper und Hinweise

@@ -34,7 +34,10 @@ make something look different only on iOS.
 - Every page is a `Page`: title, way back, `actions` at the top right with the most important one last. On a phone, only the most important action
   has a word, everything else is behind the three dots.
 - The title of a tab is large and shrinks when somebody scrolls. The title of a record moves up into the header.
-- Pages go from edge to edge. Keep clear of the system with `var(--top)` and `var(--bottom)`. Content runs out below the header, without a line.
+- Pages go from edge to edge. Keep clear of the system with `var(--top)` and `var(--bottom)`. Content runs out below the header, without a line:
+  on a phone it is blurred more and more and fades out, as the soft edge of iOS, and only while something is below the header.
+- On a phone, a small line above the title of a record says what it is and leads to its list: _Tasks_, or _Documents › Handbook_ for what is inside
+  of something else. Elsewhere the header says it.
 - `glass` is for what floats above the page (tabs, round buttons in the header of a phone), never for content, cards or the sidebar.
 - Back leads to where somebody came from, with filters and place as they were. The address knows filters, view and open tab.
 
@@ -79,6 +82,7 @@ make something look different only on iOS.
 
 All of it is in `motion.css`. It is subtle and answers somebody:
 
+- Coming back with a swipe shows the page as it was, at once: the finger has already moved it there. Only what opens has a movement.
 - What opens comes from where it was opened, and takes at most a quarter of a second. Something bouncy uses `--spring`.
 - Cards that open have `lifts`: up by one pixel under the mouse, and in a little when pressed. Buttons and tabs give way when pressed.
 - A tick springs, a group unfolds, a new number grows into place. Nothing moves by itself, loops or delays what somebody wants to do.

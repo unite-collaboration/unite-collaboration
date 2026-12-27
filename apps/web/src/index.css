@@ -218,16 +218,47 @@
       }
     }
   }
-  /* No bar with an edge: the page fades out below what floats there. */
-  header.app-drag::before {
+  /*
+   * No bar with an edge, as the soft edge of iOS: what scrolls below the header first gets blurred, a little and then more, and
+   * fades out. Two layers, because one blur is equally strong everywhere. Only there when something is below it.
+   */
+  header.app-drag::before,
+  header.app-drag::after {
     content: "";
     position: absolute;
-    inset: 0 0 -0.75rem;
+    inset: 0 0 -2.5rem;
     z-index: -1;
-    background: linear-gradient(var(--background) calc(100% - 2.25rem), transparent);
-    backdrop-filter: blur(8px);
-    mask-image: linear-gradient(black calc(100% - 1.5rem), transparent);
+    opacity: 0;
     pointer-events: none;
+  }
+  header.app-drag[data-scrolled]::before,
+  header.app-drag[data-scrolled]::after {
+    opacity: 1;
+  }
+  header.app-drag::before {
+    backdrop-filter: blur(2px);
+    mask-image: linear-gradient(black calc(100% - 2rem), transparent);
+  }
+  header.app-drag::after {
+    background: linear-gradient(
+      color-mix(in oklab, var(--background) 94%, transparent) calc(100% - 4.25rem),
+      color-mix(in oklab, var(--background) 82%, transparent) calc(100% - 3.25rem),
+      color-mix(in oklab, var(--background) 54%, transparent) calc(100% - 2.25rem),
+      color-mix(in oklab, var(--background) 22%, transparent) calc(100% - 1.125rem),
+      transparent
+    );
+    backdrop-filter: blur(10px);
+    mask-image: linear-gradient(black calc(100% - 3.5rem), transparent calc(100% - 0.5rem));
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    header.app-drag::before {
+      display: none;
+    }
+    header.app-drag::after {
+      background: linear-gradient(var(--background) calc(100% - 2.5rem), transparent);
+      backdrop-filter: none;
+      mask-image: none;
+    }
   }
 }
 

@@ -10,3 +10,6 @@ function subscribe(listener: () => void) {
 
 /** Whether the title of a page is out of sight, so that the bar above has to say where somebody is. */
 export const useIsScrolled = () => useSyncExternalStore(subscribe, () => scrollY > TITLE);
+
+/** Whether anything of the page is below the header. */
+export const useIsBelowHeader = () => useSyncExternalStore(subscribe, () => scrollY > 2);

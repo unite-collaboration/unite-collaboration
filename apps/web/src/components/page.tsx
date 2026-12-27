@@ -16,7 +16,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Spinner } from "@/components/ui/spinner";
 import { useLoading } from "@/hooks/use-loading";
 import { usePeopleHere } from "@/hooks/use-presence";
-import { useIsScrolled } from "@/hooks/use-scrolled";
+import { useIsBelowHeader, useIsScrolled } from "@/hooks/use-scrolled";
 import { useSync } from "@/hooks/use-sync";
 import { t, translate } from "@/lib/i18n";
 import { isTab, places, tabOf } from "@/lib/navigation";
@@ -75,6 +75,7 @@ export function Page(props: PageProps) {
   // On a phone, where the sidebar would be.
   const above = tabOf(section, id);
   const isScrolled = useIsScrolled();
+  const isBelowHeader = useIsBelowHeader();
   const parent = isTop
     ? undefined
     : (parents.at(-1) ?? { title: places[above].title, href: `/${above}` });
@@ -105,6 +106,7 @@ export function Page(props: PageProps) {
       >
         <header
           data-beside={bar && ""}
+          data-scrolled={isBelowHeader ? "" : undefined}
           className="app-drag sticky top-0 z-10 flex h-[calc(var(--header)+var(--top))] shrink-0 items-center gap-2 px-4 pt-(--top) md:bg-background"
         >
           <div className={cn("hidden items-center gap-2", !bar && "md:flex")}>
@@ -184,6 +186,7 @@ export function Page(props: PageProps) {
             layout === "screen" && "min-h-0",
           )}
         >
+          {entity && <WayHere parents={parents} />}
           {children}
         </div>
       </div>
@@ -199,6 +202,45 @@ export function Page(props: PageProps) {
     </RecordMenuArea>
   );
 }
+
+/**
+ * On a phone, above the title of a record: what it is, and what it is inside of. The bar above has no room for it. Of many
+ * documents around it, only the closest is named, so that it stays one line.
+ */
+function WayHere({ parents: [list, ...around] }: { parents: Crumb[] }) {
+  const closest = around.at(-1);
+  if (!list) return null;
+  return (
+    <Breadcrumb className="-mt-2 -mb-6 md:hidden">
+      <BreadcrumbList className="flex-nowrap gap-1 text-xs">
+        <WayPart {...list} className="shrink-0" />
+        {around.length > 1 && (
+          <>
+            <BreadcrumbSeparator className="mt-4" />
+            <li aria-hidden="true" className="mt-4">
+              …
+            </li>
+          </>
+        )}
+        {closest && (
+          <>
+            <BreadcrumbSeparator className="mt-4" />
+            <WayPart {...closest} className="min-w-0" />
+          </>
+        )}
+      </BreadcrumbList>
+    </Breadcrumb>
+  );
+}
+
+/** Small, and still large enough for a finger. */
+const WayPart = ({ title, href, className }: Crumb & { className: string }) => (
+  <BreadcrumbItem className={className}>
+    <BreadcrumbLink href={href} className="relative flex h-11 items-center pt-4">
+      <span className="truncate">{title}</span>
+    </BreadcrumbLink>
+  </BreadcrumbItem>
+);
 
 /** Always at the very left, next to what it folds away. */
 const FoldSidebar = () => (
