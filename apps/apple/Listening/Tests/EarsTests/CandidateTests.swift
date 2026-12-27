@@ -63,7 +63,7 @@ import Testing
       var person = turn < count ? turn : random.next(count)
       if person == last { person = (person + 1) % count }
       last = person
-      let speech = speeches[group[person]]![turn + number]
+      let speech = speeches[group[person]]![(turn + number) % speeches[group[person]]!.count]
       let sound = try speech.samples()
       let start = max(0, end + (turn == 0 ? 0 : (random.next(11) - 3) * soundRate / 10))
       end = start + sound.count
@@ -100,7 +100,8 @@ import Testing
     return (room, others)
   }
 
-  enum Model: String, CaseIterable { case ultra, fluid, nanoClean, nanoVerbatim, nanoCleanAnyLanguage }
+  enum Model: String, CaseIterable { case ultra, ultraApart, nanoPause, nanoPause30 }
+  static let chosen = Model.allCases.filter { $0.rawValue == ProcessInfo.processInfo.environment["MODEL"] }
 
   static let nano = Task {
     let repo = Repo.cohereTranscribe2NanoCoreml
@@ -122,20 +123,20 @@ import Testing
 
   static func hear(_ samples: [Float], _ model: Model) async throws -> CoherePipeline.TranscriptionResult {
     try await CoherePipeline().transcribeLong(
-      audio: samples, models: try await nano.value, language: model == .nanoCleanAnyLanguage ? nil : .german,
-      transcriptMode: model == .nanoVerbatim ? .verbatim : .clean, skipSilentWindows: true)
+      audio: samples, models: try await nano.value, language: .german, transcriptMode: .clean,
+      chunking: model == .nanoPause ? .pauseAligned() : .pauseAligned(maxSeconds: 32, searchSeconds: 10), skipSilentWindows: true)
   }
 
   static func ear(_ model: Model) async throws -> Ear {
-    if model == .ultra { return Ear() }
-    if model == .fluid { return Ear(speech: try await fluid.value) }
-    return Ear { url in
+    if model == .ultra { return Ear(tellsApart: false) }
+    if model == .ultraApart { return Ear() }
+    return Ear(instead: { url in
       let result = try await hear(try Sounds.read(url), model)
       if result.cappedWindows > 0 || result.alignmentError != nil {
         print("▸   capped \(result.cappedWindows), \(result.alignmentError ?? "")")
       }
       return (result.wordTimings ?? []).map { Word($0.word, $0.startTime, $0.endTime) }
-    }
+    }, tellsApart: false)
   }
 
   @Test("Loads them") func loads() async throws {
@@ -149,10 +150,10 @@ import Testing
     #expect(Self.people.count == 30)
   }
 
-  @Test("Meetings", arguments: Model.allCases) func meetings(model: Model) async throws {
+  @Test("Meetings", arguments: Model.chosen) func meetings(model: Model) async throws {
     let ear = try await Self.ear(model)
     for scene in Scene.allCases {
-      for number in 0..<3 {
+      for number in 3..<8 {
         let (room, others) = try Self.stage(scene, number)
         let folder = EarTests.folder.appending(path: "\(scene.rawValue)-\(number)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -205,7 +206,6 @@ import Testing
     let voices = lines.filter { $0.contains("de_DE") }.map { $0.components(separatedBy: "  ")[0].replacing(" de_DE", with: "") }
     print("▸ voices: \(voices)")
     let ultra = Ear()
-    let fluid = try await Self.ear(.fluid)
     for voice in voices.prefix(4) {
       for text in Self.sentences {
         let url = EarTests.folder.appending(path: "\(UUID().uuidString).aiff")
@@ -219,8 +219,7 @@ import Testing
         for model in Model.allCases {
           let heard =
             switch model {
-            case .ultra: try await ultra.text(of: samples)
-            case .fluid: try await fluid.text(of: samples)
+            case .ultra, .ultraApart: try await ultra.text(of: samples)
             default: try await Self.hear(samples, model).text
             }
           try Self.write([

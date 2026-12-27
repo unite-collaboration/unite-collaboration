@@ -112,4 +112,78 @@ public struct Speaking: Sendable {
     }
     return result
   }
+
+  // MARK: Two people taken for one
+
+  /// What one voice said in short pieces, each long enough to hear who it is, and none much longer: somebody else may go on
+  /// without a pause.
+  public static func pieces(_ spans: [Span], voice: Int) -> [Range<Double>] {
+    merged(spans.filter { $0.voice == voice }).flatMap { span -> [Range<Double>] in
+      let count = max(1, Int(((span.upperBound - span.lowerBound) / 3).rounded(.up)))
+      let length = (span.upperBound - span.lowerBound) / Double(count)
+      return (0..<count).map { span.lowerBound + Double($0) * length..<span.lowerBound + Double($0 + 1) * length }
+    }
+  }
+
+  /// Those of them that say most about whether it is one person: nobody else speaks, and they come from the whole meeting.
+  public static func telling(_ pieces: [Range<Double>], besides spans: [Span], voice: Int, most: Int = 40) -> [Range<Double>] {
+    let others = merged(spans.filter { $0.voice != voice })
+    let good = pieces.filter { piece in
+      piece.upperBound - piece.lowerBound >= 1.5
+        && !others.contains { $0.lowerBound < piece.upperBound && $0.upperBound > piece.lowerBound }
+    }
+    guard good.count > most else { return good }
+    return (0..<most).map { good[$0 * good.count / most] }
+  }
+
+  /// Less alike than this are two people, each heard for a while. One person sounds more like themselves, even far away.
+  static let strange = 0.45
+  /// More alike than this is somebody who was heard already.
+  public static let familiar = 0.6
+
+  /// What the people sound like who hide behind one voice, the one heard longest first. A single one if it is only one person.
+  public static func people(_ prints: [Voiceprint]) -> [Voiceprint] {
+    var groups = prints.filter { !$0.values.isEmpty }
+    while groups.count > 1 {
+      var best = (likeness: -2.0, a: 0, b: 1)
+      for a in groups.indices {
+        for b in (a + 1)..<groups.count {
+          let likeness = groups[a].likeness(to: groups[b])
+          if likeness > best.likeness { best = (likeness, a, b) }
+        }
+      }
+      guard best.likeness >= strange, let both = Voiceprint.average([groups[best.a], groups[best.b]]) else { break }
+      groups[best.a] = both
+      groups.remove(at: best.b)
+    }
+    groups.sort { $0.seconds > $1.seconds }
+    // A cough or a laugh sounds like nobody.
+    return Array(groups.prefix(1)) + groups.dropFirst().filter { $0.seconds >= 4 }
+  }
+
+  /// Gives each piece of a voice to the person it sounds like. What is too short to tell belongs to whoever spoke next to it.
+  public static func apart(
+    _ spans: [Span], voice: Int, pieces: [(range: Range<Double>, print: Voiceprint?)], people: [(voice: Int, print: Voiceprint)]
+  ) -> [Span] {
+    let who = pieces.map { piece in
+      piece.print.flatMap { print in people.max { $0.print.likeness(to: print) < $1.print.likeness(to: print) }?.voice }
+    }
+    var result = spans.filter { $0.voice != voice }
+    for (index, piece) in pieces.enumerated() {
+      let near = who.indices.filter { who[$0] != nil }.min {
+        distance(pieces[$0].range, piece.range) < distance(pieces[$1].range, piece.range)
+      }
+      let owner = who[index] ?? near.flatMap { who[$0] } ?? voice
+      if let last = result.last, last.voice == owner, last.end == piece.range.lowerBound {
+        result[result.count - 1].end = piece.range.upperBound
+      } else {
+        result.append(Span(voice: owner, start: piece.range.lowerBound, end: piece.range.upperBound))
+      }
+    }
+    return result.sorted { ($0.start, $0.voice) < ($1.start, $1.voice) }
+  }
+
+  private static func distance(_ a: Range<Double>, _ b: Range<Double>) -> Double {
+    max(0, a.lowerBound - b.upperBound, b.lowerBound - a.upperBound)
+  }
 }

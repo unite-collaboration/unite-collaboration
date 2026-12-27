@@ -16,6 +16,7 @@ public actor Ear: Listener, Writer {
   /// Another model that writes down what was said, to compare it.
   private var instead: (@Sendable (URL) async throws -> [Word])?
   private let other: AsrManager?
+  private let tellsApart: Bool
   private var speech: AsrManager?
   private var letGo: Task<Void, Never>?
   private let log = Logger(subsystem: "unite", category: "ear")
@@ -25,10 +26,12 @@ public actor Ear: Listener, Writer {
     onBroken = { Task { @MainActor in models.broken() } }
     instead = nil
     other = nil
+    tellsApart = true
   }
 
   /// For the tests, which load them by themselves.
-  init(instead: (@Sendable (URL) async throws -> [Word])? = nil, speech: AsrManager? = nil) {
+  init(instead: (@Sendable (URL) async throws -> [Word])? = nil, speech: AsrManager? = nil, tellsApart: Bool = true) {
+    self.tellsApart = tellsApart
     isReady = { true }
     onBroken = {}
     self.instead = instead
@@ -163,6 +166,48 @@ public actor Ear: Listener, Writer {
       let values = try await fingerprints.value.embedSpans(audioSource: sound, spans: pieces)
       return Voiceprint.average(zip(values, pieces).map { Voiceprint($0, seconds: $1.upperBound - $1.lowerBound) })
     }
+    func each(_ pieces: [Range<Double>]) async throws -> [Voiceprint?] {
+      let clear = pieces.map { $0.clamped(to: 0..<end) }
+      let good = clear.indices.filter { clear[$0].upperBound - clear[$0].lowerBound > 0.8 }
+      guard !good.isEmpty else { return pieces.map { _ in nil } }
+      let values = try await fingerprints.value.embedSpans(audioSource: sound, spans: good.map { clear[$0] })
+      var result = [Voiceprint?](repeating: nil, count: pieces.count)
+      for (index, value) in zip(good, values) {
+        result[index] = Voiceprint(value, seconds: clear[index].upperBound - clear[index].lowerBound)
+      }
+      return result
+    }
+
+    // At times, two people who take turns are one voice for the model that hears who speaks when.
+    var spans = spans
+    var next = (spans.map(\.voice).max() ?? 0) + 1
+    for voice in Set(spans.map(\.voice)).sorted() {
+      try Task.checkCancellation()
+      let pieces = Speaking.pieces(spans, voice: voice)
+      let telling = Speaking.telling(pieces, besides: spans, voice: voice)
+      let people = Speaking.people(try await each(telling).compactMap { $0 })
+      guard people.count > 1, tellsApart else { continue }
+      Swift.print("▸   apart: \(people.map(\.seconds))")
+      var known: [Int: Voiceprint] = [:]
+      for other in Set(spans.map(\.voice)) where other != voice {
+        known[other] = try await print(Speaking.alone(spans, voice: other))
+      }
+      var names: [(voice: Int, print: Voiceprint)] = []
+      for (index, person) in people.enumerated() {
+        let match = known.map { ($0.key, $0.value.likeness(to: person)) }.max { $0.1 < $1.1 }
+        if index == 0 {
+          names.append((voice, person))
+        } else if let match, match.1 >= Speaking.familiar {
+          names.append((match.0, person))
+        } else {
+          names.append((next, person))
+          next += 1
+        }
+      }
+      let all = try await each(pieces)
+      spans = Speaking.apart(spans, voice: voice, pieces: Array(zip(pieces, all)), people: names)
+    }
+
     var prints: [Int: Voiceprint] = [:]
     for voice in Set(spans.map(\.voice)) { prints[voice] = try await print(Speaking.alone(spans, voice: voice)) }
     let same = Speaking.same(prints)
