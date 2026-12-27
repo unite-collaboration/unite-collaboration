@@ -24,6 +24,15 @@ import Testing
     #expect(Studio.link(to: "", of: account).flatMap(DeepLink.init)?.page == "/meetings")
   }
 
+  #if os(iOS)
+    /// Without it, the lock screen and the Dynamic Island are empty, and nothing else says so.
+    @Test func bringsItsWidgets() throws {
+      let folder = try #require(Bundle.main.builtInPlugInsURL)
+      let widgets = try #require(Bundle(url: folder.appending(path: "UniteWidgets.appex")))
+      #expect(widgets.bundleIdentifier == Bundle.main.bundleIdentifier.map { "\($0).widgets" })
+    }
+  #endif
+
   #if os(macOS)
     @Test func keepsTheShortcut() throws {
       let name = "tests-\(UUID().uuidString)"
