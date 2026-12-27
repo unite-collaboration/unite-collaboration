@@ -225,7 +225,6 @@ export const german = {
   Move: "Verschieben",
   "Move {name}": "{name} verschieben",
   New: "Neu",
-  "New document inside {title}": "Neues Dokument in {title}",
   Open: "Öffnen",
   "Open {title}": "{title} öffnen",
   "Open again": "Wieder öffnen",

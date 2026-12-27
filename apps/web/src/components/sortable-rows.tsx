@@ -7,10 +7,10 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVerticalIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
-import { useAnnouncements, useDragSensors } from "@/hooks/use-drag";
+import { holdClicks, useAnnouncements, useDragSensors } from "@/hooks/use-drag";
 import { opensLink } from "@/lib/click";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -54,6 +54,14 @@ export function SortableRows({
   onDrop,
   children,
 }: SortableRowsProps) {
+  const letClicksGo = useRef<() => void>(undefined);
+  const finish = () => {
+    letClicksGo.current?.();
+    letClicksGo.current = undefined;
+    onDrag?.(undefined);
+  };
+  // If the rows go away while one of them is moved.
+  useEffect(() => () => letClicksGo.current?.(), []);
   const read = ({ active, over, delta }: DragMoveEvent): Drop | undefined =>
     over
       ? {
@@ -67,15 +75,17 @@ export function SortableRows({
       sensors={useDragSensors(hasLevels ? withLevels : sortableKeyboardCoordinates)}
       collisionDetection={closestCenter}
       accessibility={useAnnouncements()}
-      onDragStart={({ active }) =>
-        onDrag?.({ id: String(active.id), overId: String(active.id), steps: 0 })
-      }
+      onDragStart={({ active, activatorEvent }) => {
+        // Where all of a row moves it, letting go would open it. Not with the keyboard, which sends no click.
+        if (!(activatorEvent instanceof KeyboardEvent)) letClicksGo.current = holdClicks();
+        onDrag?.({ id: String(active.id), overId: String(active.id), steps: 0 });
+      }}
       onDragMove={(event) => onDrag?.(read(event))}
-      onDragCancel={() => onDrag?.(undefined)}
+      onDragCancel={finish}
       onDragEnd={(event) => {
         const drop = read(event);
         if (drop && (drop.id !== drop.overId || drop.steps)) onDrop(drop);
-        onDrag?.(undefined);
+        finish();
       }}
     >
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>

@@ -3,7 +3,7 @@ import type { LocalEntity } from "@unite/sync";
 import { SearchIcon, SearchXIcon } from "lucide-react";
 import { useMemo } from "react";
 import { CreateButton } from "@/components/create-record";
-import { DocumentRows } from "@/components/document-rows";
+import { DocumentList } from "@/components/document-list";
 import { DocumentTable } from "@/components/document-table";
 import { FilterField, FilterMenu, SortField } from "@/components/filter-menu";
 import { ChoiceFilter } from "@/components/filter-select";
@@ -188,7 +188,7 @@ interface DocumentsProps {
 /** What somebody wants to have at hand, and below it everything where it belongs. */
 function Documents({ entities, isFound, ...props }: DocumentsProps) {
   // The order by hand is only there when everything is.
-  if (isFound) return <DocumentRows documents={entities} search={props.search} isFound />;
+  if (isFound) return <DocumentList documents={entities} search={props.search} isFound />;
   return (
     <>
       <RecentDocuments documents={entities} />

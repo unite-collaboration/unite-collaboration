@@ -14,7 +14,6 @@ import { Ago } from "./ago";
 import { DocumentIcon } from "./document-icon";
 import { useOutline, Visitors } from "./presence";
 import { RecordTitle } from "./record-badge";
-import { PersonOf } from "./value";
 
 const MAX_CARDS = 4;
 /** With only a few documents, those that were used last are in sight anyway. */
@@ -118,7 +117,7 @@ function Tile({ document, hasStar }: { document: LocalEntity; hasStar: boolean }
 }
 
 function DocumentCard({ document }: { document: LocalEntity }) {
-  const { id, updatedAt, updatedBy } = document;
+  const { id, updatedAt } = document;
   const lines = usePreview("document", id);
   return (
     <a
@@ -138,10 +137,7 @@ function DocumentCard({ document }: { document: LocalEntity }) {
           </span>
           <Visitors id={id} />
         </span>
-        <span className="flex items-center gap-1.5 text-muted-foreground text-xs">
-          <PersonOf id={updatedBy} />
-          <Ago at={updatedAt} className="truncate" />
-        </span>
+        <Ago at={updatedAt} className="truncate text-muted-foreground text-xs" />
       </span>
     </a>
   );

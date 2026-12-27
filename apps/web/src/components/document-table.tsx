@@ -4,7 +4,7 @@ import type { LocalEntity } from "@unite/sync";
 import { useState } from "react";
 import { unfoldedRows, useFolded } from "@/hooks/use-folded";
 import { useClient } from "@/hooks/use-sync";
-import { DocumentRows } from "./document-rows";
+import { DocumentList } from "./document-list";
 import { type Drop, SortableRows } from "./sortable-rows";
 
 interface DocumentTableProps {
@@ -89,7 +89,7 @@ export function DocumentTable({ entities, depths, search }: DocumentTableProps) 
       onDrag={setDrag}
       onDrop={(target) => void drop(target)}
     >
-      <DocumentRows
+      <DocumentList
         documents={rows.flatMap(({ id }) => byId.get(id) ?? [])}
         depths={depthOf}
         inside={inside}

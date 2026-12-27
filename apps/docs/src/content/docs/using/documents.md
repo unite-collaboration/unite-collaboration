@@ -35,7 +35,8 @@ Choose a member instead, and they find it in their inbox.
 ## Find your way
 
 The list begins with what was edited last, with the beginning of each text. Below it is the outline of all
-documents: fold what you do not need, and see who was there last. _Table_ shows the project, company and
+documents: fold what you do not need, drag a row to put it elsewhere, and find everything else in its menu,
+with a right click. _Table_ shows the project, company and
 contact of each document, and lets you change them.
 
 To have a document at hand, choose _Add to favorites_ in its menu. Your favorites are above the list on all your devices, and only you
