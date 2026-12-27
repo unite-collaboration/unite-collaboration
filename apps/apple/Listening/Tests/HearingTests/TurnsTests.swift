@@ -21,6 +21,28 @@ private func meeting(_ parts: [(voice: Int, text: String)], gap: Double = 0.3) -
 private func said(_ lines: [Line]) -> [String] { lines.map { "\($0.voice.number) \($0.text)" } }
 
 @Suite("Turns") struct TurnsTests {
+  @Test("A word does not last until the next one, minutes later")
+  func trimmed() {
+    let words = Turns.trimmed([Word("eins.", 0, 9), Word("zwei", 9, 9.4), Word("1984", 10, 11.9)])
+    #expect(words.map(\.start) == [0, 9, 10])
+    #expect(abs(words[0].end - 1) < 0.001)
+    #expect(words[1].end == 9.4 && words[2].end == 11.9)
+  }
+
+  @Test("An answer from the other side comes between question and thanks")
+  func answered() {
+    let asks = [Word("Passt", 0, 0.4), Word("das?", 0.4, 0.8), Word("Gut.", 2.0, 2.3), Word("Dann", 2.4, 2.6), Word("los.", 2.6, 2.9)]
+    let answer = [Word("Ja.", 1.2, 1.5)]
+    let spans = [Span(voice: 0, start: 0, end: 3)]
+    #expect(Turns.lines(of: asks, spoken: spans, in: .room).count == 1)
+    let room = Turns.lines(of: asks, spoken: spans, in: .room, between: answer)
+    let all = Turns.merge([room, Turns.lines(of: answer, spoken: spans, in: .others, between: asks)])
+    #expect(all.map(\.text) == ["Passt das?", "Ja.", "Gut. Dann los."])
+    // Whoever only says yes meanwhile takes nothing apart.
+    let meanwhile = [Word("Ja.", 0.5, 0.7)]
+    #expect(Turns.lines(of: asks, spoken: spans, in: .room, between: meanwhile).count == 1)
+  }
+
   @Test("One line for each time somebody speaks")
   func simple() {
     let (words, spans) = meeting([(0, "Hallo zusammen."), (1, "Hallo Anna, wie geht es?"), (0, "Gut.")])

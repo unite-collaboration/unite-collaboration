@@ -4,11 +4,30 @@ import Foundation
 public enum Turns {
   /// Longer than that, a pause begins something new.
   static let pause = 2.0
+  /// Nobody answers within less.
+  static let shortPause = 0.4
   /// From here on, a line ends with the next sentence, so that a time in the transcript leads close to the place.
   static let enough = 320
   static let most = 900
 
-  public static func lines(of words: [Word], spoken spans: [Span], in track: Track) -> [Line] {
+  /// The model lets the last word before a silence go on until the next one, and then nobody seems to have made a pause.
+  public static func trimmed(_ words: [Word]) -> [Word] {
+    words.map { word in
+      // A number is written with few signs and spoken with many.
+      let length = word.text.reduce(0.5) { $0 + ($1.isNumber ? 0.4 : 0.1) }
+      return Word(word.text, word.start, min(word.end, word.start + length))
+    }
+  }
+
+  /// - Parameter others: what was said on the other side of an online meeting. An answer from there comes between two sentences,
+  /// also if the pause for it was short.
+  public static func lines(of words: [Word], spoken spans: [Span], in track: Track, between others: [Word] = []) -> [Line] {
+    let answers = others.map { ($0.start + $0.end) / 2 }.sorted()
+    var next = 0
+    func isAnswered(from: Double, to: Double) -> Bool {
+      while next < answers.count, answers[next] < from { next += 1 }
+      return next < answers.count && answers[next] < to
+    }
     let voices = smoothed(speakers(of: words, spans: spans), words)
     var lines: [Line] = []
     var group: [Word] = []
@@ -29,7 +48,8 @@ public enum Turns {
     for (word, speaker) in zip(words, voices) {
       if let last = group.last {
         let isLong = length > most || (length > enough && last.endsSentence)
-        if speaker != voice || word.start - last.end > pause || isLong {
+        let isAnswered = word.start - last.end > shortPause && isAnswered(from: last.end, to: word.start)
+        if speaker != voice || word.start - last.end > pause || isAnswered || isLong {
           finish()
           length = 0
         }

@@ -93,7 +93,8 @@ public actor Ear: Listener, Writer {
       for track in Track.allCases {
         guard let said = words[track], let who = spans[track] else { continue }
         let (merged, prints) = try await self.voices(who, in: sounds[track]!, fingerprints)
-        lines[track] = Turns.lines(of: said, spoken: merged, in: track)
+        let others = words.filter { $0.key != track }.flatMap(\.value)
+        lines[track] = Turns.lines(of: said, spoken: merged, in: track, between: others)
         for (voice, print) in prints {
           voices.append(.init(key: VoiceKey(track, voice), print: print, seconds: print?.seconds ?? 0))
         }
@@ -124,7 +125,7 @@ public actor Ear: Listener, Writer {
       } else {
         try await speech.transcribeDiskBacked(url, decoderState: &state)
       }
-    return buildWordTimings(from: result.tokenTimings ?? []).map { Word($0.word, $0.startTime, $0.endTime) }
+    return Turns.trimmed(buildWordTimings(from: result.tokenTimings ?? []).map { Word($0.word, $0.startTime, $0.endTime) })
   }
 
   private func speakers(in url: URL, _ models: Nemotron3Models) async throws -> [Span] {
