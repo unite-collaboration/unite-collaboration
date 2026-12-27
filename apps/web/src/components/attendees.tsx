@@ -1,21 +1,15 @@
 import { type Actor, displayName } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
-import { ContactIcon, PlusIcon, UserIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ContactIcon, PlusIcon } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Command,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useSync } from "@/hooks/use-sync";
+import { useClient, useSync } from "@/hooks/use-sync";
 import { language, t } from "@/lib/i18n";
 import { hrefOf, titleOf } from "@/lib/links";
 import { rememberedActor } from "@/lib/session";
 import { Chip } from "./chip";
+import { PeopleCommand } from "./people-command";
 import { Person } from "./presence";
 import { Section } from "./section";
 import { Sideways } from "./sideways";
@@ -106,20 +100,11 @@ interface AddAttendeeProps {
 
 /** Looks like one more of them. It stays open, because there is rarely only one to add. */
 function AddAttendee({ meetingId, attendees }: AddAttendeeProps) {
-  const client = useSync();
-  const [text, setText] = useState("");
-  const { actors } = client;
+  const client = useClient();
   const taken = new Set(attendees.flatMap(({ data }) => [data.actorId, data.contactId]));
-  const members = actors.filter(({ id, disabled }) => !disabled && !taken.has(id));
-  const contacts = client.list("contact").filter(({ id }) => !taken.has(id));
-
-  function add(who: { actorId: string } | { contactId: string } | { name: string }) {
-    void client.create("attendee", { meetingId, ...who });
-    setText("");
-  }
 
   return (
-    <Popover onOpenChange={(open) => !open && setText("")}>
+    <Popover>
       <PopoverTrigger
         render={
           <Button
@@ -133,61 +118,11 @@ function AddAttendee({ meetingId, attendees }: AddAttendeeProps) {
         {t("Add")}
       </PopoverTrigger>
       <PopoverContent align="start" aria-label={t("Add an attendee")} className="p-0">
-        <Command>
-          <CommandInput
-            placeholder={t("Name")}
-            aria-label={t("Choose a member or a contact, or write a name.")}
-            value={text}
-            onValueChange={setText}
-          />
-          <CommandList>
-            {members.length > 0 && (
-              <CommandGroup heading={t("Members")}>
-                {members.map((actor) => (
-                  <CommandItem
-                    key={actor.id}
-                    value={actor.id}
-                    keywords={[actor.name]}
-                    onSelect={() => add({ actorId: actor.id })}
-                  >
-                    <Person actor={actor} />
-                    <span className="truncate">{displayName(actor, actors, language)}</span>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            )}
-            {contacts.length > 0 && (
-              <CommandGroup heading={t("Contacts")}>
-                {contacts.map(({ id, data }) => (
-                  <CommandItem
-                    key={id}
-                    value={id}
-                    keywords={[data.name]}
-                    onSelect={() => add({ contactId: id })}
-                  >
-                    <ContactIcon className="text-muted-foreground" />
-                    <span className="truncate">{data.name}</span>
-                    <span className="truncate text-muted-foreground text-xs">
-                      {titleOf(client.get(data.companyId ?? ""))}
-                    </span>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            )}
-            {text.trim() && (
-              <CommandGroup heading={t("Somebody else")} forceMount>
-                <CommandItem
-                  forceMount
-                  value="just-a-name"
-                  onSelect={() => add({ name: text.trim().slice(0, 500) })}
-                >
-                  <UserIcon className="text-muted-foreground" />
-                  {t("Add “{name}”", { name: text.trim() })}
-                </CommandItem>
-              </CommandGroup>
-            )}
-          </CommandList>
-        </Command>
+        <PeopleCommand
+          taken={taken}
+          onChoose={(who) => void client.create("attendee", { meetingId, ...who })}
+          nameLabel={(name) => t("Add “{name}”", { name })}
+        />
       </PopoverContent>
     </Popover>
   );

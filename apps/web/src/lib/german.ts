@@ -833,7 +833,6 @@ export const german = {
   Amber: "Gelb",
   "Turn it into a project or a task.": "Mach ein Projekt oder eine Aufgabe daraus.",
   "Another emoji": "Anderes Emoji",
-  "Another name": "Anderer Name",
   Area: "Bereich",
   "Ask again": "Nachhaken",
   "Another day…": "Anderer Tag …",
@@ -972,8 +971,6 @@ export const german = {
   "Which need it meets": "Welchen Bedarf sie trifft",
   "Who does it?": "Wer macht das?",
   "Who has a say": "Wer mitredet",
-  "Who is that? It applies to everything they said.":
-    "Wer ist das? Gilt für alles, was die Person gesagt hat.",
   "Who speaks": "Wer spricht",
   "Who decides, supports or objects.": "Wer entscheidet, unterstützt oder dagegen ist.",
   "Why now": "Warum jetzt",
@@ -987,6 +984,71 @@ export const german = {
   "{n} utterance": "{n} Beitrag",
   "{n} utterances": "{n} Beiträge",
   "“{title}” is won": "„{title}“ ist gewonnen",
+
+  // Recording meetings and dictating, only in the app
+  Record: "Aufnehmen",
+  "Record more": "Weiter aufnehmen",
+  Recording: "Aufnahme",
+  "Only if everybody agrees. The sound stays on this device.":
+    "Nur, wenn alle einverstanden sind. Der Ton bleibt auf diesem Gerät.",
+  "One moment…": "Einen Moment …",
+  "Paused during the call": "Während des Anrufs pausiert",
+  Pause: "Pause",
+  "Pause the recording": "Aufnahme pausieren",
+  "Go on": "Weiter",
+  "Go on recording": "Aufnahme fortsetzen",
+  End: "Beenden",
+  "End the recording": "Aufnahme beenden",
+  "Allow it": "Erlauben",
+  "unite may not use the microphone.": "unite darf das Mikrofon nicht verwenden.",
+  "There is no microphone.": "Es gibt kein Mikrofon.",
+  "There is not enough space on this device.": "Auf diesem Gerät ist zu wenig Platz.",
+  "The recording could not be turned into a transcript.":
+    "Aus der Aufnahme konnte kein Transkript werden.",
+  "Another meeting is being recorded.": "Es wird schon ein anderes Meeting aufgenommen.",
+  "unite hears only you. It may not listen to what the others say.":
+    "unite hört nur dich und darf nicht mithören, was die anderen sagen.",
+  "The transcript follows as soon as the speech model is here.":
+    "Das Transkript folgt, sobald das Sprachmodell da ist.",
+  "The transcript is being written…": "Das Transkript wird geschrieben …",
+  "The transcript is ready": "Das Transkript ist fertig",
+  "Nobody could be heard in the recording.": "In der Aufnahme war niemand zu hören.",
+  "{percent} % loaded": "{percent} % geladen",
+  "Load now": "Jetzt laden",
+  "Person {number}": "Person {number}",
+  "Who is that?": "Wer ist das?",
+  "Call them “{name}”": "„{name}“ nennen",
+  "Applies to everything they said.": "Gilt für alles, was diese Person gesagt hat.",
+  "Applies to everything they said. This device recognizes the voice next time.":
+    "Gilt für alles, was diese Person gesagt hat. Dieses Gerät erkennt die Stimme beim nächsten Mal.",
+  "Speech model": "Sprachmodell",
+  "Understands 25 languages on this device. Nothing is sent anywhere.":
+    "Versteht 25 Sprachen auf diesem Gerät. Nichts davon wird verschickt.",
+  "This device cannot turn speech into text.": "Dieses Gerät kann Sprache nicht in Text umwandeln.",
+  Ready: "Bereit",
+  "Loading. You can record already.": "Lädt. Aufnehmen kannst du schon.",
+  "Loads with Wi-Fi, about 800 MB.": "Lädt im WLAN, etwa 800 MB.",
+  "Could not be loaded.": "Konnte nicht geladen werden.",
+  Voices: "Stimmen",
+  "Whoever you name in a transcript is recognized next time.":
+    "Wen du in einem Transkript benennst, den erkennt unite beim nächsten Mal.",
+  "Recognize voices": "Stimmen erkennen",
+  "Ask people first. Turning it off deletes all voices from this device.":
+    "Frag die Leute vorher. Ausschalten löscht alle Stimmen von diesem Gerät.",
+  "Named on {day}": "Benannt am {day}",
+  "Forget the voice of {name}": "Stimme von {name} vergessen",
+  Dictation: "Diktieren",
+  "Speak instead of typing, in every app on this Mac.":
+    "Sprechen statt tippen, in jeder App auf diesem Mac.",
+  "Dictate with a shortcut": "Mit einem Kurzbefehl diktieren",
+  "Press once to begin and once to end, or hold it while you speak.":
+    "Einmal drücken zum Starten und einmal zum Beenden, oder beim Sprechen halten.",
+  "Without permission to type, the text is only in the clipboard.":
+    "Ohne Erlaubnis zum Tippen ist der Text nur in der Zwischenablage.",
+  Shortcut: "Kurzbefehl",
+  "Together with ⌃, ⌥ or ⌘. Esc cancels.": "Zusammen mit ⌃, ⌥ oder ⌘. Esc bricht ab.",
+  "Press the keys…": "Tasten drücken …",
+  "Another app uses this shortcut already.": "Diesen Kurzbefehl verwendet schon eine andere App.",
 
   // Moving things with the keyboard
   "At {name}.": "Bei {name}.",

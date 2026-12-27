@@ -96,9 +96,13 @@ public enum ModelState: Codable, Equatable, Sendable {
     var lines: [Said]
   }
 
-  struct KnownVoice: Encodable {
-    var person: Person
-    var lastHeard: Date
+  struct Known: Encodable {
+    struct Voice: Encodable {
+      var person: Person
+      var lastHeard: Date
+    }
+    var isOn: Bool
+    var voices: [Voice]
   }
 
   public let recorder: Recorder
@@ -108,7 +112,8 @@ public enum ModelState: Codable, Equatable, Sendable {
   public var dictation: () -> DictationState? = { nil }
   /// `false` if another app already has this one.
   public var changeDictation: (_ isOn: Bool, _ hotkey: Hotkey) -> Bool = { _, _ in false }
-  public var allowDictation: () -> Void = {}
+  /// Opens where the system asks for a permission: `microphone`, `system` for what other apps play, or `typing`.
+  public var openSettings: (_ about: String) -> Void = { _ in }
 
   public init(recorder: Recorder, voices: VoiceStore) {
     self.recorder = recorder
@@ -201,9 +206,15 @@ public enum ModelState: Codable, Equatable, Sendable {
       guard let meeting = request.meetingId else { return nil }
       _ = try? voices.change(account) { $0.forget(meeting: meeting) }
     case "voices":
+      let book = voices.book(of: account)
       return Self.json(
-        voices.book(of: account).known.map { KnownVoice(person: $0.person, lastHeard: $0.lastHeard) }
-          .sorted { $0.person.name.localizedStandardCompare($1.person.name) == .orderedAscending })
+        Known(
+          isOn: book.isOn,
+          voices: book.known.map { .init(person: $0.person, lastHeard: $0.lastHeard) }
+            .sorted { $0.person.name.localizedStandardCompare($1.person.name) == .orderedAscending }))
+    case "recognize":
+      guard let isOn = request.isOn else { return nil }
+      _ = try? voices.change(account) { $0.turn(on: isOn) }
     case "forgetVoice":
       guard let person = request.person else { return nil }
       _ = try? voices.change(account) { $0.forget(person) }
@@ -216,7 +227,7 @@ public enum ModelState: Codable, Equatable, Sendable {
       let hotkey = request.hotkey ?? now.hotkey
       guard hotkey.isPossible else { return "false" }
       return changeDictation(request.isOn ?? now.isOn, hotkey) ? "true" : "false"
-    case "allowDictation": allowDictation()
+    case "settings": openSettings(request.label ?? "microphone")
     default: return nil
     }
     return "true"

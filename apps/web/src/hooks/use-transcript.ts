@@ -2,6 +2,7 @@ import { readUtterance, UTTERANCES, type Utterance } from "@unite/contracts";
 import type { Body } from "@unite/sync";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Map as YMap } from "yjs";
+import { askRecorder } from "@/lib/recorder";
 import { leaveField, useList, useSync } from "./use-sync";
 
 export type UtteranceChange = Partial<Omit<Utterance, "id">>;
@@ -103,6 +104,7 @@ export function useTranscript(meetingId: string) {
         await client.delete("transcript", id);
         await client.erase("transcript", id);
       }
+      await askRecorder("forgetMeeting", { meetingId });
     },
     /** Tells others that somebody corrects it. */
     setEditing: useCallback(

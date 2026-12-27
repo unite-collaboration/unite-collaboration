@@ -91,8 +91,15 @@ public struct VoiceBook: Codable, Equatable, Sendable {
 
   public private(set) var known: [Known] = []
   private(set) var heard: [Heard] = []
+  /// Whether this person wants voices to be recognized at all. Nothing is kept otherwise.
+  public private(set) var isOn = true
 
   public init() {}
+
+  public mutating func turn(on isOn: Bool) {
+    self.isOn = isOn
+    if !isOn { (known, heard) = ([], []) }
+  }
 
   // MARK: Recognizing
 
@@ -129,6 +136,7 @@ public struct VoiceBook: Codable, Equatable, Sendable {
 
   /// Keeps the voices of a transcript under the names they have there, until somebody says who it is.
   public mutating func keep(_ voices: [(label: String, print: Voiceprint)], of meeting: String, now: Date = .now) {
+    guard isOn else { return }
     heard.removeAll { now.timeIntervalSince($0.date) > Self.keepsUnknown }
     for label in Set(voices.map(\.label)) {
       let parts = voices.filter { $0.label == label }.map(\.print)
@@ -197,5 +205,5 @@ public struct VoiceBook: Codable, Equatable, Sendable {
   /// The transcript is gone, and with it the voices nobody has a name for. What people have confirmed stays.
   public mutating func forget(meeting: String) { heard.removeAll { $0.meeting == meeting } }
 
-  public mutating func forgetAll() { self = VoiceBook() }
+  public mutating func forgetAll() { (known, heard) = ([], []) }
 }

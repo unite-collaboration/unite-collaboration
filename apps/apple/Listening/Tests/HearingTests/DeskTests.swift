@@ -34,6 +34,20 @@ private struct TwoPeople: Listener {
     await ask(#"{"action":"state"}"#, account, isMain: isMain) as! [String: Any]
   }
 
+  private func known(_ account: String = "one") async -> Int {
+    ((await ask(#"{"action":"voices"}"#, account) as! [String: Any])["voices"] as! [Any]).count
+  }
+
+  @Test("Who does not want voices to be recognized") func off() async {
+    _ = await ask(#"{"action":"recognize","isOn":false}"#)
+    let id = await record("m1")
+    #expect(await ask(#"{"action":"keep","id":"\#(id)","labels":{"room-0":"Person 1"}}"#) as? Bool == true)
+    let person = #"{"kind":"member","id":"a","name":"Anna"}"#
+    #expect(await ask(#"{"action":"learn","meetingId":"m1","speaker":"Person 1","person":\#(person)}"#) as? Bool == false)
+    #expect((await ask(#"{"action":"voices"}"#) as! [String: Any])["isOn"] as? Bool == false)
+    #expect(await known() == 0)
+  }
+
   private func record(_ meeting: String) async -> String {
     #expect(await ask(#"{"action":"start","meetingId":"\#(meeting)","title":"Weekly"}"#) as? Bool == true)
     capture.hear(3)
@@ -74,15 +88,14 @@ private struct TwoPeople: Listener {
     #expect(voices[0]["person"] == nil)
     _ = await ask(#"{"action":"remove","id":"\#(next)"}"#)
 
-    let known = await ask(#"{"action":"voices"}"#) as! [[String: Any]]
-    #expect(known.count == 1)
-    #expect((await ask(#"{"action":"voices"}"#, "two") as! [Any]).isEmpty)
+    #expect(await known() == 1)
+    #expect(await known("two") == 0)
     // The transcript is deleted, so nobody can be named from it any longer. Ben stays.
     _ = await ask(#"{"action":"forgetMeeting","meetingId":"m1"}"#)
     #expect(await ask(#"{"action":"learn","meetingId":"m1","speaker":"Person 1","person":\#(person)}"#) as? Bool == false)
-    #expect((await ask(#"{"action":"voices"}"#) as! [Any]).count == 1)
+    #expect(await known() == 1)
     _ = await ask(#"{"action":"forgetVoice","person":\#(person)}"#)
-    #expect((await ask(#"{"action":"voices"}"#) as! [Any]).isEmpty)
+    #expect(await known() == 0)
   }
 
   @Test("Another account only hears that somebody records")

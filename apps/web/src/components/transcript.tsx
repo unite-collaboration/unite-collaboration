@@ -27,6 +27,7 @@ import { pointOutFar, waitFor } from "@/lib/blocks";
 import { n, t } from "@/lib/i18n";
 import { dayOfMeeting } from "@/lib/meetings";
 import { CreateDialog } from "./create-record";
+import { RecordMore } from "./recording";
 import { SpeakerPicker } from "./speaker-picker";
 import { TranscriptDrop } from "./transcript-drop";
 
@@ -94,10 +95,12 @@ export function Transcript({ meeting, at, asked }: TranscriptProps) {
         <span role="status" className="text-muted-foreground">
           {n(shown.length, "{n} utterance", "{n} utterances")}
         </span>
+        <span className="ml-auto" />
+        <RecordMore meeting={meeting} />
         <Button
           variant="ghost"
           size="sm"
-          className="ml-auto text-muted-foreground"
+          className="text-muted-foreground"
           onClick={() => setIsRemoving(true)}
         >
           <Trash2Icon data-icon="inline-start" />
@@ -109,9 +112,10 @@ export function Transcript({ meeting, at, asked }: TranscriptProps) {
         {speakers.map(({ speaker, attendeeId }) => (
           <SpeakerPicker
             key={speaker}
+            meetingId={meeting.id}
             speaker={speaker}
             name={names.get(attendeeId ?? "") ?? (speaker || t("Unknown"))}
-            isKnown={names.has(attendeeId ?? "")}
+            attendeeId={names.has(attendeeId ?? "") ? (attendeeId ?? undefined) : undefined}
             attendees={attendees}
             onChange={(changes) => changeSpeaker(speaker, changes)}
           />
