@@ -18,6 +18,9 @@ struct UniteApp: App {
     _store = State(initialValue: store)
     Notifications.shared.listen { store.open($1, in: $0) } onAct: { await store.act($0, in: $1) }
     Actions.shared.listen { store.run($0) }
+    Studio.shared.onOpen = { store.open($1, in: $0) }
+    Studio.shared.accountOf = { id in store.accounts.first { $0.id == id } }
+    Studio.shared.begin()
     #if os(macOS)
       store.connectAll()
     #endif

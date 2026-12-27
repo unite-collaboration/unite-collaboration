@@ -10,7 +10,7 @@ final class FlowTests: XCTestCase {
   override func setUp() async throws {
     continueAfterFailure = false
     try XCTSkipIf(server == nil, "Needs a server, see scripts/serve.sh")
-    let language = ["-AppleLanguages", "(en)", "-AppleLocale", "en_GB"]
+    let language = ["-AppleLanguages", "(en)", "-AppleLocale", "en_GB", "--invented-voices"]
     // Without what an earlier try has left behind.
     app.launchArguments = language + ["--without-accounts"]
     #if os(iOS)
@@ -213,10 +213,57 @@ final class FlowTests: XCTestCase {
       picture("menu")
       app.typeKey(.escape, modifierFlags: [])
     #endif
+    recordMeeting()
+  }
+
+  /// With invented voices: a simulator has neither ears nor the models.
+  private func recordMeeting() {
+    let meeting = UUID().uuidString.lowercased()
+    let isThere = expectation(description: "There is a meeting")
+    Task {
+      do { try await create("meeting", meeting) { _ in ["title": "Weekly"] } } catch { XCTFail("\(error)") }
+      isThere.fulfill()
+    }
+    wait(for: [isThere], timeout: 60)
+    follow("/meetings/\(meeting)?part=notes")
+    let start = app.webViews.buttons.matching(named("Record")).firstMatch
+    XCTAssert(start.waitForExistence(timeout: 60), "Nothing offers to record")
+    picture("before the recording")
+    press(start)
+    let end = app.webViews.buttons.matching(named("End the recording")).firstMatch
+    XCTAssert(end.waitForExistence(timeout: 20), "It does not record")
+    RunLoop.current.run(until: .now + 5)
+    picture("recording")
+    #if os(iOS)
+      XCUIDevice.shared.press(.home)
+      RunLoop.current.run(until: .now + 3)
+      picture("recording in the background")
+      app.activate()
+    #endif
+    follow("/tasks")
+    XCTAssert(app.webViews.buttons.matching(named("Pause the recording")).firstMatch.waitForExistence(timeout: 20))
+    picture("recording on another page")
+    follow("/meetings/\(meeting)?part=notes")
+    press(app.webViews.buttons.matching(named("End the recording")).firstMatch)
+    picture("after the recording")
+    follow("/meetings/\(meeting)?part=transcript")
+    let said = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS 'brochure' OR value CONTAINS 'brochure'")).firstMatch
+    XCTAssert(said.waitForExistence(timeout: 60), "There is no transcript")
+    picture("transcript")
+    press(app.webViews.buttons.matching(named("Person 1", "CONTAINS")).firstMatch)
+    RunLoop.current.run(until: .now + 2)
+    picture("who is that")
+  }
+
+  private func assignTask(_ title: String, to name: String) async throws {
+    try await create("task", UUID().uuidString.lowercased()) { actors in
+      let person = try XCTUnwrap(actors.first { $0["name"] as? String == name }?["id"] as? String)
+      return ["title": title, "assigneeId": person]
+    }
   }
 
   /// As a guest who is somewhere else.
-  private func assignTask(_ title: String, to name: String) async throws {
+  private func create(_ type: String, _ id: String, _ data: ([[String: Any]]) throws -> [String: Any]) async throws {
     let api = URL(string: server!)!.appending(path: "api")
     let session = URLSession(configuration: .ephemeral)
     let (_, page) = try await session.data(from: api.appending(path: "session/google"))
@@ -226,15 +273,13 @@ final class FlowTests: XCTestCase {
     _ = try await session.data(from: choice.url!)
     let (pulled, _) = try await session.data(from: URL(string: "\(api)/sync/pull?cursor=0")!)
     let actors = (try JSONSerialization.jsonObject(with: pulled) as? [String: Any])?["actors"] as? [[String: Any]]
-    let person = try XCTUnwrap(actors?.first { $0["name"] as? String == name }?["id"] as? String)
     var request = URLRequest(url: api.appending(path: "sync/push"))
     request.httpMethod = "POST"
     request.setValue("application/json", forHTTPHeaderField: "content-type")
-    let task: [String: Any] = [
-      "id": UUID().uuidString.lowercased(), "op": "create", "type": "task", "entityId": UUID().uuidString.lowercased(),
-      "data": ["title": title, "assigneeId": person],
+    let change: [String: Any] = [
+      "id": UUID().uuidString.lowercased(), "op": "create", "type": type, "entityId": id, "data": try data(actors ?? []),
     ]
-    request.httpBody = try JSONSerialization.data(withJSONObject: ["mutations": [task]])
+    request.httpBody = try JSONSerialization.data(withJSONObject: ["mutations": [change]])
     let (answer, _) = try await session.data(for: request)
     XCTAssert(String(decoding: answer, as: UTF8.self).contains("applied"), String(decoding: answer, as: UTF8.self))
   }

@@ -71,6 +71,9 @@ final class Session: NSObject {
     configuration.userContentController.add(MessageReceiver(session: self), name: "unite")
     configuration.userContentController.addScriptMessageHandler(
       NotificationReceiver(account: account.id, isExtra: isExtra), contentWorld: .page, name: "uniteNotifications")
+    configuration.userContentController.addScriptMessageHandler(
+      RecorderReceiver(account: account, isMain: !isExtra), contentWorld: .page, name: "uniteRecorder")
+    Studio.shared.add(webView, of: account.id, isMain: !isExtra)
     webView.navigationDelegate = self
     webView.uiDelegate = self
     webView.allowsBackForwardNavigationGestures = true

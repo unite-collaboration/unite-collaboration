@@ -195,6 +195,7 @@ final class AccountStore {
       for session in extras where session.account.id == account.id { close(session) }
     #endif
     OfflinePage.forget(account.id)
+    await Studio.shared.forget(account.id)
     accounts.removeAll { $0.id == account.id }
     // First, so that nothing is forgotten if the app ends now.
     if isHeard { leftovers.append(account.id) } else { unheard.append(Removed(account: account, on: .now)) }

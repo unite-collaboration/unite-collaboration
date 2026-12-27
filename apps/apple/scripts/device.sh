@@ -17,7 +17,7 @@ xcodegen --quiet
 if ! xcodebuild build -project Unite.xcodeproj -scheme Unite -destination "generic/platform=iOS" \
   -derivedDataPath build/device -allowProvisioningUpdates \
   CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Development" DEVELOPMENT_TEAM="$team" \
-  PRODUCT_BUNDLE_IDENTIFIER="$id" >build/device.log 2>&1; then
+  UNITE_ID="$id" >build/device.log 2>&1; then
   grep -E "error:" build/device.log | sort -u >&2 || tail -n 30 build/device.log >&2
   exit 1
 fi

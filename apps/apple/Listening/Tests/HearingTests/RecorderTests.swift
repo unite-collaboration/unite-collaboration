@@ -422,6 +422,42 @@ actor FakeListener: Listener {
   }
 }
 
+@Suite("Rest") @MainActor struct RestTests {
+  @Test("Comes to rest when the app goes to sleep, and starts anew without counting it", arguments: [true, false])
+  func rests(atOnce: Bool) async throws {
+    let stage = Stage()
+    await stage.start()
+    stage.capture.hear(5)
+    await stage.listener.wait(.seconds(30))
+    await stage.listener.fail([CancellationError()])
+    await stage.recorder.stop()
+    // Already in the middle of it.
+    while stage.recorder.working == nil { await Task.yield() }
+    if atOnce {
+      let rest = Task { await stage.recorder.rest() }
+      await Task.yield()
+      await stage.listener.wait(nil)
+      stage.recorder.work()
+      await rest.value
+    } else {
+      await stage.recorder.rest()
+      #expect(stage.recorder.waiting().map(\.attempts) == [0])
+      #expect(stage.recorder.working == nil)
+      await stage.listener.wait(nil)
+      stage.recorder.work()
+    }
+    while !stage.recorder.waiting().isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+    #expect(stage.recorder.understood(of: "one").map(\.attempts) == [1])
+  }
+
+  @Test("Rests without anything to do")
+  func nothing() async {
+    let stage = Stage()
+    await stage.recorder.rest()
+    #expect(!stage.recorder.isActive)
+  }
+}
+
 @Suite("Sound") struct SoundTests {
   private func place() -> URL { FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).wav") }
 

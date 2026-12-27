@@ -12,6 +12,16 @@
         }
       }
     },
+    "Record a meeting in ${applicationName}": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meeting mit ${applicationName} aufnehmen"
+          }
+        }
+      }
+    },
     "Search in ${applicationName}": {
       "localizations": {
         "de": {

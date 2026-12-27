@@ -2,6 +2,22 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "NSAudioCaptureUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To hear what others say in online meetings, on this device."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um in Online-Meetings zu hören, was die anderen sagen, auf diesem Gerät."
+          }
+        }
+      }
+    },
     "NSCameraUsageDescription": {
       "localizations": {
         "en": {
@@ -14,6 +30,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Um ein Foto zu einem Eintrag hinzuzufügen."
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To write the transcript of a meeting, on this device."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um das Transkript eines Meetings zu schreiben, auf diesem Gerät."
           }
         }
       }

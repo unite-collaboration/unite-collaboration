@@ -237,12 +237,21 @@ import Observation
     isAskedAgain = true
     guard worker == nil else { return }
     worker = Task { [weak self] in
-      while let self, self.isAskedAgain {
+      while let self, self.isAskedAgain, !Task.isCancelled {
         self.isAskedAgain = false
         while let next = self.next(), await self.understand(next) {}
       }
       self?.worker = nil
+      // It was wanted again while it was still coming to rest.
+      if Task.isCancelled, self?.isAskedAgain == true { self?.work() }
     }
+  }
+
+  /// The system is about to put the app to sleep, or somebody quits it. It does not count as an attempt: `work` starts it anew.
+  public func rest() async {
+    isAskedAgain = false
+    worker?.cancel()
+    await worker?.value
   }
 
   /// For the tests, and before the app quits.
@@ -290,7 +299,7 @@ import Observation
     } catch {
       // Somebody may have thrown it away meanwhile.
       guard recordings.recording(recording.id) != nil else { return true }
-      if error is NotReady {
+      if error is NotReady || error is CancellationError || Task.isCancelled {
         recording.attempts -= 1
         try? recordings.save(recording)
         return false
