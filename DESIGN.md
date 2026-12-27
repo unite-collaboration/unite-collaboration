@@ -112,7 +112,7 @@ All of it is in `motion.css`. It is subtle and answers somebody:
   give everything that shows a record `data-record`.
 - **Undo instead of asking.** ⌘Z takes back every change to a record. Only what is gone for good asks first.
 - **Moving by hand** works with mouse, finger and keyboard.
-- **The search is ready to type in** as soon as it opens, on a phone with its keyboard. Before that, it offers what can be made and where to go. If nothing contains the
+- **The search is ready to type in** as soon as it opens, on a phone with its keyboard. At the end of its field, two quiet buttons narrow it down to one kind and close it. Before somebody types, it offers what can be made and where to go. If nothing contains the
   words, it says so first. What is only similar comes below.
 - **Only the page scrolls.** With a mouse or a trackpad it stops at its ends, so that the header and the sidebar never move.
 - **Nothing zooms by itself.** With a finger, no text somebody writes is smaller than 16 px, or iOS enlarges the whole page.

@@ -106,6 +106,9 @@ final class FlowTests: XCTestCase {
         // Fails if the field does not have the focus.
         app.typeText("program")
         picture("search with words")
+        let input = app.webViews.descendants(matching: .any)
+          .matching(NSPredicate(format: "placeholderValue == 'Search in everything'")).firstMatch
+        if input.exists { XCTAssertGreaterThan(input.frame.minX, 45, "iOS has zoomed into the page") }
 
         // The keyboard must not move a window, or what somebody writes in would be out of sight.
         follow("/meetings")
@@ -114,14 +117,18 @@ final class FlowTests: XCTestCase {
         press(new)
         let heading = app.webViews.staticTexts["New meeting"].firstMatch
         XCTAssert(heading.waitForExistence(timeout: 20))
-        app.swipeUp()
-        app.swipeUp()
+        picture("new meeting")
+        // The title has the focus, so the lower half is the keyboard. What scrolls is between it and the heading.
         let files = app.webViews.buttons["Choose files"].firstMatch
         XCTAssert(files.waitForExistence(timeout: 20))
-        picture("new meeting")
+        for _ in 1...16 where files.frame.minY > app.frame.height * 0.42 {
+          app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.4))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.32)))
+        }
+        picture("end of the new meeting")
         let place = heading.frame.minY
         // The text is right above.
-        files.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0)).withOffset(CGVector(dx: 0, dy: -110)).tap()
+        files.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0)).withOffset(CGVector(dx: 0, dy: -140)).tap()
         picture("writing in a window")
         for line in 1...14 { app.typeText("Line \(line)\n") }
         app.typeText("The end")

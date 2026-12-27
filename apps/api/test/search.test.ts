@@ -1,4 +1,4 @@
-import type { RelatedResult, SearchResult } from "@unite/contracts";
+import type { EntityType, RelatedResult, SearchResult } from "@unite/contracts";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { HelperCrashedError } from "../src/background/helper.js";
 import { VECTOR_SIZE } from "../src/database/schema.js";
@@ -136,7 +136,17 @@ it("finds the same without a connection", async () => {
     offline: true,
     titles: ["Kaminkehrer"],
   });
-  expect((await device.client.search("zeppelin")).matches).toHaveLength(2);
+  const every = (await device.client.search("zeppelin")).matches;
+  expect(every).toHaveLength(2);
+  const only = async (type: EntityType) => (await device.client.search("zeppelin", type)).matches;
+  for (const { type } of every) {
+    const wanted = every.filter((hit) => hit.type === type).map(({ id }) => id);
+    expect((await only(type)).map(({ id }) => id)).toEqual(wanted);
+    device.goOnline();
+    expect((await only(type)).map(({ id }) => id).sort()).toEqual([...wanted].sort());
+    device.goOffline();
+  }
+  expect(await only("invoice")).toEqual([]);
   expect(await device.client.related("Kamin")).toEqual({ available: false, related: [] });
   device.goOnline();
 });

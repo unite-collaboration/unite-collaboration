@@ -375,7 +375,7 @@ function CreateForm(props: CreateFormProps) {
         </FieldGroup>
         {hasBody(type) && (
           // As high as there is room, so that the files are at the lower end, and a click anywhere in it begins to write.
-          <div className="flex min-h-36 shrink-0 grow flex-col border-t pt-5 [&_.bn-container]:flex [&_.bn-container]:grow [&_.bn-container]:flex-col [&_.bn-editor]:grow">
+          <div className="flex shrink-0 grow flex-col border-t pt-5 [&_.bn-container]:flex [&_.bn-container]:grow [&_.bn-container]:flex-col [&_.bn-editor]:min-h-30 [&_.bn-editor]:grow">
             <Suspense>
               <DraftEditor
                 doc={draft}

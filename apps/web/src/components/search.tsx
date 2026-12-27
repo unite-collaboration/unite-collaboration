@@ -1,12 +1,11 @@
 import { describeTime, type EntityType, type SearchHit } from "@unite/contracts";
-import type { LocalEntity } from "@unite/sync";
+import type { LocalEntity, SyncClient } from "@unite/sync";
 import { SearchXIcon } from "lucide-react";
 import { type CSSProperties, useState } from "react";
 import {
   Command,
   CommandDialog,
   CommandGroup,
-  CommandInput,
   CommandItem,
   CommandList,
   CommandShortcut,
@@ -16,11 +15,12 @@ import { useKeyboardHeight } from "@/hooks/use-keyboard";
 import { useSearch } from "@/hooks/use-search";
 import { useClient } from "@/hooks/use-sync";
 import { t } from "@/lib/i18n";
-import { hrefOfPlace, newNameOf, sections, typeNames } from "@/lib/links";
+import { hrefOfPlace, newNameOf, sections, titleOf, typeNames } from "@/lib/links";
 import { onlyOnPhones, type PlaceName, places, typeIcons } from "@/lib/navigation";
 import { navigate } from "@/lib/route";
 import { CreateDialog, openInvoice } from "./create-record";
 import { Nothing } from "./nothing";
+import { SearchField } from "./search-field";
 import { Thumbnail } from "./thumbnail";
 
 interface SearchProps {
@@ -66,6 +66,20 @@ const creatable = Object.values(sections).filter((type) => type !== "file");
 const tiles =
   "**:[[cmdk-group-items]]:grid **:[[cmdk-group-items]]:grid-cols-2 sm:**:[[cmdk-group-items]]:grid-cols-3 [&_[cmdk-item]>svg:last-child]:hidden";
 
+const MAX_RECENT = 8;
+
+const latestOf = (client: SyncClient, type: EntityType): SearchHit[] =>
+  [...client.list(type)]
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .slice(0, MAX_RECENT)
+    .map((entity) => ({
+      id: entity.id,
+      type,
+      title: titleOf(entity),
+      snippet: "",
+      targetId: null,
+    }));
+
 interface ResultsProps {
   words: string;
   onDone: () => void;
@@ -74,16 +88,22 @@ interface ResultsProps {
 
 function Results({ words: start, onDone, onCreate }: ResultsProps) {
   const [text, setText] = useState(start);
-  const { query, matches, related, offline } = useSearch(text);
+  const [only, setOnly] = useState<EntityType>();
+  const { query, matches, related, offline } = useSearch(text, only);
+  const client = useClient();
+  /** Whoever chose a kind, and has not typed yet, probably looks for one of these. */
+  const recent = only && !query ? latestOf(client, only) : [];
   const keyboard = useKeyboardHeight();
   const keys = useGridKeys(text !== "");
   const words = query.toLowerCase();
-  const goTo = pages.filter(([, { title }]) => title.toLowerCase().startsWith(words));
-  const create = creatable.filter((type) =>
-    newNameOf(type)
-      .toLowerCase()
-      .split(" ")
-      .some((_, index, all) => all.slice(index).join(" ").startsWith(words)),
+  const goTo = only ? [] : pages.filter(([, { title }]) => title.toLowerCase().startsWith(words));
+  const create = creatable.filter(
+    (type) =>
+      (!only || type === only) &&
+      newNameOf(type)
+        .toLowerCase()
+        .split(" ")
+        .some((_, index, all) => all.slice(index).join(" ").startsWith(words)),
   );
   const offlineHint = offline && t("Offline: only what is on this device, and only exact words.");
   // What is about something similar is always a guess, and there is always something: it does not count as found.
@@ -128,13 +148,12 @@ function Results({ words: start, onDone, onCreate }: ResultsProps) {
   return (
     // The server and the device do the searching.
     <Command shouldFilter={false} label={t("Search")} {...keys}>
-      <CommandInput
-        // The dialog itself would leave it to a finger to do that.
-        autoFocus
-        placeholder={t("Search in everything")}
-        value={text}
-        maxLength={500}
-        onValueChange={setText}
+      <SearchField
+        text={text}
+        onTextChange={setText}
+        type={only}
+        onTypeChange={setOnly}
+        onClose={onDone}
       />
       {/* Never much smaller than before somebody typed, so that the window does not jump. */}
       <CommandList
@@ -145,6 +164,13 @@ function Results({ words: start, onDone, onCreate }: ResultsProps) {
         {!text && toCreate}
         {toGo}
         {text && toCreate}
+        {recent.length > 0 && (
+          <CommandGroup heading={t("Changed last")}>
+            {recent.map((hit) => (
+              <Hit key={hit.id} hit={hit} onOpen={open} />
+            ))}
+          </CommandGroup>
+        )}
         {matches && matches.length > 0 && (
           <CommandGroup heading={t("Matches")}>
             {matches.map((hit) => (

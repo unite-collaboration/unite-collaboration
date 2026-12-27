@@ -64,6 +64,8 @@ Die Zeile oben und der eigene Name unten bleiben immer stehen, der Rest scrollt.
 
 Die Suche (⌘K) führt zu jedem Ort und jedem Eintrag und legt Neues an. Orte und Neues stehen als Raster
 nebeneinander, damit alles ohne Scrollen zu sehen ist; die Pfeiltasten gehen in alle Richtungen. Treffer stehen untereinander.
+Rechts im Suchfeld sind zwei leise Knöpfe: einer schränkt auf eine Art ein, etwa nur Dokumente, und zeigt dann ohne Wort, was davon zuletzt
+geändert wurde. Der andere schließt.
 
 Hat eine Seite links eine eigene Spalte (Messages, Settings), steht dort oben der Name des Ortes mit dem Knopf für die
 Seitenleiste. Daneben steht nur, was gewählt ist.
