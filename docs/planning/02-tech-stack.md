@@ -107,6 +107,11 @@ Zwei Einschränkungen:
   Geladen wird beim ersten Start im WLAN. Die Version ist fest, weil die Schwellen damit gemessen sind (`EarsTests`).
   Stimmprofile sind heikle personenbezogene Daten: Sie bleiben auf dem Gerät und je Konto getrennt, auch der eigene Server
   bekommt sie nicht. Einwilligung einholen, rechtlich prüfen.
+- **Andere Modelle, verglichen im Dezember 2026** an nachgestellten deutschen Gesprächen zu zweit und zu dritt, vor Ort, online und gemischt, mit
+  Reden aus VoxPopuli. Gewechselt wird nur bei mindestens 10 % weniger Fehlern. Fluid Speech Pro von FluidVoice (CC-BY-4.0) ist
+  gleichauf mit Parakeet Ultra (8,8 statt 8,6 % Fehler). Cohere Transcribe 2.0 Nano (Apache-2.0) macht 7 % weniger, aber nicht gesichert, und lässt
+  Sätze aus, wenn es nicht an Pausen schneidet: Bei einer neuen Fassung lohnt ein zweiter Blick. CAM++ erkennt Stimmen deutlich schlechter als
+  WeSpeaker. Der Vergleich liegt im Branch `claude/compare-speech-models`.
 
 ## Lizenz
 
