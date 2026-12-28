@@ -5,7 +5,11 @@ import Foundation
   private let folder: URL
   private var books: [String: VoiceBook] = [:]
 
-  public init(folder: URL) { self.folder = folder }
+  public init(folder: URL) {
+    self.folder = folder
+    // Voices from before this was done. Without any, there is no folder yet.
+    folder.keepOutOfBackups()
+  }
 
   private func file(_ account: String) -> URL {
     // An account is known by a random id, but a name from elsewhere must never lead out of the folder.
@@ -26,6 +30,7 @@ import Foundation
     let result = change(&book)
     guard book != books[account] else { return result }
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    folder.keepOutOfBackups()
     var options: Data.WritingOptions = .atomic
     #if !os(Linux)
       options.insert(.completeFileProtectionUntilFirstUserAuthentication)

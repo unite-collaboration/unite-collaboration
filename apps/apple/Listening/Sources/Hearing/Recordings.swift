@@ -78,6 +78,7 @@ public struct Recordings: Sendable {
   public func save(_ recording: Recording) throws {
     let place = folder(of: recording.id)
     try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+    folder.keepOutOfBackups()
     try JSONEncoder().encode(recording).write(to: place.appending(path: "about.json"), options: .atomic)
   }
 
@@ -122,5 +123,17 @@ public struct Recordings: Sendable {
       recording.isFinished = true
       if recording.seconds < 1 { remove(recording.id) } else { try? save(recording) }
     }
+  }
+}
+
+extension URL {
+  /// What is in this folder is only on this device: not in a backup either, which may be in iCloud.
+  func keepOutOfBackups() {
+    #if !os(Linux)
+      var folder = self
+      var values = URLResourceValues()
+      values.isExcludedFromBackup = true
+      try? folder.setResourceValues(values)
+    #endif
   }
 }

@@ -297,9 +297,9 @@ extension Notifications: UNUserNotificationCenterDelegate {
 
 /// Lets the page of an account ask, and wait for the answer.
 final class NotificationReceiver: NSObject, WKScriptMessageHandlerWithReply {
-  private let account: UUID
+  private let account: Account
   private let isExtra: Bool
-  init(account: UUID, isExtra: Bool) {
+  init(account: Account, isExtra: Bool) {
     self.account = account
     self.isExtra = isExtra
   }
@@ -307,12 +307,13 @@ final class NotificationReceiver: NSObject, WKScriptMessageHandlerWithReply {
   func userContentController(
     _: WKUserContentController, didReceive message: WKScriptMessage
   ) async -> (Any?, String?) {
-    guard message.frameInfo.isMainFrame, let body = message.body as? [String: Any] else {
-      return (nil, "Not for this page")
-    }
+    // Only pages of the server, in case the way to sign in ever shows another one.
+    guard message.frameInfo.isMainFrame, let body = message.body as? [String: Any],
+      let url = message.webView?.url, account.server.contains(url)
+    else { return (nil, "Not for this page") }
     // The first window of the account says what is new.
     let isLookedAt = isExtra || (message.webView.map(isLookedAt) ?? false)
-    return (await Notifications.shared.answer(body, for: account, isLookedAt: isLookedAt), nil)
+    return (await Notifications.shared.answer(body, for: account.id, isLookedAt: isLookedAt), nil)
   }
 
   private func isLookedAt(_ page: WKWebView) -> Bool {
