@@ -404,6 +404,10 @@ final class FlowTests: XCTestCase {
     XCTAssert(button.waitForExistence(timeout: 60))
     picture("sign in")
     press(button)
+    #if os(iOS)
+      // A slow simulator sometimes loses a tap: then the app never hears of it, and the system asks nothing.
+      for _ in 1...2 where !isAsked(within: 30) && button.exists { press(button) }
+    #endif
     agree()
     #if os(iOS)
       let places = [app, other("com.apple.SafariViewService")]
@@ -422,11 +426,26 @@ final class FlowTests: XCTestCase {
     waitForPage(of: first)
   }
 
+  #if os(iOS)
+    private var asking: [XCUIApplication] { [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")] }
+    private func agreeing(in place: XCUIApplication) -> XCUIElementQuery {
+      place.buttons.matching(labels(["Continue", "Fortfahren"]))
+    }
+
+    private func isAsked(within seconds: TimeInterval) -> Bool {
+      let end = Date.now.addingTimeInterval(seconds)
+      while Date.now < end {
+        if asking.contains(where: { agreeing(in: $0).firstMatch.exists }) { return true }
+        RunLoop.current.run(until: .now + 0.5)
+      }
+      return false
+    }
+  #endif
+
   /// "unite" wants to use "localhost" to sign in.
   private func agree() {
     #if os(iOS)
-      let asking = [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")]
-      press(wait(in: asking, for: { $0.buttons.matching(labels(["Continue", "Fortfahren"])) }, "the question of the system"))
+      press(wait(in: asking, for: agreeing, "the question of the system"))
     #else
       // Its buttons have no label for tests, only a title. Whatever else a test does while it is open, it would first
       // press "Cancel" by itself.
