@@ -1,4 +1,5 @@
 import type { IncomingHttpHeaders } from "node:http";
+import { publicUrl } from "../public-url.js";
 
 export const SESSION_COOKIE = "unite_session";
 
@@ -6,11 +7,19 @@ export const SESSION_COOKIE = "unite_session";
 export const FORGET_CACHE = { "clear-site-data": '"cache"' };
 
 /**
- * Whether another website sends this. Browsers say so in a header that pages cannot change. `SameSite`
- * keeps the cookie away from strangers, but not from other subdomains.
+ * Whether another website sends this. Browsers say so in headers that pages cannot change. `SameSite` keeps
+ * the cookie away from strangers, but not from other subdomains.
  */
-export const isFromElsewhere = ({ "sec-fetch-site": site }: IncomingHttpHeaders) =>
-  site === "cross-site" || site === "same-site";
+export function isFromElsewhere(headers: IncomingHttpHeaders): boolean {
+  const { "sec-fetch-site": site, origin } = headers;
+  if (site) return site === "cross-site" || site === "same-site";
+  // Not every browser says it, and none does without HTTPS. Agents and scripts have no origin either.
+  if (!origin) return false;
+  if (origin === publicUrl().origin) return false;
+  // A proxy may have changed the host. No page can send the other header here without asking first.
+  const hosts = [headers.host, headers["x-forwarded-host"]].flat().join().split(",");
+  return !URL.canParse(origin) || !hosts.some((host) => host.trim() === new URL(origin).host);
+}
 
 /** Browsers send the token as a cookie, agents and scripts as a bearer token. */
 export const readToken = (headers: IncomingHttpHeaders): string | undefined =>

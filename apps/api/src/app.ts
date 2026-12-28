@@ -8,9 +8,12 @@ import { members } from "./accounts/members.js";
 import { AppModule } from "./app.module.js";
 import { compressJson } from "./compression.js";
 import { databaseUrl, migrateDatabase } from "./database/database.js";
+import { ignoreLargeBodiesOfStrangers, protectAnswers } from "./protection.js";
 import { publicUrl } from "./public-url.js";
 
 const MAX_BODY_BYTES = 25 * 1024 * 1024;
+/** On the live connection, devices say only what they look at. */
+const MAX_LIVE_BYTES = 64 * 1024;
 /** For what is still going on when the server stops. Docker waits ten seconds before it kills. */
 const FAREWELL_MS = 5_000;
 
@@ -39,6 +42,8 @@ export async function createApp() {
     .addContentTypeParser("application/octet-stream", (_request, content, done) =>
       done(null, content),
     );
+  ignoreLargeBodiesOfStrangers(app);
+  protectAnswers(app);
   compressJson(adapter.getInstance());
   // Browsers open connections in advance and send nothing. Node would wait for them for a minute.
   adapter.getInstance().addHook("preClose", (done) => {
@@ -47,7 +52,7 @@ export async function createApp() {
   });
   // Where Claude looks for how to sign in is decided by a standard.
   app.setGlobalPrefix("api", { exclude: [".well-known/{*path}"] });
-  app.useWebSocketAdapter(new WsAdapter(app));
+  app.useWebSocketAdapter(new WsAdapter(app, { maxPayload: MAX_LIVE_BYTES }));
   app.enableShutdownHooks();
   await serveWebClient(app, process.env.WEB_ROOT);
   return app;
