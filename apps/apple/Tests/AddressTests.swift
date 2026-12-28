@@ -109,3 +109,45 @@ import Testing
     #expect(Route.finish(URL(string: "https://evil.example/?code=1")!, on: server) == nil)
   }
 }
+
+/// Says that it is done, at times without having said anything.
+private final class Silent: URLProtocol, @unchecked Sendable {
+  override class func canInit(with _: URLRequest) -> Bool { true }
+  override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+  override func stopLoading() {}
+  override func startLoading() {
+    guard let url = request.url, url.path() != "/never" else { return }
+    if url.path() == "/answer" {
+      let answer = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!
+      client?.urlProtocol(self, didReceive: answer, cacheStoragePolicy: .notAllowed)
+      client?.urlProtocol(self, didLoad: Data("yes".utf8))
+    }
+    client?.urlProtocolDidFinishLoading(self)
+  }
+}
+
+@Suite struct AnswerTests {
+  private func ask(_ path: String) async -> (Data, HTTPURLResponse)? {
+    let configuration = URLSessionConfiguration.ephemeral
+    configuration.protocolClasses = [Silent.self]
+    let session = URLSession(configuration: configuration)
+    defer { session.finishTasksAndInvalidate() }
+    return await session.answer(to: URLRequest(url: URL(string: "https://unite.example.org\(path)")!))
+  }
+
+  @Test func givesTheAnswer() async throws {
+    let answer = try #require(await ask("/answer"))
+    #expect(String(decoding: answer.0, as: UTF8.self) == "yes")
+    #expect(answer.1.statusCode == 200)
+  }
+
+  /// The app ended here before, only at times.
+  @Test func survivesNoAnswerAtAll() async { #expect(await ask("/nothing") == nil) }
+
+  @Test(.timeLimit(.minutes(1))) func canBeStopped() async {
+    let asking = Task { await ask("/never") == nil }
+    try? await Task.sleep(for: .milliseconds(100))
+    asking.cancel()
+    #expect(await asking.value)
+  }
+}

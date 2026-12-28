@@ -164,7 +164,8 @@ struct ServerTests {
           group.addTask {
             let session = URLSession(configuration: .ephemeral, delegate: NoRedirects(), delegateQueue: nil)
             defer { session.finishTasksAndInvalidate() }
-            _ = try? await session.data(for: URLRequest(url: server.page("/api/session/google")))
+            let answer = await session.answer(to: URLRequest(url: server.page("/api/session/google")))
+            #expect(answer?.1.statusCode == 302)
           }
         }
       }

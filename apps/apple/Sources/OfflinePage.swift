@@ -48,9 +48,7 @@ struct OfflinePage: Codable, Equatable {
     if let version { request.setValue(version, forHTTPHeaderField: "if-none-match") }
     let session = URLSession(configuration: .ephemeral, delegate: NoRedirects(), delegateQueue: nil)
     defer { session.finishTasksAndInvalidate() }
-    guard let (data, answer) = try? await session.data(for: request),
-      let answer = answer as? HTTPURLResponse, answer.statusCode == 200
-    else { return nil }
+    guard let (data, answer) = await session.answer(to: request), answer.statusCode == 200 else { return nil }
     return OfflinePage(data, version: answer.value(forHTTPHeaderField: "etag"))
   }
 
