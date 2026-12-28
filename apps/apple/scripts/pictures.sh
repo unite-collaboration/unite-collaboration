@@ -53,8 +53,26 @@ for theme in light dark; do
   else
     xcrun simctl ui "$simulator" appearance $theme
   fi
-  rm -rf build/pictures.xcresult build/attachments
-  run test-without-building -only-testing:UniteUITests/PicturesTests -resultBundlePath build/pictures.xcresult
+  # Once in a while a simulator does not answer. What has been taken stays, and only the rest is tried again.
+  all="$TEST_RUNNER_PICTURES"
+  for attempt in 1 2 3 4; do
+    rm -rf build/pictures.xcresult build/attachments
+    passed=true
+    run test-without-building -only-testing:UniteUITests/PicturesTests -resultBundlePath build/pictures.xcresult || passed=false
+    if [ "$device" != mac ]; then
+      xcrun xcresulttool export attachments --path build/pictures.xcresult --output-path build/attachments >/dev/null
+      jq -r '.[].attachments[] | "\(.exportedFileName) \(.suggestedHumanReadableName)"' build/attachments/manifest.json |
+        while read -r file name; do
+          case "$name" in "$device"-*) cp "build/attachments/$file" "$results/${name%%_*}.png" ;; esac
+        done
+    fi
+    if [ $passed = true ]; then break; fi
+    if [ $attempt = 4 ]; then exit 1; fi
+    there="$(find "$results" -name '*.png' -exec basename {} .png \; | jq -R . | jq -cs .)"
+    TEST_RUNNER_PICTURES="$(jq -c --argjson there "$there" 'map(select(.name | IN($there[]) | not))' <<<"$all")"
+    echo "Attempt $attempt failed, still missing: $(jq -r 'map(.name) | join(", ")' <<<"$TEST_RUNNER_PICTURES")"
+  done
+  TEST_RUNNER_PICTURES="$all"
 
   if [ "$device" = mac ]; then
     # With the real corners of the window, which only the system can cut out. The test has added the account.
@@ -68,12 +86,6 @@ for theme in light dark; do
     done
     screencapture -x "$results/all-$theme.png"
     osascript -e 'quit app id "com.unite-collaboration.app"' || true
-  else
-    xcrun xcresulttool export attachments --path build/pictures.xcresult --output-path build/attachments >/dev/null
-    jq -r '.[].attachments[] | "\(.exportedFileName) \(.suggestedHumanReadableName)"' build/attachments/manifest.json |
-      while read -r file name; do
-        case "$name" in "$device"-*) cp "build/attachments/$file" "$results/${name%%_*}.png" ;; esac
-      done
   fi
 done
 ls -la "$results"
