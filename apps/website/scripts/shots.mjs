@@ -56,7 +56,7 @@ const { chromium } = isDrawing ? createRequire(import.meta.url)("playwright") : 
 const browser = await chromium?.launch();
 
 if (wanted.includes("cards")) {
-  const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+  const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
   await page.goto(`${SITE}/cards`, { waitUntil: "networkidle" });
   const to = fileURLToPath(new URL("../public/cards/", import.meta.url));
   await mkdir(to, { recursive: true });

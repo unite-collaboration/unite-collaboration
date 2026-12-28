@@ -52,8 +52,8 @@ final class PicturesTests: XCTestCase {
         let link = server.replacing("http:", with: "unite:") + "/demo/?" + shot.page
         XCUIDevice.shared.system.open(URL(string: link)!)
         XCTAssert(app.wait(for: .runningForeground, timeout: 30), "The link opened something else")
-        // Until everybody in the demo is there, and what is to be done has been done.
-        wait(9)
+        // Until everybody in the demo is there, and what is to be done has been done. The first one has to load everything.
+        wait(shot.name == shots.first?.name ? 30 : 9)
         let isRecording = shot.page.contains("do=record")
         if isRecording {
           pageButton(app, "Record").tap()
