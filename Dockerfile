@@ -1,4 +1,4 @@
-FROM node:22-slim AS build
+FROM node:26-slim AS build
 WORKDIR /repo
 RUN npm install --global pnpm@11.29.1
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json ./
@@ -15,7 +15,7 @@ RUN cd /app/node_modules/.pnpm \
     onnxruntime-node@*/node_modules/onnxruntime-node/bin/napi-v6/win32 \
   && mkdir /app/models
 
-FROM node:22-slim
+FROM node:26-slim
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 WEB_ROOT=/app/web MODEL_CACHE=/app/models
 WORKDIR /app
 COPY --from=build /app ./
