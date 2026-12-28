@@ -14,7 +14,7 @@ export const GET: APIRoute = ({ site, url }) => {
 - Source code: ${repository}
 - Try it without an account, with invented data: ${at("/demo/")}
 - Documentation: ${at("/docs/")}
-- State: early development. There is no hosted version, and the apps are not in the App Store yet.
+- State: pre-alpha, the first alpha release is close. There is no hosted version, and the apps are not in the App Store yet.
 
 ## Features
 

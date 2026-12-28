@@ -71,7 +71,7 @@ On `main`, `.github/workflows/pages.yml` puts it on GitHub Pages. For an address
   `apps/website/src/demo`. If you change a component, it changes on the website as well.
 - The **pictures** in both are made from the demo, always on the same invented day: serve `apps/website/dist` on port 4400 and run
   `SITE=http://localhost:4400 pnpm --filter @unite/website shots`, or with names such as `mac-tasks`. `shots cards` makes the pictures for
-  sharing a page, and needs `pnpm --filter @unite/website dev`. Both need Playwright.
+  sharing a page, and `shots readme` those of the README. They need `pnpm --filter @unite/website dev`. Both need Playwright.
 
 ## Contribute
 

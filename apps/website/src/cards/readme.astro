@@ -1,0 +1,35 @@
+---
+/** The pictures at the beginning of the README. As the cards, this page exists only while developing: `scripts/shots.mjs readme`. */
+import theme from "../../../web/public/theme.js?raw";
+import Devices from "../components/Devices.astro";
+import Live from "../components/Live.astro";
+import LockScreen from "../components/native/LockScreen.astro";
+import MenuBar from "../components/native/MenuBar.astro";
+import Widget from "../components/native/Widget.astro";
+import Shot from "../components/Shot.astro";
+import "../styles/global.css";
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>README</title>
+    <script is:inline set:html={theme} />
+  </head>
+  <body>
+    <div data-picture="devices" class="w-[1280px] overflow-clip rounded-3xl"><Devices /></div>
+    <div
+      data-picture="recording"
+      data-watch
+      class="wash relative flex h-[560px] w-[1280px] items-start gap-12 overflow-clip rounded-3xl px-16 pt-14"
+    >
+      <MenuBar title="Next season, first talk" class="h-full w-[588px] shrink-0">
+        <div class="window mx-auto mt-28 w-[88%]"><Shot name="mac-meeting" alt="" sizes="40rem" isFirst /></div>
+      </MenuBar>
+      <Widget class="mt-28 w-44 shrink-0 shadow-2xl" />
+      <LockScreen title="Next season" class="-mt-28 w-72 shrink-0" />
+    </div>
+    <Live />
+  </body>
+</html>

@@ -12,7 +12,7 @@ export const questions = [
   {
     question: "Is it ready?",
     answer:
-      "It is in early development. Everything on this website is there today, but expect changes, and keep backups.",
+      "Almost: the first alpha release is close. Everything on this website is there today, but expect changes, and keep backups.",
   },
   {
     question: "What happens to the sound of my meetings?",

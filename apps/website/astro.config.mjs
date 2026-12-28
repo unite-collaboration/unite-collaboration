@@ -13,13 +13,14 @@ const logoOfApp = {
     id.endsWith("/components/logo.tsx") ? code.replace("/logo.png", `${base}/logo.png`) : undefined,
 };
 
-/** The pictures for sharing are drawn on a page that nobody else needs, see `src/cards`. */
+/** The pictures for sharing and for the README are drawn on pages that nobody else needs, see `src/cards`. */
 const cards = {
   name: "unite:cards",
   hooks: {
     "astro:config:setup": ({ command, injectRoute }) => {
-      if (command === "dev")
-        injectRoute({ pattern: "/cards", entrypoint: "./src/cards/cards.astro" });
+      if (command !== "dev") return;
+      injectRoute({ pattern: "/cards", entrypoint: "./src/cards/cards.astro" });
+      injectRoute({ pattern: "/readme", entrypoint: "./src/cards/readme.astro" });
     },
   },
 };

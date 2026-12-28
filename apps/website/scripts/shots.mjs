@@ -1,7 +1,7 @@
 /**
  * Takes the pictures of the app for the website and the docs, from the demo: `pnpm --filter @unite/website shots`, or with the
  * names of some of them. It needs Playwright, which is not installed with the rest because nothing else here uses it.
- * `cards` are the pictures for sharing a page. The website has to run (`pnpm dev`), or be built and served: then say where, with `SITE=http://localhost:4400`.
+ * `cards` are the pictures for sharing a page, `readme` those of the README. The website has to run (`pnpm dev`), or be built and served: then say where, with `SITE=http://localhost:4400`.
  */
 import { mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -156,6 +156,27 @@ if (wanted.includes("cards")) {
     await sharp(picture)
       .jpeg({ quality: 84, mozjpeg: true })
       .toFile(`${to}${await card.getAttribute("data-card")}.jpg`);
+  }
+}
+
+if (wanted.includes("readme")) {
+  const to = fileURLToPath(new URL("../../../docs/brand/readme/", import.meta.url));
+  await mkdir(to, { recursive: true });
+  for (const theme of ["light", "dark"]) {
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 900 },
+      deviceScaleFactor: 2,
+      colorScheme: theme,
+      reducedMotion: "reduce",
+    });
+    await page.goto(`${SITE}/readme`, { waitUntil: "networkidle" });
+    for (const each of await page.locator("[data-picture]").all()) {
+      await each.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(2_000);
+      await sharp(await each.screenshot({ omitBackground: true }))
+        .webp({ quality: 84 })
+        .toFile(`${to}${await each.getAttribute("data-picture")}-${theme}.webp`);
+    }
   }
 }
 
