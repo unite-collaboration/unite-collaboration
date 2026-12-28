@@ -40,7 +40,6 @@ Native on iPhone, iPad and Mac, complete offline, on your own server.
   <a href="https://unite-collaboration.github.io/unite-collaboration/features/apps/"><img alt="Mac: macOS 15+" src="https://img.shields.io/badge/Mac-macOS_15%2B-111111?logo=apple&amp;logoColor=white"></a>
   <a href="https://unite-collaboration.github.io/unite-collaboration/features/offline/"><img alt="any browser: offline too" src="https://img.shields.io/badge/any_browser-offline_too-2563eb?logo=pwa&amp;logoColor=white"></a>
   <a href="https://unite-collaboration.github.io/unite-collaboration/docs/agents/connect/"><img alt="MCP: server built in" src="https://img.shields.io/badge/MCP-server_built_in-111111?logo=modelcontextprotocol&amp;logoColor=white"></a>
-  <a href="https://unite-collaboration.github.io/unite-collaboration/features/finance/"><img alt="invoices: EN 16931" src="https://img.shields.io/badge/invoices-EN_16931-059669"></a>
 </p>
 
 <a href="https://unite-collaboration.github.io/unite-collaboration/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme/devices-dark.webp"><img src="docs/brand/readme/devices-light.webp" alt="unite on a Mac, an iPad and an iPhone"></picture></a>
