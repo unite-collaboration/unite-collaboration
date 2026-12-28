@@ -41,16 +41,6 @@ Native on iPhone, iPad and Mac, complete offline, on your own server.
   <a href="https://unite-collaboration.github.io/unite-collaboration/features/offline/"><img alt="any browser: offline too" src="https://img.shields.io/badge/any_browser-offline_too-2563eb?logo=pwa&amp;logoColor=white"></a>
   <a href="https://unite-collaboration.github.io/unite-collaboration/docs/agents/connect/"><img alt="MCP: server built in" src="https://img.shields.io/badge/MCP-server_built_in-111111?logo=modelcontextprotocol&amp;logoColor=white"></a>
   <a href="https://unite-collaboration.github.io/unite-collaboration/features/finance/"><img alt="invoices: EN 16931" src="https://img.shields.io/badge/invoices-EN_16931-059669"></a>
-  <img alt="languages: English, German" src="https://img.shields.io/badge/languages-English,_German-64748b">
-  <br>
-  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&amp;logoColor=white">
-  <img alt="React" src="https://img.shields.io/badge/React-0891b2?logo=react&amp;logoColor=white">
-  <img alt="NestJS" src="https://img.shields.io/badge/NestJS-e0234e?logo=nestjs&amp;logoColor=white">
-  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-4169e1?logo=postgresql&amp;logoColor=white">
-  <img alt="Yjs" src="https://img.shields.io/badge/Yjs-ca8a04">
-  <img alt="Swift" src="https://img.shields.io/badge/Swift-f05138?logo=swift&amp;logoColor=white">
-  <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-0e7490?logo=tailwindcss&amp;logoColor=white">
-  <img alt="Docker" src="https://img.shields.io/badge/Docker-2496ed?logo=docker&amp;logoColor=white">
 </p>
 
 <a href="https://unite-collaboration.github.io/unite-collaboration/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme/devices-dark.webp"><img src="docs/brand/readme/devices-light.webp" alt="unite on a Mac, an iPad and an iPhone"></picture></a>
