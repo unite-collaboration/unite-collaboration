@@ -27,6 +27,14 @@ const DELETED_PICTURE = `data:image/svg+xml,${encodeURIComponent(
 /** Which file of the workspace an address in a text leads to. */
 export const fileIdOf = (url: string) => /\/api\/files\/([\da-f-]{36})\/content$/.exec(url)?.[1];
 
+/** Which other server an address in a text leads to. Undefined for what is here, on the device or in the text itself. */
+export function outsideHostOf(url: string, page = location.href): string | undefined {
+  if (!URL.canParse(url, page)) return undefined;
+  const { protocol, origin, host } = new URL(url, page);
+  if (protocol === "blob:" || protocol === "data:" || origin === new URL(page).origin) return;
+  return host || protocol;
+}
+
 /** What the editor shows for an address in a document: the server has every file, except for those still being uploaded. */
 export async function showableUrl(client: SyncClient, url: string): Promise<string> {
   const id = fileIdOf(url);

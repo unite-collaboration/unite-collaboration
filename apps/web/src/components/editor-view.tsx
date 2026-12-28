@@ -73,10 +73,17 @@ import { editorParts } from "./editor-parts";
 import { fileBlock } from "./file-block";
 import { DropZone } from "./file-drop";
 import { mentionContent } from "./mention";
+import { audioBlock, imageBlock, videoBlock } from "./outside-media";
 
 /** What texts are made of. Names and values are those of the editor, which the server knows as well. */
 export const editorSchema = BlockNoteSchema.create().extend({
-  blockSpecs: { file: fileBlock(), callout: calloutBlock() },
+  blockSpecs: {
+    file: fileBlock(),
+    image: imageBlock(),
+    video: videoBlock(),
+    audio: audioBlock(),
+    callout: calloutBlock(),
+  },
   inlineContentSpecs: { mention: mentionContent },
 });
 

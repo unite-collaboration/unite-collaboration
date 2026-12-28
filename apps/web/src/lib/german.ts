@@ -1346,4 +1346,5 @@ export const german = {
   "Reference of the customer": "Referenz des Kunden",
   "Text above the items": "Text über den Positionen",
   "Own VAT number": "Eigene UID",
+  "From {host}, which sees it if you load this": "Von {host}. Dort sieht man, dass du es lädst",
 } as const satisfies Record<string, string>;
