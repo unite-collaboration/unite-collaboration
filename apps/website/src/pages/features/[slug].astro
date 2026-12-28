@@ -1,0 +1,102 @@
+---
+import { ArrowRightIcon, CheckIcon, MinusIcon } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import Final from "../../components/Final.astro";
+import Hero from "../../components/Hero.astro";
+import Note from "../../components/Note.astro";
+import Row from "../../components/Row.astro";
+import Shot from "../../components/Shot.astro";
+import Sight from "../../components/Sight.astro";
+import { type Feature, features } from "../../content/features";
+import { Demo } from "../../demo/demo";
+import Layout from "../../layouts/Layout.astro";
+import { demo, docs, to } from "../../links";
+
+export const getStaticPaths = () =>
+  features.map((feature) => ({ params: { slug: feature.slug }, props: { feature } }));
+interface Props {
+  feature: Feature;
+}
+const { feature } = Astro.props;
+const { slug, name, label, tone, title, description, shot, shotAlt, parts, also, limits } = feature;
+const others = features.filter((each) => each !== feature);
+---
+
+<Layout
+  title={`${name}: ${title} – unite`}
+  description={description}
+  card={slug}
+  trail={[
+    { title: "unite", path: "/" },
+    { title: "Features", path: "/features/" },
+  ]}
+>
+  <Row tone={tone}>
+    <Hero label={`${name} · ${label}`} title={title} description={description}>
+      <a href={demo()} class={buttonVariants({ size: "lg" })}>
+        Try it
+        <ArrowRightIcon data-icon="inline-end" />
+      </a>
+      <a href={`${docs}${feature.docs}`} class={buttonVariants({ size: "lg", variant: "outline" })}>How it works</a>
+    </Hero>
+    <div class="relative overflow-clip px-3 pb-14 sm:px-12 sm:pb-20">
+      <div aria-hidden="true" class="glow absolute inset-x-10 top-0 h-40 sm:inset-x-24"></div>
+      <div class="window lies-down relative max-sm:w-[42rem]"><Shot name={shot} alt={shotAlt} sizes="(width < 80rem) 95vw, 74rem" isFirst /></div>
+    </div>
+    <div class="grid gap-px border-t bg-border lg:grid-cols-2">
+      {
+        parts.map((part) => (
+          <section class:list={["flex min-w-0 flex-col bg-background", part.isWide && "lg:col-span-2"]}>
+            <Note title={part.title}>{part.text}</Note>
+            <div class="mt-auto border-t">
+              <Sight sight={part.sight} isWide={part.isWide} />
+            </div>
+          </section>
+        ))
+      }
+    </div>
+  </Row>
+  <Row tone={tone}>
+    <div class="grid gap-px bg-border lg:grid-cols-2">
+      <section class="flex flex-col gap-5 bg-background p-5 py-12 sm:p-8 sm:py-16">
+        <h2 class="font-display font-semibold text-2xl tracking-tight">Also good to know</h2>
+        <ul class="flex flex-col gap-3">
+          {
+            also.map((text) => (
+              <li class="flex gap-3">
+                <CheckIcon className="mt-1 size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                {text}
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+      <section class="flex flex-col gap-5 bg-background p-5 py-12 sm:p-8 sm:py-16">
+        <h2 class="font-display font-semibold text-2xl tracking-tight">Where it ends</h2>
+        <ul class="flex flex-col gap-3 text-muted-foreground">
+          {
+            limits.map((text) => (
+              <li class="flex gap-3">
+                <MinusIcon className="mt-1 size-4 shrink-0" />
+                {text}
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+    </div>
+  </Row>
+  <Row tone={tone}>
+    <nav aria-label="More features" class="flex flex-wrap gap-2 p-5 sm:p-8">
+      {
+        others.map((each) => (
+          <a href={to(`/features/${each.slug}/`)} class={buttonVariants({ variant: "outline" })}>
+            {each.name}
+          </a>
+        ))
+      }
+    </nav>
+  </Row>
+  <Final />
+  <Demo piece="record" client:idle />
+</Layout>

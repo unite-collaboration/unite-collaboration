@@ -1,0 +1,112 @@
+---
+/** From the press of a button to the tasks. On a large screen the picture stays, and changes with the words next to it. */
+import Panel1 from "./Panel1.astro";
+import Panel2 from "./Panel2.astro";
+import Panel3 from "./Panel3.astro";
+import Panel4 from "./Panel4.astro";
+
+const steps = [
+  {
+    title: "Press record. No bot joins.",
+    text: "On a Mac, unite listens around the camera: your microphone, and what the call plays. Point at it to pause or end.",
+    Panel: Panel1,
+  },
+  {
+    title: "Or put the phone on the table",
+    text: "Start from a widget, the lock screen or the action button. The Dynamic Island and the lock screen show that it runs.",
+    Panel: Panel2,
+  },
+  {
+    title: "It knows who said what",
+    text: "Name a voice once, and unite recognises it next time. It understands 25 European languages on your device: the sound never leaves it, and is deleted as soon as the text is there.",
+    Panel: Panel3,
+  },
+  {
+    title: "What was said becomes work",
+    text: "Write the result yourself or ask your Claude for a draft. Every task leads back to the second in which somebody asked for it.",
+    Panel: Panel4,
+  },
+];
+---
+
+<div class="story grid lg:grid-cols-12">
+  <ol class="lg:col-span-5">
+    {
+      steps.map(({ title, text, Panel }, index) => (
+        <li data-step={index} class="flex flex-col justify-center border-t first:border-t-0 lg:min-h-[88vh] lg:border-t-0">
+          <div class="step flex flex-col gap-3 p-5 py-10 sm:p-8 lg:py-0">
+            <span class="font-mono text-muted-foreground text-xs">{index + 1} / 4</span>
+            <h3 class="text-balance font-display font-semibold text-2xl tracking-tight sm:text-3xl">{title}</h3>
+            <p class="max-w-md text-pretty text-lg text-muted-foreground">{text}</p>
+          </div>
+          <div data-watch aria-hidden="true" class="h-[29rem] border-t lg:hidden">
+            <Panel />
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+  <div aria-hidden="true" class="border-l max-lg:hidden lg:col-span-7">
+    <div class="sticky top-14 h-[calc(100vh-3.5rem)] max-h-[56rem] overflow-clip">
+      {
+        steps.map(({ Panel }) => (
+          <div data-watch="step" class="panel absolute inset-0">
+            <Panel />
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</div>
+
+<script>
+  /** On a large screen, the step in the middle of the window decides about the picture. */
+  const panels = document.querySelectorAll('[data-watch="step"]');
+  const steps = document.querySelectorAll("[data-step]");
+  const show = (now: number) => {
+    for (const [index, panel] of panels.entries()) panel.toggleAttribute("data-on", index === now);
+    for (const [index, step] of steps.entries()) step.toggleAttribute("data-now", index === now);
+  };
+  const middle = new IntersectionObserver(
+    (entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (isIntersecting) show(Number(target.getAttribute("data-step")));
+      }
+    },
+    { rootMargin: "-50% 0px -50% 0px" },
+  );
+  for (const step of steps) middle.observe(step);
+  show(0);
+</script>
+
+<style>
+  .panel {
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(1.03);
+    transition:
+      opacity 0.5s,
+      transform 0.7s ease-out,
+      visibility 0s 0.5s;
+    &[data-on] {
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+      transition-delay: 0s;
+    }
+  }
+  @media (width >= 64rem) {
+    .step {
+      transition: opacity 0.4s;
+    }
+    [data-step]:not([data-now]) .step {
+      opacity: 0.35;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .panel,
+    .step {
+      transition: none;
+    }
+  }
+</style>

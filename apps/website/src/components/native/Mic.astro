@@ -1,0 +1,24 @@
+---
+/** A microphone in the colours of the logo. Its gradient is on the page once for each of them. */
+interface Props {
+  class?: string;
+}
+const id = `mic-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<svg aria-hidden="true" viewBox="0 0 24 24" class={Astro.props.class} fill="none">
+  <defs>
+    <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="4" x2="20" y1="0" y2="0">
+      <stop stop-color="#8b5cf6"></stop>
+      <stop offset="0.33" stop-color="#f43f5e"></stop>
+      <stop offset="0.66" stop-color="#fbbf24"></stop>
+      <stop offset="1" stop-color="#34d399"></stop>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="1.5" width="8" height="13.5" rx="4" fill={`url(#${id})`}></rect>
+  <path
+    d="M4.5 10.500v.700a7.5 7.5 0 0 0 15 0v-.700M12 18.700v3.300M8 22.200h8"
+    stroke={`url(#${id})`}
+    stroke-width="1.9"
+    stroke-linecap="round"></path>
+</svg>

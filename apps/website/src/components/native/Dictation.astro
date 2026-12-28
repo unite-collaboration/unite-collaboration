@@ -1,0 +1,57 @@
+---
+/** Somebody speaks, and the words appear in another app. It repeats, because it is over so soon. */
+import MenuBar from "./MenuBar.astro";
+---
+
+<MenuBar title="Dictation" kind="dictation" app="Mail" class="mx-5 mt-16 h-full w-full self-end sm:mx-12">
+  <div class="mail window mx-auto mt-24 w-[82%] text-sm">
+    <p class="border-b px-5 py-3 text-muted-foreground">To: <span class="text-foreground">Tom Hale</span></p>
+    <p class="border-b px-5 py-3 text-muted-foreground">Subject: <span class="text-foreground">Texts for the covers</span></p>
+    <p class="min-h-40 px-5 py-4 leading-relaxed">
+      <span class="words"
+        >Hi Tom, the three covers are ready, and I like the second one best. Do you have ten minutes tomorrow? Then I will
+        bring the prints.</span
+      ><span aria-hidden="true" class="cursor"></span>
+    </p>
+  </div>
+</MenuBar>
+
+<style>
+  .cursor {
+    display: inline-block;
+    width: 2px;
+    height: 1.15em;
+    margin-left: 1px;
+    background: #0a84ff;
+    vertical-align: text-bottom;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .cursor {
+      animation: blinks 1.1s steps(1) infinite;
+    }
+    .words {
+      animation: appears 9s infinite;
+    }
+  }
+  @keyframes blinks {
+    50% {
+      opacity: 0;
+    }
+  }
+  @keyframes appears {
+    0%,
+    34% {
+      font-size: 0;
+      opacity: 0;
+    }
+    36%,
+    96% {
+      font-size: inherit;
+      opacity: 1;
+    }
+    100% {
+      font-size: inherit;
+      opacity: 0;
+    }
+  }
+</style>

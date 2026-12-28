@@ -1,0 +1,90 @@
+---
+/** What was said, with voices that get a name. The words are those of the meeting in the demo. */
+import mia from "../../demo/people/mia.webp?url";
+import robin from "../../demo/people/robin.webp?url";
+
+const lines = [
+  {
+    at: "00:27",
+    who: "Ida Brandt",
+    by: "Voice 1",
+    text: "The programme. Last year it felt like a leaflet, and I would like people to keep it.",
+  },
+  {
+    at: "03:34",
+    who: "Mia Sommer",
+    face: mia,
+    by: "Voice 2",
+    text: "Then the spine matters as much as the cover. I like that.",
+  },
+  {
+    at: "08:18",
+    who: "Robin Falk",
+    face: robin,
+    by: "Voice 3",
+    text: "How many pages did you have last year?",
+  },
+  {
+    at: "08:23",
+    who: "Ida Brandt",
+    by: "Voice 1",
+    text: "Forty, I think. We need about eight more for the interviews.",
+  },
+];
+---
+
+<div class="wash flex h-full items-center justify-center p-4 sm:p-10">
+  <ol class="window w-full max-w-xl divide-y p-2 text-sm">
+    {
+      lines.map(({ at, who, face, by, text }, index) => (
+        <li class="said flex gap-3 px-3 py-4 sm:gap-4 sm:px-4" style={`--at:${index}`}>
+          <span class="w-10 shrink-0 pt-0.5 text-muted-foreground text-xs tabular-nums">{at}</span>
+          <span class="flex min-w-0 flex-col gap-1">
+            <span class="relative flex h-5 items-center font-medium">
+              <span class="unknown absolute whitespace-nowrap text-muted-foreground" aria-hidden="true">
+                {by}
+              </span>
+              <span class="known flex items-center gap-1.5">
+                {face && <img src={face} alt="" width="20" height="20" class="size-5 rounded-full" />}
+                {who}
+              </span>
+            </span>
+            {text}
+          </span>
+        </li>
+      ))
+    }
+  </ol>
+</div>
+
+<style>
+  .known,
+  .unknown,
+  .said {
+    transition: 0.5s ease-out;
+    transition-property: opacity, transform, filter;
+  }
+  .unknown {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global([data-watch]:not([data-on])) .said {
+      opacity: 0;
+      transform: translateY(1rem);
+    }
+    :global([data-watch]:not([data-on])) .known {
+      opacity: 0;
+      filter: blur(6px);
+    }
+    :global([data-watch]:not([data-on])) .unknown {
+      opacity: 1;
+    }
+    :global([data-on]) .said {
+      transition-delay: calc(var(--at) * 0.22s);
+    }
+    :global([data-on]) .known,
+    :global([data-on]) .unknown {
+      transition-delay: calc(1.3s + var(--at) * 0.18s);
+    }
+  }
+</style>

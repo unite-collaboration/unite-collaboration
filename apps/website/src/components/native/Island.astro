@@ -1,0 +1,231 @@
+---
+import Buttons from "./Buttons.astro";
+/**
+ * What the app shows around the camera of a Mac, drawn after `IslandView.swift`: Swift does not run on a page. It opens under
+ * the mouse, as there, and when what it is in gets `data-on`.
+ */
+import Mic from "./Mic.astro";
+import Wave from "./Wave.astro";
+
+interface Props {
+  title: string;
+  /** `meeting` opens and closes. `dictation` is what it looks like while somebody dictates. */
+  kind?: "meeting" | "dictation";
+  class?: string;
+}
+const { title, kind = "meeting", class: className } = Astro.props;
+---
+
+<div class:list={["island", kind, className]} role="img" aria-label={`${title}: unite is listening`}>
+  <div class="shape">
+    <div class="glow"></div>
+    <div class="edge"></div>
+  </div>
+  <div class="inside" aria-hidden="true">
+    <div class="sides">
+      <span class="relative h-3.5 w-[21px]">
+        <Wave bars={5} class="small absolute inset-0" />
+        <Mic class="sign absolute top-0 left-0 size-3.5" />
+      </span>
+      {kind === "meeting" ? <span class="tabular-nums" data-clock="754">12:34</span> : <span class="text-[11px] text-white/60">esc</span>}
+    </div>
+    <div class="details">
+      {
+        kind === "meeting" && (
+          <div class="flex items-center gap-2.5">
+            <span class="min-w-0 flex-1">
+              <span class="block truncate font-semibold text-[15px] leading-tight">{title}</span>
+              <span class="block text-[12px] text-white/60">Recording</span>
+            </span>
+            <Buttons class="text-[13.5px]" />
+          </div>
+        )
+      }
+      <Wave bars={kind === "meeting" ? 47 : 35} class="h-[30px]" />
+    </div>
+  </div>
+</div>
+
+<style>
+  .island {
+    --width: 300px;
+    --height: 32px;
+    --corner: 11px;
+    --flare: 7px;
+    /* A spring that swings a little, as the one of the app. */
+    --spring: linear(
+      0,
+      0.04 4%,
+      0.31 13%,
+      0.68 25%,
+      0.93 36%,
+      1.02 45%,
+      1.035 53%,
+      1.02 63%,
+      1.002 78%,
+      1
+    );
+    position: relative;
+    width: var(--width);
+    height: var(--height);
+    margin-inline: auto;
+    color: white;
+    font-family: -apple-system, var(--font-sans);
+    transition:
+      width 0.62s var(--spring),
+      height 0.62s var(--spring);
+  }
+  .meeting:hover,
+  :global([data-on]) .meeting {
+    --width: 372px;
+    --height: 128px;
+    --corner: 30px;
+    --flare: 9px;
+  }
+  .dictation {
+    --height: 76px;
+    --corner: 24px;
+    --flare: 9px;
+  }
+  .shape {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    border-radius: 0 0 var(--corner) var(--corner);
+    transition: border-radius 0.62s var(--spring);
+    filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.35));
+    /* It swings out to both sides at the top, as if the housing of the camera had grown. */
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      width: var(--flare);
+      height: var(--flare);
+    }
+    &::before {
+      right: 100%;
+      background: radial-gradient(circle at 0 100%, transparent var(--flare), #000 calc(var(--flare) + 0.5px));
+    }
+    &::after {
+      left: 100%;
+      background: radial-gradient(circle at 100% 100%, transparent var(--flare), #000 calc(var(--flare) + 0.5px));
+    }
+  }
+  .glow,
+  .edge {
+    --logo: linear-gradient(to right, #8b5cf6, #f43f5e, #fbbf24, #34d399);
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity 0.35s;
+  }
+  .glow::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -10px;
+    height: 24px;
+    background: var(--logo);
+    filter: blur(12px);
+    animation: breathe 1.7s ease-in-out infinite alternate;
+  }
+  .edge {
+    padding: 1.6px;
+    background: var(--logo);
+    mask:
+      linear-gradient(transparent 35%, black) intersect,
+      linear-gradient(black, black) content-box exclude,
+      linear-gradient(black, black);
+  }
+  .meeting:hover :is(.glow, .edge),
+  :global([data-on]) .meeting :is(.glow, .edge),
+  .dictation :is(.glow, .edge) {
+    opacity: 0.8;
+  }
+  @keyframes breathe {
+    from {
+      opacity: 0.45;
+    }
+    to {
+      opacity: 0.95;
+    }
+  }
+  .inside {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: 0 0 var(--corner) var(--corner);
+  }
+  .sides {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 32px;
+    padding-inline: 18px;
+    font-size: 13px;
+    font-weight: 600;
+    transition: padding 0.62s var(--spring);
+  }
+  .meeting:hover .sides,
+  :global([data-on]) .meeting .sides,
+  .dictation .sides {
+    padding-inline: 24px;
+  }
+  .details {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 5px 24px 0;
+    opacity: 0;
+    filter: blur(8px);
+    transform: scale(0.94);
+    transition: 0.3s ease-out;
+    transition-property: opacity, filter, transform;
+  }
+  .dictation .details {
+    padding: 0 34px;
+  }
+  .meeting:hover .details,
+  :global([data-on]) .meeting .details,
+  .dictation .details {
+    opacity: 1;
+    filter: none;
+    transform: none;
+    transition-delay: 0.12s;
+  }
+  .island :global(.sign),
+  .island :global(.small) {
+    transition: opacity 0.25s;
+  }
+  .island :global(.sign),
+  .meeting:hover :global(.small),
+  :global([data-on]) .meeting :global(.small),
+  .dictation :global(.small) {
+    opacity: 0;
+  }
+  .meeting:hover :global(.sign),
+  :global([data-on]) .meeting :global(.sign),
+  .dictation :global(.sign) {
+    opacity: 1;
+  }
+  @media (width < 48rem) {
+    .meeting:hover,
+    :global([data-on]) .meeting {
+      --width: 300px;
+    }
+    .details {
+      padding-inline: 18px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .island,
+    .island * {
+      transition: none;
+    }
+    .glow::after {
+      animation: none;
+    }
+  }
+</style>

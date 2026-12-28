@@ -2,19 +2,17 @@ import { type ComponentType, lazy, Suspense, useEffect, useState } from "react";
 
 /** The parts of the app on this website. Each is loaded when somebody gets near it. */
 const pieces = {
-  app: lazy(() => import("./pieces/app")),
   comments: lazy(() => import("./pieces/comments")),
-  inbox: lazy(() => import("./pieces/inbox")),
   coverage: lazy(() =>
     import("./pieces/finances").then(({ CoveragePiece }) => ({ default: CoveragePiece })),
   ),
   months: lazy(() =>
     import("./pieces/finances").then(({ MonthsPiece }) => ({ default: MonthsPiece })),
   ),
-  messages: lazy(() => import("./pieces/messages")),
   income: lazy(() =>
     import("./pieces/finances").then(({ IncomePiece }) => ({ default: IncomePiece })),
   ),
+  offline: lazy(() => import("./pieces/offline")),
   pipeline: lazy(() => import("./pieces/pipeline")),
   projects: lazy(() => import("./pieces/projects")),
   proposal: lazy(() => import("./pieces/proposal")),

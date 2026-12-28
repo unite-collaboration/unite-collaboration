@@ -1,11 +1,13 @@
 ---
 import logo from "../assets/logo.png";
 
+/** The website is one level above the docs. */
+const website = import.meta.env.BASE_URL.replace(/docs\/?$/, "");
 const { siteTitle, siteTitleHref } = Astro.locals.starlightRoute;
 ---
 
 <div class="title">
-  <a href="/" aria-label={`${siteTitle}, the website`} class="mark">
+  <a href={website} aria-label={`${siteTitle}, the website`} class="mark">
     <img src={logo.src} alt="" width="30" height="30" />
   </a>
   <span class="slash" aria-hidden="true">/</span>

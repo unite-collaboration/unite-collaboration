@@ -1,0 +1,95 @@
+---
+/** Several tools become one, while somebody scrolls. The names are those of the tools people come from. */
+import { to } from "../links";
+
+const tools = [
+  { name: "Notion", for: "Documents", href: "/compare/notion/", x: -26, y: -13, turn: -9 },
+  { name: "Linear", for: "Tasks", href: "/compare/linear/", x: 25, y: -14, turn: 8 },
+  { name: "Twenty", for: "Customers", href: "/compare/twenty/", x: -31, y: 5, turn: 7 },
+  { name: "Granola", for: "Meetings", href: "/compare/granola/", x: 30, y: 4, turn: -7 },
+  { name: "Chat", for: "Messages", x: -15, y: 17, turn: -5 },
+  { name: "Invoices", for: "Finance", x: 17, y: 17, turn: 6 },
+];
+---
+
+<div class="layers relative mx-auto flex h-[27rem] max-w-5xl items-center justify-center sm:h-[34rem]">
+  {
+    tools.map(({ name, for: about, href, x, y, turn }) => {
+      const Tag = href ? "a" : "div";
+      return (
+        <Tag
+          href={href && to(href)}
+          class="tool"
+          style={`--x:${x}rem;--y:${y}rem;--turn:${turn}deg`}
+        >
+          <span class="text-muted-foreground text-xs">{about}</span>
+          <b class="font-semibold text-sm sm:text-lg">{name}</b>
+        </Tag>
+      );
+    })
+  }
+  <img src={to("/logo.png")} alt="unite" width="192" height="192" class="one relative size-28 drop-shadow-2xl sm:size-36" />
+</div>
+
+<style>
+  .layers {
+    view-timeline: --layers;
+  }
+  .tool {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    padding: 0.8rem 1.2rem;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    background: var(--card);
+    box-shadow: 0 1rem 2rem -1rem rgb(0 0 0 / 0.25);
+    translate: calc(var(--x) * var(--near, 1)) calc(var(--y) * var(--near, 1));
+    rotate: var(--turn);
+  }
+  @media (width < 64rem) {
+    .tool {
+      --near: 0.62;
+    }
+  }
+  @media (width < 40rem) {
+    .tool {
+      padding: 0.5rem 0.8rem;
+      translate: calc(var(--x) * 0.36) calc(var(--y) * 0.75);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .tool {
+        animation-name: comes-together;
+animation-timing-function: linear;
+animation-fill-mode: both;
+        animation-timeline: --layers;
+        animation-range: cover 45% cover 72%;
+      }
+      .one {
+        animation-name: gets-one;
+animation-timing-function: linear;
+animation-fill-mode: both;
+        animation-timeline: --layers;
+        animation-range: cover 45% cover 75%;
+      }
+    }
+  }
+  @keyframes comes-together {
+    to {
+      translate: 0 0;
+      rotate: 0deg;
+      scale: 0.3;
+      opacity: 0;
+    }
+  }
+  @keyframes gets-one {
+    from {
+      transform: scale(0.72);
+    }
+    to {
+      transform: scale(1.25);
+    }
+  }
+</style>

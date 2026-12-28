@@ -1,17 +1,30 @@
 ---
 import { ArrowRightIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import AppWindow from "../components/AppWindow.astro";
 import Beams from "../components/Beams.astro";
 import Cell from "../components/Cell.astro";
+import CompareTable from "../components/CompareTable.astro";
+import Devices from "../components/Devices.astro";
+import Faq from "../components/Faq.astro";
+import Final from "../components/Final.astro";
+import Gallery from "../components/Gallery.astro";
 import Grid from "../components/Grid.astro";
+import Layers from "../components/Layers.astro";
 import Note from "../components/Note.astro";
+import Dictation from "../components/native/Dictation.astro";
+import Widget from "../components/native/Widget.astro";
 import Piece from "../components/Piece.astro";
 import Row from "../components/Row.astro";
 import Selected from "../components/Selected.astro";
+import Shot from "../components/Shot.astro";
+import Story from "../components/story/Story.astro";
 import Title from "../components/Title.astro";
+import { CHECKED, mainTools } from "../content/compare";
+import { questions } from "../content/questions";
 import { Demo } from "../demo/demo";
 import Layout from "../layouts/Layout.astro";
-import { docs, repository } from "../links";
+import { demo, docs, repository, to } from "../links";
 
 const commands = `git clone ${repository}.git
 cd unite-collaboration
@@ -20,8 +33,10 @@ docker compose -f deploy/compose.yaml up -d --build --wait`;
 ---
 
 <Layout
-  title="unite – one workspace for people and agents"
-  description="An open source workspace for tasks, documents, meetings, customers and money. It runs on your server, works offline, and agents take part like everybody else."
+  title="unite – the open source workspace for people and agents"
+  description="Tasks, documents, meetings, customers and money in one open source app. Native on iPhone, iPad and Mac, complete offline, on your own server."
+  questions={questions}
+  checked={CHECKED}
 >
   <div class="relative">
     <Beams />
@@ -35,46 +50,61 @@ docker compose -f deploy/compose.yaml up -d --build --wait`;
             by="Claude">agents</Selected
           >
         </h1>
-        <p class="max-w-xl text-pretty text-lg text-muted-foreground">
-          Tasks, documents, meetings, customers and money in one open source tool. It runs on your
-          server and works without a connection.
+        <p class="max-w-2xl text-pretty text-lg text-muted-foreground sm:text-xl">
+          Tasks, documents, meetings, customers and money in one app. Native on iPhone, iPad and Mac, complete offline, and
+          entirely open source.
         </p>
         <div class="flex flex-wrap justify-center gap-3">
-          <a href={`${docs}self-hosting/install/`} class={buttonVariants({ size: "lg" })}>
-            Host it yourself
+          <a href={demo()} class={buttonVariants({ size: "lg" })}>
+            Try it now
             <ArrowRightIcon data-icon="inline-end" />
           </a>
-          <a href={docs} class={buttonVariants({ size: "lg", variant: "outline" })}>
-            Read the docs
+          <a href={`${docs}self-hosting/install/`} class={buttonVariants({ size: "lg", variant: "outline" })}>
+            Host it yourself
           </a>
         </div>
       </div>
-      <div class="relative px-2 pb-4 sm:px-8">
+      <div class="relative px-2 pb-6 sm:px-8">
         <div aria-hidden="true" class="glow absolute inset-x-10 top-0 h-40 sm:inset-x-20"></div>
-        <Piece
-          piece="app"
-          label="unite, with invented data"
-          class="relative h-[42rem] rounded-2xl border shadow-2xl shadow-foreground/10"
-        />
+        <AppWindow />
       </div>
-      <p class="px-5 pb-12 text-center text-muted-foreground text-sm">
-        No screenshot: this is the real app with invented data. Go ahead and click.
+      <p class="px-5 pt-2 pb-12 text-center text-muted-foreground text-sm">
+        <span class="max-md:hidden">Not a video: this is the real app with invented data. Go ahead and click.</span>
+        <span class="md:hidden">Tap it: the demo is the real app, with invented data.</span>
       </p>
     </div>
   </div>
 
-  <Row id="you" tone="violet">
+  <Row id="one" tone="rose">
+    <div class="overflow-clip pt-16 text-center sm:pt-24">
+      <h2 class="mx-auto max-w-3xl text-balance px-5 font-display font-semibold text-4xl tracking-tight sm:text-6xl">
+        Six tools, six logins. <span class="in-colour">Or one.</span>
+      </h2>
+      <p class="mx-auto mt-5 max-w-xl text-pretty px-5 text-lg text-muted-foreground">
+        A customer, the meeting with them, the project and the invoice know about each other, because nothing is ever copied.
+      </p>
+      <Layers />
+    </div>
+  </Row>
+
+  <Row id="meetings" tone="violet">
+    <Title label="Meetings">Talk. The rest is written down.</Title>
+    <div class="border-t"><Story /></div>
+  </Row>
+
+  <Row id="native" tone="violet">
     <Grid>
-      <Cell class="lg:col-span-8"><Title label="For you">Begin with what is waiting for you</Title></Cell>
-      <Cell pattern="arcs" class="lg:col-span-4" />
-      <Cell class="flex flex-col lg:col-span-5">
-        <Note title="Empty means finished">
-          Your inbox has what others want from you. Tick it off, and it is gone.
-        </Note>
-        <Piece piece="inbox" label="Inbox" class="mt-auto h-56" />
-      </Cell>
       <Cell class="lg:col-span-7">
-        <Piece piece="messages" label="Messages" class="h-[27rem]" />
+        <Note title="Speak instead of typing, in every app">
+          Press ⌃⌥D on a Mac and talk. The words appear where your cursor is.
+        </Note>
+        <div data-watch class="wash flex h-[25rem] items-end overflow-clip border-t"><Dictation /></div>
+      </Cell>
+      <Cell class="flex flex-col lg:col-span-5">
+        <Note title="One press to record">On the home screen, the lock screen and the action button.</Note>
+        <div class="wash mt-auto flex h-[25rem] items-center justify-center overflow-clip border-t">
+          <Widget class="drifts w-56 shadow-2xl" />
+        </div>
       </Cell>
     </Grid>
   </Row>
@@ -98,6 +128,26 @@ docker compose -f deploy/compose.yaml up -d --build --wait`;
     </Grid>
   </Row>
 
+  <Row id="documents" tone="amber">
+    <Grid>
+      <Cell class="lg:col-span-5">
+        <div class="flex h-full flex-col justify-center">
+          <Title label="Documents">Write it once, together</Title>
+          <Note title="Everything can be mentioned">
+            A task, a customer, a meeting: in the middle of a sentence, always with its latest state.
+          </Note>
+        </div>
+      </Cell>
+      <Cell class="lg:col-span-7">
+        <div class="wash h-full min-h-[26rem] overflow-clip pt-12 pl-8 sm:min-h-[40rem] sm:pt-20 sm:pl-14">
+          <div class="window tilts w-[64rem] rounded-br-none">
+            <Shot name="mac-document" alt="A document with a callout, a checklist and links to a customer" sizes="64rem" />
+          </div>
+        </div>
+      </Cell>
+    </Grid>
+  </Row>
+
   <Row id="customers" tone="amber">
     <Grid>
       <Cell class="lg:col-span-7">
@@ -112,7 +162,7 @@ docker compose -f deploy/compose.yaml up -d --build --wait`;
       </Cell>
       <Cell class="flex flex-col lg:col-span-4">
         <Note title="The offer adds itself up">
-          Change a quantity or the order, and the total follows.
+          Change a quantity or the order, and the total follows. The PDF is always ready.
         </Note>
         <div aria-hidden="true" class="hatched min-h-24 flex-1 border-t max-lg:hidden"></div>
       </Cell>
@@ -141,6 +191,45 @@ docker compose -f deploy/compose.yaml up -d --build --wait`;
     </Grid>
   </Row>
 
+  <Row id="offline" tone="emerald">
+    <Grid>
+      <Cell class="lg:col-span-7"><Title label="Offline">Cut the connection. Go on.</Title></Cell>
+      <Cell class="flex items-end lg:col-span-5">
+        <Note title="Try it with these two">
+          Switch the phone off the net, tick something off on both sides, and switch it on again.
+        </Note>
+      </Cell>
+      <Cell class="lg:col-span-12">
+        <Piece piece="offline" label="Two devices with a switch for the connection" class="min-h-[52rem] md:min-h-[29rem]" />
+      </Cell>
+    </Grid>
+  </Row>
+
+  <Row id="devices" tone="violet">
+    <Title label="Apps">On every device, always the same</Title>
+    <div class="border-t"><Devices /></div>
+  </Row>
+
+  <Row id="more" tone="rose">
+    <Title label="And there is more">Look around</Title>
+    <div class="border-t"><Gallery /></div>
+  </Row>
+
+  <Row id="compare" tone="amber">
+    <Title label="Compare">How it compares, honestly</Title>
+    <div class="border-t"><CompareTable tools={mainTools} /></div>
+    <div class="flex flex-wrap items-center justify-between gap-4 border-t px-5 py-6 text-muted-foreground text-sm sm:px-8">
+      <p class="max-w-2xl">
+        “Not found” means that we found nothing about it in their documentation. Prices are in US dollars for one person and
+        month, paid by the year.
+      </p>
+      <a href={to("/compare/")} class={buttonVariants({ variant: "outline" })}>
+        12 comparisons, with sources
+        <ArrowRightIcon data-icon="inline-end" />
+      </a>
+    </div>
+  </Row>
+
   <Row id="host" tone="violet">
     <Grid>
       <Cell class="lg:col-span-6">
@@ -155,8 +244,8 @@ docker compose -f deploy/compose.yaml up -d --build --wait`;
       </Cell>
       <Cell class="flex flex-wrap items-center justify-between gap-6 p-5 sm:p-8 lg:col-span-12">
         <p class="max-w-xl text-pretty text-muted-foreground">
-          One container, Postgres and an S3 bucket. unite is MIT licensed and in early development, so
-          follow along or join in.
+          One container, Postgres and an S3 bucket. unite is MIT licensed, all of it, and in early development: follow along
+          or join in.
         </p>
         <a href={repository} class={buttonVariants({ size: "lg", variant: "outline" })}>
           Follow it on GitHub
@@ -166,5 +255,11 @@ docker compose -f deploy/compose.yaml up -d --build --wait`;
     </Grid>
   </Row>
 
+  <Row id="questions" tone="emerald">
+    <Title label="Questions">What people ask first</Title>
+    <Faq questions={questions} />
+  </Row>
+
+  <Final />
   <Demo piece="record" client:idle />
 </Layout>

@@ -1,0 +1,28 @@
+---
+/** The end of every page: the logo as a glass with liquid in it, and what to do next. */
+import { ArrowRightIcon } from "lucide-react";
+import { LivingLogo } from "@/components/living-logo";
+import { buttonVariants } from "@/components/ui/button";
+import { demo, docs, repository, to } from "../links";
+import Row from "./Row.astro";
+---
+
+<Row tone="violet">
+  <div class="wash flex flex-col items-center gap-7 px-5 py-24 text-center sm:py-32">
+    <div style={`--logo:url(${to("/logo.png")})`}><LivingLogo className="size-32 sm:size-40" client:visible /></div>
+    <h2 class="max-w-2xl text-balance font-display font-semibold text-4xl tracking-tight sm:text-6xl">
+      Have a look around
+    </h2>
+    <p class="max-w-md text-pretty text-lg text-muted-foreground">
+      The demo is the real app, in your browser, with invented data. No account, and nothing leaves the page.
+    </p>
+    <div class="flex flex-wrap justify-center gap-3">
+      <a href={demo()} class={buttonVariants({ size: "lg" })}>
+        Open the demo
+        <ArrowRightIcon data-icon="inline-end" />
+      </a>
+      <a href={`${docs}self-hosting/install/`} class={buttonVariants({ size: "lg", variant: "outline" })}>Host it yourself</a>
+      <a href={repository} class={buttonVariants({ size: "lg", variant: "ghost" })}>Source code</a>
+    </div>
+  </div>
+</Row>

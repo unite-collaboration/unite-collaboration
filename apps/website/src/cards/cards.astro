@@ -1,0 +1,62 @@
+---
+/**
+ * The pictures of all pages for when somebody shares them. This page exists only while developing: `scripts/shots.mjs cards`
+ * takes a picture of each part of it, and the pictures are committed.
+ */
+import logo from "../../public/logo.png?url";
+import Shot from "../components/Shot.astro";
+import { tools } from "../content/compare";
+import { features } from "../content/features";
+import "../styles/global.css";
+
+const cards = [
+  {
+    id: "home",
+    label: "Open source",
+    title: "One workspace for people and agents",
+    shot: "mac-tasks",
+  },
+  {
+    id: "compare",
+    label: "Compare",
+    title: "Honest answers to “why not …?”",
+    shot: "mac-opportunities",
+  },
+  ...features.map(({ slug, name, title, shot }) => ({ id: slug, label: name, title, shot })),
+  ...tools.map(({ slug, name, difference }) => ({
+    id: `vs-${slug}`,
+    label: "An honest comparison",
+    title: `unite vs ${name}`,
+    text: difference,
+    shot: "mac-tasks",
+  })),
+];
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>Cards</title>
+  </head>
+  <body>
+    {
+      cards.map(({ id, label, title, shot, ...more }) => (
+        <div data-card={id} class="wash relative h-[630px] w-[1200px] overflow-hidden bg-background">
+          <div class="flex w-[560px] flex-col gap-6 pt-16 pl-16">
+            <p class="flex items-center gap-4 text-2xl">
+              <img src={logo} alt="" class="size-14" />
+              <b class="font-display font-semibold">unite</b>
+              <span class="text-muted-foreground">{label}</span>
+            </p>
+            <p class="text-balance pt-6 font-display font-semibold text-[62px] leading-[1.08] tracking-tight">{title}</p>
+            {"text" in more && <p class="text-pretty text-[28px] text-muted-foreground leading-snug">{more.text}</p>}
+          </div>
+          <div class="window absolute top-24 left-[660px] w-[1000px]">
+            <Shot name={shot} alt="" isFirst />
+          </div>
+        </div>
+      ))
+    }
+  </body>
+</html>

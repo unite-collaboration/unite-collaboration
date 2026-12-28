@@ -1,0 +1,40 @@
+---
+/** The upper part of the screen of a MacBook, with what is in it below the menu bar. */
+import Island from "./Island.astro";
+
+interface Props {
+  title: string;
+  kind?: "meeting" | "dictation";
+  class?: string;
+  /** Which app is in front. */
+  app?: string;
+}
+const { title, kind = "meeting", class: className, app = "unite" } = Astro.props;
+---
+
+<div class:list={["macbook", className]}>
+  <div class="wallpaper relative h-full overflow-clip rounded-t-[1.1rem]">
+    <div
+      aria-hidden="true"
+      class="flex h-8 items-center justify-between px-5 max-sm:invisible font-medium text-[13px] text-white/95 [text-shadow:0_1px_3px_rgb(0_0_0/0.35)]"
+    >
+      <span class="flex gap-4"
+        ><b class="font-bold">{app}</b><span class="max-sm:hidden">File</span><span class="max-xl:hidden">Edit</span></span
+      >
+      <span class="tabular-nums">9:41</span>
+    </div>
+    <div class="absolute inset-x-0 top-0 z-10 max-sm:[zoom:0.82] max-[24rem]:[zoom:0.64]"><Island title={title} kind={kind} /></div>
+    <slot />
+  </div>
+</div>
+
+<style>
+  .macbook {
+    padding: 9px 9px 0;
+    background: #0b0b0d;
+    border-radius: 1.6rem 1.6rem 0 0;
+    box-shadow:
+      0 0 0 1.5px #5c5c64,
+      0 2.5rem 4rem -1.5rem rgb(0 0 0 / 0.5);
+  }
+</style>

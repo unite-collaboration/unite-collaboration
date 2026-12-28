@@ -1,0 +1,70 @@
+---
+import { Image } from "astro:assets";
+/**
+ * Pictures of the app, light and dark, next to each other if there are several. They are the same as on the website, made by
+ * `apps/website/scripts/shots.mjs`, so that they never show an app of long ago.
+ */
+import type { ImageMetadata } from "astro";
+
+interface Props {
+  /** The device and the page, such as `mac-tasks`. Several with spaces in between. */
+  name: string;
+  alt: string;
+}
+const { name, alt } = Astro.props;
+const all = import.meta.glob<{ default: ImageMetadata }>(
+  "../../../website/src/assets/shots/*.webp",
+  {
+    eager: true,
+  },
+);
+const find = (file: string) => {
+  const src = all[`../../../website/src/assets/shots/${file}.webp`]?.default;
+  if (!src) throw new Error(`There is no picture ${file}`);
+  return src;
+};
+const names = name.split(" ");
+const isPhone = name.startsWith("iphone");
+---
+
+<div class:list={["shots not-content", isPhone && "phones"]}>
+  {
+    names.map((each) => (
+      <div>
+        {(["light", "dark"] as const).map((theme) => (
+          <Image
+            src={find(`${each}-${theme}`)}
+            alt={alt}
+            widths={isPhone ? [402, 804] : [800, 1440]}
+            sizes={isPhone ? "18rem" : "(width < 50rem) 100vw, 45rem"}
+            class={theme === "light" ? "dark:sl-hidden" : "light:sl-hidden"}
+          />
+        ))}
+      </div>
+    ))
+  }
+</div>
+
+<style>
+  .shots {
+    display: flex;
+    justify-content: center;
+    gap: 1.5rem;
+    margin-block: 1.75rem;
+  }
+  .shots > div {
+    flex: 1;
+    overflow: hidden;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 0.875rem;
+    box-shadow: 0 1.5rem 3rem -1.5rem rgb(0 0 0 / 0.3);
+  }
+  .phones > div {
+    max-width: 17rem;
+    border-radius: 2rem;
+  }
+  img {
+    width: 100%;
+    height: auto;
+  }
+</style>

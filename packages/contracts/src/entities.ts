@@ -1147,9 +1147,12 @@ export interface Actor {
   photo: string | null;
 }
 
-/** A small picture of somebody. The address changes with the picture, so browsers may keep it. */
+/**
+ * A small picture of somebody. The address changes with the picture, so browsers may keep it. Without a server, as on the
+ * website, `photo` is an address itself.
+ */
 export const photoUrl = ({ id, photo }: Pick<Actor, "id" | "photo">) =>
-  `/api/actors/${id}/photo?v=${photo}`;
+  photo?.includes("/") ? photo : `/api/actors/${id}/photo?v=${photo}`;
 
 const firstNameOf = ({ name }: Actor) => name.trim().split(/\s+/)[0] ?? name;
 

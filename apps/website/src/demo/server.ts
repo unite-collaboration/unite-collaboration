@@ -6,6 +6,7 @@ import {
   type Entity,
   type EntityData,
   type EntityDataByType,
+  type EntityVersion,
   entityDefinitions,
   type Focus,
   type LiveMessage,
@@ -17,6 +18,7 @@ import {
   type PullResponse,
   parseMutation,
   SETTINGS_ID,
+  type VersionChanges,
 } from "@unite/contracts";
 
 interface Saved {
@@ -40,12 +42,16 @@ const json = (body: unknown, status = 200) =>
 /**
  * Stands in for the server of unite, in the memory of this page. It speaks the same protocol, so that the
  * components and the sync client of the app run here unchanged. It only knows what the parts on this
- * website need: no accounts, no files, no history, and everybody sees everything.
+ * website need: no accounts, no files, a simple history, and everybody sees everything.
  */
 export class DemoServer {
   private readonly epoch = crypto.randomUUID();
   private readonly saved = new Map<string, Saved>();
   private readonly erased = new Map<string, number>();
+  /** What was written in texts, one update after the other. */
+  private readonly edits: { number: number; entityId: string; update: string }[] = [];
+  /** What each record was, the latest first. */
+  private readonly versions = new Map<string, EntityVersion[]>();
   private readonly sessions = new Map<string, Presence>();
   private readonly listeners = new Set<(message: LiveMessage) => void>();
   private number = 0;
@@ -53,8 +59,13 @@ export class DemoServer {
   constructor(
     readonly actors: Actor[],
     seed: Entity[],
+    texts: ReadonlyMap<string, string> = new Map(),
   ) {
-    for (const entity of seed) this.save(entity);
+    for (const entity of seed) {
+      this.save(entity);
+      this.keepVersion(entity, "create", entity.createdBy, Object.keys(entity.data));
+    }
+    for (const [entityId, update] of texts) this.write(entityId, update);
   }
 
   get<T extends Entity["type"]>(id: string): Entity<T> | undefined {
@@ -157,13 +168,45 @@ export class DemoServer {
         .sort((a, b) => a.number - b.number)
         .map(({ entity }) => entity),
       erased: [...this.erased].filter(([, number]) => isNew(number)).map(([id]) => id),
-      edits: [],
+      edits: this.edits
+        .filter(({ number }) => isNew(number))
+        .map(({ entityId, update }) => ({ entityId, update })),
       actors: this.actors,
     };
   }
 
   private save(entity: Entity) {
     this.saved.set(entity.id, { number: ++this.number, entity });
+  }
+
+  private write(entityId: string, update: string) {
+    this.edits.push({ number: ++this.number, entityId, update });
+  }
+
+  /** What the app asks a server for outside of the sync. `undefined` for all that a website cannot have. */
+  answer(method: string, path: string): unknown {
+    if (method !== "GET") return undefined;
+    const [, section, id, part, version] = path.split("/").slice(1);
+    if (section === "entities" && id && part === "history") {
+      const versions = this.versions.get(id) ?? [];
+      if (!version) return versions;
+      const at = versions.findIndex((each) => each.version === Number(version));
+      return at < 0 ? undefined : changesBetween(versions[at + 1], versions[at] as EntityVersion);
+    }
+    if (section === "account") return id ? [] : { account: null };
+    if (section === "agent") return { connection: null };
+    return undefined;
+  }
+
+  private keepVersion(
+    { id, version, updatedAt, data }: Entity,
+    operation: EntityVersion["operation"],
+    actorId: string,
+    fields: string[],
+  ) {
+    const entry = { version, operation, changes: [{ actorId, fields }], data };
+    const all = this.versions.get(id) ?? [];
+    this.versions.set(id, [{ ...entry, startedAt: updatedAt, endedAt: updatedAt }, ...all]);
   }
 
   private apply(actorId: string, input: Mutation): MutationResult {
@@ -195,9 +238,15 @@ export class DemoServer {
         data: type === "proposal" ? ({ ...data, ...this.nextNumber() } as EntityData) : data,
         ...this.requestFor(actorId, data),
       });
+      this.keepVersion(this.get(entityId) as Entity, "create", actorId, Object.keys(mutation.data));
       return;
     }
     if (!before) throw new Error("It no longer exists");
+    if (mutation.op === "edit") {
+      this.write(entityId, mutation.update);
+      this.save({ ...before, updatedAt: now, updatedBy: actorId });
+      return;
+    }
     const touched = { version: before.version + 1, updatedAt: now, updatedBy: actorId };
     if (mutation.op === "update") {
       if (before.deleted) throw new Error("It was deleted meanwhile");
@@ -205,6 +254,12 @@ export class DemoServer {
       const missing = missingFor(type, data, before.data);
       if (missing) throw new Error(missing.message);
       this.save({ ...before, ...touched, data, ...this.requestFor(actorId, data, before.data) });
+      this.keepVersion(
+        { ...before, ...touched, data },
+        "update",
+        actorId,
+        Object.keys(mutation.data),
+      );
     }
     if (mutation.op === "delete" && !before.deleted) {
       this.save({ ...before, ...touched, deleted: true });
@@ -268,4 +323,26 @@ export class DemoServer {
       .map(({ entity }) => entity)
       .filter((entity) => !entity.deleted && entity.request?.state === "waiting");
   }
+}
+
+/** Field by field, without comparing the words in them: that is done by the real server. */
+function changesBetween(before: EntityVersion | undefined, after: EntityVersion): VersionChanges {
+  const words = (value: unknown) =>
+    value === null || value === undefined ? "" : typeof value === "string" ? value : String(value);
+  const contentOf = (version: EntityVersion | undefined, field: string) =>
+    words((version?.data as unknown as Record<string, unknown> | undefined)?.[field]);
+  const fields = after.changes
+    .flatMap((change) => change.fields)
+    .map((field) => {
+      const [removed, added] = [contentOf(before, field), contentOf(after, field)];
+      return {
+        field,
+        parts: [
+          ...(removed ? [{ text: removed, kind: "removed" as const }] : []),
+          ...(added ? [{ text: added, kind: "added" as const }] : []),
+        ],
+      };
+    })
+    .filter(({ parts }) => parts.length);
+  return { fields, blocks: [] };
 }

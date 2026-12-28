@@ -1,0 +1,64 @@
+---
+/** The widget of the home screen, drawn after `RecordCard` in the app. */
+import Mic from "./Mic.astro";
+import { toneAt } from "./tones";
+
+interface Props {
+  class?: string;
+}
+const heights = [
+  0.16, 0.34, 0.2, 0.5, 0.74, 0.36, 0.56, 1, 0.66, 0.42, 0.84, 0.54, 0.28, 0.62, 0.24, 0.38, 0.16,
+];
+---
+
+<div class:list={["holder", Astro.props.class]} role="img" aria-label="Widget: record a meeting">
+<div class="widget">
+  <Mic class="w-[21%]" />
+  <div class="flex h-[17%] items-center justify-between pr-[9%]">
+    {
+      heights.map((height, index) => (
+        <i
+          class="w-[2.6%] rounded-full"
+          style={`height:${height * 100}%;background:${toneAt(index / (heights.length - 1))}`}
+        />
+      ))
+    }
+  </div>
+  <b class="font-semibold leading-[1.22]">Record a<br />meeting</b>
+</div>
+</div>
+
+<style>
+  .holder {
+    aspect-ratio: 1;
+    border-radius: 23%;
+    container-type: inline-size;
+  }
+  .widget {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    height: 100%;
+    padding: 10.5cqw;
+    border-radius: inherit;
+    background: #000;
+    color: white;
+    font-family: -apple-system, var(--font-sans);
+    &::after {
+      content: "";
+      position: absolute;
+      inset: auto -10% -18%;
+      height: 42%;
+      background: linear-gradient(to right, #8b5cf6, #f43f5e, #fbbf24, #34d399);
+      filter: blur(1.6rem);
+      opacity: 0.38;
+    }
+    b {
+      position: relative;
+      z-index: 1;
+      font-size: 13.5cqw;
+    }
+  }
+</style>

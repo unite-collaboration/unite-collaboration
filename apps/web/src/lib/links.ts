@@ -2,6 +2,7 @@ import {
   describeData,
   type Entity,
   type EntityType,
+  inWords,
   linksOf,
   type SearchHit,
 } from "@unite/contracts";
@@ -60,7 +61,7 @@ export const sectionOf = (type: EntityType) => sectionByType.get(type);
 export function titleOf(entity: Pick<Entity | LocalEntity, "data"> | undefined): string {
   if (!entity) return "";
   const { title, text } = describeData(entity.data);
-  return title || text.slice(0, 80);
+  return title || inWords(text).slice(0, 80);
 }
 
 export const typeNames: Record<EntityType, string> = {

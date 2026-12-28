@@ -18,7 +18,7 @@ marked open there is not decided.
 
 ## Conventions
 
-- Code, comments, commits and `apps/docs` are in English. `docs/planning` is in German.
+- Code, comments, commits and `apps/docs` and `docs/development` are in English. `docs/planning` is in German.
 - ESM everywhere. Relative imports in `apps/api` and `packages/*` need the `.js` extension.
 - API request and response shapes are Zod schemas in `packages/contracts`, used by both sides.
 - In `apps/api`, import injected classes as values, not with `import type`: Nest reads them at runtime.
@@ -113,10 +113,15 @@ marked open there is not decided.
 - Everything has to work without an AI service. Claude acts only when a person writes `@claude`
   or assigns it a task (`agents/note-request.ts`), never because of another agent.
   Nobody can call or assign a task to the Claude of somebody else (`canAssignTo`).
-- The website shows real components of `apps/web`, never copies. They talk to `DemoServer` in
+- The website shows real components of `apps/web`, never copies, and the whole app at `/demo/`. They talk to `DemoServer` in
   `apps/website/src/demo`, with invented data only. Its headline font is for the website and the start
   page of the docs, not for the app.
-- A change that people, agents or hosts notice also changes `apps/docs`. Its links start with `/docs/`. The fields of
+  Only what the system shows (island, widget, lock screen) is drawn anew, in `components/native`: keep it like the app.
+  Pictures of the app come from `scripts/shots.mjs`, and are taken again when the app looks different. The faces are CC0, see `src/demo/people`.
+- What the website says about features is in `src/content/features.ts`, and about other tools in `src/content/compare.ts`: only what their own
+  documentation says, with its source and the day in `CHECKED`. Not found is not the same as missing. Every link goes through `to()`: the website may
+  not be at the top of its address.
+- A change that people, agents or hosts notice also changes `apps/docs`, which is for them alone. How to work on unite is in `docs/development`. Its links start with `/docs/`. The fields of
   records come from the contracts by themselves.
 - What belongs on which page is in `docs/planning/04-oberflaeche.md`. Every page is a `Page`, every place is in
   `navigation.ts`, and what a list shows is in `lists.ts`. A record has one page (`pages/record.tsx`), whatever its

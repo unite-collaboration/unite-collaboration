@@ -1,6 +1,32 @@
+import { glob, readFile, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
 import linksValidator from "starlight-links-validator";
+
+/** Set it if the website is not at the top of its address, as at GitHub: `/unite-collaboration`. */
+const base = (process.env.SITE_BASE ?? "").replace(/\/$/, "");
+
+/** Links are written as if the website was at the top of its address. If it is not, they are completed at the very end. */
+const completeLinks = {
+  name: "unite:links",
+  hooks: {
+    "astro:build:done": async ({ dir }) => {
+      if (!base) return;
+      for await (const file of glob("**/*.html", { cwd: fileURLToPath(dir) })) {
+        const path = new URL(file, dir);
+        const page = await readFile(path, "utf8");
+        const link = /(<a[^>]* href=")(?=\/(?!\/))/g;
+        await writeFile(
+          path,
+          page.replace(link, (start, _, at) =>
+            page.startsWith(`${base}/`, at + start.length) ? start : start + base,
+          ),
+        );
+      }
+    },
+  },
+};
 
 const repository = "https://github.com/unite-collaboration/unite-collaboration";
 
@@ -8,7 +34,7 @@ export default defineConfig({
   // Set it where the website is published, so that links to it can be complete.
   site: process.env.SITE_URL,
   // Next to the website, see `pnpm build:site`.
-  base: "/docs",
+  base: `${base}/docs`,
   server: { port: 4322 },
   integrations: [
     starlight({
@@ -31,8 +57,8 @@ export default defineConfig({
         themes: ["github-dark-default", "github-light-default"],
         styleOverrides: { borderRadius: "0.625rem", frames: { shadowColor: "transparent" } },
       },
-      // The build fails if a link leads nowhere. "/" is the website.
-      plugins: [linksValidator({ exclude: ["/"] })],
+      // The build fails if a link leads nowhere. Everything outside of `/docs` is the website.
+      plugins: base ? [] : [linksValidator({ exclude: ["/", "/demo/", "/compare/"] })],
       sidebar: [
         {
           label: "Start",
@@ -75,20 +101,10 @@ export default defineConfig({
             "reference/commands",
             "reference/mcp-tools",
             "reference/records",
-            "reference/http-api",
-          ],
-        },
-        {
-          label: "Development",
-          items: [
-            "development/setup",
-            "development/architecture",
-            "development/sync",
-            "development/adding-a-field",
-            "development/apps",
           ],
         },
       ],
     }),
+    completeLinks,
   ],
 });

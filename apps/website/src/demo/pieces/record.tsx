@@ -13,7 +13,7 @@ import { Toaster } from "@/components/ui/toast";
 import { useEntity, useViewing } from "@/hooks/use-sync";
 import { isInvoice } from "@/lib/finances";
 import { titleOf, typeNames } from "@/lib/links";
-import { closeRecord, useDemoAddress } from "../address";
+import { closeRecord, useOpenRecord } from "../address";
 import { Stage } from "../stage";
 
 /** What somebody opened, wherever on the website they clicked it. */
@@ -27,7 +27,7 @@ export default function RecordPiece() {
 }
 
 function OpenRecord() {
-  const entity = useEntity(useDemoAddress().recordId);
+  const entity = useEntity(useOpenRecord());
   return (
     <Dialog open={entity !== undefined} onOpenChange={(open) => !open && closeRecord()}>
       <DialogContent className="max-h-[85svh] overflow-y-auto sm:max-w-2xl">

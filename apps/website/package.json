@@ -7,6 +7,7 @@
   "scripts": {
     "build": "astro build",
     "dev": "astro dev",
+    "shots": "node scripts/shots.mjs",
     "typecheck": "astro check"
   },
   "dependencies": {
@@ -21,7 +22,9 @@
     "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "tailwindcss": "catalog:"
+    "sharp": "^0.35.6",
+    "tailwindcss": "catalog:",
+    "yjs": "catalog:"
   },
   "devDependencies": {
     "@astrojs/check": "catalog:",

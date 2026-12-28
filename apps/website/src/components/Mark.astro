@@ -1,0 +1,34 @@
+---
+/** Whether a tool can do something. The words next to it say more, and are there for everybody. */
+import type { Level } from "../content/compare";
+
+interface Props {
+  level: Level;
+}
+const { level } = Astro.props;
+const words = { yes: "Yes", partly: "Partly", no: "No", unknown: "Not found" };
+---
+
+<span class="inline-flex size-5 shrink-0 items-center justify-center" title={words[level]}>
+  <span class="sr-only">{words[level]}: </span>
+  <svg aria-hidden="true" viewBox="0 0 20 20" class="size-5" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    {
+      level === "yes" && (
+        <Fragment>
+          <circle cx="10" cy="10" r="9" class="fill-emerald-600 dark:fill-emerald-500" />
+          <path d="m6 10.3 2.7 2.7L14 7.500" class="stroke-white dark:stroke-black" />
+        </Fragment>
+      )
+    }
+    {
+      level === "partly" && (
+        <Fragment>
+          <circle cx="10" cy="10" r="8" class="stroke-amber-600 dark:stroke-amber-400" />
+          <path d="M10 2a8 8 0 0 1 0 16Z" class="fill-amber-600 dark:fill-amber-400" />
+        </Fragment>
+      )
+    }
+    {level === "no" && <path d="m6 6 8 8M14 6l-8 8" class="stroke-muted-foreground" />}
+    {level === "unknown" && <path d="M6 10h8" class="stroke-muted-foreground/60" />}
+  </svg>
+</span>

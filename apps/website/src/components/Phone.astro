@@ -1,0 +1,46 @@
+---
+/** An iPhone around what is on its screen, which is 402 by 874 in its own points. Its size follows from the width it is given. */
+interface Props {
+  class?: string;
+  /** Without anything in it, the island is only a pill. */
+  hasIsland?: boolean;
+}
+const { class: className, hasIsland = true } = Astro.props;
+---
+
+<div class:list={["phone", className]}>
+  <div class="screen">
+    <slot />
+    {hasIsland && <div aria-hidden="true" class="pill" />}
+  </div>
+</div>
+
+<style>
+  .phone {
+    container-type: inline-size;
+    border-radius: 15% / 7%;
+  }
+  .screen {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 402 / 874;
+    background: var(--background);
+    border-radius: 14cqw;
+    box-shadow:
+      0 0 0 1cqw #0b0b0d,
+      0 0 0 2.2cqw #1c1c20,
+      0 0 0 2.6cqw #5c5c64,
+      0 8cqw 16cqw -4cqw rgb(0 0 0 / 0.45);
+    margin: 2.6cqw;
+  }
+  .pill {
+    position: absolute;
+    top: 2.9cqw;
+    left: 50%;
+    width: 29cqw;
+    height: 8.6cqw;
+    border-radius: 5cqw;
+    background: #000;
+    translate: -50% 0;
+  }
+</style>

@@ -1,0 +1,50 @@
+---
+/** What there is to see in a part of the page about a feature. */
+import type { Sight } from "../content/features";
+import Dictation from "./native/Dictation.astro";
+import LockScreen from "./native/LockScreen.astro";
+import MenuBar from "./native/MenuBar.astro";
+import Widget from "./native/Widget.astro";
+import Phone from "./Phone.astro";
+import Piece from "./Piece.astro";
+import Shot from "./Shot.astro";
+
+interface Props {
+  sight: Sight;
+  isWide?: boolean | undefined;
+}
+const { sight, isWide } = Astro.props;
+---
+
+{
+  "piece" in sight ? (
+    <Piece piece={sight.piece} label={sight.label} class={sight.height} />
+  ) : "phone" in sight ? (
+    <div class="wash flex h-[30rem] justify-center overflow-clip pt-12">
+      <Phone class="rises w-[min(21rem,82%)]">
+        <Shot name={sight.phone} alt={sight.alt} sizes="21rem" />
+      </Phone>
+    </div>
+  ) : "shot" in sight ? (
+    <div class:list={["wash overflow-clip", isWide ? "p-5 pb-0 sm:p-12 sm:pb-0" : "h-[30rem] pt-10 pl-8"]}>
+      <div class:list={["window tilts rounded-b-none", isWide ? "max-sm:w-[42rem]" : "w-[62rem]"]}>
+        <Shot name={sight.shot} alt={sight.alt} />
+      </div>
+    </div>
+  ) : (
+    <div data-watch class="wash relative flex h-[30rem] items-center justify-center overflow-clip">
+      {sight.native === "island" && (
+        <MenuBar title="Next season, first talk" class="mx-5 mt-16 h-full w-full self-end sm:mx-12">
+          <div class="window mx-auto mt-28 w-[85%]">
+            <Shot name="mac-meeting" alt="" sizes="40rem" />
+          </div>
+        </MenuBar>
+      )}
+      {sight.native === "dictation" && <Dictation />}
+      {sight.native === "lock" && (
+        <LockScreen title="Next season, first talk" class="w-80 max-w-[82%] -translate-y-[14%]" />
+      )}
+      {sight.native === "widget" && <Widget class="drifts w-60 shadow-2xl" />}
+    </div>
+  )
+}

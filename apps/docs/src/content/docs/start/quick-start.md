@@ -4,7 +4,7 @@ title: Quick start
 description: unite on your own computer in a few minutes.
 ---
 
-To look around without installing anything, use the parts of the app [on the website](/). To try the real thing, you
+To look around without installing anything, [open the demo](/demo/). To try the real thing, you
 need [Docker](https://docs.docker.com/get-started/get-docker/) and an S3 bucket for files.
 
 1. Get unite and make a file for the settings:

@@ -104,11 +104,134 @@ html {
   }
 }
 
+html {
+  overflow-x: clip;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
   .beam {
     display: none;
+  }
+}
+
+/* What stands behind the devices: the logo as a soft light, the same in light and dark. */
+.wallpaper {
+  background:
+    radial-gradient(90% 70% at 10% 0%, #7c5cf0 0%, transparent 60%),
+    radial-gradient(80% 70% at 95% 15%, #e0507a 0%, transparent 60%),
+    radial-gradient(90% 80% at 85% 100%, #f2a93b 0%, transparent 55%),
+    radial-gradient(90% 80% at 5% 100%, #1fae86 0%, transparent 55%), #4a3a8c;
+}
+
+/* The same for the page itself, hardly there. */
+.wash {
+  background:
+    radial-gradient(60% 60% at 15% 10%, --alpha(var(--color-brand-violet) / 16%), transparent),
+    radial-gradient(60% 60% at 90% 30%, --alpha(var(--color-brand-rose) / 13%), transparent),
+    radial-gradient(60% 60% at 75% 100%, --alpha(var(--color-brand-amber) / 13%), transparent),
+    radial-gradient(60% 60% at 10% 95%, --alpha(var(--color-brand-emerald) / 13%), transparent);
+}
+
+/* A picture of the app in its window. */
+.window {
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--background);
+  box-shadow:
+    0 0 0 1px --alpha(var(--foreground) / 12%),
+    0 2.5rem 5rem -2rem rgb(0 0 0 / 0.35);
+}
+
+/* For a word in the colours of the logo. */
+.in-colour {
+  background: linear-gradient(
+    to right,
+    var(--color-brand-violet),
+    var(--color-brand-rose) 55%,
+    #ea8a0b
+  );
+  background-clip: text;
+  color: transparent;
+}
+
+/*
+ * What moves while somebody scrolls. The browser does it by itself, without a script. Where it cannot, or where somebody
+ * wants less motion, everything is simply there. Never write `animation` in one here: the build then adds the timeline to it,
+ * which no browser understands. Around it, use `overflow-clip`: with `overflow-hidden`, it would wait for that to be scrolled.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .rises {
+      animation-name: rises;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+    .rises-late {
+      animation-range: entry 15% entry 110%;
+    }
+    .lies-down {
+      animation-name: lies-down;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: scroll(root);
+      animation-range: 0 32rem;
+      transform-origin: 50% 0;
+    }
+    .tilts {
+      animation-name: tilts;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 48%;
+    }
+    .drifts {
+      animation-name: drifts;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+    }
+    .grows {
+      animation-name: grows;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+  }
+}
+@keyframes rises {
+  from {
+    opacity: 0;
+    transform: translateY(3rem);
+  }
+}
+@keyframes lies-down {
+  from {
+    transform: perspective(90rem) rotateX(14deg) scale(0.96);
+  }
+}
+@keyframes tilts {
+  from {
+    transform: perspective(80rem) rotateX(16deg) rotateY(var(--tilt, -10deg)) translateY(3rem)
+      scale(0.94);
+  }
+}
+@keyframes drifts {
+  from {
+    transform: translateY(var(--drift, 5rem));
+  }
+  to {
+    transform: translateY(calc(var(--drift, 5rem) * -1));
+  }
+}
+@keyframes grows {
+  from {
+    transform: scale(0.88);
+    border-radius: 3rem;
   }
 }

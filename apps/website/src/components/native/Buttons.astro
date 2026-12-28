@@ -1,0 +1,22 @@
+---
+/** Pause and end, as they are around the camera and on the lock screen. They only show what is there. */
+interface Props {
+  class?: string;
+}
+---
+
+<span aria-hidden="true" class:list={["flex shrink-0 gap-[0.6em]", Astro.props.class]}>
+  <span
+    class="flex size-[2.9em] items-center justify-center rounded-full bg-white/18 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.2)]"
+  >
+    <svg viewBox="0 0 24 24" class="size-[1.3em]" fill="currentColor"
+      ><rect x="5.5" y="4" width="4.6" height="16" rx="1.4"></rect><rect x="13.9" y="4" width="4.6" height="16" rx="1.4"
+      ></rect></svg
+    >
+  </span>
+  <span class="flex size-[2.9em] items-center justify-center rounded-full bg-white text-black">
+    <svg viewBox="0 0 24 24" class="size-[1.2em]" fill="currentColor"
+      ><rect x="4" y="4" width="16" height="16" rx="3"></rect></svg
+    >
+  </span>
+</span>

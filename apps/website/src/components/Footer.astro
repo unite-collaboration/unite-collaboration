@@ -1,26 +1,66 @@
 ---
-import { docs, repository } from "../links";
+import { tools } from "../content/compare";
+import { features } from "../content/features";
+import { demo, docs, repository, to } from "../links";
 import Logo from "./Logo.astro";
 
-const links = [
-  { title: "Documentation", href: docs },
-  { title: "Self-hosting", href: `${docs}self-hosting/install/` },
-  { title: "Source code", href: repository },
-  { title: "MIT license", href: `${repository}/blob/main/LICENSE` },
+const columns = [
+  {
+    title: "Features",
+    links: features.map(({ name, slug }) => ({ title: name, href: to(`/features/${slug}/`) })),
+  },
+  {
+    title: "Compare",
+    links: tools.map(({ name, slug }) => ({
+      title: `unite vs ${name}`,
+      href: to(`/compare/${slug}/`),
+    })),
+  },
+  {
+    title: "Docs",
+    links: [
+      { title: "What is unite?", href: `${docs}start/what-is-unite/` },
+      { title: "Try it on your computer", href: `${docs}start/quick-start/` },
+      { title: "Host it", href: `${docs}self-hosting/install/` },
+      { title: "Connect an agent", href: `${docs}agents/connect/` },
+      { title: "Move in from another tool", href: `${docs}agents/import/` },
+    ],
+  },
+  {
+    title: "Project",
+    links: [
+      { title: "Demo", href: demo() },
+      { title: "Source code", href: repository },
+      { title: "Report a problem", href: `${repository}/issues` },
+      { title: "MIT license", href: `${repository}/blob/main/LICENSE` },
+      { title: "For agents: llms.txt", href: to("/llms.txt") },
+    ],
+  },
 ];
 ---
 
 <footer class="border-t">
-  <div
-    class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-4 border-x px-5 py-8 text-muted-foreground text-sm sm:px-8"
-  >
-    <span class="mr-auto text-foreground"><Logo /></span>
-    {
-      links.map(({ title, href }) => (
-        <a href={href} class="hover:text-foreground">
-          {title}
-        </a>
-      ))
-    }
+  <div class="mx-auto max-w-7xl border-x px-5 py-12 text-sm sm:px-8">
+    <div class="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4">
+      {
+        columns.map(({ title, links }) => (
+          <nav aria-label={title} class="flex flex-col gap-1">
+            <h2 class="mb-1 font-medium">{title}</h2>
+            {links.map((link) => (
+              <a href={link.href} class="py-1 text-muted-foreground hover:text-foreground">
+                {link.title}
+              </a>
+            ))}
+          </nav>
+        ))
+      }
+    </div>
+    <div class="mt-12 flex flex-wrap items-center gap-4 border-t pt-6 text-muted-foreground text-xs">
+      <Logo />
+      <p class="max-w-2xl">
+        unite is open source under the MIT license. The other names on this website belong to their owners, who have nothing
+        to do with it. All people and companies in the demo are made up.
+      </p>
+    </div>
   </div>
 </footer>

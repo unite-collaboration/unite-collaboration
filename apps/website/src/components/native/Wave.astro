@@ -1,0 +1,66 @@
+---
+/** The voice, as in `IslandView.swift`: from the middle to both sides, in the colours of the logo. */
+import { chance, toneAt } from "./tones";
+
+interface Props {
+  bars: number;
+  class?: string;
+}
+const { bars, class: className } = Astro.props;
+const all = Array.from({ length: bars }, (_, index) => {
+  const place = index / (bars - 1);
+  const far = Math.abs(place - 0.5) * 2;
+  return {
+    tone: toneAt(place),
+    from: 0.12 + 0.1 * chance(index),
+    to:
+      bars > 5
+        ? Math.max(0.16, (1 - far ** 1.4) * (0.55 + 0.45 * chance(index + 50)))
+        : 0.6 + 0.4 * chance(index),
+    seconds: 0.5 + 0.55 * chance(index + 100),
+    delay: -2 * chance(index + 150),
+    opacity: 1 - (bars > 5 ? 0.55 : 0) * far ** 1.6,
+  };
+});
+---
+
+<div aria-hidden="true" class:list={["wave", className]}>
+  {
+    all.map(({ tone, from, to, seconds, delay, opacity }) => (
+      <i
+        style={`--of:${tone};--from:${from.toFixed(2)};--to:${to.toFixed(2)};animation-duration:${seconds.toFixed(2)}s;animation-delay:${delay.toFixed(2)}s;opacity:${opacity.toFixed(2)}`}
+      />
+    ))
+  }
+</div>
+
+<style>
+  .wave {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    i {
+      width: 3px;
+      max-width: 55%;
+      height: 100%;
+      border-radius: 99px;
+      background: var(--of);
+      box-shadow: 0 0 8px color-mix(in oklab, var(--of) 45%, transparent);
+      transform: scaleY(var(--to));
+      animation: voice ease-in-out infinite alternate;
+    }
+  }
+  @keyframes voice {
+    from {
+      transform: scaleY(var(--from));
+    }
+    to {
+      transform: scaleY(var(--to));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wave i {
+      animation: none;
+    }
+  }
+</style>

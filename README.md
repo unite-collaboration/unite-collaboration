@@ -50,7 +50,7 @@ pnpm dev
 ```
 
 A stand-in for Google lets you sign in as anybody. How to use the real one is in
-[Set up](apps/docs/src/content/docs/development/setup.md).
+[Set up](docs/development/setup.md).
 
 The API creates and updates its tables when it starts. It needs `DATABASE_URL` and the `S3_` settings;
 the values for `pnpm db:up` are in [`apps/api/.env.development`](apps/api/.env.development). Tests use
@@ -67,7 +67,7 @@ Before pushing, run what CI runs: `pnpm lint && pnpm typecheck && pnpm test && p
 `pnpm format` fixes formatting and simple lint errors.
 
 `pnpm build:site` builds the website, with the documentation in `docs/`, into `apps/website/dist`. More about
-the code is in [Development](apps/docs/src/content/docs/development).
+the code is in [Development](docs/development).
 
 ## License
 

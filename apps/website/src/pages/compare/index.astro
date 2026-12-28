@@ -1,0 +1,51 @@
+---
+import CompareTable from "../../components/CompareTable.astro";
+import Final from "../../components/Final.astro";
+import Hero from "../../components/Hero.astro";
+import Row from "../../components/Row.astro";
+import { CHECKED, tools } from "../../content/compare";
+import Layout from "../../layouts/Layout.astro";
+import { to } from "../../links";
+
+const date = new Date(CHECKED).toLocaleDateString("en", { month: "long", year: "numeric" });
+---
+
+<Layout
+  title="Compare unite with Notion, Linear, Twenty, Granola and others"
+  description="An honest comparison of unite with 12 other tools for tasks, documents, customers and meetings: what each does better, with sources."
+  card="compare"
+  checked={CHECKED}
+  trail={[{ title: "unite", path: "/" }]}
+>
+  <Row tone="amber">
+    <Hero
+      label="Compare"
+      title="Honest answers to “why not …?”"
+      description="Every one of these tools does something better than unite. Here is what, and when unite is the better choice."
+    />
+    <ul class="grid gap-px border-t bg-border sm:grid-cols-2 lg:grid-cols-3">
+      {
+        tools.map(({ slug, name, kind, difference }) => (
+          <li class="relative flex flex-col gap-2 bg-background p-5 transition-colors hover:bg-muted/50 sm:p-8">
+            <h2 class="font-display font-semibold text-xl tracking-tight">
+              <a href={to(`/compare/${slug}/`)} class="after:absolute after:inset-0">
+                unite vs {name}
+              </a>
+            </h2>
+            <p class="text-muted-foreground text-sm first-letter:uppercase">{kind}</p>
+            <p class="mt-2 text-pretty">{difference}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </Row>
+  <Row tone="amber">
+    <h2 class="px-5 pt-14 pb-6 font-display font-semibold text-3xl tracking-tight sm:px-8">All of them at once</h2>
+    <div class="border-t [&_table]:min-w-[160rem]"><CompareTable tools={tools} /></div>
+    <p class="border-t px-5 py-6 text-muted-foreground text-sm sm:px-8">
+      Checked in {date}. “Not found” means that we found nothing about it in the documentation of that tool. Prices are in US
+      dollars for one person and month, paid by the year. The sources are on each page.
+    </p>
+  </Row>
+  <Final />
+</Layout>

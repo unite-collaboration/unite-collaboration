@@ -1,0 +1,30 @@
+---
+/** What keeps the drawn parts alive: they begin when somebody gets there, and their clocks run. */
+---
+
+<script>
+  const near = new IntersectionObserver(
+    (entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) continue;
+        target.setAttribute("data-on", "");
+        near.unobserve(target);
+      }
+    },
+    { rootMargin: "0px 0px -30% 0px" },
+  );
+  for (const each of document.querySelectorAll('[data-watch=""], [data-watch="true"]')) near.observe(each);
+
+  const clocks = document.querySelectorAll<HTMLElement>("[data-clock]");
+  const two = (value: number) => String(value).padStart(2, "0");
+  const start = Date.now();
+  if (clocks.length) {
+    setInterval(() => {
+      if (document.hidden) return;
+      for (const clock of clocks) {
+        const seconds = Number(clock.dataset.clock) + Math.floor((Date.now() - start) / 1000);
+        clock.textContent = `${two(Math.floor(seconds / 60))}:${two(seconds % 60)}`;
+      }
+    }, 1000);
+  }
+</script>

@@ -6,6 +6,7 @@ import {
   type Entity,
   type EntityType,
   fragmentNameOf,
+  inWords,
   isSearchable,
   mentionConfig,
   placeOfWords,
@@ -33,7 +34,7 @@ export function searchLocally(
     .filter(({ type }) => (only ? type === only : isSearchable(type)))
     .flatMap((entity) => {
       const { title, text: ownText } = describeData(entity.data);
-      const text = [ownText, entity.content?.text, bodies.get(entity.id)]
+      const text = [ownText && inWords(ownText), entity.content?.text, bodies.get(entity.id)]
         .filter(Boolean)
         .join("\n");
       const [inTitle, inText] = [title.toLowerCase(), text.toLowerCase()];

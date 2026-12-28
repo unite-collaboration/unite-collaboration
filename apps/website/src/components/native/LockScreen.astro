@@ -1,0 +1,86 @@
+---
+/** The lock screen of an iPhone while a meeting is recorded, with the button of unite below the clock. */
+import Phone from "../Phone.astro";
+import LiveActivity from "./LiveActivity.astro";
+
+interface Props {
+  title: string;
+  class?: string;
+}
+const { title, class: className } = Astro.props;
+---
+
+<Phone class={className}>
+  <div class="lock wallpaper">
+    <p class="day">Thursday 15 October</p>
+    <p class="clock">9:41</p>
+    <div aria-hidden="true" class="below">
+      <span class="round">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          ><rect x="8.5" y="3" width="7" height="11.5" rx="3.5" fill="currentColor" stroke="none"></rect><path
+            d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"></path></svg
+        >
+      </span>
+    </div>
+    <div class="activity"><LiveActivity title={title} /></div>
+    <div aria-hidden="true" class="home"></div>
+  </div>
+</Phone>
+
+<style>
+  .lock {
+    position: absolute;
+    inset: 0;
+    /* One em is 16 points of the iPhone. */
+    font-size: 3.98cqw;
+    color: white;
+    text-align: center;
+    font-family: -apple-system, var(--font-sans);
+    text-shadow: 0 1px 0.6em rgb(0 0 0 / 0.2);
+  }
+  .day {
+    padding-top: 5.2em;
+    font-weight: 600;
+    font-size: 1.35em;
+  }
+  .clock {
+    margin-top: -0.05em;
+    font-weight: 600;
+    font-size: 6.2em;
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+  .below {
+    display: flex;
+    justify-content: center;
+    margin-top: 1em;
+  }
+  .round {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 4.2em;
+    height: 4.2em;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.2);
+    svg {
+      width: 1.9em;
+    }
+  }
+  .activity {
+    position: absolute;
+    inset: auto 0.7em 6.5em;
+    text-align: left;
+    text-shadow: none;
+  }
+  .home {
+    position: absolute;
+    bottom: 0.5em;
+    left: 50%;
+    width: 8.5em;
+    height: 0.3em;
+    border-radius: 1em;
+    background: white;
+    translate: -50% 0;
+  }
+</style>

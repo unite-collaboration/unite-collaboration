@@ -1,0 +1,146 @@
+---
+import { ArrowRightIcon } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import CompareTable from "../../components/CompareTable.astro";
+import Faq from "../../components/Faq.astro";
+import Final from "../../components/Final.astro";
+import Hero from "../../components/Hero.astro";
+import Row from "../../components/Row.astro";
+import Shot from "../../components/Shot.astro";
+import { CHECKED, type Tool, tools } from "../../content/compare";
+import Layout from "../../layouts/Layout.astro";
+import { demo, docs, repository, to } from "../../links";
+
+export const getStaticPaths = () =>
+  tools.map((tool) => ({ params: { slug: tool.slug }, props: { tool } }));
+interface Props {
+  tool: Tool;
+}
+const { tool } = Astro.props;
+const { slug, name, kind, difference, intro, forUnite, forThem, facts, sources } = tool;
+const others = tools.filter((each) => each !== tool);
+const date = new Date(CHECKED).toLocaleDateString("en", { month: "long", year: "numeric" });
+
+const [offline, whereOffline] = facts.offline;
+const [open] = facts.open;
+const questions = [
+  {
+    question: `Is unite a free alternative to ${name}?`,
+    answer: `Yes. unite is open source under the MIT license, with every feature and for any number of people. You run it on your own server and pay only for that. There is no hosted version so far.`,
+  },
+  {
+    question: `Can I use ${name} and unite without a connection?`,
+    answer: `unite keeps a full copy of all records and texts on every device, so that you can read and change everything offline. ${
+      offline === "unknown"
+        ? `In the documentation of ${name}, we found nothing about working offline.`
+        : `${name}: ${whereOffline}.`
+    }`,
+  },
+  {
+    question: `Is ${name} open source?`,
+    answer:
+      open === "no"
+        ? `No. ${name} is a service that runs in the cloud of its maker. unite is open source under the MIT license.`
+        : `${facts.open[1]}. unite is open source under the MIT license, without a paid edition.`,
+  },
+  {
+    question: `How do I move from ${name} to unite?`,
+    answer:
+      facts.mcp[0] === "yes"
+        ? `Connect the same agent, such as Claude, to ${name} and to unite, and tell it what goes where. Everything from one import can be taken back at once.`
+        : `Export your data from ${name} and give it to an agent, such as Claude, that is connected to unite. Everything from one import can be taken back at once.`,
+  },
+];
+const lists = [
+  { title: "Choose unite if", items: forUnite, tone: "violet" },
+  { title: `Choose ${name} if`, items: forThem, tone: "amber" },
+];
+---
+
+<Layout
+  title={`unite vs ${name}: an honest comparison (${CHECKED.slice(0, 4)})`}
+  description={`${difference} What ${name} does better, what unite does better, and what both cost, with sources.`}
+  card={`vs-${slug}`}
+  checked={CHECKED}
+  questions={questions}
+  trail={[
+    { title: "unite", path: "/" },
+    { title: "Compare", path: "/compare/" },
+  ]}
+>
+  <Row tone="amber">
+    <Hero label={`unite vs ${name}, ${kind}`} title={difference} description={intro}>
+      <a href={demo()} class={buttonVariants({ size: "lg" })}>
+        Try unite
+        <ArrowRightIcon data-icon="inline-end" />
+      </a>
+    </Hero>
+    <div class="grid gap-px border-t bg-border md:grid-cols-2">
+      {
+        lists.map(({ title, items, tone }) => (
+          <section class="flex flex-col gap-5 bg-background p-5 py-10 sm:p-8 sm:py-14">
+            <h2 class="font-display font-semibold text-2xl tracking-tight">{title}</h2>
+            <ul class="flex flex-col gap-3">
+              {items.map((text) => (
+                <li class="flex gap-3">
+                  <span aria-hidden="true" class="mt-2 size-2 shrink-0 rounded-full" style={`background:var(--color-brand-${tone})`} />
+                  {text}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      }
+    </div>
+  </Row>
+  <Row tone="amber">
+    <h2 class="px-5 pt-14 pb-6 font-display font-semibold text-3xl tracking-tight sm:px-8">Side by side</h2>
+    <div class="border-t"><CompareTable tools={[tool]} /></div>
+    <div class="flex flex-col gap-3 border-t px-5 py-6 text-muted-foreground text-sm sm:px-8">
+      <p class="max-w-3xl">
+        Checked in {date}. “Not found” means that we found nothing about it in the documentation of {name}. Prices are in US
+        dollars for one person and month, paid by the year. Is something wrong or outdated?{" "}
+        <a href={`${repository}/issues`} class="underline underline-offset-4">Tell us</a>, and we correct it.
+      </p>
+      <p>
+        Sources:{" "}
+        {
+          sources.map(([title, href], index) => (
+            <Fragment>
+              {index > 0 && " · "}
+              <a href={href} rel="nofollow" class="underline underline-offset-4">
+                {title}
+              </a>
+            </Fragment>
+          ))
+        }
+      </p>
+    </div>
+  </Row>
+  <Row tone="amber">
+    <div class="wash overflow-clip px-3 pt-10 sm:px-12 sm:pt-16">
+      <div class="window tilts rounded-b-none max-sm:w-[42rem]" style="--tilt:6deg">
+        <Shot name="mac-tasks" alt="unite: a board of tasks with people and Claude at work" sizes="(width < 80rem) 95vw, 74rem" />
+      </div>
+    </div>
+  </Row>
+  <Row tone="amber">
+    <h2 class="px-5 pt-14 pb-8 font-display font-semibold text-3xl tracking-tight sm:px-8">Questions</h2>
+    <Faq questions={questions} />
+    <p class="border-t px-5 py-6 text-sm sm:px-8">
+      <a href={`${docs}agents/import/`} class="underline underline-offset-4">How moving in works</a>
+    </p>
+  </Row>
+  <Row tone="amber">
+    <nav aria-label="More comparisons" class="flex flex-wrap gap-2 p-5 sm:p-8">
+      {
+        others.map((each) => (
+          <a href={to(`/compare/${each.slug}/`)} class={buttonVariants({ variant: "outline" })}>
+            unite vs {each.name}
+          </a>
+        ))
+      }
+    </nav>
+  </Row>
+  <Final />
+</Layout>

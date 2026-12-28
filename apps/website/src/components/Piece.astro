@@ -11,7 +11,7 @@ interface Props {
 const { piece, label, class: className } = Astro.props;
 ---
 
-<div role="group" aria-label={label} class:list={["overflow-hidden bg-background", className]}>
+<div role="group" aria-label={label} class:list={["overflow-clip bg-background", className]}>
   <Demo piece={piece} client:visible={{ rootMargin: "600px" }} />
   <noscript>
     <p class="p-6 text-muted-foreground text-sm">This part of the app needs JavaScript.</p>

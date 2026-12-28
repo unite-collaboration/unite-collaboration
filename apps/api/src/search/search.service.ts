@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import {
   type Actor,
   cutSnippet,
+  inWords,
   placeOfWords,
   type RelatedResult,
   type SearchHit,
@@ -190,6 +191,6 @@ const toHit = (row: Row, words: string[]): SearchHit => ({
   id: row.id,
   type: row.type,
   title: row.title,
-  snippet: cutSnippet(row.text, words),
+  snippet: cutSnippet(inWords(row.text), words),
   targetId: row.target_id,
 });

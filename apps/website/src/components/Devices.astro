@@ -1,0 +1,49 @@
+---
+/** A Mac, an iPad and an iPhone with the same workspace. They move apart a little while somebody scrolls. */
+import Phone from "./Phone.astro";
+import Shot from "./Shot.astro";
+---
+
+<div class="wash relative overflow-clip px-4 pt-16 pb-14 sm:px-10 sm:pt-24 sm:pb-24">
+  <div class="mac mx-auto w-[88%] max-w-4xl sm:w-[74%]">
+    <div class="screen"><Shot name="mac-project" alt="A project on a Mac" sizes="56rem" /></div>
+    <div aria-hidden="true" class="base"></div>
+  </div>
+  <div class="ipad drifts absolute bottom-[9%] left-[4%] w-[46%] max-w-xl sm:left-[6%] sm:w-[38%]" style="--drift:2.5rem">
+    <Shot name="ipad-document" alt="A document on an iPad" sizes="36rem" />
+  </div>
+  <Phone class="drifts absolute right-[5%] bottom-[5%] w-[23%] max-w-60 sm:right-[8%] sm:w-[19%]" >
+    <Shot name="iphone-finances" alt="The financial outlook on an iPhone" sizes="15rem" />
+  </Phone>
+</div>
+
+<style>
+  .screen {
+    overflow: hidden;
+    padding: 0.7%;
+    border-radius: 1.2rem 1.2rem 0 0;
+    background: #0b0b0d;
+    box-shadow: 0 0 0 1.5px #5c5c64;
+    :global(img) {
+      border-radius: 0.7rem 0.7rem 0 0;
+    }
+  }
+  .base {
+    height: 1rem;
+    margin-inline: -7%;
+    border-radius: 0.15rem 0.15rem 1rem 1rem;
+    background: linear-gradient(#d9d9de, #8e8e96);
+    box-shadow: 0 2rem 3rem -1rem rgb(0 0 0 / 0.45);
+  }
+  .ipad {
+    overflow: hidden;
+    border: clamp(5px, 0.9vw, 11px) solid #0b0b0d;
+    border-radius: clamp(0.8rem, 2vw, 1.6rem);
+    box-shadow:
+      0 0 0 1.5px #5c5c64,
+      0 2rem 3rem -1rem rgb(0 0 0 / 0.5);
+    :global(img) {
+      border-radius: clamp(0.3rem, 1.2vw, 0.9rem);
+    }
+  }
+</style>

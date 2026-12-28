@@ -1,0 +1,46 @@
+---
+import Final from "../../components/Final.astro";
+import Hero from "../../components/Hero.astro";
+import Row from "../../components/Row.astro";
+import Shot from "../../components/Shot.astro";
+import { features } from "../../content/features";
+import Layout from "../../layouts/Layout.astro";
+import { to } from "../../links";
+---
+
+<Layout
+  title="Features – unite, the open source workspace"
+  description="Everything unite can do: meetings, tasks, documents, customers, finance, agents, offline work and native apps for iPhone, iPad and Mac."
+  trail={[{ title: "unite", path: "/" }]}
+>
+  <Row tone="violet">
+    <Hero
+      label="Features"
+      title="Everything a team does, in one place"
+      description="Eight parts that know about each other. Each of them would do as a tool of its own."
+    />
+    <ul class="grid gap-px border-t bg-border md:grid-cols-2">
+      {
+        features.map(({ slug, name, title, shot, tone }) => (
+          <li class="group relative flex flex-col overflow-clip bg-background" style={`--tone:var(--color-brand-${tone})`}>
+            <div class="flex flex-col gap-3 p-5 sm:p-8">
+              <h2 class="flex items-center gap-2.5 font-medium text-sm">
+                <span aria-hidden="true" class="size-2.5 rounded-full bg-(--tone)" />
+                <a href={to(`/features/${slug}/`)} class="after:absolute after:inset-0 after:z-10">
+                  {name}
+                </a>
+              </h2>
+              <p class="text-balance font-display font-semibold text-2xl tracking-tight">{title}</p>
+            </div>
+            <div class="wash mt-auto h-72 overflow-clip pt-8 pl-8">
+              <div class="window w-[52rem] max-w-none rounded-b-none transition-transform duration-500 ease-out group-hover:-translate-x-2 group-hover:-translate-y-2 motion-reduce:transition-none">
+                <Shot name={shot} alt="" sizes="52rem" />
+              </div>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </Row>
+  <Final />
+</Layout>

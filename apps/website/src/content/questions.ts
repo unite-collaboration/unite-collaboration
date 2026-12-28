@@ -1,0 +1,41 @@
+export const questions = [
+  {
+    question: "What does unite cost?",
+    answer:
+      "Nothing. All of it is open source under the MIT license, and there is no paid edition. You pay for the server it runs on, and for your own plan if you want Claude to take part.",
+  },
+  {
+    question: "Does somebody host it for me?",
+    answer:
+      "Not yet. You need a server with Docker, a bucket for files and a client at Google for signing in. The docs lead you through it.",
+  },
+  {
+    question: "Is it ready?",
+    answer:
+      "It is in early development. Everything on this website is there today, but expect changes, and keep backups.",
+  },
+  {
+    question: "What happens to the sound of my meetings?",
+    answer:
+      "It never leaves your device, not even to your own server. As soon as the text is written, the sound is deleted. Voices you name stay on that device as well.",
+  },
+  {
+    question: "Do I need AI for it?",
+    answer:
+      "No. Everything works without an AI service. Speech is understood on your device, and the search for similar things runs on your server. Claude acts only if you ask it to.",
+  },
+  {
+    question: "Which devices does it run on?",
+    answer:
+      "In every modern browser, also offline. For iPhone, iPad and Mac there are native apps, which you build yourself until they are in the App Store. Recording needs one of them.",
+  },
+  {
+    question: "Who sees what?",
+    answer:
+      "Everybody in your team sees everything, except for conversations they are not part of and the inbox of others. There are no roles or permissions, so unite is best for teams that trust each other.",
+  },
+  {
+    question: "How do people sign in?",
+    answer: "With Google, and only those you allow: a whole company or single addresses.",
+  },
+];

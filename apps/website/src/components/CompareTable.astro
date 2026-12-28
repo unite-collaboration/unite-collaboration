@@ -1,0 +1,57 @@
+---
+/** unite next to other tools. It moves sideways where it is too wide, and its first column stays. */
+import { type Criterion, criteria, type Tool, unite } from "../content/compare";
+import { to } from "../links";
+import Mark from "./Mark.astro";
+
+interface Props {
+  tools: readonly Tool[];
+  /** Which rows. All of them if it is left out. */
+  only?: readonly Criterion[];
+}
+const { tools, only = Object.keys(criteria) as Criterion[] } = Astro.props;
+const isOne = tools.length === 1;
+---
+
+<div class="overflow-x-auto" tabindex="0" role="region" aria-label="Comparison">
+  <table class:list={["w-full border-collapse text-left text-sm", isOne ? "min-w-[36rem]" : "min-w-[64rem]"]}>
+    <thead>
+      <tr class="border-b">
+        <th scope="col" class="sticky left-0 z-10 bg-background p-4 sm:pl-8"><span class="sr-only">What</span></th>
+        <th scope="col" class="bg-brand-violet/8 p-4 font-display font-semibold text-lg">unite</th>
+        {
+          tools.map(({ name, slug }) => (
+            <th scope="col" class="p-4 font-display font-semibold text-lg">
+              {isOne ? (
+                name
+              ) : (
+                <a href={to(`/compare/${slug}/`)} class="underline decoration-border underline-offset-4 hover:decoration-foreground">
+                  {name}
+                </a>
+              )}
+            </th>
+          ))
+        }
+      </tr>
+    </thead>
+    <tbody>
+      {
+        only.map((key) => (
+          <tr class="border-b last:border-b-0">
+            <th scope="row" class="sticky left-0 z-10 w-44 bg-background p-4 font-medium sm:w-56 sm:pl-8 max-sm:w-32">
+              {criteria[key]}
+            </th>
+            {[unite, ...tools.map(({ facts }) => facts)].map((facts, index) => (
+              <td class:list={["p-4 align-top", index === 0 && "bg-brand-violet/8"]}>
+                <span class="flex gap-2.5">
+                  <Mark level={facts[key][0]} />
+                  <span class:list={[index > 0 && "text-muted-foreground"]}>{facts[key][1]}</span>
+                </span>
+              </td>
+            ))}
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>

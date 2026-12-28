@@ -1,70 +1,37 @@
 import { useSyncExternalStore } from "react";
-import { toast } from "@/components/ui/toast";
-import { type PlaceName, places } from "@/lib/navigation";
+import { places } from "@/lib/navigation";
 import { followLinks, navigate, setAddressBar } from "@/lib/route";
+import { demo } from "../links";
 
 /**
- * The components link to `/tasks` or `/tasks/<id>`, as in the app. Here, the first changes the page in the
- * window at the top, and the second opens a dialog, wherever somebody is on the website. Its own address
- * stays the same.
+ * For parts of the app between the words of the website. They link to `/tasks` or `/tasks/<id>`, as in the app: here, a
+ * record opens in a dialog, and a page in the whole app, see `whole.tsx`. The address of the website stays the same.
  */
-const available = new Set<string>([
-  "today",
-  "inbox",
-  "tasks",
-  "projects",
-  "goals",
-  "meetings",
-  "documents",
-  "ideas",
-  "feedback",
-  "companies",
-  "contacts",
-  "opportunities",
-  "proposals",
-  "finances",
-  "income",
-  "expenses",
-  "content",
-] satisfies PlaceName[]);
-
-interface Address {
-  section: string;
-  /** The page to return to when the dialog is closed. */
-  place: string;
-  recordId: string | undefined;
-}
-
-let address: Address = { section: "today", place: "/today", recordId: undefined };
+const HERE = "/website";
+let recordId: string | undefined;
 const listeners = new Set<() => void>();
 
 setAddressBar({
-  read: () => address.place,
+  read: () => HERE,
   write: (href) => {
-    read(href);
+    const [path = "", query] = href.split("?");
+    const [, section = "", page] = path.split("/");
+    const id = page ?? new URLSearchParams(query).get("beside") ?? undefined;
+    // These are not about a record, although something follows them.
+    const isRecord = id && !["settings", "messages", "inbox"].includes(section);
+    if (!isRecord && Object.hasOwn(places, section)) return location.assign(demo(href));
+    recordId = isRecord ? id : undefined;
     for (const listener of listeners) listener();
   },
 });
 // Loaded once for each piece, but only one of them is needed.
 followLinks(true);
 
-export const closeRecord = () => navigate(address.place);
-
-function read(href: string) {
-  const [path = "", query] = href.split("?");
-  const [, section = "", page] = path.split("/");
-  // What the app opens in a drawer is the same dialog here.
-  const id = page ?? new URLSearchParams(query).get("beside");
-  if (!available.has(section)) {
-    const title = section in places ? places[section as PlaceName].title : "This";
-    toast.add({ title: `${title} is only in the app itself, not on this website.` });
-  } else if (id) address = { ...address, recordId: id };
-  else address = { section, place: href, recordId: undefined };
-}
+export const closeRecord = () => navigate(HERE);
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
-export const useDemoAddress = () => useSyncExternalStore(subscribe, () => address);
+export const useOpenRecord = () => useSyncExternalStore(subscribe, () => recordId);
