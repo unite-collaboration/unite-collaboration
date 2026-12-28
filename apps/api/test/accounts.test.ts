@@ -298,26 +298,71 @@ describe("on the server", () => {
     expect((await cli("list")).output).toContain(`Mira  ${third.email}`);
   });
 
-  it("says who still has access although they are not in MEMBERS any more", async () => {
-    const user = newUser();
-    const { browser } = await signIn(user);
+  it("signs out whoever is not in MEMBERS any more, until they are in there again", async () => {
+    const second = { hd: "second.example" };
+    const user = newUser({ email: `gone.${randomUUID()}@second.example`, ...second });
+    const unsure = newUser({ email: `unsure.${randomUUID()}@second.example`, ...second });
+    const { browser, id } = await join(user);
+    const { browser: other, id: otherId } = await join(unsure);
+    const { browser: colleague } = await join();
+    const { browser: byHand, id: byHandId } = await join(
+      newUser({ email: `hand.${randomUUID()}@second.example`, ...second }),
+    );
+    await cli("disable", byHandId);
+    const agent = await workspace.app.get(ActorsService).createAgent("Claude", otherId);
+    const own = { authorization: `Bearer ${agent.token}` };
+    const token = await refreshTokenOf(id);
+    // From before unite kept it.
+    await query("update account set company = null where actor_id = $1", [otherId]);
+
     const said = vi.spyOn(console, "warn").mockImplementation(() => {});
     const accounts = workspace.app.get(AccountsService);
-    const { MEMBERS } = process.env;
     try {
-      await accounts.warnOfFormerMembers();
-      expect(said.mock.calls.join()).not.toContain(user.email);
-      process.env.MEMBERS = "elsewhere.example";
-      await accounts.warnOfFormerMembers();
-      expect(said.mock.calls.join()).toContain(user.email);
-      said.mockClear();
-      await browser.call("DELETE", "session");
-      await accounts.warnOfFormerMembers();
-      expect(said.mock.calls.join()).not.toContain(user.email);
+      await accounts.endFormerMembers();
+      expect(await browser.check()).toBe(200);
+      // Nobody at all is a mistake.
+      vi.stubEnv("MEMBERS", "elsewhere.example");
+      await accounts.endFormerMembers();
+      expect(said.mock.calls.join()).toContain("looks like a mistake");
+      expect(await browser.check()).toBe(200);
+
+      vi.stubEnv("MEMBERS", "example.org");
+      await accounts.endFormerMembers();
+      expect(await colleague.check()).toBe(200);
+      expect((await browser.call("GET", "session")).body.accessEnded).toBe(true);
+      expect(google.revoked).toContain(token);
+      expect((await signIn(user)).page).toBe("sign-in/not-a-member");
+      // They only have to sign in again, so their device keeps what it has.
+      expect(await other.check()).toBe(401);
+      expect((await other.call("GET", "session")).body.accessEnded).not.toBe(true);
+      expect((await new Browser().call("GET", "session", undefined, own)).status).toBe(401);
+      expect((await signIn(unsure)).page).toBe("sign-in/not-a-member");
     } finally {
-      process.env.MEMBERS = MEMBERS;
+      vi.unstubAllEnvs();
       said.mockRestore();
     }
+    for (const [each, actorId] of [
+      [user, id],
+      [unsure, otherId],
+    ] as const) {
+      const { page, browser: again } = await signIn(each);
+      expect(page).toBe("signed-in");
+      expect((await again.call("GET", "session")).body.id).toBe(actorId);
+    }
+    expect((await new Browser().call("GET", "session", undefined, own)).status).toBe(200);
+    expect(await byHand.check()).toBe(401);
+    const [{ disabled }] = (
+      await query("select disabled_at is not null as disabled from actor where id = $1", [byHandId])
+    ).rows;
+    expect(disabled).toBe(true);
+  });
+
+  it("goes by what Google says about the company, whatever the address is", async () => {
+    const { browser } = await join(
+      newUser({ email: `alias.${randomUUID()}@other-domain.example`, hd: "example.org" }),
+    );
+    await workspace.app.get(AccountsService).endFormerMembers();
+    expect(await browser.check()).toBe(200);
   });
 
   it("explains what is wrong", async () => {

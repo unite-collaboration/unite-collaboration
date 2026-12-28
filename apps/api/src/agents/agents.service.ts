@@ -24,6 +24,7 @@ import {
   entity,
   task,
 } from "../database/schema.js";
+import { decrypt, encrypt, secretOf } from "../encryption.js";
 import { SyncService } from "../sync/sync.service.js";
 import { isVisibleTo } from "../sync/visibility.js";
 import { callWebhook, type Outcome } from "./webhook.js";
@@ -93,14 +94,20 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
   /** What can wake the agent. It works in unite only once its person lets it in, see `GrantsService`. */
   async connect(ownerId: string, input: ConnectAgent): Promise<AgentConnection> {
     const known = await this.findConnection(ownerId);
-    const webhookToken = input.webhookToken ?? known?.webhookToken;
+    const webhookToken =
+      input.webhookToken ??
+      (known?.webhookToken && decrypt(known.webhookToken, secretOf.webhook(known.agentId)));
     if (!webhookToken) throw new BadRequestException("The token of the webhook is missing");
     await this.db.transaction(async (tx) => {
       await lockAccounts(tx);
       const agentId = await this.activate(tx, ownerId);
       await tx
         .update(agentConnection)
-        .set({ webhookUrl: input.webhookUrl, webhookToken, ...NEVER_CALLED })
+        .set({
+          webhookUrl: input.webhookUrl,
+          webhookToken: encrypt(webhookToken, secretOf.webhook(agentId)),
+          ...NEVER_CALLED,
+        })
         .where(eq(agentConnection.agentId, agentId));
     });
     this.sync.announce();
@@ -348,7 +355,8 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
     const isThis = eq(agentConnection.agentId, agentId);
     // Before the call, because the agent can come while it is still going on.
     await this.db.update(agentConnection).set({ lastCalledAt: new Date() }).where(isThis);
-    const outcome = await callWebhook({ webhookUrl, webhookToken }, text);
+    const token = decrypt(webhookToken, secretOf.webhook(agentId));
+    const outcome = await callWebhook({ webhookUrl, webhookToken: token }, text);
     const problem = outcome.result === "started" ? null : outcome.problem;
     await this.db.update(agentConnection).set({ problem }).where(isThis);
     return outcome;

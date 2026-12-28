@@ -7,6 +7,7 @@ import { isOpen } from "../accounts/access.service.js";
 import type { Database } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
 import { pushDevice, pushIdentity, session } from "../database/schema.js";
+import { decrypt, encrypt, secretOf } from "../encryption.js";
 import { AppleChannel, appleAddress } from "./apple-channel.js";
 import type { Channel } from "./channel.js";
 import { WebChannel } from "./web-channel.js";
@@ -102,9 +103,13 @@ export class PushService {
   }
 
   private async loadIdentity() {
-    await this.db.insert(pushIdentity).values(generateVAPIDKeys()).onConflictDoNothing();
+    const { publicKey, privateKey } = generateVAPIDKeys();
+    await this.db
+      .insert(pushIdentity)
+      .values({ publicKey, privateKey: encrypt(privateKey, secretOf.push()) })
+      .onConflictDoNothing();
     const [found] = await this.db.select().from(pushIdentity).orderBy(sql`1`).limit(1);
     if (!found) throw new Error("The identity for push services is missing");
-    return found;
+    return { ...found, privateKey: decrypt(found.privateKey, secretOf.push()) };
   }
 }

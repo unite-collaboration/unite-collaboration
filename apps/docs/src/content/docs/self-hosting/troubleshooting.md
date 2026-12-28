@@ -18,12 +18,13 @@ Whether unite runs and reaches its database is at `/api/health`. The answer shou
 - **"PUBLIC_URL has to start with https://":** give the whole address, such as `https://unite.example.org`.
 - **"TRUSTED_PROXIES has to be a number":** such as `1`.
 - **"SMTP_URL has to look like …":** often a character of the password that has to be written as in addresses.
+- **"ENCRYPTION_KEY is missing or not the one …":** put back the one you had, or see [Encryption](/docs/reference/configuration/#encryption).
 - **"GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET have to be set", "MEMBERS …":** see [Google](/docs/self-hosting/google/).
 
 ## The log says "Look at your settings"
 
 unite runs, but something about your settings is not safe or has no effect, such as an address without `https://`, a short
-password for the database, or people who still have access without being in [`MEMBERS`](/docs/self-hosting/google/). Each
+password for the database, or a missing [`ENCRYPTION_KEY`](/docs/reference/configuration/#encryption). Each
 line says what to do. No secret is ever in the log.
 
 ## People cannot sign in

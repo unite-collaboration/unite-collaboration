@@ -38,6 +38,7 @@ it("refuses what can only be a mistake, and says what to do", () => {
   expect(refusalOf("PUBLIC_URL", "ftp://unite.example.org")).toContain("PUBLIC_URL");
   // Otherwise everybody who signs in could read it in the address.
   expect(refusalOf("GOOGLE_CLIENT_ID", "GOCSPX-abc")).toContain("mixed up");
+  expect(refusalOf("ENCRYPTION_KEY", "short")).toContain("openssl rand -hex 32");
   expect(refusalOf("MEMBERS", "gmail.com")).toContain("everybody");
 });
 
@@ -66,6 +67,8 @@ it("warns of what is dangerous, but may be meant so", () => {
   expect(warningsWith("DATABASE_URL", "postgresql://unite:unite@postgres/unite")).toContain(
     "short",
   );
+  expect(warningsWith("ENCRYPTION_KEY", "")).toContain("ENCRYPTION_KEY is not set");
+  expect(warningsWith("ENCRYPTION_KEY", "k".repeat(64))).not.toContain("ENCRYPTION_KEY");
   const long = `postgresql://unite:${"a".repeat(48)}@postgres/unite`;
   expect(warningsWith("DATABASE_URL", long)).not.toContain("short");
 });

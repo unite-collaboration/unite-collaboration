@@ -1,5 +1,6 @@
 import { googleAddresses, googleClient } from "./accounts/google.service.js";
 import { members } from "./accounts/members.js";
+import { encryptionKeys } from "./encryption.js";
 import { smtpAddress } from "./mail/smtp-address.js";
 import { readOrigins } from "./origins.js";
 import { isWithinNetwork, publicUrl } from "./public-url.js";
@@ -17,6 +18,7 @@ export function checkSettings(): string[] {
   googleClient();
   googleAddresses();
   members();
+  const keys = encryptionKeys();
 
   if (address.protocol === "http:" && !isWithinNetwork(address)) {
     warnings.push(
@@ -60,6 +62,12 @@ export function checkSettings(): string[] {
         warnings.push(`${name}: what goes to ${origin} travels in the clear. Use https://`);
       }
     }
+  }
+
+  if (process.env.NODE_ENV === "production" && !keys.length) {
+    warnings.push(
+      "ENCRYPTION_KEY is not set, so whoever gets a copy of the database can read the secrets in it, such as those for the webhooks of your members. Set it to what this prints, and keep a copy apart from your backups: openssl rand -hex 32",
+    );
   }
 
   const password = databasePassword();

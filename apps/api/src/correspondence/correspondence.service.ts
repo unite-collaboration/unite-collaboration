@@ -15,6 +15,7 @@ import { couldJoin } from "../accounts/members.js";
 import type { Database } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
 import { account, actor, company, contact, entity } from "../database/schema.js";
+import { decrypt, secretOf } from "../encryption.js";
 import { isVisibleTo } from "../sync/visibility.js";
 import { type FoundEvent, type FoundMail, findEvents, findMails } from "./google-data.js";
 
@@ -137,11 +138,14 @@ export class CorrespondenceService {
           or(eq(account.actorId, readerId), eq(account.sharesCorrespondence, true)),
         ),
       );
-    return rows.filter(
-      (row): row is Mailbox =>
-        row.refreshToken !== null &&
-        row.permissions.some((each) => each === "read_mail" || each === "read_calendars"),
-    );
+    return rows.flatMap((row) => {
+      const { actorId, refreshToken, permissions } = row;
+      const isUseful = permissions.some(
+        (each) => each === "read_mail" || each === "read_calendars",
+      );
+      if (!refreshToken || !isUseful) return [];
+      return { ...row, refreshToken: decrypt(refreshToken, secretOf.google(actorId)) };
+    });
   }
 
   private async askAs<T>(

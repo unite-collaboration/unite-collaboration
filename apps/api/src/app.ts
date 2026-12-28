@@ -6,7 +6,8 @@ import { WsAdapter } from "@nestjs/platform-ws";
 import { AccountsService } from "./accounts/accounts.service.js";
 import { AppModule } from "./app.module.js";
 import { compressJson } from "./compression.js";
-import { databaseUrl, migrateDatabase } from "./database/database.js";
+import { connect, databaseUrl, migrateDatabase } from "./database/database.js";
+import { encryptSecrets } from "./encryption.js";
 import { ignoreLargeBodiesOfStrangers, protectAnswers } from "./protection.js";
 import { checkSettings } from "./settings.js";
 
@@ -26,9 +27,19 @@ function trustedProxies() {
   return (_address: string, hop: number) => hop < count;
 }
 
+async function prepareSecrets() {
+  const db = connect(databaseUrl());
+  try {
+    await encryptSecrets(db);
+  } finally {
+    await db.$client.end();
+  }
+}
+
 export async function createApp() {
   for (const warning of checkSettings()) console.warn(`Look at your settings: ${warning}.`);
   await migrateDatabase(databaseUrl());
+  await prepareSecrets();
   const adapter = new FastifyAdapter({ trustProxy: trustedProxies(), bodyLimit: MAX_BODY_BYTES });
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter);
   // Files are streamed. Anything else is parsed and has to fit into the limit above.
@@ -50,14 +61,14 @@ export async function createApp() {
   app.useWebSocketAdapter(new WsAdapter(app, { maxPayload: MAX_LIVE_BYTES }));
   app.enableShutdownHooks();
   await serveWebClient(app, process.env.WEB_ROOT);
-  await app.get(AccountsService).warnOfFormerMembers();
+  await app.get(AccountsService).endFormerMembers();
   return app;
 }
 
 /**
  * What the app may load. Everything in the workspace is on the device, so a script from anywhere else
  * must never run in it. Styles are written into the page by the editor. Documents can show pictures and
- * films from other addresses. `vite.offline.config.ts` in the client says the same for its page in one file.
+ * films from other addresses, but only once somebody asks for one, see `outside-media.tsx`. `vite.offline.config.ts` in the client says the same for its page in one file.
  */
 const CONTENT_POLICY = Object.entries({
   "default-src": "'self'",

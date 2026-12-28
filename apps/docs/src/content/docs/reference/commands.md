@@ -28,10 +28,11 @@ In development, use `pnpm --filter @unite/api cli <command>`.
 
 ## Everything else
 
-| Command         | What it does                                                                                          |
-| --------------- | ----------------------------------------------------------------------------------------------------- |
-| `list`          | Lists everyone, with their ids                                                                        |
-| `after-restore` | Run once after [restoring a backup](/docs/self-hosting/backup/), so that devices load everything anew |
+| Command          | What it does                                                                                                                                               |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list`           | Lists everyone, with their ids                                                                                                                             |
+| `forget-secrets` | Run if [`ENCRYPTION_KEY`](/docs/reference/configuration/#encryption) is lost, with `run --rm app` in place of `exec app`. Forgets only what cannot be read |
+| `after-restore`  | Run once after [restoring a backup](/docs/self-hosting/backup/), so that devices load everything anew                                                      |
 
 If several people have the same name, use the id from `list` instead. Names with spaces need no quotes, but do no harm in
 them.

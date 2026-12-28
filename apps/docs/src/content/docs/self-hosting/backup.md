@@ -18,8 +18,9 @@ What was deleted for good is still in older backups, and in the bucket if its pr
 versions. If it has to be gone everywhere, delete it there too.
 
 The backup contains everything people have written, also in private, the webhook tokens of everyone who has connected their
-Claude, what people allowed at Google, and the key with which unite sends notifications. Encrypt it before it leaves the
-server, for example with [age](https://age-encryption.org), and keep `deploy/.env` somewhere else: only together with
+Claude, what people allowed at Google, and the key with which unite sends notifications. With
+[`ENCRYPTION_KEY`](/docs/reference/configuration/#encryption), these secrets are encrypted in it, but the texts are not. Encrypt it before it leaves the
+server, for example with [age](https://age-encryption.org), and keep `deploy/.env` somewhere else. You need it to restore, and only together with
 `GOOGLE_CLIENT_SECRET` does it open the emails and calendars of your members.
 
 ## Restore

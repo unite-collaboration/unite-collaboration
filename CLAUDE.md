@@ -39,6 +39,8 @@ marked open there is not decided.
   gone for good, also from the history. Nothing may keep a copy of it.
 - Which settings are refused at the start, and which are only warned of, is decided in `apps/api/src/settings.ts`: an update must not stop a server that worked. Headers of
   all answers, and how much a stranger may send, are in `protection.ts`. A record never has the id of a member, which is an `audience`.
+- A secret that has to be sent somewhere, so that a hash is not enough, goes into the database only through `encryption.ts`, and is in its `everySecret`.
+- Pictures, films and sounds from other addresses load only after a click (`outside-media.tsx`): an address can carry away what an agent was talked into writing.
 - What a step needs before it can be made is decided only in `requirements.ts`. In the app, change a status, a stage or a
   person through `useChange`: `Questions` asks for what is missing.
 - What comes from elsewhere has an `externalId` and an `importId`, see `mcp/import-tools.service.ts`, and for a
@@ -57,7 +59,7 @@ marked open there is not decided.
 - Every device has a copy of what its person can see. When access ends or somebody signs out, `removeCopy` deletes it.
   Whatever new is stored on the device has to go with it. Scripts from elsewhere are refused (`app.ts`).
 - People sign in only with Google. Who can join is decided only in `accounts/members.ts` from `MEMBERS`: a company
-  counts by what Google says it belongs to, never by the address alone. A person is their Google id, not their address.
+  counts by what Google says it belongs to, never by the address alone. Whoever it does not name any more is signed out when the server starts (`endFormerMembers`), unless that would be everybody. A person is their Google id, not their address.
   Everything about accounts is in `apps/api/src/accounts`, takes `lockAccounts` first, and needs a test (`accounts`,
   `sign-in`), with `test/google.ts` in place of Google. Refresh tokens never leave the server.
   Links are built from `PUBLIC_URL`, never from a request.

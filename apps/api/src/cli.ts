@@ -4,10 +4,12 @@ import { type Actor, emailSchema } from "@unite/contracts";
 import { AccessService } from "./accounts/access.service.js";
 import { AccountsService } from "./accounts/accounts.service.js";
 import { GoogleService } from "./accounts/google.service.js";
+import { couldJoin } from "./accounts/members.js";
 import { PhotosService } from "./accounts/photos.service.js";
 import { ActorsService } from "./actors/actors.service.js";
 import { connect, databaseUrl, migrateDatabase } from "./database/database.js";
 import { feedState } from "./database/schema.js";
+import { forgetUnreadableSecrets } from "./encryption.js";
 import { SyncService } from "./sync/sync.service.js";
 
 const USAGE = `Usage:
@@ -17,6 +19,7 @@ const USAGE = `Usage:
   list                       List everyone, with their ids
   disable <name>             Take away the access of a person and their agent, or of an agent
   enable <name>              Let a person in again
+  forget-secrets             Run if ENCRYPTION_KEY is lost. People then allow again what they had allowed
   after-restore              Run once after restoring a backup, so that clients load everything again`;
 
 const { positionals } = parseArgs({ allowPositionals: true });
@@ -94,6 +97,16 @@ const commands: Record<string, () => Promise<void>> = {
     const actor = await find("human");
     await accounts.enable(actor.id);
     console.log(`${actor.name} can sign in again.`);
+    const email = (await accounts.find(actor.id))?.email;
+    if (email && !couldJoin(email)) console.log("They also have to be in MEMBERS.");
+  },
+  async "forget-secrets"() {
+    const forgotten = await forgetUnreadableSecrets(db);
+    console.log(
+      forgotten
+        ? `Forgot ${forgotten} secrets that could not be read. The server can start again.`
+        : "Every secret can be read, so nothing was forgotten.",
+    );
   },
   async "after-restore"() {
     await db.transaction(async (tx) => {

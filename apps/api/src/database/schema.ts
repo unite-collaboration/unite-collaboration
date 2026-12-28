@@ -128,8 +128,15 @@ export const account = pgTable(
      */
     googleId: text("google_id").unique(),
     /**
+     * The company Google said they belong to when they last signed in, empty for none. Null if they have not signed in
+     * since unite keeps it: then only signing in again can tell.
+     */
+    company: text(),
+    /** Access was taken away because `MEMBERS` does not name them any more. It comes back as soon as it does. */
+    isFormer: boolean("is_former").notNull().default(false),
+    /**
      * Lets the server use what they allowed. Worth nothing to whoever reads this table: Google takes it only
-     * together with `GOOGLE_CLIENT_SECRET`, which is not in the database.
+     * together with `GOOGLE_CLIENT_SECRET`, which is not in the database. See `encryption.ts` as well.
      */
     refreshToken: text("refresh_token"),
     /** What `refreshToken` is good for. */
@@ -1309,7 +1316,7 @@ export const agentConnection = pgTable(
       .references(() => actor.id),
     /** Null for an agent that only comes by itself. */
     webhookUrl: text("webhook_url"),
-    /** Has to be sent along, so it cannot be hashed. All it can do is start the agent. */
+    /** Has to be sent along, so it cannot be hashed, see `encryption.ts`. All it can do is start the agent. */
     webhookToken: text("webhook_token"),
     lastCalledAt: moment("last_called_at"),
     /** When it last asked what there is to do after it was called. */

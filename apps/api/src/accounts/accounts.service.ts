@@ -1,10 +1,11 @@
 import { ConflictException, Injectable } from "@nestjs/common";
 import { type Account, type AccountSettings, type Actor, personNameSchema } from "@unite/contracts";
-import { and, eq, exists, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, eq, exists, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { ActorsService } from "../actors/actors.service.js";
 import type { Database, Transaction } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
 import { account, actor, actorPhoto, agentCode, agentGrant, session } from "../database/schema.js";
+import { decrypt, encrypt, secretOf } from "../encryption.js";
 import { SyncService } from "../sync/sync.service.js";
 import { AccessService, isOpen, revokeSessions } from "./access.service.js";
 import { type GoogleAccount, GoogleService, type Question, SignInError } from "./google.service.js";
@@ -37,6 +38,7 @@ export class AccountsService {
     const result = await this.db.transaction(async (tx) => {
       await lockAccounts(tx);
       const { actorId, hasAccount, isFirst } = await this.whoIs(tx, person, question.actorId);
+      const isBack = await welcomeBack(tx, actorId);
       const current = await lockEnabled(tx, actorId);
       if (!current) throw new SignInError("disabled");
       // People change their name at Google. Without one there, they keep what they have.
@@ -46,8 +48,9 @@ export class AccountsService {
       const [taken] = await tx.select().from(account).where(eq(account.email, person.email));
       const change = {
         googleId: person.id,
+        company: person.company ?? "",
         ...(person.refreshToken && {
-          refreshToken: person.refreshToken,
+          refreshToken: encrypt(person.refreshToken, secretOf.google(actorId)),
           permissions: person.permissions,
         }),
         // Somebody else had it, and has not signed in with their new one yet.
@@ -61,7 +64,7 @@ export class AccountsService {
             .returning();
       return {
         actorId,
-        isNews: isFirst || isRenamed,
+        isNews: isFirst || isRenamed || isBack,
         lasts: saved?.refreshToken != null,
         token: await this.access.open(tx, actorId, userAgent, question.previousHash),
       };
@@ -92,34 +95,57 @@ export class AccountsService {
   }
 
   /**
-   * Whoever is taken out of `MEMBERS` cannot sign in any more, but stays signed in where they are. Whoever runs the
-   * server may not know that, so the log says it.
+   * Takes access away from whoever `MEMBERS` does not name any more. Once it does again, they only have to sign in. If it
+   * names nobody who is here, that is more likely a mistake, so nothing happens to anybody.
    */
-  async warnOfFormerMembers() {
-    const agents = this.db
-      .select({ id: actor.id })
-      .from(actor)
-      .where(eq(actor.ownerId, account.actorId));
-    const isIn = or(
-      exists(
-        this.db
-          .select()
-          .from(session)
-          .where(and(eq(session.actorId, account.actorId), isOpen)),
-      ),
-      exists(this.db.select().from(agentGrant).where(inArray(agentGrant.agentId, agents))),
+  async endFormerMembers() {
+    const hasSession = exists(
+      this.db
+        .select()
+        .from(session)
+        .where(and(eq(session.actorId, account.actorId), isOpen)),
     );
-    const rows = await this.db
-      .select({ id: actor.id, name: actor.name, email: account.email })
+    const people = await this.db
+      .select({
+        id: actor.id,
+        name: actor.name,
+        email: account.email,
+        company: account.company,
+      })
       .from(account)
       .innerJoin(actor, eq(actor.id, account.actorId))
-      .where(and(isNull(actor.disabledAt), isIn));
-    for (const { id, name, email } of rows) {
-      if (couldJoin(email)) continue;
+      .where(and(isNull(actor.disabledAt), or(isNotNull(account.googleId), hasSession)));
+    const former = people.filter(({ email, company }) =>
+      // Google may say that they belong to a company with another domain than their address.
+      company === null ? !couldJoin(email) : !mayJoin({ email, company: company || undefined }),
+    );
+    if (!former.length) return;
+    if (former.length === people.length) {
       console.warn(
-        `${name} (${email}) does not seem to be in MEMBERS any more, but still has access. To take it away, use: disable ${id}`,
+        "MEMBERS names nobody who has access. That looks like a mistake, so everybody keeps it. If it is meant so, take it away with: disable <name>",
+      );
+      return;
+    }
+    for (const { id, name, company } of former) {
+      // Whether they really have to go is only certain if Google has said where they belong.
+      if (company === null) await this.askAgain(id);
+      else await this.end(id, (tx) => markFormer(tx, id));
+      console.warn(
+        `${name} is not in MEMBERS any more and was signed out. Once they are in there again, they can sign in as before.`,
       );
     }
+  }
+
+  /** They have to sign in again, which decides whether they still may. Their devices keep what they have until then. */
+  private async askAgain(actorId: string) {
+    await this.db.transaction(async (tx) => {
+      await lockAccounts(tx);
+      await tx.update(actor).set({ disabledAt: sql`now()` }).where(eq(actor.id, actorId));
+      await markFormer(tx, actorId);
+      await tx.delete(session).where(and(eq(session.actorId, actorId), isNull(session.revokedAt)));
+    });
+    this.access.announceEnd();
+    this.sync.announce();
   }
 
   /** Null for people from before there were accounts, until they have one. */
@@ -159,24 +185,27 @@ export class AccountsService {
         throw new ConflictException("Somebody else uses this address");
       }
       const [found] = await tx.select().from(account).where(eq(account.actorId, actorId));
-      const change = { email, googleId: null, ...NOTHING_ALLOWED };
+      const change = { email, googleId: null, company: null, ...NOTHING_ALLOWED };
       await tx
         .insert(account)
         .values({ actorId, ...change })
         .onConflictDoUpdate({ target: account.actorId, set: change });
       return found?.refreshToken;
     });
-    if (before) await this.google.giveBack(before);
+    if (before) await this.google.giveBack(decrypt(before, secretOf.google(actorId)));
   }
 
   /** They took back at Google what they had allowed. What they allowed again meanwhile stays. */
   async forgetAccess(actorId: string, refreshToken: string) {
     await this.db.transaction(async (tx) => {
       await lockAccounts(tx);
+      const [found] = await tx.select().from(account).where(eq(account.actorId, actorId));
+      const stored = found?.refreshToken;
+      if (!stored || decrypt(stored, secretOf.google(actorId)) !== refreshToken) return;
       await tx
         .update(account)
         .set({ refreshToken: null, permissions: [] })
-        .where(and(eq(account.actorId, actorId), eq(account.refreshToken, refreshToken)));
+        .where(eq(account.actorId, actorId));
     });
   }
 
@@ -205,18 +234,27 @@ export class AccountsService {
       const agents = tx.select({ id: actor.id }).from(actor).where(eq(actor.ownerId, actorId));
       await tx.delete(agentGrant).where(inArray(agentGrant.agentId, agents));
       const [found] = await tx.select().from(account).where(eq(account.actorId, actorId));
-      await tx.update(account).set(NOTHING_ALLOWED).where(eq(account.actorId, actorId));
+      await tx
+        .update(account)
+        .set({ ...NOTHING_ALLOWED, isFormer: false })
+        .where(eq(account.actorId, actorId));
       await andThen(tx);
       return found?.refreshToken;
     });
     this.access.announceEnd();
     this.sync.announce();
-    if (refreshToken) await this.google.giveBack(refreshToken);
+    if (refreshToken) {
+      await this.google.giveBack(decrypt(refreshToken, secretOf.google(actorId)));
+    }
   }
 
   /** They sign in again as before. Devices from then stay signed out. */
   async enable(actorId: string) {
-    await this.db.update(actor).set({ disabledAt: null }).where(eq(actor.id, actorId));
+    await this.db.transaction(async (tx) => {
+      await lockAccounts(tx);
+      await tx.update(actor).set({ disabledAt: null }).where(eq(actor.id, actorId));
+      await tx.update(account).set({ isFormer: false }).where(eq(account.actorId, actorId));
+    });
   }
 
   /** Which member this is. `expected` is who was signed in on this device and wants to allow something. */
@@ -245,6 +283,21 @@ export class AccountsService {
     const { id: actorId } = await this.actors.createPerson(tx, called);
     return { actorId, hasAccount: false, isFirst: true };
   }
+}
+
+const markFormer = async (tx: Transaction, actorId: string) => {
+  await tx.update(account).set({ isFormer: true }).where(eq(account.actorId, actorId));
+};
+
+/** `MEMBERS` names them again. Whoever was disabled by hand stays it. */
+async function welcomeBack(tx: Transaction, actorId: string) {
+  const [found] = await tx
+    .update(account)
+    .set({ isFormer: false })
+    .where(and(eq(account.actorId, actorId), eq(account.isFormer, true)))
+    .returning();
+  if (found) await tx.update(actor).set({ disabledAt: null }).where(eq(actor.id, actorId));
+  return found !== undefined;
 }
 
 /** Undefined for people who are disabled. */

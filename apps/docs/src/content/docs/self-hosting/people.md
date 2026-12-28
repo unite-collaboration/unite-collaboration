@@ -24,7 +24,8 @@ On the server, you can do the rest:
 | `disable "Anna"`                   | Takes away the access of Anna and their agent                        |
 | `enable "Anna"`                    | Lets Anna in again                                                   |
 
-**When somebody leaves,** use `disable`. It signs them out everywhere, removes the copies from their devices and gives back
+**When somebody leaves,** use `disable`, or [take them out of `MEMBERS`](/docs/self-hosting/google/#decide-who-can-join) and start unite again. `disable`
+works right away, also for one person of a whole domain. It signs them out everywhere, removes the copies from their devices and gives back
 what they allowed at Google. To close or suspend their Google account is not enough: they could not sign in again, but
 would stay signed in where they are.
 

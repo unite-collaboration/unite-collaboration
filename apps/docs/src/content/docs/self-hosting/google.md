@@ -56,8 +56,12 @@ the address of unite. If they change their name at Google, it changes here the n
 An account with an address of your company is not enough: anybody could have made one years ago and would keep it after
 leaving. Google has to confirm that the account belongs to the company.
 
-Whoever is removed from `MEMBERS` cannot sign in any more, but stays signed in where they are. To take access away, use
-[`disable`](/docs/self-hosting/people/). When it starts, unite says in its log who still has access without being in `MEMBERS`.
+Whoever is removed from `MEMBERS` is signed out everywhere when unite starts again, together with their Claude, and their
+devices remove their copy. The log says who that was. Once they are in `MEMBERS` again, they sign in as before.
+
+- If nobody who has access is in `MEMBERS`, that is probably a typing error: nobody is signed out, and the log says so.
+- Whoever has not signed in since unite knows this keeps the copy on their device until they sign in again or you use
+  [`disable`](/docs/self-hosting/people/).
 
 ## What unite may do
 

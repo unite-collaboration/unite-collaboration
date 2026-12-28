@@ -24,8 +24,23 @@ it again with `docker compose -f deploy/compose.yaml up -d`.
 
 :::caution
 Postgres takes over `POSTGRES_PASSWORD` only when its volume is created. To change it later, change it in the database
-as well. Use letters and digits only: it becomes part of an address.
+as well.
 :::
+
+## Encryption
+
+| Variable         | Default | Meaning                                                                                         |
+| ---------------- | ------- | ----------------------------------------------------------------------------------------------- |
+| `ENCRYPTION_KEY` | none    | Encrypts the secrets in the database, see below. At least 32 characters: `openssl rand -hex 32` |
+
+Some secrets have to stay readable for unite: what people allowed at Google, the tokens of their webhooks, and the key with
+which it sends notifications. With `ENCRYPTION_KEY`, a copy of the database is not enough to use them. Texts and files are not
+encrypted by this.
+
+- **Turn it on** at any time: when unite starts, it encrypts what is there. Older backups still contain it as it was.
+- **Change it** by putting the new one in front, such as `new,old`. After one start, take the old one out.
+- **Keep a copy** apart from your backups. Without the right key, unite does not start. If it is lost, set a new one and run
+  [`forget-secrets`](/docs/reference/commands/): people then allow Google and connect their webhooks and notifications again. Nothing else is lost.
 
 ## Emails
 
