@@ -113,17 +113,17 @@ Zwei Einschränkungen:
 **Entscheidung: MIT für alles.** Jeder darf alles damit machen, auch geschlossene Produkte daraus bauen.
 Dafür gilt für uns:
 
-| Baustein                                                        | Lizenz                   | Nutzbar                             |
-| --------------------------------------------------------------- | ------------------------ | ----------------------------------- |
-| [FluidAudio](https://github.com/FluidInference/FluidAudio)      | Apache-2.0               | Ja, als Bibliothek                  |
-| Parakeet Ultra (Spracherkennung)                                | CC-BY-4.0                | Ja, mit Namensnennung               |
-| Nemotron 3 (Sprechertrennung)                                   | OpenMDW-1.1              | Ja                                  |
-| WeSpeaker (Stimmabdruck), Modellsatz „Community-1“              | CC-BY-4.0                | Ja, mit Namensnennung               |
-| LocalVQE (Echo)                                                 | Apache-2.0               | Ja                                  |
-| [FluidVoice](https://github.com/altic-dev/FluidVoice) (Mac-App) | GPL-3.0                  | Nein, nur als Vorbild               |
-| BlockNote, Kern                                                 | MPL-2.0                  | Ja, geänderte Dateien bleiben offen |
-| BlockNote, `xl-*`                                               | GPL-3.0 oder kommerziell | Nein                                |
-| Code aus Twenty, Plane, Macro                                   | AGPL-3.0                 | Nein, nur als Vorbild               |
+| Baustein                                                                | Lizenz                   | Nutzbar                             |
+| ----------------------------------------------------------------------- | ------------------------ | ----------------------------------- |
+| [FluidAudio](https://github.com/FluidInference/FluidAudio)              | Apache-2.0               | Ja, als Bibliothek                  |
+| Parakeet Ultra von Moondream, aus Parakeet von NVIDIA (Spracherkennung) | CC-BY-4.0                | Ja, mit Namensnennung               |
+| Nemotron 3 (Sprechertrennung)                                           | OpenMDW-1.1              | Ja                                  |
+| WeSpeaker (Stimmabdruck), Modellsatz „Community-1“                      | CC-BY-4.0                | Ja, mit Namensnennung               |
+| LocalVQE (Echo)                                                         | Apache-2.0               | Ja                                  |
+| [FluidVoice](https://github.com/altic-dev/FluidVoice) (Mac-App)         | GPL-3.0                  | Nein, nur als Vorbild               |
+| BlockNote, Kern                                                         | MPL-2.0                  | Ja, geänderte Dateien bleiben offen |
+| BlockNote, `xl-*`                                                       | GPL-3.0 oder kommerziell | Nein                                |
+| Code aus Twenty, Plane, Macro                                           | AGPL-3.0                 | Nein, nur als Vorbild               |
 
 Die Modelle laden wir beim ersten Start herunter. Im Repository der Sprechertrennung liegen auch Teile,
 die nicht unter CC-BY-4.0 stehen; genutzt wird nur der genannte Modellsatz.

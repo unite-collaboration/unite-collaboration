@@ -32,12 +32,12 @@ not be running.
 In the app, `Studio.swift` connects them with the pages. A page asks with JSON (`lib/recorder.ts`, answered by `Desk.swift`) and writes the transcript itself, as any other. With the argument
 `--invented-voices`, a debug build records without a microphone.
 
-| Model                                    | For                                     | License     |
-| ---------------------------------------- | --------------------------------------- | ----------- |
-| Parakeet Ultra by NVIDIA                 | From speech to words                    | CC-BY-4.0   |
-| Nemotron 3 Diarization by NVIDIA         | Who speaks when                         | OpenMDW-1.1 |
-| WeSpeaker, from the pipeline by pyannote | What a voice sounds like                | CC-BY-4.0   |
-| LocalVQE                                 | Without what the loudspeaker plays, Mac | Apache-2.0  |
+| Model                                                | For                                     | License     |
+| ---------------------------------------------------- | --------------------------------------- | ----------- |
+| Parakeet Ultra by Moondream, from Parakeet by NVIDIA | From speech to words                    | CC-BY-4.0   |
+| Nemotron 3 Diarization by NVIDIA                     | Who speaks when                         | OpenMDW-1.1 |
+| WeSpeaker, from the pipeline by pyannote             | What a voice sounds like                | CC-BY-4.0   |
+| LocalVQE                                             | Without what the loudspeaker plays, Mac | Apache-2.0  |
 
 They are converted for Apple devices by FluidInference and come from Hugging Face, never from your server.
 
