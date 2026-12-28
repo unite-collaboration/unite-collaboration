@@ -374,12 +374,18 @@ final class FlowTests: XCTestCase {
   private func enter(_ text: String) {
     let field = app.textFields["address"]
     XCTAssert(field.waitForExistence(timeout: 10))
-    press(field)
-    let old = (field.value as? String) ?? ""
-    if old != "unite.example.org" {
-      field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
+    // Once in a while, a simulator loses everything that is typed.
+    for _ in 1...3 where field.value as? String != text {
+      press(field)
+      let old = (field.value as? String) ?? ""
+      if old != "unite.example.org" {
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
+      }
+      field.typeText(text)
+      let end = Date.now.addingTimeInterval(5)
+      while Date.now < end, field.value as? String != text { RunLoop.current.run(until: .now + 0.2) }
     }
-    field.typeText(text)
+    XCTAssertEqual(field.value as? String, text, "The field does not take what is typed")
     let button = app.buttons["add-server"]
     let problem = app.staticTexts["problem"]
     // What was wrong with the address before is gone a moment later. Until then, it would look like an answer to this one.
