@@ -42,3 +42,8 @@ allowBuilds:
   onnxruntime-node: false
   protobufjs: false
   tesseract.js: false
+
+# Versions with a known weakness that something else still asks for. Remove a line once `pnpm audit` stays quiet without it.
+overrides:
+  "minimatch@11": ^11.0.10
+  "@esbuild-kit/core-utils>esbuild": ^0.25.12
