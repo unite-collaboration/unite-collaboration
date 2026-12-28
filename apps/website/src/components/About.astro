@@ -1,0 +1,70 @@
+---
+/** Where unite comes from: an experiment. What the personas say is translated from the protocol of a focus group about this page. */
+import { ArrowRightIcon } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { maker } from "../links";
+import Cell from "./Cell.astro";
+import Grid from "./Grid.astro";
+import Note from "./Note.astro";
+import Title from "./Title.astro";
+
+const said = [
+  {
+    who: "The one who builds",
+    words: "I get stuck right at the top, because the promises do not fit together.",
+    result: "That is why the page now says at the top what does not work yet.",
+  },
+  {
+    who: "The one who talks to customers",
+    words:
+      "To be believed, it takes the moment in which the personas contradicted us and we rebuilt something.",
+    result: "So this is one of these moments, and below is another.",
+  },
+];
+---
+
+<Grid>
+  <Cell class="lg:col-span-8"><Title label="About">An experiment by Hey Audience</Title></Cell>
+  <Cell pattern="arcs" class="lg:col-span-4" />
+  <Cell class="lg:col-span-4">
+    <Note title="Meetings became two personas">
+      With Hey Audience, we turned many hours of our own internal meetings into two synthetic personas.
+    </Note>
+  </Cell>
+  <Cell class="lg:col-span-4">
+    <Note title="They tested every step">
+      In many synthetic focus groups with both, and in interviews with each of them alone. The input for unite comes from them.
+    </Note>
+  </Cell>
+  <Cell class="lg:col-span-4">
+    <Note title="Claude wrote all of it">
+      The entire code, the apps, the docs and this website. All of it is public, with the tests that check every change.
+    </Note>
+  </Cell>
+  {
+    said.map(({ who, words, result }) => (
+      <Cell class="lg:col-span-6">
+        <figure class="flex h-full flex-col gap-5 p-5 sm:p-8">
+          <blockquote class="text-pretty font-display font-semibold text-2xl tracking-tight sm:text-3xl">“{words}”</blockquote>
+          <figcaption class="mt-auto text-muted-foreground text-sm">
+            <span class="flex items-center gap-2 font-medium text-foreground">
+              <span aria-hidden="true" class="size-2.5 shrink-0 rounded-full bg-(--tone)" />
+              {who}, a synthetic persona, about this page
+            </span>
+            <span class="mt-1 block">{result}</span>
+          </figcaption>
+        </figure>
+      </Cell>
+    ))
+  }
+  <Cell class="flex flex-wrap items-center justify-between gap-6 p-5 sm:p-8 lg:col-span-12">
+    <p class="max-w-3xl text-pretty text-muted-foreground">
+      After two rounds with them, repeating tasks, saved lists and emails next to a contact were built, and milestones were not.
+      Synthetic personas do not replace talking to real people. They make it easy to ask before something is built.
+    </p>
+    <a href={maker} class={buttonVariants({ size: "lg", variant: "outline" })}>
+      What Hey Audience does
+      <ArrowRightIcon data-icon="inline-end" />
+    </a>
+  </Cell>
+</Grid>

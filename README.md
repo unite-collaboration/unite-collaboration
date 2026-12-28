@@ -68,7 +68,23 @@ will feel at home.
 - **Complete offline.** Every device has a full copy. Change whatever you like on a train, and it merges when you are back.
 - **Yours.** One container, Postgres and a bucket for files. MIT licensed, all of it, without a paid edition.
 
+It is made for small teams who just want to work. If you need roles and levels of approval, or like to build your own tool, others fit better.
+
 **[Try it in your browser](https://unite-collaboration.github.io/unite-collaboration/demo/)**: the real app with invented data, without an account.
+
+## An experiment by Hey Audience
+
+unite is also an answer to a question: how far do you get if you ask before you build, every single time?
+
+1. **Meetings became personas.** With [Hey Audience](https://heyaudience.app), we turned many hours of our own internal meetings into two synthetic
+   personas.
+2. **They tested everything.** The whole development went through them, in many synthetic focus groups with both and in interviews with each of them
+   alone. The input comes from the two.
+3. **Claude wrote it.** All of the code, the apps, the docs and the website.
+
+After two rounds with them, repeating tasks, saved lists and emails next to a contact were built, and milestones were not. They also read the website, and
+said that it hid what does not work yet, so now that is at its top. Synthetic personas do not replace talking to real people. They make it easy to ask
+before something is built.
 
 ## A look inside
 

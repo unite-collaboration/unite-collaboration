@@ -1,5 +1,10 @@
 export const questions = [
   {
+    question: "Who makes unite?",
+    answer:
+      "It is an experiment by Hey Audience. We turned many hours of our own meetings into two synthetic personas and tested all of unite with them, in focus groups and interviews. The input comes from them, and Claude wrote the entire code.",
+  },
+  {
     question: "What does unite cost?",
     answer:
       "Nothing. All of it is open source under the MIT license, and there is no paid edition. You pay for the server it runs on, and for your own plan if you want Claude to take part.",

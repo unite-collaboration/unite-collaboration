@@ -119,18 +119,27 @@ void main() {
   // Inside: the liquid, its surface seen a little from above, and air.
   float side = p.x < MIDDLE ? -1.0 : 1.0;
   float dx = p.x - (MIDDLE + side * BEND);
-  float surface = level + side * sway + rock * dx;
-  surface += life * (1.6 + 0.022 * abs(swaySpeed)) * sin(dx * 0.045 + side * time * 4.1);
+  // While it is being filled, the surface is in the bend, where it reaches from glass to glass.
+  float deep = clamp((level - MIDDLE + 90.0) / 80.0, 0.0, 1.0);
+  float surface = level + mix(side, (p.x - MIDDLE) / BEND, deep) * sway + rock * dx * (1.0 - deep);
+  surface += life * (1.6 + 0.022 * abs(swaySpeed)) * sin(mix(dx, p.x - MIDDLE, deep) * 0.045 + mix(side, 1.0, deep) * time * 4.1);
   surface += 0.8 * finger.w * glow(p.x - finger.x, 80.0) * glow(surface - finger.y, 160.0);
   float cap = min(0.0, surface - BEND);
   float reach = sqrt(max(1.0, INSIDE * INSIDE - cap * cap));
+  if (surface > MIDDLE) {
+    float down = surface - MIDDLE;
+    float outer = sqrt(max(1.0, (BEND + INSIDE) * (BEND + INSIDE) - down * down));
+    float inner = sqrt(max(0.0, (BEND - INSIDE) * (BEND - INSIDE) - down * down));
+    reach = inner > 0.0 ? (outer - inner) * 0.5 : outer;
+    dx = p.x - MIDDLE - (inner > 0.0 ? side * (outer + inner) * 0.5 : 0.0);
+  }
   float round = 15.0 * sqrt(max(0.0, 1.0 - dx * dx / (reach * reach)));
   // The liquid climbs up the glass a little.
   float climb = 7.0 * smoothstep(0.72, 1.0, abs(dx) / reach);
   float front = p.y - (surface + round - climb);
   float back = p.y - (surface - round - climb);
   float soft = max(unit, 1.5);
-  bool arm = p.y < MIDDLE;
+  bool arm = p.y < MIDDLE || level > MIDDLE - 80.0;
   float liquid = arm ? smoothstep(-soft, soft, front) : 1.0;
   float wet = arm ? smoothstep(-soft, soft, back) : 1.0;
 

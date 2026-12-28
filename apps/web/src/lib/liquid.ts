@@ -11,6 +11,9 @@ const TAU = Math.PI * 2;
 /** Above the top of the glass, so that nothing of the surface shows and the u looks like the still mark. */
 const FULL = 60;
 const SETTLED = 204;
+/** Below the bottom of the glass, and just below its top. */
+const EMPTY = 950;
+const BRIM = 124;
 const SETTLING = 2.6;
 
 /** Once from side to side and back. */
@@ -79,6 +82,8 @@ export interface Liquid {
   life: number;
   /** Where the surface is when nothing moves. */
   level: number;
+  /** From 0, empty, to 1, up to the brim, if somebody fills it. Otherwise it settles by itself. */
+  filled?: number;
   /** How much higher the left arm is, and the right one lower. */
   sway: number;
   swaySpeed: number;
@@ -263,10 +268,22 @@ function follow(finger: Finger, isThere: boolean, seconds: number) {
   }
 }
 
+/** Makes it boil: new bubbles from the bottom of the glass. `strength` is how many come in a second. */
+export function boil(liquid: Liquid, strength: number, seconds: number) {
+  if (Math.random() > strength * seconds) return;
+  const angle = between(0.06, 0.94) * Math.PI;
+  const distance = BEND + between(-60, 110);
+  const [x, y] = [MIDDLE - Math.cos(angle) * distance, MIDDLE + Math.sin(angle) * distance];
+  if (y > surfaceAt(liquid, x) + 60) fizz(liquid, x, y, 1, BUBBLES);
+}
+
+/** The shader has the same formula. In the bend there is one surface instead of two, which tilts around the middle. */
 export function surfaceAt(liquid: Liquid, x: number) {
-  const left = x < MIDDLE;
-  const height = left ? -liquid.sway : liquid.sway;
-  const calm = liquid.level + height + liquid.rock * (x - (left ? BEND : MIDDLE + BEND));
+  const side = x < MIDDLE ? -1 : 1;
+  const deep = Math.max(0, Math.min(1, (liquid.level - MIDDLE + 90) / 80));
+  const height = side + ((x - MIDDLE) / BEND - side) * deep;
+  const calm =
+    liquid.level + height * liquid.sway + liquid.rock * (x - MIDDLE - side * BEND) * (1 - deep);
   const { finger } = liquid;
   return calm + 0.8 * finger.dragY * glow(x - finger.x, 80) * glow(calm - finger.y, 160);
 }
@@ -278,7 +295,11 @@ export function step(liquid: Liquid, seconds: number, isTouched: boolean) {
   const { time } = liquid;
   const settled = Math.min(1, time / SETTLING);
   liquid.life = settled * settled * (3 - 2 * settled);
-  liquid.level = FULL + (SETTLED - FULL) * liquid.life;
+  if (liquid.filled === undefined) liquid.level = FULL + (SETTLED - FULL) * liquid.life;
+  else {
+    const wanted = EMPTY + (BRIM - EMPTY) * liquid.filled;
+    liquid.level += (wanted - liquid.level) * (time > 0 ? 1 - Math.exp(-4 * seconds) : 1);
+  }
 
   // Keeps it going, close to its own rhythm, but never twice the same: it calms down and picks up again.
   const breath = 0.7 + 0.3 * Math.sin(time * 0.31) + 0.18 * Math.sin(time * 0.83 + 2);
@@ -309,6 +330,8 @@ function rise(liquid: Liquid, bubble: Bubble, seconds: number): Bubble {
   if (bubble.up > POPPED) return bubble.once ? unused() : newBubble(between(0.2, 3.5));
 
   let { x, y, up } = bubble;
+  // There is no liquid here yet.
+  if (age < 0.1 && y < surfaceAt(liquid, x)) return newBubble(between(0.2, 1.5));
   const below = y > MIDDLE;
   const side = x < MIDDLE ? -1 : 1;
   const fromMiddle = Math.hypot(x - MIDDLE, y - MIDDLE);

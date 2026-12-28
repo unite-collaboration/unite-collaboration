@@ -72,9 +72,13 @@ const TURN = 16;
 
 /**
  * Brings the logo to life. `onChange` says whether the canvas shows it, otherwise the still picture has to.
- * Returns how to stop it, or nothing if it cannot run here.
+ * Returns how to stop it, or nothing if it cannot run here. `onFrame` can change the liquid before each picture.
  */
-export function pour(canvas: HTMLCanvasElement, onChange: (alive: boolean) => void) {
+export function pour(
+  canvas: HTMLCanvasElement,
+  onChange: (alive: boolean) => void,
+  onFrame?: (liquid: Liquid, seconds: number) => void,
+) {
   const paint = createPainter(canvas);
   if (!paint) return;
   const liquid = createLiquid();
@@ -128,6 +132,7 @@ export function pour(canvas: HTMLCanvasElement, onChange: (alive: boolean) => vo
     last = now;
     // Whoever moves the window moves the glass.
     push(liquid, (window.screenX - windowX) * STIR);
+    onFrame?.(liquid, seconds);
     windowX = window.screenX;
     step(liquid, seconds / 2, Boolean(pointer));
     step(liquid, seconds / 2, Boolean(pointer));
@@ -180,6 +185,8 @@ export function pour(canvas: HTMLCanvasElement, onChange: (alive: boolean) => vo
     canvas.style.transform = "";
   }
 
+  onFrame?.(liquid, 0);
+  if (liquid.filled !== undefined) step(liquid, 0, false);
   paint(liquid);
   onChange(true);
   frame = requestAnimationFrame((now) => {

@@ -1,4 +1,6 @@
 export const repository = "https://github.com/unite-collaboration/unite-collaboration";
+/** Who is behind unite. */
+export const maker = "https://heyaudience.app";
 
 /** Where the website is on its server, without a slash at the end: empty, or such as `/unite-collaboration` at GitHub. */
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");

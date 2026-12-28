@@ -1,16 +1,17 @@
 ---
 import { ArrowRightIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import About from "../components/About.astro";
 import AppWindow from "../components/AppWindow.astro";
 import Beams from "../components/Beams.astro";
 import Cell from "../components/Cell.astro";
 import CompareTable from "../components/CompareTable.astro";
 import Devices from "../components/Devices.astro";
 import Faq from "../components/Faq.astro";
+import Filling from "../components/Filling.astro";
 import Final from "../components/Final.astro";
 import Gallery from "../components/Gallery.astro";
 import Grid from "../components/Grid.astro";
-import Layers from "../components/Layers.astro";
 import Note from "../components/Note.astro";
 import Dictation from "../components/native/Dictation.astro";
 import Widget from "../components/native/Widget.astro";
@@ -30,6 +31,30 @@ const commands = `git clone ${repository}.git
 cd unite-collaboration
 cp deploy/.env.example deploy/.env   # then fill it in
 docker compose -f deploy/compose.yaml up -d --build --wait`;
+
+/** What somebody wants to know before real customers and invoices go in there. */
+const before = [
+  {
+    title: "Where your data is",
+    text: "In your Postgres and your bucket, and a copy on every device of your team. There is no server of ours.",
+    page: "self-hosting/install/",
+  },
+  {
+    title: "What it talks to",
+    text: "Google for signing in, Apple for notifications, and once Hugging Face for the model of the search. Claude only if you connect yours.",
+    page: "self-hosting/google/",
+  },
+  {
+    title: "Backups",
+    text: "One command for the database, and a copy of the bucket. Restoring is written down as well.",
+    page: "self-hosting/backup/",
+  },
+  {
+    title: "Getting out again",
+    text: "The database is an ordinary Postgres, files stay files, and an agent can read everything through MCP.",
+    page: "agents/connect/",
+  },
+];
 ---
 
 <Layout
@@ -63,6 +88,10 @@ docker compose -f deploy/compose.yaml up -d --build --wait`;
             Host it yourself
           </a>
         </div>
+        <p class="max-w-xl text-pretty text-muted-foreground text-sm">
+          Close to its first alpha: not hosted for you and not in the App Store yet, sign-in with Google only, and no roles.
+          MIT licensed, and your data is yours at any time.
+        </p>
       </div>
       <div class="relative px-2 pb-6 sm:px-8">
         <div aria-hidden="true" class="glow absolute inset-x-10 top-0 h-40 sm:inset-x-20"></div>
@@ -75,15 +104,35 @@ docker compose -f deploy/compose.yaml up -d --build --wait`;
     </div>
   </div>
 
+  <Row id="why" tone="violet">
+    <Grid>
+      <Cell class="lg:col-span-7"><Title label="Why">We knew everything twice</Title></Cell>
+      <Cell class="flex items-end lg:col-span-5">
+        <Note title="Before">
+          Our documents were in one tool, and what Claude knew was in another. After every meeting, somebody went looking for what
+          had been agreed.
+        </Note>
+      </Cell>
+      <Cell class="lg:col-span-6">
+        <Note title="Then we put it in one place">
+          Tasks, documents, customers and money, and Claude works right in there. A customer, the meeting with them, the project and the
+          invoice know about each other.
+        </Note>
+      </Cell>
+      <Cell class="lg:col-span-6">
+        <Note title="For small teams who just want to work">
+          Not for companies with ten levels of approval, and not for those who love to build their own tool.
+        </Note>
+      </Cell>
+    </Grid>
+  </Row>
+
   <Row id="one" tone="rose">
-    <div class="overflow-clip pt-16 text-center sm:pt-24">
+    <div class="pt-16 text-center sm:pt-24">
       <h2 class="mx-auto max-w-3xl text-balance px-5 font-display font-semibold text-4xl tracking-tight sm:text-6xl">
-        Six tools, six logins. <span class="in-colour">Or one.</span>
+        Fifty small things. <span class="in-colour">One app.</span>
       </h2>
-      <p class="mx-auto mt-5 max-w-xl text-pretty px-5 text-lg text-muted-foreground">
-        A customer, the meeting with them, the project and the invoice know about each other, because nothing is ever copied.
-      </p>
-      <Layers />
+      <Filling />
     </div>
   </Row>
 
@@ -127,6 +176,8 @@ docker compose -f deploy/compose.yaml up -d --build --wait`;
       </Cell>
     </Grid>
   </Row>
+
+  <Row id="about" tone="emerald"><About /></Row>
 
   <Row id="documents" tone="amber">
     <Grid>
@@ -242,10 +293,23 @@ docker compose -f deploy/compose.yaml up -d --build --wait`;
             tabindex="0"><code>{commands}</code></pre>
         </div>
       </Cell>
+      {
+        before.map(({ title, text, page }) => (
+          <Cell class="lg:col-span-3">
+            <div class="flex h-full flex-col gap-2 p-5 sm:p-6">
+              <h3 class="font-display font-semibold text-lg tracking-tight">{title}</h3>
+              <p class="text-pretty text-muted-foreground text-sm">{text}</p>
+              <a href={`${docs}${page}`} class="mt-auto pt-2 font-medium text-sm underline underline-offset-4">
+                Read how
+              </a>
+            </div>
+          </Cell>
+        ))
+      }
       <Cell class="flex flex-wrap items-center justify-between gap-6 p-5 sm:p-8 lg:col-span-12">
         <p class="max-w-xl text-pretty text-muted-foreground">
-          One container, Postgres and an S3 bucket. unite is MIT licensed, all of it, and close to its first alpha release: follow along
-          or join in.
+          No server, and nobody who runs one? Everything can be tried in the <a href={demo()} class="underline underline-offset-4">demo</a>. On
+          GitHub, choose <i>Watch</i> and <i>Releases</i> to hear when there is more.
         </p>
         <a href={repository} class={buttonVariants({ size: "lg", variant: "outline" })}>
           Follow it on GitHub
