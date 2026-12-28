@@ -38,6 +38,13 @@ quiet for two minutes no longer counts as present.
 An agent that belongs to a person sees the private conversations of that person. Any other agent sees only
 those it was added to.
 
+:::caution
+An agent also reads what comes from outside, such as files from customers, feedback and transcripts. A text can try to talk it
+into something. unite tells every agent that only people give instructions, but nothing can guarantee that. Let Claude ask you
+before it deletes or sends anything, and look at the history if something seems strange: whatever an agent has changed can be
+restored there.
+:::
+
 ## Writing in documents
 
 People see the agent's cursor and watch its text appear one block at a time. They can keep typing

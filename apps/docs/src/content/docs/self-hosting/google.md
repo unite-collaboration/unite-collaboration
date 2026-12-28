@@ -57,7 +57,7 @@ An account with an address of your company is not enough: anybody could have mad
 leaving. Google has to confirm that the account belongs to the company.
 
 Whoever is removed from `MEMBERS` cannot sign in any more, but stays signed in where they are. To take access away, use
-[`disable`](/docs/self-hosting/people/).
+[`disable`](/docs/self-hosting/people/). When it starts, unite says in its log who still has access without being in `MEMBERS`.
 
 ## What unite may do
 

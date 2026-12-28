@@ -240,6 +240,10 @@ Ideas, bug reports and pull requests are welcome.
 
 Never put real names, customers or business data into an issue, a test or a picture: this repository is public.
 
+## Security
+
+Found a weakness? Please report it privately, see [SECURITY.md](SECURITY.md).
+
 ## License
 
 [MIT](LICENSE). The faces in the pictures are [CC0](apps/website/src/demo/people/README.md), and everybody in them is invented. The other names belong to

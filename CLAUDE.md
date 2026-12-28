@@ -37,6 +37,8 @@ marked open there is not decided.
   `[Title](unite:task/<id>)`, see `record-links.ts`, without a `reference`, because a conversation is private. Where only words fit, use `inWords`.
 - A transcript is a record of its own, and never loaded or answered along with its meeting. What is corrected or deleted there is
   gone for good, also from the history. Nothing may keep a copy of it.
+- Which settings are refused at the start, and which are only warned of, is decided in `apps/api/src/settings.ts`: an update must not stop a server that worked. Headers of
+  all answers, and how much a stranger may send, are in `protection.ts`. A record never has the id of a member, which is an `audience`.
 - What a step needs before it can be made is decided only in `requirements.ts`. In the app, change a status, a stage or a
   person through `useChange`: `Questions` asks for what is missing.
 - What comes from elsewhere has an `externalId` and an `importId`, see `mcp/import-tools.service.ts`, and for a
@@ -108,6 +110,7 @@ marked open there is not decided.
 - Files are entities. Their content is in S3, named by its SHA-256 hash, and never changes. What the server
   finds out about it (`blob`, `passage`, `agent_request`) is not an edit: save it, then call
   `SyncService.refresh`.
+- Long Markdown is read only through `MarkdownService`, never with `fromMarkdown`: some texts take minutes.
 - Anything slow or risky runs in a process of its own (`background/helper.ts`), and everything pending is
   read from the database (`background/loop.ts`), so that a restart loses nothing.
 - Everything has to work without an AI service. Claude acts only when a person writes `@claude`

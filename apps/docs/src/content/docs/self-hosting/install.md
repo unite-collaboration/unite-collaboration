@@ -17,6 +17,7 @@ unite is one container plus Postgres, and keeps files in an S3 bucket. You need:
 git clone https://github.com/unite-collaboration/unite-collaboration.git
 cd unite-collaboration
 cp deploy/.env.example deploy/.env
+chmod 600 deploy/.env
 ```
 
 Fill in `deploy/.env`. At Hetzner, create a bucket with private visibility and an access key under
@@ -28,7 +29,8 @@ start it:
 docker compose -f deploy/compose.yaml up -d --build --wait
 ```
 
-unite now listens on port 3000, reachable only from the server itself. If the bucket cannot be reached,
+unite now listens on port 3000, reachable only from the server itself. Look at its log once
+(`docker compose -f deploy/compose.yaml logs app`): what is not safe about your settings is there, after "Look at your settings". If the bucket cannot be reached,
 the log says so (`docker compose -f deploy/compose.yaml logs app`). Everything except files works
 anyway.
 
@@ -45,8 +47,12 @@ Browsers allow offline use only over HTTPS (or on `localhost`), so put a reverse
 ```text
 unite.example.org {
   reverse_proxy 127.0.0.1:3000
+  header Strict-Transport-Security "max-age=31536000"
 }
 ```
+
+With the last line, browsers never open this domain without HTTPS again. Leave it out if something else on the same domain
+needs plain HTTP. Do not open port 3000 to the internet: whoever gets past the proxy could pretend to come from anywhere.
 
 Other proxies must pass WebSocket connections on `/api/live` and accept uploads of up to 200 MB (nginx:
 `client_max_body_size 200m`).

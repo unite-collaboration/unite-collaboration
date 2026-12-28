@@ -17,7 +17,14 @@ Whether unite runs and reaches its database is at `/api/health`. The answer shou
 - **"Set … in deploy/.env":** this setting is missing. See [Configuration](/docs/reference/configuration/).
 - **"PUBLIC_URL has to start with https://":** give the whole address, such as `https://unite.example.org`.
 - **"TRUSTED_PROXIES has to be a number":** such as `1`.
+- **"… has to be an address such as https://example.org":** the setting has a typing error, or no `https://` in front.
 - **"GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET have to be set", "MEMBERS …":** see [Google](/docs/self-hosting/google/).
+
+## The log says "Look at your settings"
+
+unite runs, but something about your settings is not safe or has no effect, such as an address without `https://`, a short
+password for the database, or people who still have access without being in [`MEMBERS`](/docs/self-hosting/google/). Each
+line says what to do. No secret is ever in the log.
 
 ## People cannot sign in
 
