@@ -25,7 +25,7 @@ import { CHECKED, mainTools } from "../content/compare";
 import { questions } from "../content/questions";
 import { Demo } from "../demo/demo";
 import Layout from "../layouts/Layout.astro";
-import { demo, docs, repository, to } from "../links";
+import { demo, docs, repository, to, waitingList } from "../links";
 
 const commands = `git clone ${repository}.git
 cd unite-collaboration
@@ -89,7 +89,7 @@ const before = [
           </a>
         </div>
         <p class="max-w-xl text-pretty text-muted-foreground text-sm">
-          Close to its first alpha: not hosted for you and not in the App Store yet, sign-in with Google only, and no roles.
+          Close to its first alpha: <a href={waitingList} class="underline underline-offset-4">not hosted for you</a> and not in the App Store yet, sign-in with Google only, and no roles.
           MIT licensed, and your data is yours at any time.
         </p>
       </div>
@@ -98,8 +98,8 @@ const before = [
         <AppWindow />
       </div>
       <p class="px-5 pt-2 pb-12 text-center text-muted-foreground text-sm">
-        <span class="max-md:hidden">Not a video: this is the real app with invented data. Go ahead and click.</span>
-        <span class="md:hidden">Tap it: the demo is the real app, with invented data.</span>
+        <span class="max-md:hidden">Not a video: this is the real app with invented data. There is no server behind it, everything stays in your browser.</span>
+        <span class="md:hidden">Tap it: the demo is the real app with invented data, only in your browser.</span>
       </p>
     </div>
   </div>
@@ -308,13 +308,16 @@ const before = [
       }
       <Cell class="flex flex-wrap items-center justify-between gap-6 p-5 sm:p-8 lg:col-span-12">
         <p class="max-w-xl text-pretty text-muted-foreground">
-          No server, and nobody who runs one? Everything can be tried in the <a href={demo()} class="underline underline-offset-4">demo</a>. On
-          GitHub, choose <i>Watch</i> and <i>Releases</i> to hear when there is more.
+          No server, and nobody who runs one? Everything can be tried in the <a href={demo()} class="underline underline-offset-4">demo</a>. If you want
+          unite hosted for you, write to us, and you hear from us as soon as that exists.
         </p>
-        <a href={repository} class={buttonVariants({ size: "lg", variant: "outline" })}>
-          Follow it on GitHub
-          <ArrowRightIcon data-icon="inline-end" />
-        </a>
+        <div class="flex flex-wrap gap-3">
+          <a href={waitingList} class={buttonVariants({ size: "lg" })}>Tell me when it is hosted</a>
+          <a href={repository} class={buttonVariants({ size: "lg", variant: "outline" })}>
+            Follow it on GitHub
+            <ArrowRightIcon data-icon="inline-end" />
+          </a>
+        </div>
       </Cell>
     </Grid>
   </Row>

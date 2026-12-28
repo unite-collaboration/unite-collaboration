@@ -12,7 +12,7 @@ export const questions = [
   {
     question: "Does somebody host it for me?",
     answer:
-      "Not yet. You need a server with Docker, a bucket for files and a client at Google for signing in. The docs lead you through it.",
+      "Not yet. Write to hello@heyaudience.app, and you hear from us as soon as that exists. Until then, you need a server with Docker, a bucket for files and a client at Google for signing in. The docs lead you through it.",
   },
   {
     question: "Is it ready?",

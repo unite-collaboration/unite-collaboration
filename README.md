@@ -75,7 +75,7 @@ will feel at home.
 
 It is made for small teams who just want to work. If you need roles and levels of approval, or like to build your own tool, others fit better.
 
-**[Try it in your browser](https://unite-collaboration.github.io/unite-collaboration/demo/)**: the real app with invented data, without an account.
+**[Try it in your browser](https://unite-collaboration.github.io/unite-collaboration/demo/)**: the real app with invented data, without an account and without a server: everything stays in your browser.
 
 ## An experiment by Hey Audience
 
@@ -204,7 +204,8 @@ Good to know before you start:
 
 - There are no roles or permissions: your team sees everything, except for conversations somebody is not part of and the inbox of others.
 - People sign in with Google only.
-- Nobody hosts it for you yet, and the apps are not in the App Store yet.
+- Nobody hosts it for you yet. Write to [hello@heyaudience.app](mailto:hello@heyaudience.app?subject=unite%2C%20hosted), and you hear from us as soon as that exists.
+- The apps are not in the App Store yet.
 
 What comes next is in [`docs/planning`](docs/planning) (in German). To hear about releases, choose _Watch → Custom → Releases_ above, and a ⭐ helps others to
 find unite.
