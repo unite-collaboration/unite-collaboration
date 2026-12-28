@@ -1,6 +1,6 @@
 ---
 /**
- * Fifty small things unite can do. While somebody scrolls, they fall into the logo, which fills up with them until it boils.
+ * Fifty small things unite can do, each as the icon of an app. While somebody scrolls, they fall into the logo, which fills up with them until it boils.
  * Without movement, all of them are around a logo that is full.
  */
 import { smallThings } from "../content/small";
@@ -8,24 +8,38 @@ import { to } from "../links";
 
 /** Above the logo, on both sides of it, and below. */
 const places = [
-  ["above", smallThings.slice(0, 14)],
-  ["left", smallThings.slice(14, 24)],
-  ["right", smallThings.slice(24, 34)],
-  ["below", smallThings.slice(34)],
+  ["above", smallThings.slice(0, 13)],
+  ["left", smallThings.slice(13, 25)],
+  ["right", smallThings.slice(25, 37)],
+  ["below", smallThings.slice(37)],
 ] as const;
-/** Slightly out of line, but the same on every visit. */
-const loose = (at: number, by: number) => (((at * 37) % 11) / 10 - 0.5) * by;
+/** From one colour of the logo a little into the next, as in the logo. */
+const tones = ["violet", "rose", "amber", "emerald"];
 ---
 
 <div class="filling relative" data-filling>
+  <svg aria-hidden="true" width="0" height="0" class="absolute">
+    <defs>
+      {
+        tones.map((tone) => (
+          <linearGradient id={`in-${tone}`} data-tone={tone} gradientUnits="userSpaceOnUse" x1="3" y1="2" x2="21" y2="22">
+            <stop style="stop-color:var(--of)" />
+            <stop offset="1" style="stop-color:var(--into)" />
+          </linearGradient>
+        ))
+      }
+    </defs>
+  </svg>
   <div class="stage">
     {
       places.map(([place, things]) => (
         <ul class="cards" style={`grid-area:${place}`}>
-          {things.map(({ name, Icon, tone }, at) => (
-            <li class="card" data-tone={tone} style={`rotate:${loose(at + place.length, 5)}deg;translate:0 ${loose(at * 3, 8)}px`}>
-              <Icon aria-hidden="true" />
-              {name}
+          {things.map(({ name, Icon, tone }) => (
+            <li class="card" data-tone={tone}>
+              <span class="tile">
+                <Icon aria-hidden="true" style={{ stroke: `url(#in-${tone})` }} />
+              </span>
+              <span class="name">{name}</span>
             </li>
           ))}
         </ul>
@@ -56,40 +70,83 @@ const loose = (at: number, by: number) => (((at * 37) % 11) / 10 - 0.5) * by;
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0.75rem;
+    gap: 1.1rem 0;
   }
   .card {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.6rem 0.9rem 0.6rem 0.7rem;
-    border-radius: 0.9rem;
-    font-weight: 600;
-    font-size: 0.9rem;
-    line-height: 1.25rem;
-    white-space: nowrap;
-    color: color-mix(in oklab, var(--of), var(--foreground) 72%);
-    border: 1px solid color-mix(in oklab, var(--of), var(--background) 68%);
-    background: color-mix(in oklab, var(--of), var(--background) 86%);
-    box-shadow: 0 0.6rem 1.2rem -0.8rem color-mix(in oklab, var(--of), transparent 55%);
+    gap: 0.45rem;
+    width: 5.6rem;
+  }
+  .tile {
+    display: grid;
+    place-items: center;
+    width: var(--tile, 3.75rem);
+    aspect-ratio: 1;
+    border-radius: 26%;
+    /* What is behind the logo in the icon of the app: nearly white, with a little of each colour in its corner, and the edge of a light. */
+    background:
+      radial-gradient(150% 95% at 8% -34%, var(--light) 99.4%, transparent 100%),
+      radial-gradient(circle at 0 0, var(--a), transparent 75%), radial-gradient(circle at 100% 0, var(--b), transparent 75%),
+      radial-gradient(circle at 0 100%, var(--c), transparent 75%),
+      radial-gradient(circle at 100% 100%, var(--d), transparent 75%), var(--ground);
+    box-shadow:
+      0 0 0 0.5px rgb(30 20 60 / 0.1),
+      0 1px 2px rgb(30 20 60 / 0.06),
+      0 0.7rem 1.4rem -0.6rem rgb(30 20 60 / 0.2);
+    --ground: #fcfbfd;
+    --light: rgb(255 255 255 / 0.6);
+    --a: #efeaff;
+    --b: #e6fbf0;
+    --c: #fdebf2;
+    --d: #faf1de;
     :global(svg) {
-      width: 1.1rem;
-      height: 1.1rem;
-      flex-shrink: 0;
-      color: color-mix(in oklab, var(--of), var(--foreground) 18%);
+      width: 50%;
+      height: 50%;
+      stroke-width: 2.1;
     }
+  }
+  :global(.dark) .tile {
+    box-shadow:
+      0 0 0 0.5px rgb(255 255 255 / 0.16),
+      0 0.7rem 1.4rem -0.6rem #000;
+    --ground: #1d1d1f;
+    --light: rgb(255 255 255 / 0.045);
+    --a: #2b2540;
+    --b: #1b3329;
+    --c: #35212a;
+    --d: #332b1c;
+  }
+  .name {
+    background: linear-gradient(
+      100deg,
+      color-mix(in oklab, var(--of), var(--foreground) 41%),
+      color-mix(in oklab, var(--into), var(--foreground) 41%)
+    );
+    background-clip: text;
+    color: transparent;
+    font-weight: 600;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
   }
   [data-tone="violet"] {
     --of: var(--color-brand-violet);
+    --into: color-mix(in oklab, var(--color-brand-violet), var(--color-brand-rose) 45%);
   }
   [data-tone="rose"] {
     --of: var(--color-brand-rose);
+    --into: color-mix(in oklab, var(--color-brand-rose), var(--color-brand-amber) 55%);
   }
   [data-tone="amber"] {
     --of: var(--color-brand-amber);
+    --into: color-mix(in oklab, var(--color-brand-amber), var(--color-brand-rose) 40%);
   }
   [data-tone="emerald"] {
     --of: var(--color-brand-emerald);
+    --into: color-mix(in oklab, var(--color-brand-emerald), var(--color-brand-amber) 40%);
   }
   .logo {
     position: relative;
@@ -118,26 +175,31 @@ const loose = (at: number, by: number) => (((at * 37) % 11) / 10 - 0.5) * by;
   /* On a phone there is no room beside the logo. */
   @media (width < 64rem) {
     .stage {
-      grid-template: "above" auto "left" auto "logo" auto "right" auto "below" auto / 1fr;
+      grid-template: none / repeat(5, 1fr);
       justify-items: center;
-      gap: 0.3rem;
+      gap: clamp(0rem, 1.2svh - 0.25rem, 0.6rem) 0;
       padding-inline: 0.5rem;
     }
+    /* Rows of five, as on a home screen. The logo is below, so that everything falls into it. */
     .cards {
-      gap: 0.3rem 0.4rem;
+      display: contents;
     }
     .card {
-      gap: 0.35rem;
-      padding: 0.3rem 0.6rem 0.3rem 0.5rem;
-      border-radius: 0.65rem;
-      font-size: 0.75rem;
-      :global(svg) {
-        width: 0.85rem;
-        height: 0.85rem;
-      }
+      gap: 0.15rem;
+      width: 100%;
+      min-width: 0;
+    }
+    .tile {
+      --tile: clamp(1.5rem, 4.1svh, 3.25rem);
+    }
+    .name {
+      font-size: 0.6875rem;
+      line-height: 0.875rem;
     }
     .logo {
-      width: clamp(7rem, 19svh, 15rem);
+      grid-area: auto / 1 / auto / -1;
+      margin-block: 0.25rem;
+      width: clamp(6rem, 17svh, 15rem);
     }
   }
 
@@ -220,7 +282,8 @@ const loose = (at: number, by: number) => (((at * 37) % 11) / 10 - 0.5) * by;
     });
 
     let filled = 0;
-    
+    /** How far down the middle of the logo is. */
+    let low = 0;
     let inside = 0;
     /** Where each one is before it moves, seen from the middle of the logo. */
     function measure() {
@@ -233,6 +296,7 @@ const loose = (at: number, by: number) => (((at * 37) % 11) / 10 - 0.5) * by;
         return { x, y };
       };
       const middle = box(logo as HTMLElement);
+      low = middle.y;
       for (const each of cards) {
         const { x, y } = box(each.card);
         each.x = x - middle.x;
@@ -264,7 +328,7 @@ const loose = (at: number, by: number) => (((at * 37) % 11) / 10 - 0.5) * by;
       filled = inside / cards.length;
       root.style.setProperty("--filled", `${filled}`);
       const last = ease(within((gone - FULL) / 0.1));
-      (logo as HTMLElement).style.transform = `translateY(${-last * room * 0.05}px) scale(${1 + 0.35 * last})`;
+      (logo as HTMLElement).style.transform = `translateY(${last * (room * 0.44 - low)}px) scale(${1 + 0.35 * last})`;
       (end as HTMLElement).style.opacity = `${last}`;
       (end as HTMLElement).style.transform = `translateY(${(1 - last) * 1.5}rem)`;
     }
