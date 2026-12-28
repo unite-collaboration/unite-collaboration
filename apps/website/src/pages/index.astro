@@ -81,13 +81,16 @@ const before = [
         </p>
         <div class="flex flex-wrap justify-center gap-3">
           <a href={demo()} class={buttonVariants({ size: "lg" })}>
-            Try it now
+            Try the demo
             <ArrowRightIcon data-icon="inline-end" />
           </a>
           <a href={`${docs}self-hosting/install/`} class={buttonVariants({ size: "lg", variant: "outline" })}>
             Host it yourself
           </a>
         </div>
+        <p class="max-w-xl text-pretty text-sm">
+          The demo is the real app with invented data. No account, no server, only in your browser.
+        </p>
         <p class="max-w-xl text-pretty text-muted-foreground text-sm">
           Close to its first alpha: <a href={waitingList} class="underline underline-offset-4">not hosted for you</a> and not in the App Store yet, sign-in with Google only, and no roles.
           MIT licensed, and your data is yours at any time.
@@ -98,8 +101,8 @@ const before = [
         <AppWindow />
       </div>
       <p class="px-5 pt-2 pb-12 text-center text-muted-foreground text-sm">
-        <span class="max-md:hidden">Not a video: this is the real app with invented data. There is no server behind it, everything stays in your browser.</span>
-        <span class="md:hidden">Tap it: the demo is the real app with invented data, only in your browser.</span>
+        <span class="max-md:hidden">Not a video: this is the real app with invented data. Go ahead and click.</span>
+        <span class="md:hidden">Tap it to open the demo.</span>
       </p>
     </div>
   </div>

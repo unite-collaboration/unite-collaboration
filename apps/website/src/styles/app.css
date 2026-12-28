@@ -34,42 +34,6 @@ html {
     background: #28c840;
   }
 }
-.about-demo {
-  position: fixed;
-  inset: 0 0 auto;
-  /* Below dialogs, above the header. */
-  z-index: 40;
-  display: none;
-  gap: 1rem;
-  align-items: center;
-  justify-content: center;
-  height: calc(2.25rem + env(safe-area-inset-top, 0px));
-  padding: env(safe-area-inset-top, 0px) 1rem 0;
-  border-bottom: 1px solid var(--border);
-  background: var(--muted);
-  color: var(--muted-foreground);
-  font-size: 0.8125rem;
-  white-space: nowrap;
-  b {
-    color: var(--foreground);
-    font-weight: 500;
-  }
-  a {
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
-}
-[data-demo] {
-  --top: calc(2.25rem + env(safe-area-inset-top, 0px));
-  .about-demo {
-    display: flex;
-  }
-}
-@media (width < 48rem) {
-  .about-demo .more {
-    display: none;
-  }
-}
 [data-in="phone"] {
   --top: 54px;
   .status {

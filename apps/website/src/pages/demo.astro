@@ -22,17 +22,11 @@ import { to } from "../links";
       // On the website it is shown in a window or on a phone, and has to leave the same room as there: `&in=mac`.
       const place = new URLSearchParams(location.search).get("in");
       if (place) document.documentElement.dataset.in = place;
-      // Opened by itself, it says what it is. In the app, which takes its pictures from here, nobody has to know.
-      else if (self === top && !window.webkit?.messageHandlers?.unite) document.documentElement.dataset.demo = "";
       if (place === "mac") document.documentElement.dataset.titlebar = "app";
     </script>
   </head>
   <body>
     <App client:only="react" />
-    <p class="about-demo">
-      <span><b>Demo, only in your browser.</b><span class="more"> There is no server, and it starts anew when you reload.</span></span>
-      <a href={to("/")}>Website</a>
-    </p>
     <div aria-hidden="true" class="lights"><i></i><i></i><i></i></div>
     <div aria-hidden="true" class="status">
       <b>9:41</b>
