@@ -200,8 +200,7 @@ final class Session: NSObject {
     }
     let session = URLSession(configuration: .ephemeral, delegate: NoRedirects(), delegateQueue: nil)
     defer { session.finishTasksAndInvalidate() }
-    let answer = try? await session.data(for: request).1
-    return (answer as? HTTPURLResponse)?.statusCode
+    return await session.answer(to: request)?.1.statusCode
   }
 
   /// Shows the kept page at an address of the server, where it finds the copy of the workspace. Says whether there is one.

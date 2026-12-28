@@ -153,6 +153,7 @@ marked open there is not decided.
   FluidVoice is GPL: never look at its code. What the notch of a Mac shows is decided only in `Island.swift`, and how that looks in `IslandView.swift`: look at `50-island.png` after a change.
 - Google refuses to be shown in an app, so that part happens in the browser of the system. The app needs no client of
   its own: `isFromApp` in `google.service.ts` marks the way, and the cookie with the verifier never leaves the app.
+- The app asks a server with `answer(to:)` in `ServerAddress.swift`, never with `URLSession.data(for:)`: once in a while that ends the whole app.
 - How everything people see has to look and behave is in `DESIGN.md`, below. It holds for every new screen and every change to one. A decision about
   the design is written there in the same commit.
 - ⌘Z is in `packages/sync/src/undo.ts` and takes back every change made through the client by itself. What people should not get back that way

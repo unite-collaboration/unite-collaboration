@@ -68,6 +68,56 @@ import Testing
     #expect(Speaking.same([:]).isEmpty)
   }
 
+  @Test("Two people taken for one") func people() {
+    let a = Voiceprint([1, 0.1, 0], seconds: 3)
+    let b = Voiceprint([0.1, 1, 0], seconds: 3)
+    let cough = Voiceprint([0, 0, 1], seconds: 1.5)
+    #expect(Speaking.people([a, a, a, cough]).count == 1)
+    #expect(Speaking.people([a]).count == 1)
+    #expect(Speaking.people([]).isEmpty)
+    // Somebody who said very little stays with the others, rather than one person becoming two.
+    #expect(Speaking.people([a, a, b]).count == 1)
+    let two = Speaking.people([a, b, a, b, a])
+    #expect(two.map(\.seconds) == [9, 6])
+    #expect(two[0].likeness(to: a) > 0.99 && two[1].likeness(to: b) > 0.99)
+
+    // From far away, all voices are a bit alike.
+    let c = Voiceprint([1, 0, 1.2], seconds: 3)
+    let d = Voiceprint([0, 1, 1.2], seconds: 3)
+    #expect((0.55..<0.65).contains(c.likeness(to: d)))
+    #expect(Speaking.people([c, d, c, d, c, d, c, d]).count == 2)
+    #expect(Speaking.people([c, c, c, d]).count == 1)
+
+    // Each of them is somebody who was heard already, or somebody new, and nobody twice.
+    #expect(Speaking.names([a, b], behind: 0, known: [:], next: 3).map(\.voice) == [0, 3])
+    #expect(Speaking.names([a, b], behind: 0, known: [1: a], next: 3).map(\.voice) == [1, 0])
+    #expect(Speaking.names([a, b], behind: 0, known: [1: b, 2: c], next: 3).map(\.voice) == [0, 1])
+    #expect(Speaking.names([a, a, cough], behind: 0, known: [1: a], next: 3).map(\.voice) == [1, 0, 3])
+
+    // A turn without a pause, a "yes" that is too short to tell, and somebody else in between.
+    let spans = [
+      Span(voice: 0, start: 0, end: 6), Span(voice: 0, start: 6.6, end: 7), Span(voice: 1, start: 8, end: 9),
+      Span(voice: 0, start: 10, end: 13),
+    ]
+    let pieces = Speaking.pieces(spans, voice: 0)
+    #expect(pieces == [0..<3, 3..<6, 6.6..<7, 10..<13])
+    let prints: [Voiceprint?] = [a, b, nil, a]
+    let apart = Speaking.apart(spans, voice: 0, pieces: Array(zip(pieces, prints)), people: [(0, a), (2, b)])
+    #expect(
+      apart == [
+        Span(voice: 0, start: 0, end: 3), Span(voice: 2, start: 3, end: 6), Span(voice: 2, start: 6.6, end: 7),
+        Span(voice: 1, start: 8, end: 9), Span(voice: 0, start: 10, end: 13),
+      ])
+  }
+
+  @Test("Listens to all of a long meeting, and only to one person at a time") func telling() {
+    let spans = (0..<400).map { Span(voice: $0 % 2, start: Double($0) * 4, end: Double($0) * 4 + 3) } + [Span(voice: 2, start: 0, end: 5)]
+    let telling = Speaking.telling(Speaking.pieces(spans, voice: 0), besides: spans, voice: 0)
+    #expect(telling.count == 40)
+    #expect(telling.first!.lowerBound >= 5 && telling.last!.lowerBound > 1_500)
+    #expect(Speaking.pieces(spans, voice: 7).isEmpty)
+  }
+
   @Test("Reads in pieces what was written") func pieces() throws {
     let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).wav")
     defer { try? FileManager.default.removeItem(at: url) }

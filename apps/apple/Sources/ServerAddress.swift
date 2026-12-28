@@ -72,6 +72,25 @@ private struct Health: Decodable {
   let address: String?
 }
 
+extension URLSession {
+  /// What the server says, or nothing if it cannot be reached. Use this and never `data(for:)`: once in a while the system says that
+  /// a request is done, with neither an answer nor an error, and `data(for:)` ends the whole app then.
+  func answer(to request: URLRequest) async -> (Data, HTTPURLResponse)? {
+    let (answers, inbox) = AsyncStream.makeStream(of: (Data, HTTPURLResponse).self)
+    let task = dataTask(with: request) { data, response, _ in
+      if let data, let response = response as? HTTPURLResponse { inbox.yield((data, response)) }
+      inbox.finish()
+    }
+    return await withTaskCancellationHandler {
+      task.resume()
+      for await answer in answers { return answer }
+      return nil
+    } onCancel: {
+      task.cancel()
+    }
+  }
+}
+
 extension ServerAddress {
   /// Asks the server whether it is one, and returns the address it goes by.
   func check() async throws(ServerProblem) -> ServerAddress {
@@ -79,7 +98,7 @@ extension ServerAddress {
     request.cachePolicy = .reloadIgnoringLocalCacheData
     let session = URLSession(configuration: .ephemeral)
     defer { session.finishTasksAndInvalidate() }
-    guard let (data, _) = try? await session.data(for: request) else { throw .unreachable }
+    guard let (data, _) = await session.answer(to: request) else { throw .unreachable }
     return try Self.read(data, askedAt: self)
   }
 

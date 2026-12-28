@@ -170,7 +170,7 @@ final class FlowTests: XCTestCase {
         .matching(NSPredicate(format: "label CONTAINS 'assigned you'")).firstMatch
       // It is there for a few seconds only.
       XCTAssert(banner.waitForExistence(timeout: 60), "No notification")
-      picture("notification")
+      picture("notification", quickly: true)
       banner.tap()
       wait(for: [assigned], timeout: 60)
       XCTAssert(app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Order paper'")).firstMatch
