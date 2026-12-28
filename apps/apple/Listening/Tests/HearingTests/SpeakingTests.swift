@@ -85,7 +85,7 @@ import Testing
     let c = Voiceprint([1, 0, 1.2], seconds: 3)
     let d = Voiceprint([0, 1, 1.2], seconds: 3)
     #expect((0.55..<0.65).contains(c.likeness(to: d)))
-    #expect(Speaking.people([c, d, c, d, c, d, c]).count == 2)
+    #expect(Speaking.people([c, d, c, d, c, d, c, d]).count == 2)
     #expect(Speaking.people([c, c, c, d]).count == 1)
 
     // Each of them is somebody who was heard already, or somebody new, and nobody twice.

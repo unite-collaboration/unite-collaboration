@@ -139,7 +139,7 @@ public struct Speaking: Sendable {
   /// Two voices that were both heard for a while are one person only if they are as alike as this. From far away, two people sound
   /// up to 0.6 alike, and one person more than that.
   static let familiar = 0.65
-  static let lengthy = 8.0
+  static let lengthy = 12.0
   /// A short piece says less about a voice: it belongs to somebody already if it is as alike as this.
   static let similar = 0.45
 
