@@ -13,8 +13,9 @@ export const FORGET_CACHE = { "clear-site-data": '"cache"' };
 export function isFromElsewhere(headers: IncomingHttpHeaders): boolean {
   const { "sec-fetch-site": site, origin } = headers;
   if (site) return site === "cross-site" || site === "same-site";
-  // Not every browser says it, and none does without HTTPS. Agents and scripts have no origin either.
-  if (!origin) return false;
+  // Not every browser says it, and none does without HTTPS. Only a cookie comes along by itself: whoever sends a token
+  // of their own, such as Claude, may come from anywhere.
+  if (!origin || !headers.cookie?.includes(`${SESSION_COOKIE}=`)) return false;
   if (origin === publicUrl().origin) return false;
   // A proxy may have changed the host. No page can send the other header here without asking first.
   const hosts = [headers.host, headers["x-forwarded-host"]].flat().join().split(",");

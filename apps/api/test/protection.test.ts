@@ -44,16 +44,25 @@ describe("a request", () => {
     expect((await post("sync/push", large, signedIn())).status).toBe(200);
   });
 
-  it("is not read either if it does not say how long it is", async () => {
-    const status = await new Promise((resolve, reject) => {
-      const headers = { "content-type": "application/json", "transfer-encoding": "chunked" };
-      const sent = request(`${workspace.url}/api/sync/push`, { method: "POST", headers });
-      sent.on("response", (response) => resolve(response.resume().statusCode));
-      sent.on("error", reject);
-      sent.write("damaged");
-      sent.end();
-    });
-    expect(status).toBe(401);
+  it("is read only as far as strangers may go if it does not say how long it is", async () => {
+    const send = (path: string, parts: string[]) =>
+      new Promise<{ status: number | undefined; body: string }>((resolve, reject) => {
+        const headers = { "content-type": "application/json", "transfer-encoding": "chunked" };
+        const sent = request(`${workspace.url}/api/${path}`, { method: "POST", headers });
+        sent.on("response", async (response) => {
+          let body = "";
+          for await (const part of response) body += part;
+          resolve({ status: response.statusCode, body });
+        });
+        sent.on("error", reject);
+        for (const part of parts) sent.write(part);
+        sent.end();
+      });
+    expect((await send("sync/push", Array(10).fill("x".repeat(10_000)))).status).toBe(401);
+    // Some proxies never say it, and Claude still has to get in.
+    const { status, body } = await send("oauth/token", ['{"grant_type":', '"something"}']);
+    expect(status).toBe(400);
+    expect(JSON.parse(body)).toEqual({ error: "unsupported_grant_type" });
   });
 
   it("of a device whose access was taken away still says so", async () => {
@@ -69,8 +78,9 @@ describe("a request", () => {
   });
 
   it("is refused if a page from elsewhere sends it, also in browsers that do not say so", async () => {
+    const cookie = `unite_session=${anna.token}`;
     const statusFrom = async (origin: string, more = {}) =>
-      (await post("sync/push", '{"mutations":[]}', { ...signedIn(), origin, ...more })).status;
+      (await post("sync/push", '{"mutations":[]}', { cookie, origin, ...more })).status;
     for (const origin of ["https://evil.example", "http://127.0.0.1:1", "null"]) {
       expect(await statusFrom(origin), origin).toBe(403);
     }
@@ -79,6 +89,9 @@ describe("a request", () => {
     expect(await statusFrom("http://localhost:3000")).toBe(200);
     const behindProxy = { "x-forwarded-host": "unite.example.org" };
     expect(await statusFrom("https://unite.example.org", behindProxy)).toBe(200);
+    // No page can send a token of its own.
+    const program = { ...signedIn(), origin: "https://claude.ai" };
+    expect((await post("sync/push", '{"mutations":[]}', program)).status).toBe(200);
   });
 });
 

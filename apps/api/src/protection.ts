@@ -19,9 +19,25 @@ export function ignoreLargeBodiesOfStrangers(app: NestFastifyApplication) {
     if (!isLarge(request)) return payload;
     const token = readToken(request.headers);
     if (token && ((await access.find(token)) ?? (await grants.find(token)))) return payload;
-    const length = Number(request.headers["content-length"] ?? 2);
-    return Object.assign(Readable.from([Buffer.from("{}")]), { receivedEncodedLength: length });
+    const { "content-length": said } = request.headers;
+    const body = said ? undefined : await readLittle(payload as Readable);
+    const instead = body ?? Buffer.from("{}");
+    const receivedEncodedLength = Number(said ?? instead.length);
+    return Object.assign(Readable.from([instead]), { receivedEncodedLength });
   });
+}
+
+/** Some proxies do not say how long a request is, however short. Undefined if it is too long for a stranger. */
+async function readLittle(payload: Readable) {
+  const parts: Buffer[] = [];
+  let length = 0;
+  // The connection stays open for the answer.
+  for await (const part of payload.iterator({ destroyOnReturn: false })) {
+    length += part.length;
+    if (length > MAX_STRANGER_BYTES) return undefined;
+    parts.push(part);
+  }
+  return Buffer.concat(parts);
 }
 
 /** Files are streams: they never are in memory as a whole. */
