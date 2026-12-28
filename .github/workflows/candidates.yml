@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: [ultra, ultraApart, nanoPause, nanoPause30]
+        model: [ultra ultraApart, nanoPause nanoPause30]
     timeout-minutes: 180
     env:
       MODEL: ${{ matrix.model }}
@@ -56,5 +56,5 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: candidates-${{ matrix.model }}
+          name: candidates-${{ strategy.job-index }}
           path: results.jsonl

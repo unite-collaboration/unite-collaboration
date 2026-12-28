@@ -101,7 +101,9 @@ import Testing
   }
 
   enum Model: String, CaseIterable { case ultra, ultraApart, nanoPause, nanoPause30 }
-  static let chosen = Model.allCases.filter { $0.rawValue == ProcessInfo.processInfo.environment["MODEL"] }
+  static let chosen = Model.allCases.filter {
+    (ProcessInfo.processInfo.environment["MODEL"] ?? "").split(separator: " ").contains(Substring($0.rawValue))
+  }
 
   static let nano = Task {
     let repo = Repo.cohereTranscribe2NanoCoreml
