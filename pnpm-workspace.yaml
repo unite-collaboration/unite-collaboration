@@ -47,3 +47,8 @@ allowBuilds:
 overrides:
   "minimatch@11": ^11.0.10
   "@esbuild-kit/core-utils>esbuild": ^0.25.12
+  "svgo>css-select": ^7.0.0
+  "svgo>css-what": ^8.1.0
+  "css-select@7>css-what": ^8.1.0
+  "css-select@7>domutils": ^4.1.2
+  "workbox-build>glob": ^14.0.9
