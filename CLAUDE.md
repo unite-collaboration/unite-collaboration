@@ -117,7 +117,8 @@ marked open there is not decided.
   `apps/website/src/demo`, with invented data only. Its headline font is for the website and the start
   page of the docs, not for the app.
   Only what the system shows (island, widget, lock screen) is drawn anew, in `components/native`: keep it like the app.
-  Pictures of the app come from `scripts/shots.mjs`, and are taken again when the app looks different. The faces are CC0, see `src/demo/people`.
+  Pictures of the app are taken in the real app at GitHub (`pictures.yml`, `scripts/shots.json`), never with a drawn frame of a window or drawn tabs, and fetched with
+  `scripts/shots.mjs`. Take them again when the app looks different. The logo that fills up on the start page is the one of the app (`filled` in `liquid.ts`). The faces are CC0, see `src/demo/people`.
 - What the website says about features is in `src/content/features.ts`, and about other tools in `src/content/compare.ts`: only what their own
   documentation says, with its source and the day in `CHECKED`. Not found is not the same as missing. Every link goes through `to()`: the website may
   not be at the top of its address.

@@ -1,150 +1,59 @@
 /**
- * Takes the pictures of the app for the website and the docs, from the demo: `pnpm --filter @unite/website shots`, or with the
- * names of some of them. It needs Playwright, which is not installed with the rest because nothing else here uses it.
- * `cards` are the pictures for sharing a page, `readme` those of the README. The website has to run (`pnpm dev`), or be built and served: then say where, with `SITE=http://localhost:4400`.
+ * Fetches the pictures of the app for the website and the docs: `pnpm --filter @unite/website shots`, or with the names of some of them,
+ * such as `mac-tasks`. What is on them is in `shots.json`. `cards` makes the pictures for sharing a page, `readme` those of the README.
+ * These two need Playwright, which is not installed with the rest because nothing else here uses it, and the website has to run (`pnpm dev`).
  */
+import { execFileSync } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import shots from "./shots.json" with { type: "json" };
 
-const { chromium } = createRequire(import.meta.url)("playwright");
 const SITE = process.env.SITE ?? "http://localhost:4321";
 const folder = fileURLToPath(new URL("../src/assets/shots/", import.meta.url));
 
-/** Always the same Thursday, so that a picture changes only if the app does. */
-const NOW = new Date("2026-10-15T10:24:00");
-
-const devices = {
-  mac: { viewport: { width: 1280, height: 800 }, in: "mac" },
-  ipad: { viewport: { width: 1210, height: 834 }, hasTouch: true, in: "ipad" },
-  iphone: { viewport: { width: 402, height: 874 }, hasTouch: true, isMobile: true, in: "phone" },
-};
-
-const press =
-  (name, role = "button") =>
-  (page) =>
-    page.getByRole(role, { name }).first().click();
-const search = async (page) => {
-  await page.keyboard.press("ControlOrMeta+k");
-  await page.waitForTimeout(500);
-  await page.keyboard.type("programme", { delay: 40 });
-};
-const conversation = press(/Studio/, "link");
-
-/** What the app answers while it records, see `lib/recorder.ts`. In a browser, there is nobody to ask. */
-const recorder = () => {
-  const state = {
-    model: { state: "ready", progress: 1 },
-    isBusy: false,
-    waiting: [],
-    done: [],
-  };
-  const start = (meetingId) => {
-    state.recording = {
-      id: "11111111-1111-4111-8111-111111111111",
-      meetingId,
-      phase: "recording",
-      seconds: 754,
-      isOnline: false,
-      isDeaf: false,
-      isInterrupted: false,
-    };
-    setTimeout(() => dispatchEvent(new CustomEvent("unite:recorder", { detail: { ...state } })));
-    return true;
-  };
-  const uniteRecorder = {
-    postMessage: async (text) => {
-      const { action, meetingId } = JSON.parse(text);
-      if (action === "start") start(meetingId);
-      return JSON.stringify(action === "state" ? state : true);
-    },
-  };
-  window.webkit = { messageHandlers: { uniteRecorder } };
-};
-const record = press("Record");
-
-/** Name, address in the demo, and what to do there first. */
-const shots = {
-  mac: [
-    ["today", "at=/today"],
-    ["tasks", "at=/tasks?who=all"],
-    ["days", "at=/tasks?view=days%26who=all"],
-    ["projects", "at=/projects"],
-    ["project", "show=project"],
-    ["goal", "show=goal"],
-    ["meeting", "show=meeting"],
-    ["transcript", "show=meeting&part=transcript"],
-    ["documents", "at=/documents"],
-    ["document", "show=document"],
-    ["opportunities", "at=/opportunities"],
-    ["opportunity", "show=opportunity"],
-    ["proposal", "show=proposal"],
-    ["invoice", "show=invoice"],
-    ["company", "show=company"],
-    ["finances", "at=/finances"],
-    ["income", "at=/income"],
-    ["idea", "show=idea"],
-    ["messages", "at=/messages", conversation],
-    ["inbox", "at=/inbox"],
-    ["search", "at=/today", search],
-  ],
-  ipad: [
-    ["tasks", "at=/tasks?who=all"],
-    ["document", "show=document"],
-    ["finances", "at=/finances"],
-    ["opportunities", "at=/opportunities"],
-  ],
-  iphone: [
-    ["today", "at=/today"],
-    ["tasks", "at=/tasks?view=days%26who=all"],
-    ["content", "at=/content"],
-    ["meeting", "show=meeting"],
-    ["transcript", "show=meeting&part=transcript"],
-    ["document", "show=document"],
-    ["finances", "at=/finances"],
-    ["messages", "at=/messages", conversation],
-    ["recording", "show=talk", record],
-  ],
-};
+/**
+ * The app itself is photographed at GitHub, in its real window and with the real tabs, see `.github/workflows/pictures.yml`. This fetches
+ * the pictures from there. They are large, so nothing but what is needed gets into the repository.
+ */
+async function fetchPictures(names) {
+  const root = fileURLToPath(new URL("../../../", import.meta.url));
+  const git = (...args) =>
+    execFileSync("git", args, {
+      cwd: root,
+      maxBuffer: 1 << 28,
+      stdio: ["ignore", "pipe", "inherit"],
+    });
+  git("fetch", "--quiet", "--depth", "1", "origin", "app-pictures");
+  const there = `${git("ls-tree", "--name-only", "FETCH_HEAD")}`.split("\n");
+  for (const [device, all] of Object.entries(shots)) {
+    for (const page of Object.keys(all)) {
+      const id = `${device}-${page}`;
+      if (names.length && !names.includes(id)) continue;
+      for (const theme of ["light", "dark"]) {
+        const file = `${id}-${theme}`;
+        if (!there.includes(`${file}.png`)) {
+          console.error(`There is no picture of ${file}`);
+          continue;
+        }
+        // An iPad says in the file that it was held across.
+        await sharp(git("show", `FETCH_HEAD:${file}.png`))
+          .rotate()
+          .webp({ quality: 86 })
+          .toFile(`${folder}${file}.webp`);
+      }
+    }
+  }
+}
 
 const wanted = process.argv.slice(2);
 await mkdir(folder, { recursive: true });
-const browser = await chromium.launch();
-const jobs = Object.entries(shots).flatMap(([device, all]) =>
-  all.flatMap(([name, address, act]) =>
-    ["light", "dark"].map((theme) => ({ device, name, address, act, theme })),
-  ),
-);
-
-async function take({ device, name, address, act, theme }) {
-  const id = `${device}-${name}`;
-  if (wanted.length && !wanted.includes(id)) return;
-  const { in: place, ...options } = devices[device];
-  const context = await browser.newContext({
-    ...options,
-    deviceScaleFactor: 2,
-    colorScheme: theme,
-    timezoneId: "Europe/Vienna",
-    locale: "en-GB",
-    reducedMotion: "reduce",
-  });
-  const page = await context.newPage();
-  page.on("pageerror", (error) => console.error(id, error.message));
-  await page.clock.install({ time: NOW });
-  if (name === "recording") await page.addInitScript(recorder);
-  await page.goto(`${SITE}/demo/?${address.replace("?", "%3F")}&in=${place}`);
-  await page.locator("h1, [data-slot=sidebar]").first().waitFor({ timeout: 60_000 });
-  await page.waitForTimeout(3_000);
-  await act?.(page);
-  await page.waitForTimeout(1_500);
-  // Nothing that only says where the mouse or the cursor is.
-  await page.addStyleTag({ content: "* { caret-color: transparent !important }" });
-  await sharp(await page.screenshot())
-    .webp({ quality: 86 })
-    .toFile(`${folder}${id}-${theme}.webp`);
-  await context.close();
-}
+const names = wanted.filter((name) => !["cards", "readme"].includes(name));
+if (names.length || !wanted.length) await fetchPictures(names);
+const isDrawing = names.length < wanted.length;
+const { chromium } = isDrawing ? createRequire(import.meta.url)("playwright") : {};
+const browser = await chromium?.launch();
 
 if (wanted.includes("cards")) {
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
@@ -180,11 +89,4 @@ if (wanted.includes("readme")) {
   }
 }
 
-const queue = [...jobs];
-const work = async () => {
-  for (let job = queue.shift(); job; job = queue.shift()) {
-    await take(job).catch((error) => console.error(job.device, job.name, job.theme, error.message));
-  }
-};
-await Promise.all(Array.from({ length: 6 }, work));
-await browser.close();
+await browser?.close();

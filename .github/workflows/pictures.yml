@@ -5,7 +5,7 @@ name: Pictures
 on:
   workflow_dispatch:
   push:
-    branches-ignore: [app-results, app-pictures]
+    branches-ignore: [main, app-results, app-pictures]
     paths:
       - .github/workflows/pictures.yml
       - apps/apple/scripts/pictures.sh
@@ -56,3 +56,32 @@ jobs:
             apps/apple/build/pictures
             apps/apple/build/*.log
           retention-days: 7
+
+  publish:
+    needs: take
+    # Also if one device has failed: the others are of use. `shots.mjs` says what is missing.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Only this job may write, and it runs nothing from the repository.
+    permissions:
+      contents: write
+    concurrency:
+      group: app-pictures
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pictures-*
+          merge-multiple: true
+          path: all
+      - name: Publish
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd all/pictures
+          echo "Pictures of the app at ${GITHUB_SHA:0:7}, replaced by the next ones. They are made by [this workflow](https://github.com/$GITHUB_REPOSITORY/actions/workflows/pictures.yml)." >README.md
+          git init --quiet --initial-branch app-pictures
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit --quiet --message "Pictures of $GITHUB_SHA"
+          git push --quiet --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" app-pictures

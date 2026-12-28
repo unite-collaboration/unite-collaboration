@@ -69,9 +69,11 @@ On `main`, `.github/workflows/pages.yml` puts it on GitHub Pages. For an address
 - The **documentation** is Markdown in `apps/docs/src/content/docs`. The build fails if a link inside it leads nowhere.
 - The **website** shows parts of the real app. They are imported from `apps/web`, and talk to a small server in memory in
   `apps/website/src/demo`. If you change a component, it changes on the website as well.
-- The **pictures** in both are made from the demo, always on the same invented day: serve `apps/website/dist` on port 4400 and run
-  `SITE=http://localhost:4400 pnpm --filter @unite/website shots`, or with names such as `mac-tasks`. `shots cards` makes the pictures for
-  sharing a page, and `shots readme` those of the README. They need `pnpm --filter @unite/website dev`. Both need Playwright.
+- The **pictures** in both are photographs of the real app, with the window of macOS and the tabs of iOS, and the demo in it, always on the same
+  invented day. GitHub takes them on a Mac: start the workflow _Pictures_ when the app looks different, and then fetch them with
+  `pnpm --filter @unite/website shots`, or with names such as `mac-tasks`. What is on them is in `apps/website/scripts/shots.json`.
+  `shots cards` makes the pictures for sharing a page, and `shots readme` those of the README. These two need Playwright and
+  `pnpm --filter @unite/website dev`.
 
 ## Contribute
 

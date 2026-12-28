@@ -145,6 +145,16 @@ html {
     0 2.5rem 5rem -2rem rgb(0 0 0 / 0.35);
 }
 
+/* A photograph of the real window brings its own corners along. */
+.window:has(> img) {
+  overflow: visible;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 0 0.5px --alpha(var(--foreground) / 45%))
+    drop-shadow(0 1.75rem 2rem rgb(0 0 0 / 0.28));
+}
+
 /* For a word in the colours of the logo. */
 .in-colour {
   background: linear-gradient(
