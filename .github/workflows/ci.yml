@@ -32,3 +32,49 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+  # The way somebody hosts it: builds the image and starts it with its database, with the few rights it has there.
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      COMPOSE_FILE: deploy/compose.yaml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Settings, all invented
+        run: |
+          cat >deploy/.env <<'EOF'
+          POSTGRES_PASSWORD='any p@ss/word:with #signs%20 in it'
+          PUBLIC_URL=https://unite.example.org
+          GOOGLE_CLIENT_ID=test.apps.googleusercontent.com
+          GOOGLE_CLIENT_SECRET=test-secret
+          MEMBERS=example.org
+          S3_ENDPOINT=https://s3.invalid
+          S3_REGION=test
+          S3_BUCKET=test
+          S3_ACCESS_KEY_ID=test
+          S3_SECRET_ACCESS_KEY=test
+          SEARCH_MODEL=off
+          EOF
+      - run: docker compose up --detach --build --wait
+      - name: Runs, serves the app, and has no rights of the system
+        run: |
+          curl --fail --silent --show-error http://127.0.0.1:3000/api/health
+          curl --fail --silent --show-error http://127.0.0.1:3000/ | grep --quiet '<title>unite'
+          docker compose exec -T app sh -c 'test "$(id -u)" != 0 && grep "^CapBnd:\s*0*$" /proc/1/status && grep "^NoNewPrivs:\s*1$" /proc/1/status'
+      - name: Encrypts its secrets once it has a key, and does not start without it
+        run: |
+          secret() { docker compose exec -T postgres psql -U unite -qtAc "$1"; }
+          secret "insert into push_identity values ('public', 'plain') on conflict do nothing"
+          export ENCRYPTION_KEY="$(openssl rand -hex 32)"
+          docker compose up --detach --wait
+          secret 'select private_key from push_identity' | grep --quiet '^enc1:'
+          docker compose exec -T app node dist/cli.js list
+          docker compose stop app
+          if ENCRYPTION_KEY= timeout 60 docker compose run --rm app >out.txt 2>&1; then exit 1; fi
+          grep 'ENCRYPTION_KEY is missing' out.txt
+          ENCRYPTION_KEY= docker compose run --rm app node dist/cli.js forget-secrets | grep 'Forgot 1'
+      - if: failure()
+        run: docker compose logs
