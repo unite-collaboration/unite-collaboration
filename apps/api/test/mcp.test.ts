@@ -157,7 +157,7 @@ it("lets an agent write in a document next to a person", async () => {
   await vi.waitFor(() => {
     expect(agentFocus()).toMatchObject({ entityId: id, field: "body", activity: "editing" });
     expect(agentFocus()?.cursor).toBeDefined();
-  });
+  }, moves);
   await editing;
   await body.flush();
   await vi.waitFor(async () => {
