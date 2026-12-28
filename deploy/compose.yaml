@@ -3,8 +3,13 @@ services:
   app:
     build: ..
     restart: unless-stopped
+    # It needs no rights of the system, and nothing that starts in here can get any.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     environment:
-      DATABASE_URL: postgresql://unite:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}@postgres:5432/unite
+      DATABASE_URL: postgresql://unite@postgres:5432/unite
+      # Not in the address, where some characters would mean something else.
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
       PUBLIC_URL: ${PUBLIC_URL:?Set PUBLIC_URL in deploy/.env}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?Set GOOGLE_CLIENT_ID in deploy/.env}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?Set GOOGLE_CLIENT_SECRET in deploy/.env}
@@ -38,9 +43,10 @@ services:
   postgres:
     image: pgvector/pgvector:pg18
     restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
     environment:
       POSTGRES_USER: unite
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
       POSTGRES_DB: unite
     volumes:
       - postgres:/var/lib/postgresql
