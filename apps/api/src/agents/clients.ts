@@ -1,14 +1,14 @@
 import { z } from "zod";
+import { readOrigins } from "../origins.js";
 
 const TIMEOUT_MS = 10_000;
 const MAX_LENGTH = 20_000;
 
 /** Whose programs may ask to come in. Nobody can register one, and the server fetches nothing from elsewhere. */
 const allowedOrigins = () =>
-  (process.env.AGENT_CLIENT_ORIGINS || "https://claude.ai")
-    .split(",")
-    .map((origin) => origin.trim())
-    .filter((origin) => origin.startsWith("https://"));
+  readOrigins(process.env.AGENT_CLIENT_ORIGINS || "https://claude.ai").origins.filter((origin) =>
+    origin.startsWith("https://"),
+  );
 
 const documentSchema = z.object({
   client_id: z.string(),

@@ -1,5 +1,6 @@
 import type { PushMessage } from "@unite/contracts";
 import { generateRequestDetails } from "web-push";
+import { readOrigins } from "../origins.js";
 import { publicUrl } from "../public-url.js";
 import type { Channel, Delivery, Device } from "./channel.js";
 
@@ -16,7 +17,7 @@ const SERVICES = [
 ];
 
 /** Further origins, separated by commas, for a browser with a push service of its own. */
-const furtherOrigins = () => (process.env.PUSH_ORIGINS ?? "").split(",").map((each) => each.trim());
+const furtherOrigins = () => readOrigins(process.env.PUSH_ORIGINS ?? "").origins;
 
 /** Browsers, also when unite is on the home screen of an iPhone. */
 export class WebChannel implements Channel {

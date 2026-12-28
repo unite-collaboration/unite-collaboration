@@ -60,6 +60,12 @@ export interface GoogleAccount {
 export function googleClient() {
   const { GOOGLE_CLIENT_ID: id, GOOGLE_CLIENT_SECRET: secret } = process.env;
   if (!id || !secret) throw new Error("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET have to be set");
+  // The id is in the address when somebody signs in, so the secret would be public.
+  if (id.startsWith("GOCSPX-") || secret.endsWith(".apps.googleusercontent.com")) {
+    throw new Error(
+      "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are mixed up. The id ends with .apps.googleusercontent.com",
+    );
+  }
   return { id, secret };
 }
 

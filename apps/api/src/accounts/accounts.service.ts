@@ -1,14 +1,14 @@
 import { ConflictException, Injectable } from "@nestjs/common";
 import { type Account, type AccountSettings, type Actor, personNameSchema } from "@unite/contracts";
-import { and, eq, inArray, or, sql } from "drizzle-orm";
+import { and, eq, exists, inArray, isNull, or, sql } from "drizzle-orm";
 import { ActorsService } from "../actors/actors.service.js";
 import type { Database, Transaction } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
-import { account, actor, actorPhoto, agentCode, agentGrant } from "../database/schema.js";
+import { account, actor, actorPhoto, agentCode, agentGrant, session } from "../database/schema.js";
 import { SyncService } from "../sync/sync.service.js";
-import { AccessService, revokeSessions } from "./access.service.js";
+import { AccessService, isOpen, revokeSessions } from "./access.service.js";
 import { type GoogleAccount, GoogleService, type Question, SignInError } from "./google.service.js";
-import { mayJoin } from "./members.js";
+import { couldJoin, mayJoin } from "./members.js";
 import { PhotosService } from "./photos.service.js";
 
 /** Whoever comes back later decides anew what others see. */
@@ -89,6 +89,37 @@ export class AccountsService {
     const found = await this.actors.find(actorId);
     if (!found) throw new Error(`There is no actor ${actorId}`);
     return found;
+  }
+
+  /**
+   * Whoever is taken out of `MEMBERS` cannot sign in any more, but stays signed in where they are. Whoever runs the
+   * server may not know that, so the log says it.
+   */
+  async warnOfFormerMembers() {
+    const agents = this.db
+      .select({ id: actor.id })
+      .from(actor)
+      .where(eq(actor.ownerId, account.actorId));
+    const isIn = or(
+      exists(
+        this.db
+          .select()
+          .from(session)
+          .where(and(eq(session.actorId, account.actorId), isOpen)),
+      ),
+      exists(this.db.select().from(agentGrant).where(inArray(agentGrant.agentId, agents))),
+    );
+    const rows = await this.db
+      .select({ id: actor.id, name: actor.name, email: account.email })
+      .from(account)
+      .innerJoin(actor, eq(actor.id, account.actorId))
+      .where(and(isNull(actor.disabledAt), isIn));
+    for (const { id, name, email } of rows) {
+      if (couldJoin(email)) continue;
+      console.warn(
+        `${name} (${email}) does not seem to be in MEMBERS any more, but still has access. To take it away, use: disable ${id}`,
+      );
+    }
   }
 
   /** Null for people from before there were accounts, until they have one. */

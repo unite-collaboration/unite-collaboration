@@ -1,8 +1,8 @@
+import { readOrigins } from "../origins.js";
+
 /** Webhooks may only go here: otherwise members could make the server call into its own network. */
 const allowedOrigins = () =>
-  (process.env.AGENT_WEBHOOK_ORIGINS ?? "https://api.anthropic.com")
-    .split(",")
-    .map((origin) => origin.trim());
+  readOrigins(process.env.AGENT_WEBHOOK_ORIGINS ?? "https://api.anthropic.com").origins;
 
 const TIMEOUT_MS = 30_000;
 const DEFAULT_WAIT_SECONDS = 10 * 60;

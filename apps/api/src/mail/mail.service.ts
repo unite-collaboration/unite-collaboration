@@ -1,6 +1,8 @@
 import { Injectable, type OnApplicationShutdown } from "@nestjs/common";
 import { createTransport, type Transporter } from "nodemailer";
+import { isWithinNetwork } from "../public-url.js";
 import type { Letter } from "./letters.js";
+import { smtpAddress } from "./smtp-address.js";
 
 const TIMEOUT_MS = 15_000;
 
@@ -9,7 +11,7 @@ export class MailError extends Error {}
 /** Sends emails through the SMTP server from the settings. Without one, unite works, but sends none. */
 @Injectable()
 export class MailService implements OnApplicationShutdown {
-  private readonly transport: Transporter | undefined = connect(process.env.SMTP_URL);
+  private readonly transport: Transporter | undefined = connect(smtpAddress());
   private readonly from = process.env.MAIL_FROM;
 
   constructor() {
@@ -38,12 +40,10 @@ export class MailService implements OnApplicationShutdown {
   }
 }
 
-function connect(address: string | undefined) {
-  if (!address) return undefined;
-  const url = new URL(address);
+function connect(url: URL | undefined) {
+  if (!url) return undefined;
   // Emails say what is going on in the workspace. They only travel in the clear within the own network.
-  const isInternal = /^(localhost|[\w-]+|127\.[\d.]+|\[::1\])$/.test(url.hostname);
-  if (url.protocol === "smtp:" && !isInternal && !url.searchParams.has("requireTLS")) {
+  if (url.protocol === "smtp:" && !isWithinNetwork(url) && !url.searchParams.has("requireTLS")) {
     url.searchParams.set("requireTLS", "true");
   }
   return createTransport({

@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { type Account, emailSchema } from "@unite/contracts";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { WebSocket } from "ws";
+import { AccountsService } from "../src/accounts/accounts.service.js";
 import { members } from "../src/accounts/members.js";
 import { ActorsService } from "../src/actors/actors.service.js";
 import { Browser, cli, google, join, newUser, query, signIn, workspace } from "./accounts.js";
@@ -295,6 +296,28 @@ describe("on the server", () => {
     const { browser: found } = await signIn(third);
     expect((await found.call("GET", "session")).body.id).toBe(actor.id);
     expect((await cli("list")).output).toContain(`Mira  ${third.email}`);
+  });
+
+  it("says who still has access although they are not in MEMBERS any more", async () => {
+    const user = newUser();
+    const { browser } = await signIn(user);
+    const said = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const accounts = workspace.app.get(AccountsService);
+    const { MEMBERS } = process.env;
+    try {
+      await accounts.warnOfFormerMembers();
+      expect(said.mock.calls.join()).not.toContain(user.email);
+      process.env.MEMBERS = "elsewhere.example";
+      await accounts.warnOfFormerMembers();
+      expect(said.mock.calls.join()).toContain(user.email);
+      said.mockClear();
+      await browser.call("DELETE", "session");
+      await accounts.warnOfFormerMembers();
+      expect(said.mock.calls.join()).not.toContain(user.email);
+    } finally {
+      process.env.MEMBERS = MEMBERS;
+      said.mockRestore();
+    }
   });
 
   it("explains what is wrong", async () => {

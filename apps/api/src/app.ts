@@ -3,13 +3,12 @@ import fastifyStatic from "@fastify/static";
 import { NestFactory } from "@nestjs/core";
 import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
 import { WsAdapter } from "@nestjs/platform-ws";
-import { googleAddresses, googleClient } from "./accounts/google.service.js";
-import { members } from "./accounts/members.js";
+import { AccountsService } from "./accounts/accounts.service.js";
 import { AppModule } from "./app.module.js";
 import { compressJson } from "./compression.js";
 import { databaseUrl, migrateDatabase } from "./database/database.js";
 import { ignoreLargeBodiesOfStrangers, protectAnswers } from "./protection.js";
-import { publicUrl } from "./public-url.js";
+import { checkSettings } from "./settings.js";
 
 const MAX_BODY_BYTES = 25 * 1024 * 1024;
 /** On the live connection, devices say only what they look at. */
@@ -28,11 +27,7 @@ function trustedProxies() {
 }
 
 export async function createApp() {
-  // Rather now than when somebody clicks on a link that leads nowhere, or cannot sign in.
-  publicUrl();
-  googleClient();
-  googleAddresses();
-  members();
+  for (const warning of checkSettings()) console.warn(`Look at your settings: ${warning}.`);
   await migrateDatabase(databaseUrl());
   const adapter = new FastifyAdapter({ trustProxy: trustedProxies(), bodyLimit: MAX_BODY_BYTES });
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter);
@@ -55,6 +50,7 @@ export async function createApp() {
   app.useWebSocketAdapter(new WsAdapter(app, { maxPayload: MAX_LIVE_BYTES }));
   app.enableShutdownHooks();
   await serveWebClient(app, process.env.WEB_ROOT);
+  await app.get(AccountsService).warnOfFormerMembers();
   return app;
 }
 
