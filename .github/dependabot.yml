@@ -1,0 +1,19 @@
+# Actions are pinned to a commit, because whoever controls a tag could change what it means. This keeps them up to date.
+# Security updates of packages are opened by GitHub on its own if they are switched on for the repository.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
