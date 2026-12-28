@@ -17,16 +17,8 @@ Native on iPhone, iPad and Mac, complete offline, on your own server.
 </p>
 
 <p>
-  <a href="https://unite-collaboration.github.io/unite-collaboration/demo/"><img alt="Try the demo" src="https://img.shields.io/badge/Try_the_demo-8b5cf6?style=for-the-badge"></a>
-  <a href="https://unite-collaboration.github.io/unite-collaboration/"><img alt="Website" src="https://img.shields.io/badge/Website-f43f5e?style=for-the-badge"></a>
-  <a href="https://unite-collaboration.github.io/unite-collaboration/docs/"><img alt="Docs" src="https://img.shields.io/badge/Docs-d97706?style=for-the-badge"></a>
-  <a href="https://unite-collaboration.github.io/unite-collaboration/docs/self-hosting/install/"><img alt="Host it" src="https://img.shields.io/badge/Host_it-059669?style=for-the-badge"></a>
-</p>
-
-<p>
   <a href="https://github.com/unite-collaboration/unite-collaboration/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/unite-collaboration/unite-collaboration/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="https://github.com/unite-collaboration/unite-collaboration/actions/workflows/apps.yml"><img alt="Apps" src="https://github.com/unite-collaboration/unite-collaboration/actions/workflows/apps.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/unite-collaboration/unite-collaboration/actions/workflows/pages.yml"><img alt="Website" src="https://github.com/unite-collaboration/unite-collaboration/actions/workflows/pages.yml/badge.svg?branch=main"></a>
   <a href="#status"><img alt="status: pre-alpha" src="https://img.shields.io/badge/status-pre--alpha-f59e0b"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/unite-collaboration/unite-collaboration?color=8b5cf6"></a>
   <br>
@@ -34,7 +26,6 @@ Native on iPhone, iPad and Mac, complete offline, on your own server.
   <a href="https://github.com/unite-collaboration/unite-collaboration/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/unite-collaboration/unite-collaboration?logo=git&amp;logoColor=white"></a>
   <a href="https://github.com/unite-collaboration/unite-collaboration/commits/main"><img alt="Commits a month" src="https://img.shields.io/github/commit-activity/m/unite-collaboration/unite-collaboration"></a>
   <a href="https://github.com/unite-collaboration/unite-collaboration/issues"><img alt="Issues" src="https://img.shields.io/github/issues/unite-collaboration/unite-collaboration"></a>
-  <a href="#contributing"><img alt="PRs: welcome" src="https://img.shields.io/badge/PRs-welcome-34d399"></a>
   <br>
   <a href="https://unite-collaboration.github.io/unite-collaboration/features/apps/"><img alt="iPhone & iPad: iOS 17.4+" src="https://img.shields.io/badge/iPhone_%26_iPad-iOS_17.4%2B-111111?logo=apple&amp;logoColor=white"></a>
   <a href="https://unite-collaboration.github.io/unite-collaboration/features/apps/"><img alt="Mac: macOS 15+" src="https://img.shields.io/badge/Mac-macOS_15%2B-111111?logo=apple&amp;logoColor=white"></a>
