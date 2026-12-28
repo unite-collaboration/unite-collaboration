@@ -9,7 +9,7 @@ import Shot from "./Shot.astro";
 ---
 
 <div class="lies-down relative max-md:hidden">
-  <div class="window relative aspect-[1280/800] w-full" id="app">
+  <div class="window relative aspect-[1280/820] w-full" id="app">
     <Shot name="mac-tasks" alt="unite with a board of tasks, on which Mia and Claude are at work" sizes="(width < 80rem) 95vw, 74rem" isFirst />
   </div>
 </div>
@@ -26,7 +26,7 @@ import Shot from "./Shot.astro";
     const frame = document.createElement("iframe");
     frame.title = "unite, with invented data";
     frame.src = address;
-    frame.className = "absolute top-0 left-0 origin-top-left border-0 opacity-0 transition-opacity duration-500";
+    frame.className = "absolute top-0 left-0 origin-top-left rounded-[26px] border-0 opacity-0 transition-opacity duration-500";
     const fit = () => {
       const scale = Math.min(1, place.clientWidth / WIDTH);
       frame.style.width = `${place.clientWidth / scale}px`;

@@ -1,7 +1,7 @@
 ---
 import { Image } from "astro:assets";
 /**
- * Pictures of the app, light and dark, next to each other if there are several. They are the same as on the website, made by
+ * Pictures of the app, light and dark, next to each other if there are several. They are the same as on the website, fetched by
  * `apps/website/scripts/shots.mjs`, so that they never show an app of long ago.
  */
 import type { ImageMetadata } from "astro";
@@ -25,9 +25,11 @@ const find = (file: string) => {
 };
 const names = name.split(" ");
 const isPhone = name.startsWith("iphone");
+/** The real window has its own corners. */
+const isWindow = name.startsWith("mac");
 ---
 
-<div class:list={["shots not-content", isPhone && "phones"]}>
+<div class:list={["shots not-content", isPhone && "phones", isWindow && "windows"]}>
   {
     names.map((each) => (
       <div>
@@ -58,6 +60,14 @@ const isPhone = name.startsWith("iphone");
     border: 1px solid var(--sl-color-hairline);
     border-radius: 0.875rem;
     box-shadow: 0 1.5rem 3rem -1.5rem rgb(0 0 0 / 0.3);
+  }
+  .windows > div {
+    overflow: visible;
+    border: 0;
+    border-radius: calc(26 / 1280 * 100%) / calc(26 / 820 * 100%);
+    box-shadow:
+      0 0 0 1px var(--sl-color-hairline),
+      0 1.5rem 3rem -1.5rem rgb(0 0 0 / 0.3);
   }
   .phones > div {
     max-width: 17rem;

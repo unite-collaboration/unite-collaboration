@@ -145,6 +145,13 @@ html {
     0 2.5rem 5rem -2rem rgb(0 0 0 / 0.35);
 }
 
+/* A photograph of the real window brings its own corners along: 26 points of a window of 1280 by 820. */
+.window:has(> img) {
+  overflow: visible;
+  border-radius: calc(26 / 1280 * 100%) / calc(26 / 820 * 100%);
+  background: none;
+}
+
 /* For a word in the colours of the logo. */
 .in-colour {
   background: linear-gradient(

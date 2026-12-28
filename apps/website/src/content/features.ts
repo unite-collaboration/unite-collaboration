@@ -5,7 +5,8 @@ export type Tone = "violet" | "rose" | "amber" | "emerald";
 /** What there is to see next to the words: a picture, a part of the app that works, or something of the system, drawn. */
 export type Sight =
   | { shot: string; alt: string }
-  | { phone: string; alt: string }
+  /** Of a phone, there is room for the upper part, or for the lower one with its tabs. */
+  | { phone: string; alt: string; isLower?: boolean }
   | { piece: PieceName; label: string; height: string }
   | { native: "island" | "lock" | "widget" | "dictation" };
 
@@ -373,7 +374,11 @@ export const features: Feature[] = [
       {
         title: "On the iPhone",
         text: "The tabs of the system, a finger that swipes a task away, and a recording in the Dynamic Island.",
-        sight: { phone: "iphone-messages", alt: "A conversation on an iPhone" },
+        sight: {
+          phone: "iphone-content",
+          alt: "The tabs of an iPhone, made of glass, above the list of everything in unite",
+          isLower: true,
+        },
       },
       {
         title: "On the lock screen",

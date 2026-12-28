@@ -6,7 +6,9 @@ import Shot from "./Shot.astro";
 
 <div class="wash relative overflow-clip px-4 pt-16 pb-14 sm:px-10 sm:pt-24 sm:pb-24">
   <div class="mac mx-auto w-[88%] max-w-4xl sm:w-[74%]">
-    <div class="screen"><Shot name="mac-project" alt="A project on a Mac" sizes="56rem" /></div>
+    <div class="screen">
+      <div class="wallpaper desk"><div class="window"><Shot name="mac-project" alt="A project on a Mac" sizes="50rem" /></div></div>
+    </div>
     <div aria-hidden="true" class="base"></div>
   </div>
   <div class="ipad drifts absolute bottom-[9%] left-[4%] w-[46%] max-w-xl sm:left-[6%] sm:w-[38%]" style="--drift:2.5rem">
@@ -24,9 +26,10 @@ import Shot from "./Shot.astro";
     border-radius: 1.2rem 1.2rem 0 0;
     background: #0b0b0d;
     box-shadow: 0 0 0 1.5px #5c5c64;
-    :global(img) {
-      border-radius: 0.7rem 0.7rem 0 0;
-    }
+  }
+  .desk {
+    padding: 4.5% 6% 5.5%;
+    border-radius: 0.7rem 0.7rem 0 0;
   }
   .base {
     height: 1rem;

@@ -20,14 +20,14 @@ const { sight, isWide } = Astro.props;
   "piece" in sight ? (
     <Piece piece={sight.piece} label={sight.label} class={sight.height} />
   ) : "phone" in sight ? (
-    <div class="wash flex h-[30rem] justify-center overflow-clip pt-12">
+    <div class:list={["wash flex h-[30rem] justify-center overflow-clip", sight.isLower ? "items-end pb-12" : "pt-12"]}>
       <Phone class="rises w-[min(21rem,82%)]">
         <Shot name={sight.phone} alt={sight.alt} sizes="21rem" />
       </Phone>
     </div>
   ) : "shot" in sight ? (
     <div class:list={["wash overflow-clip", isWide ? "p-5 pb-0 sm:p-12 sm:pb-0" : "h-[30rem] pt-10 pl-8"]}>
-      <div class:list={["window tilts rounded-b-none", isWide ? "max-sm:w-[42rem]" : "w-[62rem]"]}>
+      <div class:list={["window tilts", isWide ? "-mb-[3%] max-sm:w-[42rem]" : "w-[62rem]"]}>
         <Shot name={sight.shot} alt={sight.alt} />
       </div>
     </div>
