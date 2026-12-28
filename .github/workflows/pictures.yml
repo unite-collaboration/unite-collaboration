@@ -4,6 +4,10 @@ name: Pictures
 
 on:
   workflow_dispatch:
+    inputs:
+      devices:
+        description: Which ones to take. The pictures of the others stay
+        default: '["mac","iphone","ipad"]'
   push:
     branches-ignore: [main, app-results, app-pictures]
     paths:
@@ -27,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: [mac, iphone, ipad]
+        device: ${{ fromJSON(inputs.devices || '["mac","iphone","ipad"]') }}
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -78,10 +82,15 @@ jobs:
         env:
           TOKEN: ${{ github.token }}
         run: |
-          cd all/pictures
+          address="https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git"
+          # What was not taken this time stays as it was.
+          git clone --quiet --depth 1 --branch app-pictures "$address" before || mkdir before
+          rm -rf before/.git
+          cp all/pictures/*.png before/
+          cd before
           echo "Pictures of the app at ${GITHUB_SHA:0:7}, replaced by the next ones. They are made by [this workflow](https://github.com/$GITHUB_REPOSITORY/actions/workflows/pictures.yml)." >README.md
           git init --quiet --initial-branch app-pictures
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add . && git commit --quiet --message "Pictures of $GITHUB_SHA"
-          git push --quiet --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" app-pictures
+          git push --quiet --force "$address" app-pictures

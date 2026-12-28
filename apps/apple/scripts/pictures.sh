@@ -49,7 +49,7 @@ for theme in light dark; do
     '.[$device] | to_entries | map({ name: "\($device)-\(.key)-\($theme)", page: .value })' "$shots")"
   export TEST_RUNNER_PICTURES
   if [ "$device" = mac ]; then
-    if [ $theme = dark ]; then defaults write -g AppleInterfaceStyle Dark; else defaults delete -g AppleInterfaceStyle 2>/dev/null || true; fi
+    build/screen $theme
   else
     xcrun simctl ui "$simulator" appearance $theme
   fi

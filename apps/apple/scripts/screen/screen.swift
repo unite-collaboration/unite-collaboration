@@ -1,6 +1,7 @@
 // A machine at GitHub has a small display with large pixels, where a picture of the app would be blurred.
 // `screen show` adds a sharp one, makes it the main one and keeps it until it is stopped. `screen window Unite` says which
-// window of a program is the largest, for `screencapture -l`.
+// window of a program is the largest, for `screencapture -l`. `screen light` and `screen dark` do what the system settings do:
+// writing the setting alone tells nobody.
 import AppKit
 
 setvbuf(stdout, nil, _IOLBF, 0)
@@ -54,6 +55,18 @@ case "show":
   RunLoop.main.run(until: .now + 2)
   print("After", displays().map(describe))
   withExtendedLifetime(display) { RunLoop.main.run() }
+case "light", "dark":
+  let isDark = CommandLine.arguments[1] == "dark"
+  let skyLight = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_NOW)
+  guard let set = dlsym(skyLight, "SLSSetAppearanceThemeLegacy"), let get = dlsym(skyLight, "SLSGetAppearanceThemeLegacy") else {
+    print("The system cannot be asked for light or dark")
+    exit(1)
+  }
+  unsafeBitCast(set, to: (@convention(c) (Bool) -> Void).self)(isDark)
+  RunLoop.main.run(until: .now + 2)
+  let isNow = unsafeBitCast(get, to: (@convention(c) () -> Bool).self)()
+  print("Dark: \(isNow)")
+  exit(isNow == isDark ? 0 : 1)
 case "window":
   let owner = CommandLine.arguments.dropFirst(2).first
   let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
@@ -71,6 +84,6 @@ case "window":
   FileHandle.standardError.write(Data("\(largest.size)\n".utf8))
   print(largest.id)
 default:
-  print("screen show, or screen window <program>")
+  print("screen show, screen light, screen dark, or screen window <program>")
   exit(1)
 }
