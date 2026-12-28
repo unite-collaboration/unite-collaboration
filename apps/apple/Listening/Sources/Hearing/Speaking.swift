@@ -136,10 +136,12 @@ public struct Speaking: Sendable {
     return (0..<most).map { good[$0 * good.count / most] }
   }
 
-  /// Less alike than this are two people, each heard for a while. One person sounds more like themselves, even far away.
-  static let strange = 0.45
-  /// More alike than this is somebody who was heard already.
-  public static let familiar = 0.6
+  /// Two voices that were both heard for a while are one person only if they are as alike as this. From far away, two people sound
+  /// up to 0.6 alike, and one person more than that.
+  static let familiar = 0.65
+  static let lengthy = 8.0
+  /// A short piece says less about a voice: it belongs to somebody already if it is as alike as this.
+  static let similar = 0.45
 
   /// What the people sound like who hide behind one voice, the one heard longest first. A single one if it is only one person.
   public static func people(_ prints: [Voiceprint]) -> [Voiceprint] {
@@ -149,16 +151,37 @@ public struct Speaking: Sendable {
       for a in groups.indices {
         for b in (a + 1)..<groups.count {
           let likeness = groups[a].likeness(to: groups[b])
-          if likeness > best.likeness { best = (likeness, a, b) }
+          let areLong = min(groups[a].seconds, groups[b].seconds) >= lengthy
+          if likeness > best.likeness, likeness >= (areLong ? familiar : similar) { best = (likeness, a, b) }
         }
       }
-      guard best.likeness >= strange, let both = Voiceprint.average([groups[best.a], groups[best.b]]) else { break }
+      guard best.likeness > -2, let both = Voiceprint.average([groups[best.a], groups[best.b]]) else { break }
       groups[best.a] = both
       groups.remove(at: best.b)
     }
     groups.sort { $0.seconds > $1.seconds }
     // A cough or a laugh sounds like nobody.
     return Array(groups.prefix(1)) + groups.dropFirst().filter { $0.seconds >= 4 }
+  }
+
+  /// Which voice each of these people gets: the one of somebody who was heard already, their own, or a new one.
+  public static func names(
+    _ people: [Voiceprint], behind voice: Int, known: [Int: Voiceprint], next: Int
+  ) -> [(voice: Int, print: Voiceprint)] {
+    var (left, own, next) = (known, Optional(voice), next)
+    return people.map { person in
+      let match = left.map { ($0.key, $0.value.likeness(to: person)) }.max { ($0.1, -$0.0) < ($1.1, -$1.0) }
+      if let match, match.1 >= familiar {
+        left[match.0] = nil
+        return (match.0, person)
+      }
+      if let mine = own {
+        own = nil
+        return (mine, person)
+      }
+      next += 1
+      return (next - 1, person)
+    }
   }
 
   /// Gives each piece of a voice to the person it sounds like. What is too short to tell belongs to whoever spoke next to it.

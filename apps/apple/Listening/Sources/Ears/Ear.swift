@@ -180,18 +180,8 @@ public actor Ear: Listener, Writer {
       for other in Set(spans.map(\.voice)) where other != voice {
         known[other] = try await print(Speaking.alone(spans, voice: other))
       }
-      var names: [(voice: Int, print: Voiceprint)] = []
-      for (index, person) in people.enumerated() {
-        let match = known.map { ($0.key, $0.value.likeness(to: person)) }.max { $0.1 < $1.1 }
-        if index == 0 {
-          names.append((voice, person))
-        } else if let match, match.1 >= Speaking.familiar {
-          names.append((match.0, person))
-        } else {
-          names.append((next, person))
-          next += 1
-        }
-      }
+      let names = Speaking.names(people, behind: voice, known: known, next: next)
+      next = max(next, names.map { $0.voice + 1 }.max() ?? next)
       let all = try await each(pieces)
       spans = Speaking.apart(spans, voice: voice, pieces: Array(zip(pieces, all)), people: names)
     }
