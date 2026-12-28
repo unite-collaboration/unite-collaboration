@@ -1,0 +1,42 @@
+{
+  "mac": {
+    "today": "at=/today",
+    "tasks": "at=/tasks?who=all",
+    "days": "at=/tasks?view=days%26who=all",
+    "projects": "at=/projects",
+    "project": "show=project",
+    "goal": "show=goal",
+    "meeting": "show=meeting",
+    "transcript": "show=meeting&part=transcript",
+    "documents": "at=/documents",
+    "document": "show=document",
+    "opportunities": "at=/opportunities",
+    "opportunity": "show=opportunity",
+    "proposal": "show=proposal",
+    "invoice": "show=invoice",
+    "company": "show=company",
+    "finances": "at=/finances",
+    "income": "at=/income",
+    "idea": "show=idea",
+    "messages": "at=/messages&do=conversation",
+    "inbox": "at=/inbox",
+    "search": "at=/today&do=search"
+  },
+  "ipad": {
+    "tasks": "at=/tasks?who=all",
+    "document": "show=document",
+    "finances": "at=/finances",
+    "opportunities": "at=/opportunities"
+  },
+  "iphone": {
+    "today": "at=/today",
+    "tasks": "at=/tasks?view=days%26who=all",
+    "content": "at=/content",
+    "meeting": "show=meeting",
+    "transcript": "show=meeting&part=transcript",
+    "document": "show=document",
+    "finances": "at=/finances",
+    "messages": "at=/messages&do=conversation",
+    "recording": "show=talk&do=record"
+  }
+}

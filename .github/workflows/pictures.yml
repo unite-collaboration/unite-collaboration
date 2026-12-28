@@ -1,0 +1,58 @@
+# Takes the pictures for the website and the docs: the demo in the real app, on a Mac, an iPhone and an iPad. They end up on the
+# branch `app-pictures`, from where `pnpm --filter @unite/website shots` fetches them.
+name: Pictures
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [app-results, app-pictures]
+    paths:
+      - .github/workflows/pictures.yml
+      - apps/apple/scripts/pictures.sh
+      - apps/apple/scripts/screen/**
+      - apps/apple/UITests/PicturesTests.swift
+      - apps/website/scripts/app-server.mjs
+      - apps/website/scripts/shots.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pictures-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  take:
+    name: ${{ matrix.device }}
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [mac, iphone, ipad]
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @unite/website... run build
+      - name: Start the demo
+        run: |
+          nohup node apps/website/scripts/app-server.mjs >"$RUNNER_TEMP/server.log" 2>&1 &
+          curl --silent --fail --retry 30 --retry-delay 1 --retry-all-errors http://localhost:3000/api/health
+      - run: brew install --quiet xcodegen
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
+      - run: apps/apple/scripts/pictures.sh ${{ matrix.device }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures-${{ matrix.device }}
+          path: |
+            apps/apple/build/pictures
+            apps/apple/build/*.log
+          retention-days: 7
