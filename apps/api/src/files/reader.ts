@@ -19,6 +19,8 @@ const MAX_PIXELS = 150_000_000;
 /** Pages without text are read letter by letter, which takes about a second each. */
 const MAX_SCANNED_PAGES = 100;
 const SCAN_DPI = 200;
+/** A plan as large as a wall is drawn smaller: a page of a PDF can claim any size, and all of it would be in memory. */
+const MAX_PAGE_PIXELS = 60_000_000;
 /** Below this many percent, what was recognized is mostly leaves and fur. */
 const MIN_CONFIDENCE = 60;
 /** Without a single word as certain as this one, there is no text: a face is full of `4`, `|` and `é`. */
@@ -71,8 +73,11 @@ async function readPdf(bytes: Buffer, previewPath: string): Promise<Result> {
   let scanned = 0;
   let preview = false;
   for (const page of document.pages()) {
+    const { originalWidth, originalHeight } = page.getOriginalSize();
+    const largest = Math.sqrt(MAX_PAGE_PIXELS / Math.max(1, originalWidth * originalHeight));
     const render = async (dpi: number) => {
-      const { data, width, height } = await page.render({ scale: dpi / 72, render: "bitmap" });
+      const scale = Math.min(dpi / 72, largest);
+      const { data, width, height } = await page.render({ scale, render: "bitmap" });
       return sharp(data, { raw: { width, height, channels: 4 }, limitInputPixels: MAX_PIXELS });
     };
     if (!preview) {

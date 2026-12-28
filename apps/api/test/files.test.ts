@@ -50,12 +50,12 @@ async function drawText(...lines: string[]) {
 }
 
 /** The smallest PDF that has a page with text. */
-function writePdf(text: string) {
+function writePdf(text: string, size = "500 200") {
   const stream = `BT /F1 24 Tf 40 100 Td (${text}) Tj ET`;
   return `%PDF-1.4
 1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj
-3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 500 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj
+3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${size}]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj
 4 0 obj<</Length ${stream.length}>>stream
 ${stream}
 endstream endobj
@@ -131,6 +131,12 @@ it("reads PDF, Word, Excel, OpenDocument and text files", async () => {
     ].map((text) => ({ state: "done", text })),
   );
   expect(results[0]?.preview).toBe(true);
+});
+
+it("reads a page that claims to be as large as a house", async () => {
+  const plan = writePdf("Plan 2027", "10000 10000");
+  const { state, text, preview } = await addAndRead("plan.pdf", plan, "application/pdf");
+  expect({ state, text, preview }).toEqual({ state: "done", text: "Plan 2027", preview: true });
 });
 
 it("keeps files usable that cannot be read", async () => {
