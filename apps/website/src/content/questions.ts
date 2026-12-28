@@ -2,7 +2,7 @@ export const questions = [
   {
     question: "Who makes unite?",
     answer:
-      "It is an experiment by Hey Audience. We turned many hours of our own meetings into two synthetic personas and tested all of unite with them, in focus groups and interviews. The input comes from them, and Claude wrote the entire code.",
+      "It is an experiment by Hey Audience. We turned many hours of our own meetings into two synthetic personas and worked out all of unite in design sessions with them, in focus groups and interviews. The input comes from them, and Claude wrote the entire code.",
   },
   {
     question: "What does unite cost?",

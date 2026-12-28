@@ -12,6 +12,11 @@ Native on iPhone, iPad and Mac, complete offline, on your own server.
 </p>
 
 <p>
+<b>All of the code was written by Claude, and worked out in design sessions with synthetic personas.</b><br>
+<a href="#an-experiment-by-hey-audience">An experiment by Hey Audience</a>
+</p>
+
+<p>
   <a href="https://unite-collaboration.github.io/unite-collaboration/demo/"><img alt="Try the demo" src="https://img.shields.io/badge/Try_the_demo-8b5cf6?style=for-the-badge"></a>
   <a href="https://unite-collaboration.github.io/unite-collaboration/"><img alt="Website" src="https://img.shields.io/badge/Website-f43f5e?style=for-the-badge"></a>
   <a href="https://unite-collaboration.github.io/unite-collaboration/docs/"><img alt="Docs" src="https://img.shields.io/badge/Docs-d97706?style=for-the-badge"></a>
@@ -78,9 +83,9 @@ unite is also an answer to a question: how far do you get if you ask before you 
 
 1. **Meetings became personas.** With [Hey Audience](https://heyaudience.app), we turned many hours of our own internal meetings into two synthetic
    personas.
-2. **They tested everything.** The whole development went through them, in many synthetic focus groups with both and in interviews with each of them
-   alone. The input comes from the two.
-3. **Claude wrote it.** All of the code, the apps, the docs and the website.
+2. **Design sessions with them.** What unite is and how it works was worked out with the two, in many synthetic focus groups and in interviews with each of
+   them alone. The input comes from them, and they tested the whole development.
+3. **Claude wrote all of it.** The entire code, the apps, the docs and the website.
 
 After two rounds with them, repeating tasks, saved lists and emails next to a contact were built, and milestones were not. They also read the website, and
 said that it hid what does not work yet, so now that is at its top. Synthetic personas do not replace talking to real people. They make it easy to ask
