@@ -501,3 +501,26 @@ it("gives out originals without a token, for as long as whoever asked may see th
   await call("erase", { type: "file", id });
   expect((await fetch(bill)).status).toBe(404);
 });
+
+it("stays there for everybody while it reads a text that was made to keep it busy", async () => {
+  // 32 lists inside of each other, on every line. Reading all of it takes minutes.
+  const markdown = Array(3_000)
+    .fill(`${"+ ".repeat(32)}a`)
+    .join("\n");
+  const { id } = await call<Entity>("create_document", { title: "Lists" });
+  const writing = call("edit_text", { id, changes: [{ action: "append", markdown }] }).catch(
+    (error: Error) => error.message,
+  );
+  for (let round = 0; round < 10; round++) {
+    const start = Date.now();
+    expect((await fetch(`${workspace.url}/api/health`)).ok).toBe(true);
+    expect(Date.now() - start).toBeLessThan(1_000);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  expect(await writing).toContain("could not be read");
+  // The next one is read again, also a long one.
+  const text = "A long text. ".repeat(1_000).trim();
+  await call("edit_text", { id, changes: [{ action: "append", markdown: text }] });
+  const { blocks } = await call<{ blocks: { markdown: string }[] }>("get", { id });
+  expect(blocks.at(-1)?.markdown).toBe(text);
+}, 60_000);

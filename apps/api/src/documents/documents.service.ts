@@ -25,15 +25,9 @@ import { PresenceService } from "../live/presence.service.js";
 import { currentBody } from "../sync/bodies.js";
 import { EntitiesService } from "../sync/entities.service.js";
 import { SyncService } from "../sync/sync.service.js";
-import {
-  type Block,
-  cursorAtEnd,
-  fromMarkdown,
-  replaceBlocks,
-  toBlocks,
-  toMarkdown,
-} from "./body-editor.js";
+import { type Block, cursorAtEnd, replaceBlocks, toBlocks, toMarkdown } from "./body-editor.js";
 import { mentionsOf, withTitles } from "./markdown.js";
+import { MarkdownService } from "./markdown.service.js";
 import {
   appendUtterances,
   changeUtterances,
@@ -92,6 +86,7 @@ export class DocumentsService {
     private readonly presence: PresenceService,
     private readonly entities: EntitiesService,
     private readonly actors: ActorsService,
+    private readonly markdown: MarkdownService,
   ) {}
 
   /** The text as it is, for a PDF for example. */
@@ -238,7 +233,7 @@ export class DocumentsService {
 
   /** What is named in a text gets the title it has now, whatever whoever wrote it called it. */
   private async parse(text: string): Promise<Block[]> {
-    return this.refreshTitles(fromMarkdown(text));
+    return this.refreshTitles(await this.markdown.read(text));
   }
 
   /** What is private keeps the name it has here: its real one must not get into a text for everybody. */
