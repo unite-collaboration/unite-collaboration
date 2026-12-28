@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: [ultra ultraApart, nanoPause nanoPause30]
+        model: [ultra ultraApart]
     timeout-minutes: 180
     env:
       MODEL: ${{ matrix.model }}

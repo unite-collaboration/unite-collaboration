@@ -81,6 +81,19 @@ import Testing
     #expect(two.map(\.seconds) == [9, 6])
     #expect(two[0].likeness(to: a) > 0.99 && two[1].likeness(to: b) > 0.99)
 
+    // From far away, all voices are a bit alike.
+    let c = Voiceprint([1, 0, 1.2], seconds: 3)
+    let d = Voiceprint([0, 1, 1.2], seconds: 3)
+    #expect((0.55..<0.65).contains(c.likeness(to: d)))
+    #expect(Speaking.people([c, d, c, d, c, d, c, d]).count == 2)
+    #expect(Speaking.people([c, c, c, d]).count == 1)
+
+    // Each of them is somebody who was heard already, or somebody new, and nobody twice.
+    #expect(Speaking.names([a, b], behind: 0, known: [:], next: 3).map(\.voice) == [0, 3])
+    #expect(Speaking.names([a, b], behind: 0, known: [1: a], next: 3).map(\.voice) == [1, 0])
+    #expect(Speaking.names([a, b], behind: 0, known: [1: b, 2: c], next: 3).map(\.voice) == [0, 1])
+    #expect(Speaking.names([a, a, cough], behind: 0, known: [1: a], next: 3).map(\.voice) == [1, 0, 3])
+
     // A turn without a pause, a "yes" that is too short to tell, and somebody else in between.
     let spans = [
       Span(voice: 0, start: 0, end: 6), Span(voice: 0, start: 6.6, end: 7), Span(voice: 1, start: 8, end: 9),

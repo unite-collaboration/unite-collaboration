@@ -155,7 +155,7 @@ import Testing
   @Test("Meetings", arguments: CandidateTests.chosen) func meetings(model: Model) async throws {
     let ear = try await Self.ear(model)
     for scene in Scene.allCases {
-      for number in 3..<8 {
+      for number in model == .ultra ? 8..<12 : 0..<12 {
         let (room, others) = try Self.stage(scene, number)
         let folder = EarTests.folder.appending(path: "\(scene.rawValue)-\(number)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
