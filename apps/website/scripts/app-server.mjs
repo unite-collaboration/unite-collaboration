@@ -39,9 +39,9 @@ function prepare() {
     [...document.querySelectorAll(selector)]
       .find((each) => each.textContent.trim().includes(text))
       ?.click();
+  // To record, somebody has to press the button by hand: `PicturesTests.swift` does.
   const deeds = {
     conversation: () => press("a", "Studio"),
-    record: () => press("button", "Record"),
     search: () => {
       globalThis.uniteCommand = "search";
       dispatchEvent(new Event("unite:command"));

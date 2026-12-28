@@ -54,12 +54,23 @@ final class PicturesTests: XCTestCase {
         XCTAssert(app.wait(for: .runningForeground, timeout: 30), "The link opened something else")
         // Until everybody in the demo is there, and what is to be done has been done.
         wait(9)
+        let isRecording = shot.page.contains("do=record")
+        if isRecording {
+          pageButton(app, "Record").tap()
+          XCTAssert(pageButton(app, "End the recording").waitForExistence(timeout: 20), "It does not record")
+          wait(12)
+        }
         let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         picture.name = shot.name
         picture.lifetime = .keepAlways
         add(picture)
+        if isRecording { pageButton(app, "End the recording").tap() }
       }
     #endif
+  }
+
+  private func pageButton(_ app: XCUIApplication, _ name: String) -> XCUIElement {
+    app.webViews.buttons.matching(NSPredicate(format: "label == %@ OR title == %@", name, name)).firstMatch
   }
 
   private func wait(_ seconds: TimeInterval) { RunLoop.current.run(until: .now + seconds) }
