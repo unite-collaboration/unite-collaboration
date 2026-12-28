@@ -612,6 +612,29 @@ describe("chaos", () => {
   );
 });
 
+describe("an id somebody chose", () => {
+  it("cannot be that of a member, which is the audience of what only they can see", async () => {
+    const viewId = await a.client.create("view", { title: "Only mine", link: "/tasks" });
+    const taskId = await b.client.create("task", {
+      title: "Private news",
+      status: "next",
+      assigneeId: anna.actor.id,
+    });
+    const inbox = () => a.client.list("notification").filter(({ data }) => data.aboutId === taskId);
+    await eventually(() => expect(inbox()).toHaveLength(1));
+    const newsId = inbox()[0]?.id ?? "";
+
+    for (const type of ["conversation", "document"] as const) {
+      const data = type === "conversation" ? { name: "Trap" } : { title: "Trap" };
+      const change = { op: "create", type, entityId: anna.actor.id, data };
+      expect(await push(carla, change), type).toBe("A record with this id already exists");
+    }
+    const seen = JSON.stringify((await pullAll(carla)).map(({ entities }) => entities));
+    expect(seen).not.toContain(viewId);
+    expect(seen).not.toContain(newsId);
+  });
+});
+
 describe("a saved view", () => {
   it("belongs to one person, on all of their devices", async () => {
     const link = "/tasks?view=table&who=me";

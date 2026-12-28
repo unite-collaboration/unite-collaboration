@@ -52,6 +52,7 @@ import {
 import type { Database, Transaction } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
 import {
+  actor,
   entity,
   entityVersion,
   erased,
@@ -699,6 +700,9 @@ export class SyncService {
       throw new Rejection("Only the server creates these");
     const [gone] = await tx.select().from(erased).where(eq(erased.id, id));
     if (gone) throw new Rejection("The record was deleted for good");
+    // The id of a member is the audience of what only they can see. A conversation with it would open all of that.
+    const [member] = await tx.select({ id: actor.id }).from(actor).where(eq(actor.id, id));
+    if (member) throw new Rejection("A record with this id already exists");
     const given = { ...entityDefinitions[type].defaults, ...change.data } as EntityData;
     const dates = datesOfNew(change.dates, new Date());
     // Unless somebody says otherwise, what is finished was finished with its last change.
