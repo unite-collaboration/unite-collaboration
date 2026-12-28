@@ -29,8 +29,13 @@ export function checkSettings(): string[] {
     );
   }
 
-  const storage = readUrl("S3_ENDPOINT");
-  if (storage?.protocol === "http:" && !isWithinNetwork(storage)) {
+  const { S3_ENDPOINT: storage } = process.env;
+  if (storage && !(URL.canParse(storage) && /^https?:$/.test(new URL(storage).protocol))) {
+    // Everything but files works without it.
+    warnings.push(
+      "S3_ENDPOINT has to be an address such as https://example.org, so files do not work",
+    );
+  } else if (storage && /^http:/.test(storage) && !isWithinNetwork(new URL(storage))) {
     warnings.push(
       "S3_ENDPOINT starts with http://, so files travel in the clear. Change it to https://",
     );
@@ -64,15 +69,6 @@ export function checkSettings(): string[] {
     );
   }
   return warnings;
-}
-
-function readUrl(name: string) {
-  const value = process.env[name];
-  if (!value) return undefined;
-  if (!URL.canParse(value) || !/^https?:$/.test(new URL(value).protocol)) {
-    throw new Error(`${name} has to be an address such as https://example.org`);
-  }
-  return new URL(value);
 }
 
 function databasePassword() {

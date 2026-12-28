@@ -17,7 +17,7 @@ Whether unite runs and reaches its database is at `/api/health`. The answer shou
 - **"Set … in deploy/.env":** this setting is missing. See [Configuration](/docs/reference/configuration/).
 - **"PUBLIC_URL has to start with https://":** give the whole address, such as `https://unite.example.org`.
 - **"TRUSTED_PROXIES has to be a number":** such as `1`.
-- **"… has to be an address such as https://example.org":** the setting has a typing error, or no `https://` in front.
+- **"SMTP_URL has to look like …":** often a character of the password that has to be written as in addresses.
 - **"GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET have to be set", "MEMBERS …":** see [Google](/docs/self-hosting/google/).
 
 ## The log says "Look at your settings"

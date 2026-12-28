@@ -36,7 +36,6 @@ it("has nothing to say about settings as they should be", () => {
 it("refuses what can only be a mistake, and says what to do", () => {
   expect(refusalOf("PUBLIC_URL", "unite.example.org")).toContain("such as https://");
   expect(refusalOf("PUBLIC_URL", "ftp://unite.example.org")).toContain("PUBLIC_URL");
-  expect(refusalOf("S3_ENDPOINT", "fsn1.example.org")).toContain("S3_ENDPOINT");
   // Otherwise everybody who signs in could read it in the address.
   expect(refusalOf("GOOGLE_CLIENT_ID", "GOCSPX-abc")).toContain("mixed up");
   expect(refusalOf("MEMBERS", "gmail.com")).toContain("everybody");
@@ -60,6 +59,7 @@ it("warns of what is dangerous, but may be meant so", () => {
   expect(warningsWith("PUBLIC_URL", "http://unite.example.org")).toContain("in the clear");
   expect(warningsWith("PUBLIC_URL", "https://example.org/unite")).toContain("left out");
   expect(warningsWith("S3_ENDPOINT", "http://s3.example.org")).toContain("S3_ENDPOINT");
+  expect(warningsWith("S3_ENDPOINT", "fsn1.example.org")).toContain("files do not work");
   const relaxed = "smtp://user:secret@mail.example.org?requireTLS=false";
   expect(warningsWith("SMTP_URL", relaxed)).toContain("requireTLS");
   vi.stubEnv("NODE_ENV", "production");
