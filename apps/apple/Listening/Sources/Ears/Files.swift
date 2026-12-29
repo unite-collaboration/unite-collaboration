@@ -7,7 +7,9 @@ public enum SoundFiles {
   @Sendable public static func read(_ file: URL, to sound: URL) async throws -> Double {
     let target = try SoundFile(sound)
     do {
-      let asset = AVURLAsset(url: file)
+      // Some files only point to others, on this device or elsewhere. Nobody asked for those.
+      let asset = AVURLAsset(
+        url: file, options: [AVURLAssetReferenceRestrictionsKey: AVAssetReferenceRestrictions.forbidAll.rawValue])
       let tracks = (try? await asset.loadTracks(withMediaType: .audio)) ?? []
       // Some kinds of files are known only to one of the two.
       if tracks.isEmpty { try readPlain(file, target) } else { try readTracks(tracks, of: asset, target) }

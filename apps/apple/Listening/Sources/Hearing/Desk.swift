@@ -166,6 +166,13 @@ public enum ModelState: Codable, Equatable, Sendable {
       skills: (recorder.canWriteAlong ? ["live"] : []) + (incoming.read == nil ? [] : ["files"]))
   }
 
+  /// The only way everything of an account goes: files on their way, recordings and voices.
+  public func forget(_ account: String) async {
+    incoming.remove(account: account)
+    await recorder.remove(account: account)
+    voices.remove(account)
+  }
+
   private static let encoder: JSONEncoder = {
     let encoder = JSONEncoder()
     encoder.dateEncodingStrategy = .custom { date, to in
@@ -214,8 +221,7 @@ public enum ModelState: Codable, Equatable, Sendable {
     case "brought":
       guard let id = request.id else { return nil }
       do {
-        let (recording, sound) = try await incoming.finish(id, of: account)
-        try recorder.add(recording, sound: sound)
+        try await incoming.finish(id, of: account) { try recorder.add($0, sound: $1) }
         return Self.json("")
       } catch { return Self.json((error as? Problem ?? .failed).rawValue) }
     case "leave": if let id = request.id { incoming.remove(id, of: account) }
@@ -257,9 +263,7 @@ public enum ModelState: Codable, Equatable, Sendable {
       _ = try? voices.change(account) { $0.forget(person) }
     case "forgetVoices": _ = try? voices.change(account) { $0.forgetAll() }
     case "forget":
-      incoming.remove(account: account)
-      await recorder.remove(account: account)
-      voices.remove(account)
+      await forget(account)
     case "dictation":
       guard let now = dictation() else { return nil }
       let hotkey = request.hotkey ?? now.hotkey

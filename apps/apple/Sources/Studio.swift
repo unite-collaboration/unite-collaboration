@@ -336,8 +336,7 @@ final class Studio {
 
   /// Everything of an account that is no longer on this device.
   func forget(_ account: UUID) async {
-    await recorder.remove(account: account.uuidString)
-    desk.voices.remove(account.uuidString)
+    await desk.forget(account.uuidString)
   }
 
   /// Watches a value for as long as the app runs, and acts when it is another one.

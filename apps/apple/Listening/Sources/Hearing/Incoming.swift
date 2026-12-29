@@ -8,6 +8,8 @@ import Foundation
 
   let read: Read?
   private let folder: URL
+  /// Being read at the moment, and whose they are.
+  private var reading: [UUID: String] = [:]
   private var files: [UUID: (recording: Recording, url: URL, handle: FileHandle, isFull: Bool)] = [:]
 
   public init(
@@ -19,11 +21,17 @@ import Foundation
     if read != nil { try? FileManager.default.removeItem(at: folder) }
   }
 
+  /// Never a playlist, which has no sound of its own and only says where some is.
+  private static let kinds: Set<String> = [
+    "aac", "aif", "aiff", "amr", "caf", "flac", "m4a", "m4b", "m4v", "mov", "mp3", "mp4", "mpeg", "mpg", "oga", "ogg", "opus", "wav", "webm", "wma",
+  ]
+
   func begin(_ recording: Recording, name: String) -> UUID? {
     // What the system thinks a file is depends on how its name ends. Nothing else of it goes into the path.
-    let kind = String((name.split(separator: ".").last ?? "").filter { $0.isASCII && ($0.isLetter || $0.isNumber) }.prefix(8))
+    let ending = (name.split(separator: ".").last ?? "").lowercased()
+    let kind = Self.kinds.contains(ending) ? ending : "m4a"
     let place = folder.appending(path: recording.id.uuidString, directoryHint: .isDirectory)
-    let url = place.appending(path: "file.\(kind.isEmpty ? "m4a" : kind.lowercased())")
+    let url = place.appending(path: "file.\(kind)")
     guard read != nil, (try? FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)) != nil,
       FileManager.default.createFile(atPath: url.path, contents: nil), let handle = try? FileHandle(forWritingTo: url)
     else { return nil }
@@ -40,26 +48,32 @@ import Foundation
     return true
   }
 
-  /// The recording, and where its sound is.
-  func finish(_ id: UUID, of account: String) async throws -> (Recording, URL) {
+  /// - Parameter keep: takes the recording, and its sound from where it is. At once, so that nobody can sign out in between.
+  func finish(_ id: UUID, of account: String, keep: (Recording, URL) throws -> Void) async throws {
     guard let read, let file = files[id], file.recording.account == account else { throw Problem.failed }
     defer { drop(file.url) }
     files[id] = nil
+    reading[id] = account
+    defer { reading[id] = nil }
     try? file.handle.close()
     if file.isFull { throw Problem.full }
     let sound = folder.appending(path: "\(id.uuidString).wav")
+    var recording = file.recording
     do {
-      var recording = file.recording
       recording.seconds = try await read(file.url, sound)
+      // Whoever signed out meanwhile leaves nothing behind.
+      guard reading[id] != nil else { throw Problem.failed }
       guard recording.seconds >= 1 else { throw Problem.unreadable }
-      return (recording, sound)
     } catch {
       try? FileManager.default.removeItem(at: sound)
+      if reading[id] == nil { throw Problem.failed }
       throw Tape.problem(of: error) == .full ? Problem.full : Problem.unreadable
     }
+    try keep(recording, sound)
   }
 
   func remove(_ id: UUID, of account: String) {
+    if reading[id] == account { reading[id] = nil }
     guard let file = files[id], file.recording.account == account else { return }
     try? file.handle.close()
     drop(file.url)
@@ -67,6 +81,7 @@ import Foundation
   }
 
   func remove(account: String) {
+    reading = reading.filter { $0.value != account }
     for (id, file) in files where file.recording.account == account { remove(id, of: account) }
   }
 

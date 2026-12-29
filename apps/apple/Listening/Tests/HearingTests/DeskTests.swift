@@ -91,6 +91,31 @@ private struct TwoPeople: Listener {
     #expect(desk.recorder.recordings.all().count == 1)
   }
 
+  @Test("Nothing of a file stays when somebody signs out while it is read") func signedOutMeanwhile() async throws {
+    let (started, start) = AsyncStream.makeStream(of: Void.self)
+    let (allowed, allow) = AsyncStream.makeStream(of: Void.self)
+    let desk = Desk(
+      recorder: Recorder(folder: folder.appending(path: "files"), capture: capture, listener: TwoPeople()),
+      voices: VoiceStore(folder: folder.appending(path: "voices")),
+      incoming: Incoming(folder: folder.appending(path: "incoming")) { _, sound in
+        let target = try SoundFile(sound)
+        try target.write([Float](repeating: 0.1, count: soundRate * 5))
+        try target.close()
+        start.finish()
+        for await _ in allowed {}
+        return target.seconds
+      })
+    let begun = await desk.answer(Data(#"{"action":"bring","meetingId":"m1","name":"list.m3u8"}"#.utf8), of: "one")
+    let id = try #require(try JSONSerialization.jsonObject(with: Data(begun.utf8), options: .fragmentsAllowed) as? String)
+    async let answer = desk.answer(Data(#"{"action":"brought","id":"\#(id)"}"#.utf8), of: "one")
+    for await _ in started {}
+    await desk.forget("one")
+    allow.finish()
+    #expect(await answer == #""failed""#)
+    #expect(desk.recorder.recordings.all().isEmpty)
+    #expect((try FileManager.default.contentsOfDirectory(atPath: folder.appending(path: "incoming").path)).isEmpty)
+  }
+
   @Test("Who does not want voices to be recognized") func off() async {
     _ = await ask(#"{"action":"recognize","isOn":false}"#)
     let id = await record("m1")
