@@ -15,7 +15,7 @@ export interface Hotkey {
 }
 
 export type RecorderProblem =
-  "notAllowed" | "noMicrophone" | "full" | "notUnderstood" | "busy" | "failed";
+  "notAllowed" | "noMicrophone" | "full" | "notUnderstood" | "unreadable" | "busy" | "failed";
 
 export interface RecorderState {
   model: {
@@ -42,6 +42,29 @@ export interface RecorderState {
   problem?: RecorderProblem;
   /** Only on a Mac. */
   dictation?: { isOn: boolean; hotkey: Hotkey; isAllowed: boolean };
+  /** An older app has none of them: `live` writes along, `files` takes recordings from elsewhere. */
+  skills?: ("live" | "files")[];
+}
+
+/** A line of a meeting that still goes on. The transcript at the end is made anew, and better. */
+export interface LiveLine {
+  /** In seconds. */
+  at: number;
+  track: "room" | "others";
+  /** Who of this track, once the app knows. */
+  voice?: number;
+  text: string;
+  /** Somebody is still speaking, and the last words can change. */
+  isOpen: boolean;
+}
+
+export interface LiveText {
+  id: string;
+  /** What never changes any more, without what the page has already. */
+  settled: LiveLine[];
+  open: LiveLine[];
+  /** The app still catches up with what was said before. */
+  isBehind: boolean;
 }
 
 /** What the app has understood. */
@@ -79,6 +102,12 @@ interface Asks {
   stop: [object, true];
   discard: [object, true];
   dismiss: [object, true];
+  live: [{ after: number }, LiveText];
+  /** A file goes over in pieces: first `bring`, then each `part`, then `brought`, which says what went wrong, or nothing. */
+  bring: [{ meetingId: string; title: string; name: string; startedAt: number }, string];
+  part: [{ id: string; data: string }, boolean];
+  brought: [{ id: string }, RecorderProblem | ""];
+  leave: [{ id: string }, true];
   retry: [{ id: string }, true];
   remove: [{ id: string }, true];
   load: [object, true];

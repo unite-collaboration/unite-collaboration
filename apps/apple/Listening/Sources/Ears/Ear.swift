@@ -2,6 +2,9 @@ import FluidAudio
 import Foundation
 import Hearing
 import OSLog
+#if os(iOS)
+  import os
+#endif
 
 /// The package does not say so, but these are used by one meeting at a time, and only here.
 private struct Own<Value>: @unchecked Sendable {
@@ -10,10 +13,11 @@ private struct Own<Value>: @unchecked Sendable {
 }
 
 /// Understands what was recorded, on this device. Nothing of it is ever sent anywhere.
-public actor Ear: Listener, Writer {
+public actor Ear: Listener, Writer, LiveListener {
   private let isReady: @Sendable () -> Bool
   private let onBroken: @Sendable () -> Void
   private var speech: AsrManager?
+  private var listening: Own<Nemotron3Models>?
   private var letGo: Task<Void, Never>?
   private let log = Logger(subsystem: "unite", category: "ear")
 
@@ -39,6 +43,30 @@ public actor Ear: Listener, Writer {
     let padded = samples + [Float](repeating: 0, count: max(soundRate - samples.count, soundRate / 3))
     var state = try TdtDecoderState(decoderLayers: await speech.decoderLayerCount)
     return try await speech.transcribe(padded, decoderState: &state).text
+  }
+
+  // MARK: While somebody speaks
+
+  public func words(of samples: [Float]) async throws -> [Word] {
+    try Self.checkMemory(speech == nil ? 500 : 150)
+    let speech = try await loadSpeech()
+    defer { letGoLater() }
+    let padded = samples + [Float](repeating: 0, count: max(0, soundRate - samples.count))
+    var state = try TdtDecoderState(decoderLayers: await speech.decoderLayerCount)
+    let result = try await speech.transcribe(padded, decoderState: &state)
+    return Turns.trimmed(buildWordTimings(from: result.tokenTimings ?? []).map { Word($0.word, $0.startTime, $0.endTime) })
+  }
+
+  public func speakers() async throws -> any LiveSpeakers {
+    try Self.checkMemory(listening == nil ? 400 : 150)
+    return Follower(try await loadSpeakers())
+  }
+
+  /// The system ends an app that takes too much, and the recording with it. Rather nothing is written along.
+  private static func checkMemory(_ megabytes: Int) throws {
+    #if os(iOS)
+      if os_proc_available_memory() < megabytes * 1_000_000 { throw Recorder.NotReady() }
+    #endif
   }
 
   // MARK: Meetings
@@ -82,7 +110,7 @@ public actor Ear: Listener, Writer {
 
     var spans: [Track: [Span]] = [:]
     if !words.isEmpty {
-      let models = try await load { Own(try await Models.speakers()) }
+      let models = try await loadSpeakers()
       for track in words.keys { spans[track] = try await speakers(in: sounds[track]!, models.value) }
     }
 
@@ -223,6 +251,14 @@ public actor Ear: Listener, Writer {
     return loaded
   }
 
+  private func loadSpeakers() async throws -> Own<Nemotron3Models> {
+    if let listening { return listening }
+    let loaded = try await load { Own(try await Models.speakers()) }
+    listening = loaded
+    letGoLater()
+    return loaded
+  }
+
   private func load<T: Sendable>(_ load: @Sendable () async throws -> T) async throws -> T {
     do { return try await load() } catch is CancellationError {
       throw CancellationError()
@@ -246,5 +282,30 @@ public actor Ear: Listener, Writer {
     letGo?.cancel()
     await speech?.cleanup()
     speech = nil
+    listening = nil
   }
+}
+
+/// Who speaks when, in one track of a meeting that goes on. The model listens in steps of ten seconds.
+private actor Follower: LiveSpeakers {
+  private let diarizer: Nemotron3Diarizer
+  private var speaking = Speaking(voices: 8, step: Double(Models.speakersConfig.outputFrameSeconds))
+  private var until = 0.0
+  private var spans: [Span] = []
+
+  init(_ models: Own<Nemotron3Models>) { diarizer = Nemotron3Diarizer(config: Models.speakersConfig, models: models.value) }
+
+  func hear(_ samples: [Float]) throws {
+    diarizer.appendAudio(samples)
+    let before = until
+    try autoreleasepool {
+      for chunk in try diarizer.processBufferedAudio() {
+        speaking.add(Array(chunk.probabilities.prefix(chunk.frameCount * 8)))
+        until += Double(chunk.frameCount) * Double(Models.speakersConfig.outputFrameSeconds)
+      }
+    }
+    if until > before { spans = speaking.spans() }
+  }
+
+  func known() -> (spans: [Span], until: Double) { (spans, until) }
 }

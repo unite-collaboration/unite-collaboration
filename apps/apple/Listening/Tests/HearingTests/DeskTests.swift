@@ -50,6 +50,47 @@ private struct TwoPeople: Listener {
     #expect((await state(isMain: false)["recording"] as? [String: Any])?["meetingId"] as? String == "m9")
   }
 
+  @Test("A file becomes a transcript like any recording") func files() async throws {
+    let desk = Desk(
+      recorder: Recorder(folder: folder.appending(path: "files"), capture: capture, listener: TwoPeople()),
+      voices: VoiceStore(folder: folder.appending(path: "voices")),
+      incoming: Incoming(folder: folder.appending(path: "incoming")) { file, sound in
+        guard try Data(contentsOf: file) == Data("sound".utf8), file.pathExtension == "m4a" else { throw Problem.unreadable }
+        let target = try SoundFile(sound)
+        try target.write([Float](repeating: 0.1, count: soundRate * 5))
+        try target.close()
+        return target.seconds
+      })
+    func ask(_ message: String, _ account: String = "one") async -> Any? {
+      let text = await desk.answer(Data(message.utf8), of: account)
+      let value = try? JSONSerialization.jsonObject(with: Data(text.utf8), options: .fragmentsAllowed)
+      return value is NSNull ? nil : value
+    }
+    #expect((await ask(#"{"action":"state"}"#) as! [String: Any])["skills"] as? [String] == ["files"])
+    let begin = #"{"action":"bring","meetingId":"m1","title":"Weekly","name":"../../Memo 1.M4A","startedAt":86400000}"#
+    func piece(_ text: String) -> String { Data(text.utf8).base64EncodedString() }
+
+    let id = try #require(await ask(begin) as? String)
+    #expect(await ask(#"{"action":"part","id":"\#(id)","data":"\#(piece("sound"))"}"#, "two") as? Bool == false)
+    #expect(await ask(#"{"action":"part","id":"\#(id)","data":"\#(piece("sou"))"}"#) as? Bool == true)
+    #expect(await ask(#"{"action":"part","id":"\#(id)","data":"\#(piece("nd"))"}"#) as? Bool == true)
+    #expect(await ask(#"{"action":"brought","id":"\#(id)"}"#) as? String == "")
+    await desk.recorder.finishWork()
+    let result = try #require(await ask(#"{"action":"result","id":"\#(id)"}"#) as? [String: Any])
+    #expect(result["meetingId"] as? String == "m1")
+    #expect(result["startedAt"] as? Double == 86_400_000)
+    #expect(result["seconds"] as? Double == 5)
+
+    let broken = try #require(await ask(begin) as? String)
+    _ = await ask(#"{"action":"part","id":"\#(broken)","data":"\#(piece("nonsense"))"}"#)
+    #expect(await ask(#"{"action":"brought","id":"\#(broken)"}"#) as? String == "unreadable")
+    let left = try #require(await ask(begin) as? String)
+    _ = await ask(#"{"action":"leave","id":"\#(left)"}"#)
+    #expect(await ask(#"{"action":"brought","id":"\#(left)"}"#) as? String == "failed")
+    #expect((try FileManager.default.contentsOfDirectory(atPath: folder.appending(path: "incoming").path)).isEmpty)
+    #expect(desk.recorder.recordings.all().count == 1)
+  }
+
   @Test("Who does not want voices to be recognized") func off() async {
     _ = await ask(#"{"action":"recognize","isOn":false}"#)
     let id = await record("m1")

@@ -7,6 +7,17 @@ export function useRecorder() {
   return canRecord() && state?.model.state !== "unsupported" ? state : undefined;
 }
 
+/** The recording of this meeting that goes on, or that is over but has no transcript yet. */
+export function useLiveOf(meetingId: string) {
+  const state = useRecorder();
+  const { recording } = state ?? {};
+  if (recording?.meetingId === meetingId) return { id: recording.id, isRunning: true };
+  const over = [...(state?.waiting ?? []), ...(state?.done ?? [])].findLast(
+    (each) => each.meetingId === meetingId && !("isGivenUp" in each && each.isGivenUp),
+  );
+  return over && { id: over.id, isRunning: false };
+}
+
 /** How long it has been recorded for, in seconds. */
 export function useRecordedSeconds() {
   const state = useRecorder();

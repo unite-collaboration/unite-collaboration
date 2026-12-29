@@ -27,6 +27,12 @@ public enum ModelState: Codable, Equatable, Sendable {
     var person: Person?
     var hotkey: Hotkey?
     var isOn: Bool?
+    /// How many lines the page has already.
+    var after: Int?
+    /// What a file is called, when it was made, and a piece of it.
+    var name: String?
+    var startedAt: Double?
+    var data: Data?
   }
 
   public struct State: Encodable, Equatable {
@@ -59,6 +65,8 @@ public enum ModelState: Codable, Equatable, Sendable {
     var done: [Done]
     var problem: String?
     var dictation: DictationState?
+    /// What an older app cannot do: `live` and `files`.
+    var skills: [String]
   }
 
   public struct DictationState: Encodable, Equatable, Sendable {
@@ -117,7 +125,11 @@ public enum ModelState: Codable, Equatable, Sendable {
   /// Opens where the system asks for a permission: `microphone`, `system` for what other apps play, or `typing`.
   public var openSettings: (_ about: String) -> Void = { _ in }
 
-  public init(recorder: Recorder, voices: VoiceStore) {
+  /// Recordings that somebody adds as a file.
+  public let incoming: Incoming
+
+  public init(recorder: Recorder, voices: VoiceStore, incoming: Incoming = Incoming()) {
+    self.incoming = incoming
     self.recorder = recorder
     self.voices = voices
   }
@@ -150,7 +162,8 @@ public enum ModelState: Codable, Equatable, Sendable {
         .init(id: $0.id, meetingId: $0.meeting, isGivenUp: recorder.isGivenUp($0))
       },
       done: isMain ? recorder.understood(of: account).map { .init(id: $0.id, meetingId: $0.meeting) } : [],
-      problem: problem, dictation: dictation())
+      problem: problem, dictation: dictation(),
+      skills: (recorder.canWriteAlong ? ["live"] : []) + (incoming.read == nil ? [] : ["files"]))
   }
 
   private static let encoder: JSONEncoder = {
@@ -189,6 +202,23 @@ public enum ModelState: Codable, Equatable, Sendable {
     case "stop" where mine: await recorder.stop()
     case "discard" where mine: await recorder.discard()
     case "dismiss": recorder.dismissProblem()
+    case "live" where mine: return await recorder.liveText(after: request.after ?? 0).flatMap(Self.json)
+    case "bring":
+      guard let meeting = request.meetingId, !meeting.isEmpty else { return nil }
+      let startedAt = request.startedAt.map { Date(timeIntervalSince1970: $0 / 1_000) } ?? .now
+      let recording = Recording(account: account, meeting: meeting, title: request.title ?? "", startedAt: startedAt)
+      return Self.json(incoming.begin(recording, name: request.name ?? ""))
+    case "part":
+      guard let id = request.id, let data = request.data else { return nil }
+      return incoming.add(data, to: id, of: account) ? "true" : "false"
+    case "brought":
+      guard let id = request.id else { return nil }
+      do {
+        let (recording, sound) = try await incoming.finish(id, of: account)
+        try recorder.add(recording, sound: sound)
+        return Self.json("")
+      } catch { return Self.json((error as? Problem ?? .failed).rawValue) }
+    case "leave": if let id = request.id { incoming.remove(id, of: account) }
     case "retry": if let id = owned(request.id, account) { recorder.retry(id) }
     case "remove": if let id = owned(request.id, account) { recorder.remove(id) }
     case "load": loadModels()
@@ -227,6 +257,7 @@ public enum ModelState: Codable, Equatable, Sendable {
       _ = try? voices.change(account) { $0.forget(person) }
     case "forgetVoices": _ = try? voices.change(account) { $0.forgetAll() }
     case "forget":
+      incoming.remove(account: account)
       await recorder.remove(account: account)
       voices.remove(account)
     case "dictation":

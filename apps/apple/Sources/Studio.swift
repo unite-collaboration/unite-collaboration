@@ -60,15 +60,17 @@ final class Studio {
     let ear = models.map { Ear($0) }
     var meeting: any Capture = DeviceCapture(hearsOthers: true)
     var listener: any Listener = NoListener()
-    if let ear { listener = ear }
+    var live: (any LiveListener)?
+    if let ear { (listener, live) = (ear, ear) }
     #if DEBUG
       if isInvented {
         meeting = InventedCapture()
         listener = InventedListener()
+        live = InventedListener()
       }
     #endif
-    recorder = Recorder(folder: folder, capture: meeting, listener: listener)
-    desk = Desk(recorder: recorder, voices: voices)
+    recorder = Recorder(folder: folder, capture: meeting, listener: listener, live: live)
+    desk = Desk(recorder: recorder, voices: voices, incoming: Incoming(read: SoundFiles.read))
     #if os(macOS)
       var speech: any Capture = DeviceCapture(hearsOthers: false)
       var writer: any Writer = NoListener()

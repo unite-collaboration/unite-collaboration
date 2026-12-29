@@ -71,6 +71,35 @@ public enum Echo {
     }
   }
 
+  /// The same while a meeting goes on, when nothing was taken out of the sound: whatever the microphone hears while the others speak,
+  /// if much of it is what they say. Whoever answers in between is still there.
+  public static func without(_ room: [Word], saidBy others: [Word]) -> [Word] {
+    guard let first = room.first, let last = room.last else { return room }
+    let near = others.filter { $0.end > first.start - 2 && $0.start < last.end + 1 }
+    guard !near.isEmpty else { return room }
+    // It arrives a little later, and the model is not exact.
+    func isDuring(_ word: Word) -> Bool { near.contains { $0.start - 0.4 < word.end && $0.end + 0.6 > word.start } }
+    func isSame(_ word: Word) -> Bool { near.contains { $0.core == word.core && abs($0.start - word.start) < 1 } }
+    var result: [Word] = []
+    var run: [Word] = []
+    func finish() {
+      if run.count(where: isSame) * 5 < run.count * 2 { result += run }
+      run = []
+    }
+    for word in room {
+      if isDuring(word) {
+        // Another sentence can be by somebody else.
+        if let before = run.last, before.endsSentence || word.start - before.end > 0.5 { finish() }
+        run.append(word)
+      } else {
+        finish()
+        result.append(word)
+      }
+    }
+    finish()
+    return result
+  }
+
   /// Whatever is left of it: lines of the room that repeat, word for word and at the same time, what the others just said.
   public static func without(_ room: [Line], echoOf others: [Line]) -> [Line] {
     room.filter { line in

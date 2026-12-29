@@ -320,12 +320,18 @@ export const german = {
     "Nichts in dieser Liste passt zu deiner Suche.",
   "Claude can bring your data over from Notion.": "Claude kann deine Daten aus Notion übernehmen.",
   "How it works": "So geht es",
-  "Set up your Claude": "Deinen Claude einrichten",
+  "Claude can add it, too": "Auch Claude kann es hinzufügen",
   "Drop the transcript here": "Transkript hierher ziehen",
   "or click to choose it: {types}": "oder klicken und auswählen: {types}",
-  "Add the recording as text. Claude can do it, too.":
-    "Füg die Aufnahme als Text hinzu. Auch Claude kann das.",
-  "Only text, no recordings.": "Nur Text, keine Aufnahmen.",
+  "Only the app for Mac, iPhone and iPad makes a transcript out of a recording.":
+    "Nur die App für Mac, iPhone und iPad macht aus einer Aufnahme ein Transkript.",
+  "Drop a recording or a text here": "Aufnahme oder Text hierher ziehen",
+  "audio, video, .txt, .vtt, .srt": "Audio, Video, .txt, .vtt, .srt",
+  "The transcript will appear here.": "Hier erscheint das Transkript.",
+  "While you record, what is said appears here.":
+    "Während du aufnimmst, erscheint hier, was gesagt wird.",
+  "The app for Mac, iPhone and iPad records and writes along. Here, you can add a text.":
+    "Die App für Mac, iPhone und iPad nimmt auf und schreibt mit. Hier kannst du einen Text hinzufügen.",
   "This file is too large for a transcript.": "Diese Datei ist zu groß für ein Transkript.",
   "This is not a text. It has to be a .txt, .vtt or .srt file.":
     "Das ist kein Text. Es muss eine Datei mit .txt, .vtt oder .srt sein.",
@@ -994,7 +1000,22 @@ export const german = {
   "“{title}” is won": "„{title}“ ist gewonnen",
 
   // Recording meetings and dictating, only in the app
-  Record: "Aufnehmen",
+  "Start recording": "Aufnahme starten",
+  "Add a recording": "Aufnahme hinzufügen",
+  "Add a recording or a text": "Aufnahme oder Text anhängen",
+  "The recording is being read…": "Die Aufnahme wird gelesen …",
+  "unite cannot read this file.": "unite kann diese Datei nicht lesen.",
+  "Live transcript": "Live-Transkript",
+  "Show the live transcript": "Live-Transkript zeigen",
+  "Listening. What is said appears here.": "Hört zu. Was gesagt wird, erscheint hier.",
+  "Catching up…": "Holt auf …",
+  "On the computer": "Am Computer",
+  "A preview. The exact transcript follows at the end.":
+    "Eine Vorschau. Das genaue Transkript folgt am Ende.",
+  "A preview. The exact transcript follows in a moment.":
+    "Eine Vorschau. Das genaue Transkript folgt gleich.",
+  "The transcript follows when the meeting is over.":
+    "Das Transkript folgt, wenn das Meeting vorbei ist.",
   "Record more": "Weiter aufnehmen",
   Recording: "Aufnahme",
   "Only if everybody agrees. The sound stays on this device.":

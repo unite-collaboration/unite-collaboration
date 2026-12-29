@@ -31,7 +31,15 @@
     }
   }
 
-  struct InventedListener: Listener, Writer {
+  struct InventedListener: Listener, Writer, LiveListener {
+    /// One word after the other, as somebody would say them.
+    func words(of samples: [Float]) async throws -> [Word] {
+      let said = ["Let", "us", "look", "at", "the", "plan", "for", "the", "week."]
+      return said.enumerated().map { Word($1, Double($0) * 0.4, Double($0) * 0.4 + 0.3) }
+        .filter { $0.end < Double(samples.count) / Double(soundRate) }
+    }
+    func speakers() async throws -> any LiveSpeakers { throw Recorder.NotReady() }
+
     func text(of _: [Float]) async throws -> String { "This was dictated." }
 
     func understand(_: [Track: URL]) async throws -> Understood {

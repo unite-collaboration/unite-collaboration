@@ -173,6 +173,10 @@ export const showPanelBeside = (panel: string) => setQuery({ [BESIDE_PANEL]: pan
 /** Whether this is the page of a record, and not only a page it is open beside. */
 export const isPageOf = (id: string) => (addressNow().split("?")[0] ?? "").endsWith(`/${id}`);
 
+/** What the address says at this moment about `name`. */
+export const queryNow = (name: string) =>
+  new URLSearchParams(addressNow().split("?")[1] ?? "").get(name);
+
 /** Changes what is after the question mark, and stays on the page. Empty values are left out. */
 export function setQuery(changes: Record<string, string>) {
   const [path = "", query = ""] = addressNow().split("?");

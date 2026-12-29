@@ -139,6 +139,104 @@ import Testing
     #expect(score.right > 0.85)
   }
 
+  /// As in a meeting that goes on: a second of sound, then a look at what is there.
+  private static func along(_ room: Meeting, _ others: Meeting?, _ name: String) async throws -> (lines: [LiveLine], late: Double) {
+    let folder = folder.appending(path: "live-\(name)")
+    try? FileManager.default.removeItem(at: folder)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let live = Live(id: UUID(), listener: ear) { folder.appending(path: "\($0.rawValue).wav") }
+    let tracks = [(Track.room, room.samples)] + (others.map { [(Track.others, $0.samples)] } ?? [])
+    let files = try tracks.map { ($1, try SoundFile(folder.appending(path: "\($0.rawValue).wav"))) }
+    let ends = (room.turns + (others?.turns ?? [])).map(\.end)
+    var (rounds, longest, busy) = (0, Duration.zero, Duration.zero)
+    var late: [Double] = []
+    let seconds = room.samples.count / soundRate + 2
+    for second in 0..<seconds {
+      for (samples, file) in files {
+        let range = min(samples.count, second * soundRate)..<min(samples.count, (second + 1) * soundRate)
+        try file.write(Array(samples[range]) + [Float](repeating: 0.002, count: soundRate - range.count))
+      }
+      let begin = ContinuousClock.now
+      _ = try await live.round()
+      let took = ContinuousClock.now - begin
+      (rounds, longest, busy) = (rounds + 1, max(longest, took), busy + took)
+      // How far behind the text is while somebody speaks.
+      let now = Double(second + 1)
+      if (room.turns + (others?.turns ?? [])).contains(where: { $0.start + 2 < now && $0.end > now }) {
+        late.append(now - (await live.lastWord))
+      }
+    }
+    let text = await live.text(after: 0)
+    let middle = late.sorted()[late.count / 2]
+    print("▸ live \(name): \(ends.count) turns, a round takes \(busy / rounds), at most \(longest); text is \(middle) s behind the sound")
+    return (text.settled + text.open, middle)
+  }
+
+  private static func understood(_ lines: [LiveLine]) -> Understood {
+    // About as fast as people read aloud.
+    let ends = lines.map { $0.at + Double($0.text.count) / 15 }
+    return Understood(
+      lines: zip(lines, ends).map { Line(at: $0.at, end: $1, voice: VoiceKey($0.track, $0.voice ?? 99), text: $0.text) }, voices: [],
+      isOnline: lines.contains { $0.track == .others })
+  }
+
+  @Test("Writes along in one room") func live() async throws {
+    let meeting = try Meeting(Self.conversation([0, 4, 8], turns: 12))
+    let (lines, late) = try await Self.along(meeting, nil, "room")
+    let score = Score(Self.understood(lines), meeting.turns)
+    print("▸ live room: \(score)")
+    #expect(score.errors < 0.18)
+    #expect(score.right > 0.8)
+    #expect(late < 1.5)
+  }
+
+  @Test("Writes along online, with loudspeakers and without") func liveOnline() async throws {
+    var (room, others) = try Self.call(me: [2], others: [7, 11])
+    var score = Score(Self.understood(try await Self.along(room, others, "headphones").lines), room.turns + others.turns)
+    print("▸ live headphones: \(score)")
+    #expect(score.errors < 0.18)
+    #expect(score.right > 0.85)
+    let echo = Sounds.inRoom(others.samples, delay: 0.06, loud: 0.4)
+    room.samples = zip(room.samples, echo).map(+)
+    score = Score(Self.understood(try await Self.along(room, others, "loudspeakers").lines), room.turns + others.turns)
+    print("▸ live loudspeakers: \(score)")
+    #expect(score.errors < 0.25)
+  }
+
+  @Test("Writes along in German") func liveGerman() async throws {
+    let meeting = try Meeting(Array(Reading.german.prefix(12)))
+    let lines = try await Self.along(meeting, nil, "german").lines
+    let said = meeting.turns.flatMap(\.words)
+    let errors = Double(Score.distance(said, lines.flatMap { Meeting.words($0.text) })) / Double(said.count)
+    print("▸ live german: \(errors * 100) % errors")
+    for line in lines { print("▸   \(line.at) \(line.voice.map(String.init) ?? "?"): \(line.text)") }
+    #expect(errors < 0.2)
+  }
+
+  #if os(macOS)
+    @Test("Reads what other programs record", arguments: [("m4a", "aac", "m4af"), ("wav", "LEI16", "WAVE"), ("caf", "opus", "caff"), ("flac", "flac", "flac")])
+    func files(kind: (name: String, data: String, container: String)) async throws {
+      let meeting = try Meeting(Self.conversation([1], turns: 2))
+      let source = try meeting.write("source", in: Self.folder)
+      let file = Self.folder.appending(path: "given.\(kind.name)")
+      let sound = Self.folder.appending(path: "read.wav")
+      for url in [file, sound] { try? FileManager.default.removeItem(at: url) }
+      let convert = Process()
+      convert.executableURL = URL(filePath: "/usr/bin/afconvert")
+      convert.arguments = ["-f", kind.container, "-d", kind.data, source.path, file.path]
+      try convert.run()
+      convert.waitUntilExit()
+      let seconds = try await SoundFiles.read(file, to: sound)
+      #expect(abs(seconds - Double(meeting.samples.count) / Double(soundRate)) < 0.3)
+      let loud = Echo.loudness(of: try SoundFile.read(sound)).max() ?? 0
+      #expect(loud > 0.05)
+      await #expect(throws: (any Error).self) {
+        try Data("no sound".utf8).write(to: file)
+        _ = try await SoundFiles.read(file, to: sound)
+      }
+    }
+  #endif
+
   @Test("Music, noise and silence are nobody") func nothing() async throws {
     var quiet = try Meeting([])
     quiet.samples = [Float](repeating: 0, count: soundRate * 12)

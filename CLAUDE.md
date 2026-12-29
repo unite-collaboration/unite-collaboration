@@ -161,6 +161,7 @@ marked open there is not decided.
   `Ears`. The sound and the voices never leave the device, not even to the server, and are never logged. The sound goes as soon as the text is there, both go with the account (`Studio.forget`).
   The page writes the transcript (`use-recording.ts`). A voice belongs to a person only because somebody said so. A change to models or thresholds needs a look at the numbers in `EarsTests`.
   A meeting has one transcript, and every later part goes on in it (`openTranscript`). A recording from the lock screen has no meeting until a page is open: then `meetingId` is empty.
+  What is said meanwhile (`Live.swift`) is a preview on the device that records: never stored, sent or taken for the transcript. A recording added as a file (`Incoming.swift`) goes the same way as any other.
   FluidVoice is GPL: never look at its code. What the notch of a Mac shows is decided only in `Island.swift`, and how that looks in `IslandView.swift`: look at `50-island.png` after a change.
 - Google refuses to be shown in an app, so that part happens in the browser of the system. The app needs no client of
   its own: `isFromApp` in `google.service.ts` marks the way, and the cookie with the verifier never leaves the app.

@@ -197,7 +197,9 @@ immer zusammen, und jeder Server funktioniert ohne eigene App.
   Mensch durch und legt Bilder von jedem Schritt in den Branch `app-results`.
 - **Transkription:** ganz auf dem Gerät (`apps/apple/Listening`), siehe `02-tech-stack.md`. Der Ton verlässt es nie und wird gelöscht, sobald
   der Text da ist. Das Transkript schreibt die Seite, wie jedes andere. Am Mac hört die App Mikrofon und Ausgabe getrennt: So steht fest, wer im
-  Raum ist und wer am Computer. Auf dem iPhone lässt Apple das nicht zu. Diktiert wird nur am Mac.
+  Raum ist und wer am Computer. Auf dem iPhone lässt Apple das nicht zu. Diktiert wird nur am Mac. Während der Aufnahme schreibt die App mit, als Vorschau nur
+  auf dem Gerät, das aufnimmt: nie gespeichert, nie geteilt. Das Transkript entsteht danach neu aus der ganzen Aufnahme. Eine fertige Aufnahme (Ton oder Video) wird genauso
+  zum Transkript, auch nur in der App.
 - **Offen:** Schlüssel und Signatur für Push über Apple, Start ohne Verbindung auf dem iPhone, Verteilung (TestFlight, Signatur).
 
 ## Agents und Aufgaben

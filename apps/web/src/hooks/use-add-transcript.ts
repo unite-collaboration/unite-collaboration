@@ -1,10 +1,12 @@
 import { readRecording, readUtterance, UTTERANCES, type Utterance } from "@unite/contracts";
 import type { SyncClient } from "@unite/sync";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Map as YMap } from "yjs";
+import { bringingInto, bringSound, isSound, watchBringing } from "@/lib/bring";
 import { t } from "@/lib/i18n";
 import { endOf } from "@/lib/recorded";
 import { useAttendees } from "./use-attendees";
+import { useRecorder } from "./use-recorder";
 import { useClient } from "./use-sync";
 
 /** Hours of talk are less than one of these. */
@@ -29,18 +31,34 @@ export async function openTranscript(client: SyncClient, meetingId: string) {
   return { body, list, before: list.toArray().flatMap((entry) => readUtterance(entry) ?? []) };
 }
 
+/** Only the app understands recordings: a browser has no models, and sound never goes to the server. */
+export const useTakesSound = () => useRecorder()?.skills?.includes("files") ?? false;
+
+/** How far a recording is on its way into the app. */
+export const useBringing = (meetingId: string) =>
+  useSyncExternalStore(
+    watchBringing,
+    () => bringingInto(meetingId),
+    () => undefined,
+  );
+
 /**
- * Adds to the transcript of a meeting from a file. The file itself is not kept: what is corrected or deleted in the
- * transcript would still be in there.
+ * Adds to the transcript of a meeting from a file, a text or a recording. The file itself is not kept: what is corrected or
+ * deleted in the transcript would still be in there.
  */
-export function useAddTranscript(meetingId: string) {
+export function useAddTranscript({ id: meetingId, title }: { id: string; title: string }) {
+  const takesSound = useTakesSound();
   const client = useClient();
   const attendees = useAttendees(meetingId);
   const [problem, setProblem] = useState("");
 
   async function read(file: File) {
-    if (/^(audio|video)\//.test(file.type)) {
-      return t("Only text, no recordings.");
+    if (isSound(file)) {
+      if (!takesSound) {
+        return t("Only the app for Mac, iPhone and iPad makes a transcript out of a recording.");
+      }
+      void bringSound({ id: meetingId, title }, file);
+      return "";
     }
     if (file.size > MAX_BYTES) return t("This file is too large for a transcript.");
     const content = await textOf(file);

@@ -34,6 +34,8 @@ public enum Problem: String, Codable, Error, Sendable {
   case full
   /// The recording is here but could not be understood.
   case notUnderstood
+  /// A file without sound, or in a format the system does not know.
+  case unreadable
   /// Another recording is running.
   case busy
   case failed

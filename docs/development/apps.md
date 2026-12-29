@@ -27,6 +27,11 @@ not be running.
 - **`Ears`** has the microphone, the sound of other apps and the models, through [FluidAudio](https://github.com/FluidInference/FluidAudio). GitHub tests it on a Mac with
   the real models and with recordings of real people, who talk in turns, at the same time, and out of a loudspeaker.
 
+While a meeting is recorded, `Live` (in `Hearing`) writes along: each second it understands the last piece of the growing file again, and keeps what a pause has ended. It works
+only as long as a page asks for it (`live`, every 0.7 seconds while it can be seen), less often on a device that is hot or saves power, and catches up if somebody looks later. Nothing of it is stored
+or sent: the transcript is made anew from the whole recording. A recording that somebody adds as a file goes to the app in pieces (`Incoming`), becomes sound of our own (`Files.swift`) and is
+from then on like any other. `skills` in the state tells the page what the app can do, because the two are not updated together.
+
 In the app, `Studio.swift` connects them with the pages. A page asks with JSON (`lib/recorder.ts`, answered by `Desk.swift`) and writes the transcript itself, as any other. With the argument
 `--invented-voices`, a debug build records without a microphone.
 

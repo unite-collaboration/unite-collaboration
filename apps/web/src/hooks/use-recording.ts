@@ -6,7 +6,7 @@ import { toast } from "@/components/ui/toast";
 import { language, t } from "@/lib/i18n";
 import { endOf, namesOf, type Speaker, utterancesOf } from "@/lib/recorded";
 import { askRecorder, type Recorded, type VoicePerson } from "@/lib/recorder";
-import { isPageOf, navigate } from "@/lib/route";
+import { isPageOf, navigate, queryNow } from "@/lib/route";
 import { rememberedActor } from "@/lib/session";
 import { openTranscript } from "./use-add-transcript";
 import { useRecorder } from "./use-recorder";
@@ -159,7 +159,8 @@ async function take(client: SyncClient, id: string, meetingId: string) {
     return;
   }
   const place = await write(client, recorded);
-  if (isPageOf(place)) return;
+  // Whoever takes notes in the meeting meanwhile would not notice.
+  if (isPageOf(place) && queryNow("part") === "transcript") return;
   const note = toast.add({
     title: t("The transcript is ready"),
     actionProps: {

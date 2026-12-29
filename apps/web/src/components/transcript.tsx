@@ -21,12 +21,16 @@ import {
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Textarea } from "@/components/ui/textarea";
+import { useBringing } from "@/hooks/use-add-transcript";
 import { useAttendees } from "@/hooks/use-attendees";
+import { useLiveOf } from "@/hooks/use-recorder";
 import { type UtteranceChange, useTranscript } from "@/hooks/use-transcript";
 import { pointOutFar, waitFor } from "@/lib/blocks";
 import { n, t } from "@/lib/i18n";
 import { dayOfMeeting } from "@/lib/meetings";
+import { endOf } from "@/lib/recorded";
 import { CreateDialog } from "./create-record";
+import { LiveTranscript, TranscriptToCome } from "./live-transcript";
 import { RecordMore } from "./recording";
 import { SpeakerPicker } from "./speaker-picker";
 import { AddToTranscript, TranscriptDrop } from "./transcript-drop";
@@ -46,6 +50,8 @@ export function Transcript({ meeting, at, asked }: TranscriptProps) {
   const [find, setFind] = useState("");
   const [quoted, setQuoted] = useState<Utterance>();
   const [isRemoving, setIsRemoving] = useState(false);
+  const live = useLiveOf(meeting.id);
+  const bringing = useBringing(meeting.id);
   const list = useRef<HTMLOListElement>(null);
   const isLoaded = utterances !== undefined && utterances.length > 0;
 
@@ -68,8 +74,14 @@ export function Transcript({ meeting, at, asked }: TranscriptProps) {
   const names = useMemo(() => new Map(attendees.map(({ id, name }) => [id, name])), [attendees]);
 
   if (!utterances) return null;
+  const goesOn = live && <LiveTranscript meetingId={meeting.id} shift={endOf(utterances)} />;
   if (!utterances.length) {
-    return <TranscriptDrop meetingId={meeting.id} />;
+    if (goesOn) return goesOn;
+    return bringing && !bringing.problem ? (
+      <TranscriptToCome />
+    ) : (
+      <TranscriptDrop meeting={meeting} />
+    );
   }
   const words = find.trim().toLowerCase();
   const shown = words
@@ -97,7 +109,7 @@ export function Transcript({ meeting, at, asked }: TranscriptProps) {
         </span>
         <span className="ml-auto flex items-center gap-1">
           <RecordMore meeting={meeting} />
-          <AddToTranscript meetingId={meeting.id} />
+          <AddToTranscript meeting={meeting} />
           <Button
             variant="ghost"
             size="icon-sm"
@@ -138,6 +150,7 @@ export function Transcript({ meeting, at, asked }: TranscriptProps) {
           />
         ))}
       </ol>
+      {!words && goesOn}
       {quoted && (
         <CreateDialog
           type="feedback"

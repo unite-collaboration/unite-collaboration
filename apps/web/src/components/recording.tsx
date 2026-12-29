@@ -10,6 +10,7 @@ import {
   TriangleAlertIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useAddTranscript, useBringing, useTakesSound } from "@/hooks/use-add-transcript";
 import { useFollowing } from "@/hooks/use-following";
 import {
   pauseRecording,
@@ -21,10 +22,14 @@ import {
 import { useStartRecording } from "@/hooks/use-recording";
 import { useEntity } from "@/hooks/use-sync";
 import { useHasTranscript } from "@/hooks/use-transcript";
+import { type Bringing, dismissBringing } from "@/lib/bring";
 import { t } from "@/lib/i18n";
+import type { MeetingPart } from "@/lib/meetings";
 import { askRecorder, type RecorderProblem } from "@/lib/recorder";
 import { useAddress } from "@/lib/route";
 import { cn } from "@/lib/utils";
+import { ChooseFileButton } from "./file-drop";
+import { LiveCaption } from "./live-transcript";
 import { Note } from "./note";
 
 const problems: Record<RecorderProblem, string> = {
@@ -32,44 +37,120 @@ const problems: Record<RecorderProblem, string> = {
   noMicrophone: t("There is no microphone."),
   full: t("There is not enough space on this device."),
   notUnderstood: t("The recording could not be turned into a transcript."),
+  unreadable: t("unite cannot read this file."),
   busy: t("Another meeting is being recorded."),
   failed: t("That did not work."),
 };
 
+interface MeetingRecorderProps {
+  meeting: LocalEntity<"meeting">;
+  part: MeetingPart;
+  onOpen: (part: MeetingPart) => void;
+}
+
 /** In a meeting: starts a recording, shows how it is going, and what becomes of it. Only in the app. */
-export function MeetingRecorder({ meeting }: { meeting: LocalEntity<"meeting"> }) {
+export function MeetingRecorder({ meeting, part, onOpen }: MeetingRecorderProps) {
   const state = useRecorder();
   const start = useStartRecording();
+  const { add } = useAddTranscript(titled(meeting));
+  const takesSound = useTakesSound();
+  const bringing = useBringing(meeting.id);
   const hasTranscript = useHasTranscript(meeting.id);
   if (!state) return null;
   const { recording, waiting, problem } = state;
-  if (recording?.meetingId === meeting.id) return <Running />;
+  if (recording?.meetingId === meeting.id) {
+    return (
+      <div className="flex flex-col gap-3">
+        <Running />
+        {part !== "transcript" && (
+          <LiveCaption meetingId={meeting.id} onOpen={() => onOpen("transcript")} />
+        )}
+      </div>
+    );
+  }
   const own = waiting.filter(({ meetingId }) => meetingId === meeting.id);
   // Many meetings go on hours later. Only once everything is written down, that is not offered here any longer.
   const isMore = hasTranscript || own.length > 0;
   const isOver = meeting.data.status === "debriefed";
-  const canStart = !isOver && !recording && !state.isBusy;
-  if (!canStart && !own.length && (!problem || problem === "notUnderstood")) return null;
+  // An empty transcript offers it by itself, with room to say more about it.
+  const isThere = part === "transcript" && !hasTranscript;
+  const canStart = !isOver && !recording && !state.isBusy && !bringing && !isThere;
+  const shown = problem !== "notUnderstood" && problem;
+  if (!canStart && !own.length && !bringing && !shown) return null;
   return (
     <div className="flex flex-col gap-3">
-      {problem && problem !== "notUnderstood" && <Problem problem={problem} />}
+      {shown && <Problem problem={shown} />}
+      {bringing && <BringingNote meetingId={meeting.id} {...bringing} />}
       {own.map((each) => (
         <Waiting key={each.id} {...each} />
       ))}
       {canStart && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <Button variant="outline" onClick={() => void start(titled(meeting))}>
-            <MicIcon data-icon="inline-start" />
-            {isMore ? t("Record more") : t("Record")}
-          </Button>
-          <span className="text-muted-foreground text-sm">
-            {isMore
-              ? t("Continues the transcript.")
-              : t("Only if everybody agrees. The sound stays on this device.")}
-          </span>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          {isMore ? (
+            <>
+              <Button variant="outline" onClick={() => void start(titled(meeting))}>
+                <MicIcon data-icon="inline-start" />
+                {t("Record more")}
+              </Button>
+              <span className="text-muted-foreground text-sm">
+                {t("Continues the transcript.")}
+              </span>
+            </>
+          ) : (
+            <>
+              <StartRecording meeting={meeting} />
+              {takesSound && (
+                <ChooseFileButton
+                  isNamed
+                  label={t("Add a recording")}
+                  accept="audio/*,video/*"
+                  onFile={(file) => void add(file)}
+                />
+              )}
+              <span className="basis-full text-muted-foreground text-sm">
+                {t("Only if everybody agrees. The sound stays on this device.")}
+              </span>
+            </>
+          )}
         </div>
       )}
     </div>
+  );
+}
+
+export function StartRecording({ meeting }: { meeting: LocalEntity<"meeting"> }) {
+  const start = useStartRecording();
+  return (
+    <Button onClick={() => void start(titled(meeting))}>
+      <MicIcon data-icon="inline-start" />
+      {t("Start recording")}
+    </Button>
+  );
+}
+
+function BringingNote({ meetingId, share, problem }: Bringing & { meetingId: string }) {
+  if (problem) {
+    return (
+      <Note
+        icon={TriangleAlertIcon}
+        tone="red"
+        action={
+          <Button variant="ghost" size="sm" onClick={() => dismissBringing(meetingId)}>
+            {t("Close")}
+          </Button>
+        }
+      >
+        <span role="alert">{problems[problem]}</span>
+      </Note>
+    );
+  }
+  return (
+    <Note icon={LoaderIcon} tone="blue">
+      <span role="status">{t("The recording is being read…")}</span>{" "}
+      {share < 1 && (
+        <span className="text-muted-foreground tabular-nums">{Math.floor(share * 100)} %</span>
+      )}
+    </Note>
   );
 }
 

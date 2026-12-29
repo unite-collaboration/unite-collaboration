@@ -56,7 +56,7 @@ final class PicturesTests: XCTestCase {
         wait(shot.name == shots.first?.name ? 30 : 9)
         let isRecording = shot.page.contains("do=record")
         if isRecording {
-          pageButton(app, "Record").tap()
+          pageButton(app, "Start recording").tap()
           XCTAssert(pageButton(app, "End the recording").waitForExistence(timeout: 20), "It does not record")
           wait(12)
         }

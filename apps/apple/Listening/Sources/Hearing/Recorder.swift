@@ -34,11 +34,17 @@ import Observation
   private var last: Task<Void, Never>?
   private var worker: Task<Void, Never>?
   private var isAskedAgain = false
+  private let liveListener: (any LiveListener)?
+  private var live: Live?
+  private var writing: Task<Void, Never>?
+  private var lastLook = ContinuousClock.now
 
-  public init(folder: URL, capture: any Capture, listener: any Listener) {
+  /// - Parameter live: understands while somebody still speaks. Without it, there is only the transcript at the end.
+  public init(folder: URL, capture: any Capture, listener: any Listener, live: (any LiveListener)? = nil) {
     recordings = Recordings(folder: folder)
     self.capture = capture
     self.listener = listener
+    liveListener = live
     recordings.recover()
   }
 
@@ -183,6 +189,8 @@ import Observation
     run += 1
     tape?.hold(at: capture.now())
     let tape = tape
+    writing?.cancel()
+    (writing, live) = (nil, nil)
     clear()
     await stopListening()
     let written = tape?.close()
@@ -238,6 +246,66 @@ import Observation
   }
 
   public func dismissProblem() { problem = nil }
+
+  // MARK: Writing along
+
+  public var canWriteAlong: Bool { liveListener != nil }
+
+  /// What was said so far, without the first lines, which whoever asks has already. It goes on for as long as somebody asks: a page
+  /// that nobody sees does not, and costs nothing. Whoever comes back gets what they missed.
+  public func liveText(after count: Int) async -> LiveText? {
+    guard let current, let liveListener else { return nil }
+    lastLook = .now
+    let recordings = recordings
+    let live = live ?? Live(id: current.id, listener: liveListener) { recordings.sound($0, of: current.id) }
+    self.live = live
+    if writing == nil {
+      writing = Task { [weak self] in
+        while !Task.isCancelled, let self, .now - self.lastLook < .seconds(8) {
+          let begin = ContinuousClock.now
+          // The models may still be on their way, or somebody else needs them. The recording does not depend on it.
+          let isMore = try? await live.round()
+          if Task.isCancelled { return }
+          if isMore == true { continue }
+          let pace = isMore == nil ? .seconds(3) : Self.pace
+          try? await Task.sleep(for: max(.milliseconds(200), pace - (.now - begin)))
+        }
+        if !Task.isCancelled { self?.writing = nil }
+      }
+    }
+    return await live.text(after: count)
+  }
+
+  /// A device that is hot or nearly empty has more important things to do.
+  private static var pace: Duration {
+    #if !os(Linux)
+      let state = ProcessInfo.processInfo
+      if state.isLowPowerModeEnabled || state.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue {
+        return .seconds(4)
+      }
+    #endif
+    return .seconds(1)
+  }
+
+  // MARK: Files
+
+  /// A recording from elsewhere. Its sound is at `file`, the way a `SoundFile` has it, and moves away from there.
+  public func add(_ recording: Recording, sound file: URL) throws {
+    var recording = recording
+    recording.isFinished = true
+    recording.tracks = [.room]
+    do {
+      let place = recordings.sound(.room, of: recording.id)
+      try FileManager.default.createDirectory(at: place.deletingLastPathComponent(), withIntermediateDirectories: true)
+      try FileManager.default.moveItem(at: file, to: place)
+      try recordings.save(recording)
+    } catch {
+      recordings.remove(recording.id)
+      throw Tape.problem(of: error)
+    }
+    revision += 1
+    work()
+  }
 
   // MARK: Understanding
 

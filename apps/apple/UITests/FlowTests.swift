@@ -230,14 +230,20 @@ final class FlowTests: XCTestCase {
     }
     wait(for: [isThere], timeout: 60)
     follow("/meetings/\(meeting)?part=notes")
-    let start = app.webViews.buttons.matching(named("Record")).firstMatch
+    let start = app.webViews.buttons.matching(named("Start recording")).firstMatch
     XCTAssert(start.waitForExistence(timeout: 60), "Nothing offers to record")
     picture("before the recording")
     press(start)
     let end = app.webViews.buttons.matching(named("End the recording")).firstMatch
     XCTAssert(end.waitForExistence(timeout: 20), "It does not record")
+    let caption = app.webViews.descendants(matching: .any).matching(named("Show the live transcript")).firstMatch
+    XCTAssert(caption.waitForExistence(timeout: 30), "It does not write along")
     RunLoop.current.run(until: .now + 5)
     picture("recording")
+    press(caption)
+    let live = app.webViews.staticTexts.matching(named("plan for the week", "CONTAINS")).firstMatch
+    XCTAssert(live.waitForExistence(timeout: 20), "The transcript does not show what is said")
+    picture("the live transcript")
     #if os(macOS)
       pointAtIsland()
       picture("pointing at the island")
