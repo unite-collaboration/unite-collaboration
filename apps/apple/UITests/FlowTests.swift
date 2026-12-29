@@ -294,7 +294,7 @@ final class FlowTests: XCTestCase {
       press(app.webViews.popUpButtons.matching(NSPredicate(format: "title CONTAINS 'Person 1'")).firstMatch)
     #else
       // What opens a menu is no button there.
-      press(app.webViews.otherElements.matching(NSPredicate(format: "label ENDSWITH 'yet Person 1'")).firstMatch)
+      press(app.webViews.otherElements.matching(NSPredicate(format: "label BEGINSWITH 'Who is that' AND label ENDSWITH 'Person 1'")).firstMatch)
     #endif
     RunLoop.current.run(until: .now + 2)
     picture("who is that")
@@ -319,7 +319,8 @@ final class FlowTests: XCTestCase {
       pointAtIsland()
       picture("pointing at the camera")
       press(end)
-      XCTAssert(app.webViews.staticTexts.matching(named("6 utterances")).firstMatch.waitForExistence(timeout: 60), "Nothing was added")
+      let again = app.webViews.staticTexts.matching(named("The brochure goes to the printer on Thursday.")).element(boundBy: 1)
+      XCTAssert(again.waitForExistence(timeout: 60), "Nothing was added")
       picture("transcript of both parts")
     }
 
@@ -526,7 +527,12 @@ final class FlowTests: XCTestCase {
 
   /// What an element is called: on a Mac, much of a page has a title instead of a label, and words have a value.
   private func named(_ name: String, _ how: String = "==") -> NSPredicate {
-    NSPredicate(format: "label \(how) %@ OR title \(how) %@ OR value \(how) %@", name, name, name)
+    // The value of a heading is a number, in which nothing can be looked for.
+    let words = NSPredicate(format: "SELF \(how) %@", name)
+    return NSPredicate { element, _ in
+      guard let element = element as? XCUIElementAttributes else { return false }
+      return [element.label, element.title, element.value as? String ?? ""].contains { words.evaluate(with: $0) }
+    }
   }
 
   /// The system speaks the language of the device, whatever the app speaks.
