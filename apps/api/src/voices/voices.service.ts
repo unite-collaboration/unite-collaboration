@@ -9,7 +9,8 @@ import {
   type VoiceOwner,
   type VoicePrint,
 } from "@unite/contracts";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Database, Transaction } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
@@ -17,6 +18,9 @@ import { actor, contact, sharedVoice, voiceRefusal } from "../database/schema.js
 import { decrypt, encrypt, secretOf } from "../encryption.js";
 
 const VOICES_LOCK = 7_304;
+/** One after the other, or a voice could slip in while somebody says no, or while their account is removed. */
+export const lockVoices = (tx: Transaction) =>
+  tx.execute(sql`select pg_advisory_xact_lock(${VOICES_LOCK})`);
 
 /** The voices everybody in the workspace recognizes. What they sound like is only for the apps: no agent and no page shows it. */
 @Injectable()
@@ -57,9 +61,10 @@ export class VoicesService {
       const there = await existing(
         tx,
         voices.map(({ person }) => person),
+        isNull(actor.disabledAt),
       );
       const rows = voices
-        // Somebody may have been deleted for good while the device was offline.
+        // Somebody may have been deleted for good, or have left, while the device was offline.
         .filter(({ person }) => there.has(person.id) && !refused.has(person.id))
         .map(({ id, person, print }) => ({
           id,
@@ -96,10 +101,9 @@ export class VoicesService {
     });
   }
 
-  /** One after the other, or a voice could slip in while somebody says no. */
   private change(work: (tx: Transaction) => Promise<void>) {
     return this.db.transaction(async (tx) => {
-      await tx.execute(sql`select pg_advisory_xact_lock(${VOICES_LOCK})`);
+      await lockVoices(tx);
       await work(tx);
     });
   }
@@ -113,13 +117,13 @@ const columnsOf = ({ kind, id }: VoiceOwner) =>
 const isOf = (table: typeof sharedVoice | typeof voiceRefusal, { kind, id }: VoiceOwner) =>
   eq(kind === "member" ? table.actorId : table.contactId, id);
 
-async function existing(tx: Transaction, people: VoiceOwner[]) {
+async function existing(tx: Transaction, people: VoiceOwner[], only?: SQL) {
   const idsOf = (kind: VoiceOwner["kind"]) =>
     people.filter((each) => each.kind === kind).map(({ id }) => id);
   const members = await tx
     .select({ id: actor.id })
     .from(actor)
-    .where(and(inArray(actor.id, idsOf("member")), eq(actor.kind, "human")));
+    .where(and(inArray(actor.id, idsOf("member")), eq(actor.kind, "human"), only));
   const contacts = await tx
     .select({ id: contact.id })
     .from(contact)

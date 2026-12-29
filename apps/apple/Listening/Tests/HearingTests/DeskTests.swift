@@ -129,6 +129,8 @@ private struct TwoPeople: Listener {
     #expect(!(result["lines"] as! [Any]).isEmpty)
     _ = await ask(#"{"action":"keep","id":"\#(id)","labels":{"others-0":"Person 2"}}"#)
     #expect(await ask(#"{"action":"learn","meetingId":"m2","speaker":"Person 2","person":\#(person)}"#) as? Bool == false)
+    _ = await ask(#"{"action":"forgetMeeting","meetingId":"m2"}"#)
+    #expect(await state()["quiet"] as? [String] == ["m2"])
     _ = await ask(#"{"action":"quiet","meetingId":"m2","isOn":false}"#)
     #expect(await state()["quiet"] as? [String] == [])
   }

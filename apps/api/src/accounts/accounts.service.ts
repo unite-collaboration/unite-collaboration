@@ -15,6 +15,7 @@ import {
 } from "../database/schema.js";
 import { decrypt, encrypt, secretOf } from "../encryption.js";
 import { SyncService } from "../sync/sync.service.js";
+import { lockVoices } from "../voices/voices.service.js";
 import { AccessService, isOpen, revokeSessions } from "./access.service.js";
 import { type GoogleAccount, GoogleService, type Question, SignInError } from "./google.service.js";
 import { couldJoin, mayJoin } from "./members.js";
@@ -229,6 +230,7 @@ export class AccountsService {
   async remove(actorId: string) {
     await this.end(actorId, async (tx) => {
       await tx.delete(actorPhoto).where(eq(actorPhoto.actorId, actorId));
+      await lockVoices(tx);
       await tx.delete(sharedVoice).where(eq(sharedVoice.actorId, actorId));
       await tx.delete(account).where(eq(account.actorId, actorId));
     });

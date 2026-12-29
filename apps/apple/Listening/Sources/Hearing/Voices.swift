@@ -298,11 +298,9 @@ public struct VoiceBook: Codable, Equatable, Sendable {
     heard.removeAll { now.timeIntervalSince($0.date) > Self.keepsUnknown }
   }
 
-  /// The transcript is gone, and with it the voices nobody has a name for. What people have confirmed stays.
-  public mutating func forget(meeting: String) {
-    heard.removeAll { $0.meeting == meeting }
-    turn(on: true, in: meeting)
-  }
+  /// The transcript is gone, and with it the voices nobody has a name for. What people have confirmed stays, and so does
+  /// that somebody there did not want it: the meeting may be recorded again.
+  public mutating func forget(meeting: String) { heard.removeAll { $0.meeting == meeting } }
 
   /// Only on this device. The others keep theirs.
   public mutating func forgetAll() { (known, heard, deleted) = ([], [], nil) }

@@ -108,6 +108,9 @@ it("deletes a voice for everybody, and with whoever it belongs to", async () => 
   await add(voice(member(carla)));
   await workspace.app.get(AccountsService).remove(carla.actor.id);
   expect((await look()).voices).toEqual([]);
+  // Nor does it come back from a device that was offline.
+  expect((await add(voice(member(carla)))).status).toBe(204);
+  expect((await look()).voices).toEqual([]);
 });
 
 it("takes no voice of whoever does not want it", async () => {
