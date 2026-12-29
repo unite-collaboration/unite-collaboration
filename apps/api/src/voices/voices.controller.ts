@@ -1,5 +1,6 @@
 import { Body, Controller, Get, HttpCode, Post, Put } from "@nestjs/common";
 import {
+  type AddedVoices,
   addVoicesSchema,
   forgetVoicesSchema,
   type ReadVoice,
@@ -31,12 +32,12 @@ export class VoicesController {
   }
 
   @Post()
-  @HttpCode(204)
-  async add(
+  @HttpCode(200)
+  add(
     @CurrentPerson() { actor }: Person,
     @Body({ schema: addVoicesSchema }) { voices }: z.infer<typeof addVoicesSchema>,
-  ) {
-    await this.voices.add(actor.id, voices);
+  ): Promise<AddedVoices> {
+    return this.voices.add(actor.id, voices);
   }
 
   @Post("forget")

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import {
+  type AddedVoices,
   type addVoicesSchema,
   MAX_VOICES,
   type ReadVoice,
@@ -54,8 +55,8 @@ export class VoicesService {
     }));
   }
 
-  async add(namedById: string, voices: z.infer<typeof addVoicesSchema>["voices"]) {
-    await this.change(async (tx) => {
+  add(namedById: string, voices: z.infer<typeof addVoicesSchema>["voices"]): Promise<AddedVoices> {
+    return this.change(async (tx) => {
       const refusals = await tx.select().from(voiceRefusal);
       const refused = new Set(refusals.map((row) => ownerOf(row).id));
       const there = await existing(
@@ -63,20 +64,22 @@ export class VoicesService {
         voices.map(({ person }) => person),
         isNull(actor.disabledAt),
       );
-      const rows = voices
-        // Somebody may have been deleted for good, or have left, while the device was offline.
-        .filter(({ person }) => there.has(person.id) && !refused.has(person.id))
-        .map(({ id, person, print }) => ({
-          id,
-          print: encrypt(JSON.stringify(print), secretOf.voice(id)),
-          namedById,
-          ...columnsOf(person),
-        }));
-      if (!rows.length) return;
+      // Somebody may have been deleted for good, or have left, while the device was offline.
+      const isWelcome = ({ person }: (typeof voices)[number]) =>
+        there.has(person.id) && !refused.has(person.id);
+      const rejected = voices.filter((voice) => !isWelcome(voice)).map(({ id }) => id);
+      const rows = voices.filter(isWelcome).map(({ id, person, print }) => ({
+        id,
+        print: encrypt(JSON.stringify(print), secretOf.voice(id)),
+        namedById,
+        ...columnsOf(person),
+      }));
+      if (!rows.length) return { rejected };
       if ((await tx.$count(sharedVoice)) + rows.length > MAX_VOICES) {
         throw new BadRequestException("There are too many voices");
       }
       await tx.insert(sharedVoice).values(rows).onConflictDoNothing();
+      return { rejected };
     });
   }
 
@@ -101,10 +104,10 @@ export class VoicesService {
     });
   }
 
-  private change(work: (tx: Transaction) => Promise<void>) {
+  private change<T>(work: (tx: Transaction) => Promise<T>) {
     return this.db.transaction(async (tx) => {
       await lockVoices(tx);
-      await work(tx);
+      return work(tx);
     });
   }
 }

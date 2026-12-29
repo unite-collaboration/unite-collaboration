@@ -69,9 +69,10 @@ async function newContact() {
 
 it("gives a voice to all people, and to no agent", async () => {
   const one = voice(member(anna));
-  expect((await add(one)).status).toBe(204);
-  // The answer got lost, so it comes again.
-  expect((await add(one)).status).toBe(204);
+  expect(await add(one)).toEqual({ status: 200, body: { rejected: [] } });
+  // The answer got lost, so it comes again, with its id as an iPhone writes it.
+  const again = await add({ ...one, id: one.id.toUpperCase() });
+  expect(again).toEqual({ status: 200, body: { rejected: [] } });
   expect((await look(ben.token)).voices).toMatchObject([
     { id: one.id, person: one.person, namedById: anna.actor.id },
   ]);
@@ -101,7 +102,9 @@ it("deletes a voice for everybody, and with whoever it belongs to", async () => 
   await mira.erase();
   expect((await look()).voices).toEqual([]);
   // A device that was offline still has it.
-  expect((await add(voice(mira.person))).status).toBe(204);
+  const late = voice(mira.person);
+  expect((await add(late, voice(member(anna)))).body).toEqual({ rejected: [late.id] });
+  await workspace.sql.query("truncate shared_voice");
   expect((await look()).voices).toEqual([]);
 
   const carla = await workspace.addMember("human", "Carla");
@@ -109,7 +112,7 @@ it("deletes a voice for everybody, and with whoever it belongs to", async () => 
   await workspace.app.get(AccountsService).remove(carla.actor.id);
   expect((await look()).voices).toEqual([]);
   // Nor does it come back from a device that was offline.
-  expect((await add(voice(member(carla)))).status).toBe(204);
+  expect((await add(voice(member(carla)))).body.rejected).toHaveLength(1);
   expect((await look()).voices).toEqual([]);
 });
 

@@ -40,6 +40,8 @@ public struct SharedVoices: Decodable, Sendable {
   var refused: [Owner]
   /// Those that were asked for with `need`.
   var prints: [Read]?
+  /// New ones from here that the server has not taken, and never will.
+  var rejected: [UUID]?
 }
 
 /// What the page has to tell the server next. Nothing if both have the same.
@@ -62,6 +64,8 @@ extension VoiceBook {
     let isRefused = Set(shared.refused.map(\.person.key))
     refused = isRefused.isEmpty ? nil : isRefused
     remove(isNews: false) { person, _ in isRefused.contains(person.key) }
+    let rejected = Set(shared.rejected ?? [])
+    remove(isNews: false) { _, sample in sample.isShared != true && sample.id.map(rejected.contains) ?? false }
 
     let owners = Dictionary(shared.voices.map { ($0.id, $0.person) }, uniquingKeysWith: { first, _ in first })
     let gone = Set(deleted ?? []).intersection(owners.keys)

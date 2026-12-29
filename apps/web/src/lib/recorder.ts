@@ -128,7 +128,7 @@ interface Asks {
   /** Nobody is recognized in this meeting. */
   quiet: [{ meetingId: string; isOn: boolean }, true];
   /** Compares the voices here with those of everybody. */
-  exchange: [{ shared: SharedVoices & { prints: ReadVoice[] } }, VoiceSteps];
+  exchange: [{ shared: SharedVoices & { prints: ReadVoice[]; rejected: string[] } }, VoiceSteps];
   forgetVoice: [{ person: VoicePerson }, true];
   forgetVoices: [object, true];
   forget: [object, true];

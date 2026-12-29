@@ -42,6 +42,10 @@ export interface SharedVoices {
   /** Who does not want to be recognized. */
   refused: VoiceOwner[];
 }
+export interface AddedVoices {
+  /** Whoever they belong to was deleted for good, has left or does not want it. They go from the device as well. */
+  rejected: string[];
+}
 export interface ReadVoice {
   id: string;
   print: VoicePrint;

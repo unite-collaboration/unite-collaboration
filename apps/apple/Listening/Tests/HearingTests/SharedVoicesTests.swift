@@ -17,17 +17,21 @@ private func print(_ number: Int, day: UInt64 = 0) -> Voiceprint {
 private struct Server {
   var voices: [UUID: (person: SharedVoices.Owner, print: SharedVoices.Print)] = [:]
   var refused: [SharedVoices.Owner] = []
+  /// Deleted for good, or no longer a member.
+  var gone: Set<String> = []
 
   mutating func sync(_ book: inout VoiceBook) {
     var need: [UUID] = []
+    var rejected: [UUID] = []
     for _ in 0..<20 {
       let steps = book.exchange(
         SharedVoices(
           voices: voices.map { .init(id: $0, person: $1.person) }, refused: refused,
-          prints: need.compactMap { id in voices[id].map { .init(id: id, print: $0.print) } }))
+          prints: need.compactMap { id in voices[id].map { .init(id: id, print: $0.print) } }, rejected: rejected))
       need = steps.need
       for id in steps.forget { voices[id] = nil }
-      for voice in steps.add where !refused.contains(voice.person) { voices[voice.id] = (voice.person, voice.print) }
+      rejected = steps.add.filter { refused.contains($0.person) || gone.contains($0.person.id) }.map(\.id)
+      for voice in steps.add where !rejected.contains(voice.id) { voices[voice.id] = (voice.person, voice.print) }
       if steps == VoiceSteps() { return }
     }
     Issue.record("Never comes to an end")
@@ -107,6 +111,28 @@ private func whoIs(_ voice: Int, _ book: VoiceBook) -> Person? {
     #expect(!isKnown)
     server.sync(&one)
     #expect(server.voices.count == 1)
+  }
+
+  @Test("What the server does not take goes from the device, and nothing else does") mutating func rejected() {
+    server.gone = [mira.id]
+    learn(&two, 3, as: mira, in: "m5")
+    learn(&two, 4, as: Person(kind: .contact, id: "c4", name: "Lea"), in: "m6")
+    server.sync(&two)
+    // The one that is there already was deleted by nobody.
+    #expect(two.known.first { $0.person == mira }?.samples.count == 1)
+    #expect(server.voices.count == 3 && two.known.count == 3)
+  }
+
+  @Test("Understands the server, whose ids are in small letters") mutating func letters() throws {
+    learn(&one, 5, as: Person(kind: .contact, id: "c5", name: "Kim"), in: "m7")
+    let empty = SharedVoices(voices: server.voices.map { .init(id: $0, person: $1.person) }, refused: [])
+    let added = try #require(one.exchange(empty).add.first)
+    let id = added.id.uuidString.lowercased()
+    let all = (server.voices.map { ($0.key.uuidString.lowercased(), $0.value.person.id) } + [(id, "c5")])
+      .map { #"{"id":"\#($0)","person":{"kind":"contact","id":"\#($1)"}}"# }.joined(separator: ",")
+    let answer = Data(#"{"voices":[\#(all)],"refused":[],"prints":[],"rejected":[]}"#.utf8)
+    let steps = one.exchange(try JSONDecoder().decode(SharedVoices.self, from: answer))
+    #expect(steps == VoiceSteps() && one.known.count == 3)
   }
 
   @Test("Turned off, nothing is left here, and the others keep theirs") mutating func off() {

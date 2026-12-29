@@ -1,4 +1,4 @@
-import type { ReadVoice, SharedVoices, VoiceOwner } from "@unite/contracts";
+import type { AddedVoices, ReadVoice, SharedVoices, VoiceOwner } from "@unite/contracts";
 import { request } from "./api";
 import { askRecorder, recorderState } from "./recorder";
 
@@ -6,7 +6,7 @@ import { askRecorder, recorderState } from "./recorder";
 export interface VoiceSteps {
   need: string[];
   forget: string[];
-  add: { id: string; person: VoiceOwner }[];
+  add: object[];
 }
 
 let shared: SharedVoices | undefined;
@@ -39,23 +39,19 @@ export function shareVoices(): Promise<void> {
 async function share() {
   if (!recorderState()?.skills?.includes("share")) return;
   let prints: ReadVoice[] = [];
-  let sent: VoiceSteps["add"] = [];
+  let rejected: string[] = [];
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const now = await request<SharedVoices>("GET", "voices");
-    // Not taken: they were deleted for good or have left, so their voice goes from here as well.
-    const there = new Set(now.voices.map(({ id }) => id));
-    for (const { person } of sent.filter(({ id }) => !there.has(id))) {
-      await askRecorder("forgetVoice", { person: { ...person, name: "" } });
-    }
-    const steps = await askRecorder("exchange", { shared: { ...now, prints } });
+    const steps = await askRecorder("exchange", { shared: { ...now, prints, rejected } });
     shared = now;
     for (const listen of listeners) listen();
     if (!steps) return;
     const { need, forget, add } = steps;
     if (!need.length && !forget.length && !add.length) return;
     if (forget.length) await request("POST", "voices/forget", { ids: forget });
-    if (add.length) await request("POST", "voices", { voices: add });
-    sent = add;
+    rejected = add.length
+      ? (await request<AddedVoices>("POST", "voices", { voices: add })).rejected
+      : [];
     prints = need.length ? await request<ReadVoice[]>("POST", "voices/read", { ids: need }) : [];
   }
 }
