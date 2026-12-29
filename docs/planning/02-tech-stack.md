@@ -105,8 +105,11 @@ Zwei Einschränkungen:
   iOS: Parakeet Ultra für 25 europäische Sprachen (633 MB), Nemotron 3 trennt bis zu acht Stimmen (102 MB), WeSpeaker
   macht den Stimmabdruck (22 MB), LocalVQE nimmt am Mac den Lautsprecher aus dem Mikrofon (19 MB). Niemand wählt ein Modell.
   Geladen wird beim ersten Start im WLAN. Die Version ist fest, weil die Schwellen damit gemessen sind (`EarsTests`).
-  Stimmprofile sind heikle personenbezogene Daten: Sie bleiben auf dem Gerät und je Konto getrennt, auch der eigene Server
-  bekommt sie nicht. Einwilligung einholen, rechtlich prüfen.
+  Stimmprofile sind heikle personenbezogene Daten: Benannte Stimmen liegen seit
+  Dezember 2026 zentral auf dem Server, verschlüsselt in der Datenbank, und alle Apps im Workspace erkennen sie. Ende-zu-Ende-Verschlüsselung mit
+  Freigabe jedes Geräts wurde gebaut und verworfen: zu umständlich. Die Einwilligung wird mündlich eingeholt und in unite nicht abgefragt;
+  festgehalten wird nur, wer wen wann benannt hat. Wer nicht will, wird ausgenommen. Benannte Stimmen haben keine Frist, unbenannte bleiben auf
+  dem Gerät und sind nach sieben Tagen weg. Rechtlich prüfen.
 - **Andere Modelle, verglichen im Dezember 2026** an nachgestellten deutschen Gesprächen zu zweit und zu dritt, vor Ort, online und gemischt, mit
   Reden aus VoxPopuli. Gewechselt wird nur bei mindestens 10 % weniger Fehlern. Fluid Speech Pro von FluidVoice (CC-BY-4.0) ist
   gleichauf mit Parakeet Ultra (8,8 statt 8,6 % Fehler). Cohere Transcribe 2.0 Nano (Apache-2.0) macht 7 % weniger, aber nicht gesichert, und lässt

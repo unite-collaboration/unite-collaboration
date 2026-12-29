@@ -33,6 +33,8 @@ public enum ModelState: Codable, Equatable, Sendable {
     var name: String?
     var startedAt: Double?
     var data: Data?
+    /// What the server has, see `SharedVoices.swift`.
+    var shared: SharedVoices?
   }
 
   public struct State: Encodable, Equatable {
@@ -65,8 +67,11 @@ public enum ModelState: Codable, Equatable, Sendable {
     var done: [Done]
     var problem: String?
     var dictation: DictationState?
-    /// What an older app cannot do: `live` and `files`.
+    /// What an older app cannot do: `live`, `files` and `share`.
     var skills: [String]
+    /// Meetings in which no voices are compared.
+    var quiet: [String]
+    var isRecognizing: Bool
   }
 
   public struct DictationState: Encodable, Equatable, Sendable {
@@ -168,7 +173,8 @@ public enum ModelState: Codable, Equatable, Sendable {
       },
       done: isMain ? recorder.understood(of: account).map { .init(id: $0.id, meetingId: $0.meeting) } : [],
       problem: problem, dictation: dictation(),
-      skills: (recorder.canWriteAlong ? ["live"] : []) + (incoming.read == nil ? [] : ["files"]))
+      skills: (recorder.canWriteAlong ? ["live"] : []) + (incoming.read == nil ? [] : ["files"]) + ["share"],
+      quiet: voices.book(of: account).quiet?.sorted() ?? [], isRecognizing: voices.book(of: account).isOn)
   }
 
   /// The only way everything of an account goes: files on their way, recordings and voices.
@@ -253,7 +259,17 @@ public enum ModelState: Codable, Equatable, Sendable {
     case "forgetMeeting":
       guard let meeting = request.meetingId else { return nil }
       _ = try? voices.change(account) { $0.forget(meeting: meeting) }
+    case "quiet":
+      guard let meeting = request.meetingId, !meeting.isEmpty, let isOn = request.isOn else { return nil }
+      _ = try? voices.change(account) { $0.turn(on: !isOn, in: meeting) }
+    case "exchange":
+      guard let shared = request.shared else { return nil }
+      return (try? voices.change(account) { book in
+        book.forgetOld()
+        return book.exchange(shared)
+      }).flatMap(Self.json)
     case "voices":
+      _ = try? voices.change(account) { $0.forgetOld() }
       let book = voices.book(of: account)
       return Self.json(
         Known(
@@ -294,8 +310,9 @@ public enum ModelState: Codable, Equatable, Sendable {
     let prints = Dictionary(
       result.voices.compactMap { voice in voice.print.map { (voice.key, $0) } }, uniquingKeysWith: { first, _ in first })
     let book = voices.book(of: account)
-    let people = book.recognize(prints, attendees: request.people ?? [])
-    let labels = book.again(prints, of: recording.meeting)
+    let isQuiet = !book.isOn || book.isQuiet(in: recording.meeting)
+    let people = isQuiet ? [:] : book.recognize(prints, attendees: request.people ?? [])
+    let labels = isQuiet ? [:] : book.again(prints, of: recording.meeting)
     return Self.json(
       Result(
         id: id, meetingId: recording.meeting, title: recording.title, startedAt: recording.startedAt, seconds: recording.seconds,
@@ -314,7 +331,9 @@ public enum ModelState: Codable, Equatable, Sendable {
       return (label, print)
     }
     // The page has written it into another meeting if this one is gone.
-    _ = try? voices.change(account) { $0.keep(named, of: meeting ?? recording.meeting) }
+    _ = try? voices.change(account) { book in
+      if !book.isQuiet(in: recording.meeting) { book.keep(named, of: meeting ?? recording.meeting) }
+    }
     recorder.remove(id)
     return true
   }

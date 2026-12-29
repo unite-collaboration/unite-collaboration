@@ -57,7 +57,7 @@ export function SpeakerPicker(props: SpeakerPickerProps) {
         >
           <p className="border-t px-3 py-2 text-muted-foreground text-xs">
             {learns
-              ? t("Applies to everything they said. This device recognizes the voice next time.")
+              ? t("Applies to everything they said. Everybody recognizes the voice next time.")
               : t("Applies to everything they said.")}
           </p>
         </PeopleCommand>

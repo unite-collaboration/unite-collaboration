@@ -8,6 +8,7 @@ import { endOf, namesOf, type Speaker, utterancesOf } from "@/lib/recorded";
 import { askRecorder, type Recorded, type VoicePerson } from "@/lib/recorder";
 import { isPageOf, navigate, queryNow } from "@/lib/route";
 import { rememberedActor } from "@/lib/session";
+import { shareVoices } from "@/lib/shared-voices";
 import { openTranscript } from "./use-add-transcript";
 import { useRecorder } from "./use-recorder";
 import { useClient } from "./use-sync";
@@ -62,12 +63,14 @@ export async function attendeeFor(client: SyncClient, meetingId: string, person:
   return client.create("attendee", { meetingId, name: person.name });
 }
 
-/** Somebody may have been removed since their voice was learned. */
-const isStillHere = (client: SyncClient, { kind, id }: VoicePerson) =>
-  kind === "name" ||
-  (kind === "member"
-    ? client.actors.some((actor) => actor.id === id && !actor.disabled)
-    : contactOf(client, id) !== undefined);
+/** By the name they have now: the app knows none for a voice that somebody else has named. Nobody if they were removed since. */
+function personNow(client: SyncClient, person: VoicePerson | undefined) {
+  if (person?.kind !== "member") {
+    return person?.kind === "contact" ? personOf(client, { contactId: person.id }) : person;
+  }
+  const isHere = client.actors.some(({ id, disabled }) => id === person.id && !disabled);
+  return isHere ? personOf(client, { actorId: person.id }) : undefined;
+}
 
 /** Writes what the app has understood into the transcript of its meeting. */
 async function write(client: SyncClient, recorded: Recorded) {
@@ -92,9 +95,10 @@ async function write(client: SyncClient, recorded: Recorded) {
     const names = namesOf({
       recorded: {
         ...recorded,
-        voices: recorded.voices.map(({ person, ...voice }) =>
-          person && isStillHere(client, person) ? { ...voice, person } : voice,
-        ),
+        voices: recorded.voices.map(({ person: known, ...voice }) => {
+          const person = personNow(client, known);
+          return person ? { ...voice, person } : voice;
+        }),
       },
       me: personOf(client, { actorId: rememberedActor()?.id ?? null }),
       before,
@@ -149,6 +153,8 @@ export function useTakeRecordings() {
 }
 
 async function take(client: SyncClient, id: string, meetingId: string) {
+  // What the others have named meanwhile. Without a connection, what is here already has to do.
+  await Promise.race([shareVoices(), new Promise((done) => setTimeout(done, 5_000))]);
   const people = attendeesOf(client, meetingId).flatMap(({ data }) => personOf(client, data) ?? []);
   const me = personOf(client, { actorId: rememberedActor()?.id ?? null });
   const recorded = await askRecorder("result", { id, people: me ? [...people, me] : people });

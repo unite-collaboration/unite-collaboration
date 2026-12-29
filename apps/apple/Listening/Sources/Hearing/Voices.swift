@@ -24,7 +24,8 @@ public struct Person: Codable, Hashable, Sendable {
   public func hash(into hasher: inout Hasher) { hasher.combine(key) }
 }
 
-/// What a voice sounds like in numbers. Nobody can make speech out of it, but it recognizes a person: it never leaves the device.
+/// What a voice sounds like in numbers. Nobody can make speech out of it, but it recognizes a person: it goes
+/// only to the server of the workspace, for the apps of everybody there, see `SharedVoices.swift`.
 public struct Voiceprint: Codable, Equatable, Sendable {
   public var values: [Float]
   /// How long this voice was heard, in seconds. A second is not enough to know somebody.
@@ -64,13 +65,18 @@ public struct VoiceBook: Codable, Equatable, Sendable {
   /// How much closer somebody has to be than the next one.
   static let margin = 0.08
   static let mostSamples = 10
-  static let keepsUnknown: TimeInterval = 90 * 24 * 3600
+  /// Long enough to put a name to a voice after the meeting.
+  static let keepsUnknown: TimeInterval = 7 * 24 * 3600
 
   public struct Sample: Codable, Equatable, Sendable {
     /// Which voice of which meeting, so that a correction finds it again.
     var source: String
     var print: Voiceprint
     var date: Date
+    /// What everybody knows it by. None before voices were shared.
+    var id: UUID?
+    /// The server has it. If it is gone there, somebody has deleted it for everybody.
+    var isShared: Bool?
   }
 
   public struct Known: Codable, Equatable, Sendable {
@@ -97,12 +103,34 @@ public struct VoiceBook: Codable, Equatable, Sendable {
   /// Whether this person wants voices to be recognized at all. Nothing is kept otherwise.
   public private(set) var isOn = true
 
+  /// All of these are missing in books from before voices were shared.
+  /// Deleted here, and not yet on the server.
+  var deleted: [UUID]?
+  /// Who does not want to be recognized, by `Person.key`.
+  var refused: Set<String>?
+  /// Meetings in which nobody is to be recognized.
+  private(set) var quiet: Set<String>?
+
   public init() {}
 
   public mutating func turn(on isOn: Bool) {
     self.isOn = isOn
-    if !isOn { (known, heard) = ([], []) }
+    if !isOn { forgetAll() }
   }
+
+  /// Somebody in this meeting does not want voices to be compared.
+  public mutating func turn(on isOn: Bool, in meeting: String) {
+    var meetings = quiet ?? []
+    if isOn {
+      meetings.remove(meeting)
+    } else {
+      meetings.insert(meeting)
+      heard.removeAll { $0.meeting == meeting }
+    }
+    quiet = meetings.isEmpty ? nil : meetings
+  }
+
+  public func isQuiet(in meeting: String) -> Bool { quiet?.contains(meeting) ?? false }
 
   // MARK: Recognizing
 
@@ -157,7 +185,8 @@ public struct VoiceBook: Codable, Equatable, Sendable {
   /// Keeps the voices of a transcript under the names they have there, until somebody says who it is.
   public mutating func keep(_ voices: [(label: String, print: Voiceprint)], of meeting: String, now: Date = .now) {
     guard isOn else { return }
-    heard.removeAll { now.timeIntervalSince($0.date) > Self.keepsUnknown }
+    forgetOld(now: now)
+    guard !isQuiet(in: meeting) else { return }
     for label in Set(voices.map(\.label)) {
       let parts = voices.filter { $0.label == label }.map(\.print)
       let print = parts.count == 1 ? parts[0] : Voiceprint.average(parts)
@@ -175,16 +204,22 @@ public struct VoiceBook: Codable, Equatable, Sendable {
   /// `false` if the voice is not known here, for example because somebody else recorded the meeting.
   @discardableResult
   public mutating func learn(_ label: String, of meeting: String, is person: Person, now: Date = .now) -> Bool {
-    guard let index = heard.firstIndex(where: { $0.meeting == meeting && $0.label == label }) else { return false }
-    let voice = heard[index]
-    unlearn(source: voice.source)
+    let source = "\(meeting)/\(label)"
+    // A name can be corrected long after, and by somebody else than whoever recorded the meeting.
+    let print =
+      heard.first { $0.source == source }?.print ?? known.lazy.flatMap(\.samples).first { $0.source == source }?.print
+    guard isOn, let print else { return false }
+    if known.contains(where: { $0.person == person && $0.samples.contains { $0.source == source } }) { return true }
+    unlearn(source: source)
+    guard refused?.contains(person.key) != true else { return false }
     var one = known.first { $0.person == person } ?? Known(person: person, samples: [])
     one.person = person
-    one.samples.append(Sample(source: voice.source, print: voice.print, date: now))
-    if one.samples.count > Self.mostSamples {
+    one.samples.append(Sample(source: source, print: print, date: now, id: UUID()))
+    while one.samples.count > Self.mostSamples {
       // What is shortest helps least.
       let least = one.samples.dropLast().indices.min { one.samples[$0].print.seconds < one.samples[$1].print.seconds }
-      if let least { one.samples.remove(at: least) }
+      guard let least else { break }
+      noteDeleted([one.samples.remove(at: least)])
     }
     known.removeAll { $0.person == person }
     known.append(one)
@@ -209,14 +244,45 @@ public struct VoiceBook: Codable, Equatable, Sendable {
     let new = heard[index].source
     for person in known.indices {
       for sample in known[person].samples.indices where known[person].samples[sample].source == old {
-        known[person].samples[sample].source = new
+        noteDeleted([known[person].samples[sample]])
+        known[person].samples[sample] = Sample(
+          source: new, print: known[person].samples[sample].print, date: known[person].samples[sample].date, id: UUID())
       }
     }
   }
 
   private mutating func unlearn(source: String) {
-    for index in known.indices { known[index].samples.removeAll { $0.source == source } }
+    remove { _, sample in sample.source == source }
+  }
+
+  /// - Parameter isNews: whether the others have to hear of it.
+  mutating func remove(isNews: Bool = true, where isGone: (Person, Sample) -> Bool) {
+    for index in known.indices {
+      let person = known[index].person
+      if isNews { noteDeleted(known[index].samples.filter { isGone(person, $0) }) }
+      known[index].samples.removeAll { isGone(person, $0) }
+    }
     known.removeAll(where: \.samples.isEmpty)
+  }
+
+  private mutating func noteDeleted(_ samples: [Sample]) {
+    let ids = samples.filter { $0.isShared == true }.compactMap(\.id)
+    if !ids.isEmpty { deleted = (deleted ?? []) + ids }
+  }
+
+  /// Named by somebody else.
+  mutating func put(_ sample: Sample, of person: Person) {
+    if let index = known.firstIndex(where: { $0.person == person }) {
+      known[index].samples.append(sample)
+    } else {
+      known.append(Known(person: person, samples: [sample]))
+    }
+  }
+
+  mutating func changeSamples(_ change: (Person, inout Sample) -> Void) {
+    for person in known.indices {
+      for sample in known[person].samples.indices { change(known[person].person, &known[person].samples[sample]) }
+    }
   }
 
   /// This was not that person after all.
@@ -224,10 +290,20 @@ public struct VoiceBook: Codable, Equatable, Sendable {
 
   // MARK: Forgetting
 
-  public mutating func forget(_ person: Person) { known.removeAll { $0.person == person } }
+  /// For everybody in the workspace.
+  public mutating func forget(_ person: Person) { remove { one, _ in one == person } }
+
+  /// Voices nobody has put a name to.
+  public mutating func forgetOld(now: Date = .now) {
+    heard.removeAll { now.timeIntervalSince($0.date) > Self.keepsUnknown }
+  }
 
   /// The transcript is gone, and with it the voices nobody has a name for. What people have confirmed stays.
-  public mutating func forget(meeting: String) { heard.removeAll { $0.meeting == meeting } }
+  public mutating func forget(meeting: String) {
+    heard.removeAll { $0.meeting == meeting }
+    turn(on: true, in: meeting)
+  }
 
-  public mutating func forgetAll() { (known, heard) = ([], []) }
+  /// Only on this device. The others keep theirs.
+  public mutating func forgetAll() { (known, heard, deleted) = ([], [], nil) }
 }

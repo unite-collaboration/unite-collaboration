@@ -100,12 +100,19 @@ Mac with a chip by Apple.
 
 ### Voices
 
-If you say who somebody is, this device recognizes their voice in the next meeting. If it is not sure, it leaves the name open. Under _Settings_, _Recording_, a bar shows how
-well it knows each voice: several meetings help more than a long one. The voices are kept only on this
-device and only for your account, and nobody else in the workspace gets them. Under _Settings_, _Recording_ you can delete one or turn it off, which deletes all of them. Signing out
-deletes them as well.
+If one of you says who somebody is, the apps of all of you recognize their voice in the next meeting. If an app is not sure, it leaves the name open. Under _Settings_, _Recording_, a bar shows
+how well it knows each voice: several meetings help more than a long one.
 
-A voice says who somebody is, like a fingerprint. Ask people before you name them.
+The voices are on your server, encrypted in its database if [`ENCRYPTION_KEY`](/docs/reference/configuration/) is set, and in the apps of everybody who is signed in. They are numbers that
+nobody can make speech out of. Agents never get them. The sound itself never leaves the device that recorded it. Whoever is only a name, neither a member nor a contact, is known only on that
+device. Voices nobody has put a name to never leave it, and are deleted there after seven days.
+
+A voice says who somebody is, like a fingerprint. Ask people before you record and name them: unite takes it that they have agreed, and only notes who named them and when.
+
+- **Somebody does not want it:** choose _Never recognize again_ at their voice, or add them under _Not recognized_. Their voice is deleted for everybody and never learned again.
+- **Only in this meeting:** turn off _Recognize voices_ next to the recording. Then no voice is compared with the known ones or kept.
+- **Not on this device:** turn off _Recognize voices_ in the settings. Everybody else keeps the voices. Signing out deletes them from the device as well.
+- **Deleting** a voice deletes it for everybody, and deleting a contact for good deletes their voice.
 
 <Shot name="iphone-recording iphone-transcript" alt="A meeting that is being recorded, and its transcript on an iPhone" />
 

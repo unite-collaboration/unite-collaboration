@@ -1,3 +1,6 @@
+import type { ReadVoice, SharedVoices } from "@unite/contracts";
+import type { VoiceSteps } from "./shared-voices";
+
 /** Somebody whose voice the app can recognize. Without an `id`, there is only a name. */
 export interface VoicePerson {
   kind: "member" | "contact" | "name";
@@ -42,8 +45,11 @@ export interface RecorderState {
   problem?: RecorderProblem;
   /** Only on a Mac. */
   dictation?: { isOn: boolean; hotkey: Hotkey; isAllowed: boolean; isByHand?: boolean };
-  /** An older app has none of them: `live` writes along, `files` takes recordings from elsewhere. */
-  skills?: ("live" | "files")[];
+  /** An older app has none of them: `live` writes along, `files` takes recordings from elsewhere, `share` shares voices. */
+  skills?: ("live" | "files" | "share")[];
+  /** Whether voices are recognized at all, and the meetings in which they are not. */
+  isRecognizing?: boolean;
+  quiet?: string[];
 }
 
 /** A line of a meeting that still goes on. The transcript at the end is made anew, and better. */
@@ -119,6 +125,10 @@ interface Asks {
   forgetMeeting: [{ meetingId: string }, true];
   voices: [object, KnownVoices];
   recognize: [{ isOn: boolean }, true];
+  /** Nobody is recognized in this meeting. */
+  quiet: [{ meetingId: string; isOn: boolean }, true];
+  /** Compares the voices here with those of everybody. */
+  exchange: [{ shared: SharedVoices & { prints: ReadVoice[] } }, VoiceSteps];
   forgetVoice: [{ person: VoicePerson }, true];
   forgetVoices: [object, true];
   forget: [object, true];

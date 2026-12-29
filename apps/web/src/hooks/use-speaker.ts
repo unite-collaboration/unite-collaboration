@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { Somebody } from "@/components/people-command";
 import { askRecorder, canRecord, type VoicePerson } from "@/lib/recorder";
+import { shareVoices } from "@/lib/shared-voices";
 import { attendeeFor, personOf } from "./use-recording";
 import { useClient, useList } from "./use-sync";
 import type { UtteranceChange } from "./use-transcript";
@@ -22,7 +23,7 @@ export function useSpeaker(
       meetingId,
       speaker,
       ...(person && { person }),
-    });
+    }).then(shareVoices);
 
   return {
     /** Whoever takes part already is on top of the list. */

@@ -4,7 +4,15 @@ import { and, eq, exists, inArray, isNotNull, isNull, or, sql } from "drizzle-or
 import { ActorsService } from "../actors/actors.service.js";
 import type { Database, Transaction } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
-import { account, actor, actorPhoto, agentCode, agentGrant, session } from "../database/schema.js";
+import {
+  account,
+  actor,
+  actorPhoto,
+  agentCode,
+  agentGrant,
+  session,
+  sharedVoice,
+} from "../database/schema.js";
 import { decrypt, encrypt, secretOf } from "../encryption.js";
 import { SyncService } from "../sync/sync.service.js";
 import { AccessService, isOpen, revokeSessions } from "./access.service.js";
@@ -221,6 +229,7 @@ export class AccountsService {
   async remove(actorId: string) {
     await this.end(actorId, async (tx) => {
       await tx.delete(actorPhoto).where(eq(actorPhoto.actorId, actorId));
+      await tx.delete(sharedVoice).where(eq(sharedVoice.actorId, actorId));
       await tx.delete(account).where(eq(account.actorId, actorId));
     });
   }

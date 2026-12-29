@@ -2,7 +2,13 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:
 import { eq, isNotNull } from "drizzle-orm";
 import { lockAccounts } from "./accounts/accounts.service.js";
 import type { Database, Transaction } from "./database/database.js";
-import { account, agentConnection, pushDevice, pushIdentity } from "./database/schema.js";
+import {
+  account,
+  agentConnection,
+  pushDevice,
+  pushIdentity,
+  sharedVoice,
+} from "./database/schema.js";
 
 /** So that a value from before there was a key can be told from an encrypted one. */
 const PREFIX = "enc1:";
@@ -31,6 +37,7 @@ export const secretOf = {
   google: (actorId: string) => `google:${actorId}`,
   webhook: (agentId: string) => `webhook:${agentId}`,
   push: () => "push",
+  voice: (id: string) => `voice:${id}`,
 };
 
 /** Without a key in the settings, everything stays as it is. */
@@ -74,7 +81,7 @@ function open(stored: string, about: string, keys: Buffer[]) {
   throw new UnreadableSecretError();
 }
 
-/** Every secret in the database that has to be sent somewhere, so that a hash is not enough. */
+/** Every secret in the database that has to be sent somewhere, so that a hash is not enough, and the voices of people. */
 async function everySecret(tx: Transaction) {
   const accounts = await tx.select().from(account).where(isNotNull(account.refreshToken));
   const webhooks = await tx
@@ -82,6 +89,7 @@ async function everySecret(tx: Transaction) {
     .from(agentConnection)
     .where(isNotNull(agentConnection.webhookToken));
   const identities = await tx.select().from(pushIdentity);
+  const voices = await tx.select().from(sharedVoice);
   return [
     ...accounts.map(({ actorId, refreshToken }) => ({
       stored: refreshToken as string,
@@ -117,6 +125,13 @@ async function everySecret(tx: Transaction) {
         // Browsers only take messages from the server they know.
         await tx.delete(pushDevice).where(eq(pushDevice.kind, "web"));
       },
+    })),
+    ...voices.map(({ id, print }) => ({
+      stored: print,
+      about: secretOf.voice(id),
+      save: (value: string) =>
+        tx.update(sharedVoice).set({ print: value }).where(eq(sharedVoice.id, id)),
+      forget: () => tx.delete(sharedVoice).where(eq(sharedVoice.id, id)),
     })),
   ];
 }

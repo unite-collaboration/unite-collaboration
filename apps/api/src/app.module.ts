@@ -51,6 +51,8 @@ import { SearchIndexService } from "./search/search-index.service.js";
 import { EntitiesService } from "./sync/entities.service.js";
 import { SyncController } from "./sync/sync.controller.js";
 import { SyncService } from "./sync/sync.service.js";
+import { VoicesController } from "./voices/voices.controller.js";
+import { VoicesService } from "./voices/voices.service.js";
 
 @Module({
   imports: [DatabaseModule],
@@ -61,6 +63,7 @@ import { SyncService } from "./sync/sync.service.js";
     PhotosController,
     CorrespondenceController,
     PushController,
+    VoicesController,
     InboxController,
     SyncController,
     FilesController,
@@ -81,6 +84,7 @@ import { SyncService } from "./sync/sync.service.js";
     Limiter,
     MailService,
     PushService,
+    VoicesService,
     AlertsService,
     InboxService,
     SyncService,

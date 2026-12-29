@@ -16,6 +16,7 @@ import { useLoading } from "@/hooks/use-loading";
 import { useWhereabouts } from "@/hooks/use-presence";
 import { useKeepPush, useNotifyWhileOpen } from "@/hooks/use-push";
 import { useTakeRecordings } from "@/hooks/use-recording";
+import { useShareVoices } from "@/hooks/use-shared-voices";
 import { useSync } from "@/hooks/use-sync";
 import { useUndoKeys } from "@/hooks/use-undo";
 import { sections } from "@/lib/links";
@@ -63,6 +64,7 @@ function Frame() {
   useUndoKeys();
   useWhereabouts();
   useTakeRecordings();
+  useShareVoices();
 
   useEffect(() => onSearchWanted(openSearch), [openSearch]);
 

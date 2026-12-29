@@ -1050,8 +1050,6 @@ export const german = {
   "Who is that?": "Wer ist das?",
   "Call them “{name}”": "„{name}“ nennen",
   "Applies to everything they said.": "Gilt für alles, was diese Person gesagt hat.",
-  "Applies to everything they said. This device recognizes the voice next time.":
-    "Gilt für alles, was diese Person gesagt hat. Dieses Gerät erkennt die Stimme beim nächsten Mal.",
   "Speech model": "Sprachmodell",
   "Understands 25 languages on this device. Nothing is sent anywhere.":
     "Versteht 25 Sprachen auf diesem Gerät. Nichts davon wird verschickt.",
@@ -1061,10 +1059,23 @@ export const german = {
   "Loads with Wi-Fi, about 800 MB.": "Lädt im WLAN, etwa 800 MB.",
   "Could not be loaded.": "Konnte nicht geladen werden.",
   Voices: "Stimmen",
-  "Whoever you name in a transcript is recognized next time. The bar grows with every meeting.":
-    "Wen du in einem Transkript benennst, wird beim nächsten Mal erkannt. Der Balken wächst mit jedem Meeting.",
   "{n} meeting": "{n} Meeting",
   "{n} meetings": "{n} Meetings",
+  "More about the voice of {name}": "Mehr zur Stimme von {name}",
+  "Never recognize again": "Nie wieder erkennen",
+  "Delete the voice for everybody": "Stimme für alle löschen",
+  "Delete the voice": "Stimme löschen",
+  "Named by {name} on {day}": "Benannt von {name} am {day}",
+  "Not recognized": "Nicht erkannt",
+  "Whoever does not want it. Their voice is deleted and never learned again.":
+    "Wer das nicht möchte. Die Stimme wird gelöscht und nie wieder gelernt.",
+  "Who does not want it?": "Wer möchte das nicht?",
+  "Somebody who is gone": "Jemand, den es nicht mehr gibt",
+  "Allow again": "Wieder erlauben",
+  "Whoever one of you names in a transcript is recognized by all of you next time. The bar grows with every meeting.":
+    "Wen jemand von euch in einem Transkript benennt, erkennt ihr beim nächsten Mal alle. Der Balken wächst mit jedem Meeting.",
+  "Applies to everything they said. Everybody recognizes the voice next time.":
+    "Gilt für alles, was diese Person gesagt hat. Beim nächsten Mal erkennen alle die Stimme.",
   "Hardly known": "Kaum bekannt",
   "Well known": "Gut bekannt",
   "Very well known": "Sehr gut bekannt",
@@ -1080,7 +1091,6 @@ export const german = {
   "Ask people first. Turning it off deletes all voices from this device.":
     "Frag die Leute vorher. Ausschalten löscht alle Stimmen von diesem Gerät.",
   "Named on {day}": "Benannt am {day}",
-  "Forget the voice of {name}": "Stimme von {name} vergessen",
   Dictation: "Diktieren",
   "Speak instead of typing, in every app on this Mac.":
     "Sprechen statt tippen, in jeder App auf diesem Mac.",

@@ -200,6 +200,51 @@ export const pushIdentity = pgTable(
   () => [uniqueIndex("push_identity_single").on(sql`(true)`)],
 );
 
+const voiceOwner = () => ({
+  actorId: uuid("actor_id").references(() => actor.id),
+  contactId: uuid("contact_id").references((): AnyPgColumn => contact.id, cascade),
+});
+
+/** How somebody sounded in one meeting, for the apps of everybody. */
+export const sharedVoice = pgTable(
+  "shared_voice",
+  {
+    id: uuid().primaryKey(),
+    ...voiceOwner(),
+    /** Only through `encryption.ts`. */
+    print: text().notNull(),
+    namedById: uuid("named_by_id")
+      .notNull()
+      .references(() => actor.id),
+    namedAt: moment("named_at").notNull().defaultNow(),
+  },
+  (table) => [
+    check("shared_voice_owner", sql`num_nonnulls(${table.actorId}, ${table.contactId}) = 1`),
+    index("shared_voice_contact").on(table.contactId),
+  ],
+);
+
+/** Who does not want their voice to be recognized. */
+export const voiceRefusal = pgTable(
+  "voice_refusal",
+  {
+    id: uuid().primaryKey(),
+    actorId: uuid("actor_id")
+      .unique()
+      .references(() => actor.id),
+    contactId: uuid("contact_id")
+      .unique()
+      .references((): AnyPgColumn => contact.id, cascade),
+    enteredById: uuid("entered_by_id")
+      .notNull()
+      .references(() => actor.id),
+    enteredAt: moment("entered_at").notNull().defaultNow(),
+  },
+  (table) => [
+    check("voice_refusal_owner", sql`num_nonnulls(${table.actorId}, ${table.contactId}) = 1`),
+  ],
+);
+
 /** What every entity has in common. Each type adds its own columns in a table of its own. */
 export const entity = pgTable(
   "entity",

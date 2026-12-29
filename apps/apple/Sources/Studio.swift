@@ -324,7 +324,7 @@ final class Studio {
   }
 
   /// Each page hears only what is about its own account, and only what is new.
-  private func tellPages() {
+  func tellPages() {
     pages.removeAll { $0.webView == nil }
     for index in pages.indices {
       let state = desk.state(of: pages[index].account, isMain: pages[index].isMain)
@@ -406,7 +406,9 @@ final class RecorderReceiver: NSObject, WKScriptMessageHandlerWithReply {
     else { return (nil, "Not for this page") }
     // Nobody is recorded by a page they do not see.
     if Self.isStart(body), message.webView.map(Self.isShown) != true { return ("false", nil) }
-    return (await Studio.shared.desk.answer(Data(body.utf8), of: account.id.uuidString, isMain: isMain), nil)
+    let answer = await Studio.shared.desk.answer(Data(body.utf8), of: account.id.uuidString, isMain: isMain)
+    Studio.shared.tellPages()
+    return (answer, nil)
   }
 
   private static func isStart(_ body: String) -> Bool {

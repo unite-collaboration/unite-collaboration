@@ -29,8 +29,9 @@ export function ProfilePage() {
           {count > 0 && <NewCount count={count} />}
         </MenuEntry>
       </MenuList>
-      {settingsGroups.map(({ title, sections }) => (
-        <MenuList key={title} title={title}>
+      {settingsGroups.map(({ title, sections }, index) => (
+        // Here, nothing else says that these are the settings.
+        <MenuList key={title} title={index === 0 ? t("Settings") : title}>
           {sections.map(({ id, title, icon }) => (
             <MenuEntry key={id} title={title} icon={icon} href={`/settings/${id}`} />
           ))}

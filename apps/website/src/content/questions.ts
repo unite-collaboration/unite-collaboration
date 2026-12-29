@@ -22,7 +22,7 @@ export const questions = [
   {
     question: "What happens to the sound of my meetings?",
     answer:
-      "It never leaves your device, not even to your own server. As soon as the text is written, the sound is deleted. Voices you name stay on that device as well.",
+      "It never leaves your device, not even to your own server. As soon as the text is written, the sound is deleted. If you name a voice, what makes it recognisable goes to your own server, so that the apps of your whole team know it.",
   },
   {
     question: "Do I need AI for it?",

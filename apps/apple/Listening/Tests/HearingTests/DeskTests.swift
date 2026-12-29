@@ -66,7 +66,7 @@ private struct TwoPeople: Listener {
       let value = try? JSONSerialization.jsonObject(with: Data(text.utf8), options: .fragmentsAllowed)
       return value is NSNull ? nil : value
     }
-    #expect((await ask(#"{"action":"state"}"#) as! [String: Any])["skills"] as? [String] == ["files"])
+    #expect(((await ask(#"{"action":"state"}"#) as! [String: Any])["skills"] as! [String]).contains("files"))
     let begin = #"{"action":"bring","meetingId":"m1","title":"Weekly","name":"../../Memo 1.M4A","startedAt":86400000}"#
     func piece(_ text: String) -> String { Data(text.utf8).base64EncodedString() }
 
@@ -114,6 +114,23 @@ private struct TwoPeople: Listener {
     #expect(await answer == #""failed""#)
     #expect(desk.recorder.recordings.all().isEmpty)
     #expect((try FileManager.default.contentsOfDirectory(atPath: folder.appending(path: "incoming").path)).isEmpty)
+  }
+
+  @Test("In a meeting where somebody does not want it, no voice is compared or kept") func quiet() async throws {
+    let person = #"{"kind":"contact","id":"c","name":"Ben"}"#
+    let first = await record("m1")
+    _ = await ask(#"{"action":"keep","id":"\#(first)","labels":{"others-0":"Person 2"}}"#)
+    #expect(await ask(#"{"action":"learn","meetingId":"m1","speaker":"Person 2","person":\#(person)}"#) as? Bool == true)
+    _ = await ask(#"{"action":"quiet","meetingId":"m2","isOn":true}"#)
+    #expect(await state()["quiet"] as? [String] == ["m2"])
+    let id = await record("m2")
+    let result = try #require(await ask(#"{"action":"result","id":"\#(id)","people":[\#(person)]}"#) as? [String: Any])
+    #expect((result["voices"] as! [[String: Any]]).allSatisfy { $0["person"] == nil })
+    #expect(!(result["lines"] as! [Any]).isEmpty)
+    _ = await ask(#"{"action":"keep","id":"\#(id)","labels":{"others-0":"Person 2"}}"#)
+    #expect(await ask(#"{"action":"learn","meetingId":"m2","speaker":"Person 2","person":\#(person)}"#) as? Bool == false)
+    _ = await ask(#"{"action":"quiet","meetingId":"m2","isOn":false}"#)
+    #expect(await state()["quiet"] as? [String] == [])
   }
 
   @Test("Who does not want voices to be recognized") func off() async {

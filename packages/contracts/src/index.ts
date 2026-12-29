@@ -22,3 +22,4 @@ export * from "./search.js";
 export * from "./sync.js";
 export * from "./tasks.js";
 export * from "./texts.js";
+export * from "./voices.js";

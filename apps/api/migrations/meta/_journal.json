@@ -253,6 +253,13 @@
       "when": 1798456655750,
       "tag": "0035_former_members_and_secrets",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798560596747,
+      "tag": "0036_happy_shocker",
+      "breakpoints": true
     }
   ]
 }

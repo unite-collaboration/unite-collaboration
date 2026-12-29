@@ -9,7 +9,9 @@ import {
   SquareIcon,
   TriangleAlertIcon,
 } from "lucide-react";
+import { useId } from "react";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { useAddTranscript, useBringing, useTakesSound } from "@/hooks/use-add-transcript";
 import { useFollowing } from "@/hooks/use-following";
 import {
@@ -62,6 +64,7 @@ export function MeetingRecorder({ meeting, part, onOpen }: MeetingRecorderProps)
     return (
       <div className="flex flex-col gap-3">
         <Running />
+        <RecognizeSwitch meetingId={meeting.id} />
         {part !== "transcript" && (
           <LiveCaption meetingId={meeting.id} onOpen={() => onOpen("transcript")} />
         )}
@@ -110,11 +113,32 @@ export function MeetingRecorder({ meeting, part, onOpen }: MeetingRecorderProps)
               <span className="basis-full text-muted-foreground text-sm">
                 {t("Only if everybody agrees. The sound stays on this device.")}
               </span>
+              <RecognizeSwitch meetingId={meeting.id} />
             </>
           )}
         </div>
       )}
     </div>
+  );
+}
+
+/** Somebody may not want it, only in this meeting. */
+function RecognizeSwitch({ meetingId }: { meetingId: string }) {
+  const { isRecognizing, quiet } = useRecorder() ?? {};
+  const id = useId();
+  if (!isRecognizing) return null;
+  return (
+    <span className="flex min-h-11 basis-full items-center gap-2 sm:min-h-0">
+      <Switch
+        id={id}
+        size="sm"
+        checked={!quiet?.includes(meetingId)}
+        onCheckedChange={(isOn) => void askRecorder("quiet", { meetingId, isOn: !isOn })}
+      />
+      <label htmlFor={id} className="text-muted-foreground text-sm">
+        {t("Recognize voices")}
+      </label>
+    </span>
   );
 }
 

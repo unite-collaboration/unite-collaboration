@@ -29,9 +29,9 @@ as well.
 
 ## Encryption
 
-| Variable         | Default | Meaning                                                                                         |
-| ---------------- | ------- | ----------------------------------------------------------------------------------------------- |
-| `ENCRYPTION_KEY` | none    | Encrypts the secrets in the database, see below. At least 32 characters: `openssl rand -hex 32` |
+| Variable         | Default | Meaning                                                                                                                  |
+| ---------------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `ENCRYPTION_KEY` | none    | Encrypts the secrets and the voices of people in the database, see below. At least 32 characters: `openssl rand -hex 32` |
 
 Some secrets have to stay readable for unite: what people allowed at Google, the tokens of their webhooks, and the key with
 which it sends notifications. With `ENCRYPTION_KEY`, a copy of the database is not enough to use them. Texts and files are not
