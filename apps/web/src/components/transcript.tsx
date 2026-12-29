@@ -1,12 +1,6 @@
 import { describeTime, MAX_UTTERANCE_LENGTH, type Utterance } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
-import {
-  MessageSquareQuoteIcon,
-  PencilIcon,
-  SearchIcon,
-  Trash2Icon,
-  UserPenIcon,
-} from "lucide-react";
+import { MessageSquareQuoteIcon, PencilIcon, SearchIcon, Trash2Icon } from "lucide-react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertDialog,
@@ -24,16 +18,18 @@ import { Textarea } from "@/components/ui/textarea";
 import { useBringing } from "@/hooks/use-add-transcript";
 import { type Participant, useAttendees } from "@/hooks/use-attendees";
 import { useLiveOf } from "@/hooks/use-recorder";
+import { useSpeakers } from "@/hooks/use-speakers";
 import { type UtteranceChange, useTranscript } from "@/hooks/use-transcript";
 import { pointOutFar, waitFor } from "@/lib/blocks";
 import { n, t } from "@/lib/i18n";
 import { dayOfMeeting } from "@/lib/meetings";
 import { endOf } from "@/lib/recorded";
+import { speakerKey, speakersOf } from "@/lib/speakers";
 import { CreateDialog } from "./create-record";
 import { LiveTranscript, TranscriptToCome } from "./live-transcript";
-import { ParticipantFace } from "./participant-face";
 import { RecordMore } from "./recording";
-import { SpeakerPicker } from "./speaker-picker";
+import { Sideways } from "./sideways";
+import { LineSpeaker, SpeakerButton, type Speakers } from "./speaker-picker";
 import { AddToTranscript, TranscriptDrop } from "./transcript-drop";
 
 interface TranscriptProps {
@@ -46,7 +42,7 @@ interface TranscriptProps {
 
 /** What was said, word for word. Thousands of lines, of which the browser only draws those in sight. */
 export function Transcript({ meeting, at, asked }: TranscriptProps) {
-  const { utterances, change, changeSpeaker, remove, setEditing } = useTranscript(meeting.id);
+  const { utterances, change, changeMany, remove, setEditing } = useTranscript(meeting.id);
   const attendees = useAttendees(meeting.id);
   const [find, setFind] = useState("");
   const [quoted, setQuoted] = useState<Utterance>();
@@ -66,13 +62,9 @@ export function Transcript({ meeting, at, asked }: TranscriptProps) {
     if (isLoaded && at !== undefined) goTo(at);
   }, [isLoaded, at, asked, goTo]);
 
-  const speakers = useMemo(() => {
-    const found = new Map<string, Utterance>();
-    for (const each of utterances ?? [])
-      if (!found.has(each.speaker)) found.set(each.speaker, each);
-    return [...found.values()];
-  }, [utterances]);
   const known = useMemo(() => new Map(attendees.map((each) => [each.id, each])), [attendees]);
+  const everybody = useMemo(() => speakersOf(utterances ?? [], known), [utterances, known]);
+  const speakers = useSpeakers(meeting.id, utterances, attendees, changeMany);
 
   if (!utterances) return null;
   const goesOn = live && <LiveTranscript meetingId={meeting.id} shift={endOf(utterances)} />;
@@ -92,8 +84,8 @@ export function Transcript({ meeting, at, asked }: TranscriptProps) {
 
   return (
     <div className="flex flex-col gap-4 text-sm">
-      <div className="flex flex-wrap items-center gap-2">
-        <InputGroup className="h-8 w-56">
+      <div className="flex items-center gap-2">
+        <InputGroup className="h-8 min-w-0 flex-1 sm:max-w-56">
           <InputGroupInput
             type="search"
             aria-label={t("Search in the transcript")}
@@ -105,10 +97,10 @@ export function Transcript({ meeting, at, asked }: TranscriptProps) {
             <SearchIcon />
           </InputGroupAddon>
         </InputGroup>
-        <span role="status" className="text-muted-foreground">
-          {n(shown.length, "{n} utterance", "{n} utterances")}
+        <span role="status" className="shrink-0 text-muted-foreground">
+          {words && n(shown.length, "{n} place", "{n} places")}
         </span>
-        <span className="ml-auto flex items-center gap-1">
+        <span className="ml-auto flex shrink-0 items-center gap-1">
           <RecordMore meeting={meeting} />
           <AddToTranscript meeting={meeting} />
           <Button
@@ -123,19 +115,16 @@ export function Transcript({ meeting, at, asked }: TranscriptProps) {
           </Button>
         </span>
       </div>
-      <section aria-label={t("Who speaks")} className="flex flex-wrap items-center gap-2">
-        <UserPenIcon aria-hidden="true" className="size-4 text-muted-foreground" />
-        {speakers.map(({ speaker, attendeeId }) => (
-          <SpeakerPicker
-            key={speaker}
-            meetingId={meeting.id}
-            speaker={speaker}
-            name={known.get(attendeeId ?? "")?.name ?? (speaker || t("Unknown"))}
-            attendeeId={known.has(attendeeId ?? "") ? (attendeeId ?? undefined) : undefined}
-            attendees={attendees}
-            onChange={(changes) => changeSpeaker(speaker, changes)}
-          />
-        ))}
+      <section aria-label={t("Who speaks")}>
+        <Sideways fades>
+          <ul className="flex w-max items-center gap-2 pr-3 *:shrink-0">
+            {everybody.map((speaker) => (
+              <li key={speaker.key}>
+                <SpeakerButton speaker={speaker} speakers={speakers} attendees={attendees} />
+              </li>
+            ))}
+          </ul>
+        </Sideways>
       </section>
       <ol ref={list} aria-label={t("Transcript")} className="flex flex-col">
         {shown.map((each, index) => (
@@ -143,8 +132,9 @@ export function Transcript({ meeting, at, asked }: TranscriptProps) {
             key={each.id}
             utterance={each}
             who={known.get(each.attendeeId ?? "")}
-            name={known.get(each.attendeeId ?? "")?.name ?? (each.speaker || t("Unknown"))}
-            isNext={!words && index > 0 && isSameSpeaker(shown[index - 1], each)}
+            speakers={speakers}
+            attendees={attendees}
+            isNext={!words && isSameSpeaker(shown[index - 1], each, known)}
             onGo={words ? goTo : undefined}
             onChange={change}
             onQuote={setQuoted}
@@ -196,8 +186,11 @@ export function Transcript({ meeting, at, asked }: TranscriptProps) {
   );
 }
 
-const isSameSpeaker = (a: Utterance | undefined, b: Utterance) =>
-  a?.speaker === b.speaker && a.attendeeId === b.attendeeId;
+const isSameSpeaker = (
+  a: Utterance | undefined,
+  b: Utterance,
+  known: ReadonlyMap<string, Participant>,
+) => a !== undefined && speakerKey(a, known) === speakerKey(b, known);
 
 /** The last line that had begun by then. */
 function lineAt(list: HTMLElement | null, seconds: number) {
@@ -213,7 +206,8 @@ interface LineProps {
   utterance: Utterance;
   /** If somebody has said so. */
   who: Participant | undefined;
-  name: string;
+  speakers: Speakers;
+  attendees: readonly Participant[];
   /** Whether the same person simply goes on. */
   isNext: boolean;
   /** Leads to where it was said, from what was found. */
@@ -224,7 +218,7 @@ interface LineProps {
 }
 
 const Line = memo(function Line(props: LineProps) {
-  const { utterance, who, name, isNext, onGo, onChange, onQuote, onEditing } = props;
+  const { utterance, who, speakers, attendees, isNext, onGo, onChange, onQuote, onEditing } = props;
   const { id, at, text } = utterance;
   const [draft, setDraft] = useState<string>();
   const time = at !== null && describeTime(at);
@@ -253,10 +247,7 @@ const Line = memo(function Line(props: LineProps) {
       </span>
       <div className="flex min-w-0 flex-col">
         {!isNext && (
-          <span className="flex items-center gap-1.5 font-medium">
-            {who && <ParticipantFace who={who} />}
-            {name}
-          </span>
+          <LineSpeaker utterance={utterance} who={who} speakers={speakers} attendees={attendees} />
         )}
         {draft === undefined ? (
           <div className="flex items-start gap-2">

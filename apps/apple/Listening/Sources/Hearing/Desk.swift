@@ -184,6 +184,11 @@ public enum ModelState: Codable, Equatable, Sendable {
     voices.remove(account)
   }
 
+  private struct Match: Encodable {
+    var speaker: String
+    var person: Person
+  }
+
   private static let encoder: JSONEncoder = {
     let encoder = JSONEncoder()
     encoder.dateEncodingStrategy = .custom { date, to in
@@ -256,6 +261,10 @@ public enum ModelState: Codable, Equatable, Sendable {
         return isKnown
       }
       return isKnown == true ? "true" : "false"
+    case "matches":
+      guard let meeting = request.meetingId else { return nil }
+      return Self.json(
+        voices.book(of: account).matches(in: meeting, attendees: request.people ?? []).map { Match(speaker: $0.label, person: $0.person) })
     case "forgetMeeting":
       guard let meeting = request.meetingId else { return nil }
       _ = try? voices.change(account) { $0.forget(meeting: meeting) }

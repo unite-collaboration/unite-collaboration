@@ -77,6 +77,19 @@ private func taught(_ people: [(Person, Int)]) -> VoiceBook {
     #expect(book.recognize([key: print(1, day: 2)]).isEmpty)
   }
 
+  @Test("Once somebody has a name, their other voices in the meeting have it too")
+  func matches() {
+    var book = VoiceBook()
+    book.keep([("Person 1", print(1)), ("Person 2", print(2)), ("Person 3", print(1, day: 2)), ("Person 4", print(1, seconds: 1))], of: "m")
+    book.keep([("Person 1", print(1, day: 3))], of: "other")
+    #expect(book.matches(in: "m").isEmpty)
+    book.learn("Person 1", of: "m", is: anna)
+    #expect(Set(book.matches(in: "m").map(\.label)) == ["Person 1", "Person 3"])
+    #expect(book.matches(in: "m").allSatisfy { $0.person == anna })
+    book.turn(on: false, in: "m")
+    #expect(book.matches(in: "m").isEmpty)
+  }
+
   @Test("One person who was taken for two is both")
   func split() {
     let book = taught([(anna, 1)])

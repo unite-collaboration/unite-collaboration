@@ -121,7 +121,13 @@ interface Asks {
   /** The transcript is written, and these are the names of its voices. */
   keep: [{ id: string; meetingId: string; labels: Record<string, string> }, boolean];
   /** `speaker` is what the transcript calls them. Without a person, the voice belongs to nobody again. */
-  learn: [{ meetingId: string; speaker: string; person?: VoicePerson }, boolean];
+  /** `label` is what the transcript calls it from now on. */
+  learn: [{ meetingId: string; speaker: string; person?: VoicePerson; label?: string }, boolean];
+  /** Which voices of a meeting nobody has a name for sound like somebody who is known. */
+  matches: [
+    { meetingId: string; people: VoicePerson[] },
+    { speaker: string; person: VoicePerson }[],
+  ];
   forgetMeeting: [{ meetingId: string }, true];
   voices: [object, KnownVoices];
   recognize: [{ isOn: boolean }, true];

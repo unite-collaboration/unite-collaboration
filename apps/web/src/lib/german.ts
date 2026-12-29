@@ -929,7 +929,6 @@ export const german = {
   "No transcript yet": "Noch kein Transkript",
   "Nobody who decides yet": "Wer entscheidet, fehlt",
   "Not decided yet": "Noch offen",
-  "Not one of the attendees yet": "Noch keinem Teilnehmenden zugeordnet",
   Note: "Notiz",
   Notes: "Notizen",
   "Its progress comes from its project or task.": "Der Fortschritt kommt aus Projekt oder Aufgabe.",
@@ -995,8 +994,6 @@ export const german = {
   "Won.": "Gewonnen.",
   "{n} companies": "{n} Firmen",
   "{n} company": "{n} Firma",
-  "{n} utterance": "{n} Beitrag",
-  "{n} utterances": "{n} Beiträge",
   "“{title}” is won": "„{title}“ ist gewonnen",
 
   // Recording meetings and dictating, only in the app
@@ -1049,7 +1046,6 @@ export const german = {
   "Person {number}": "Person {number}",
   "Who is that?": "Wer ist das?",
   "Call them “{name}”": "„{name}“ nennen",
-  "Applies to everything they said.": "Gilt für alles, was diese Person gesagt hat.",
   "Speech model": "Sprachmodell",
   "Understands 25 languages on this device. Nothing is sent anywhere.":
     "Versteht 25 Sprachen auf diesem Gerät. Nichts davon wird verschickt.",
@@ -1066,16 +1062,17 @@ export const german = {
   "Delete the voice for everybody": "Stimme für alle löschen",
   "Delete the voice": "Stimme löschen",
   "Named by {name} on {day}": "Benannt von {name} am {day}",
-  "Not recognized": "Nicht erkannt",
-  "Whoever does not want it. Their voice is deleted and never learned again.":
-    "Wer das nicht möchte. Die Stimme wird gelöscht und nie wieder gelernt.",
-  "Who does not want it?": "Wer möchte das nicht?",
+  Excluded: "Ausgeschlossen",
+  "They did not want to be recognized.": "Sie wollten nicht erkannt werden.",
   "Somebody who is gone": "Jemand, den es nicht mehr gibt",
   "Allow again": "Wieder erlauben",
-  "Whoever one of you names in a transcript is recognized by all of you next time. The bar grows with every meeting.":
-    "Wen jemand von euch in einem Transkript benennt, erkennt ihr beim nächsten Mal alle. Der Balken wächst mit jedem Meeting.",
-  "Applies to everything they said. Everybody recognizes the voice next time.":
-    "Gilt für alles, was diese Person gesagt hat. Beim nächsten Mal erkennen alle die Stimme.",
+  "Whoever one of you names in a transcript is recognized by all of you next time.":
+    "Wen jemand von euch in einem Transkript benennt, erkennt ihr beim nächsten Mal alle.",
+  "This is not {name}": "Das ist nicht {name}",
+  "“{words}”": "„{words}“",
+  "Only here": "Nur an dieser Stelle",
+  "{n} place": "{n} Stelle",
+  "{n} places": "{n} Stellen",
   "Hardly known": "Kaum bekannt",
   "Well known": "Gut bekannt",
   "Very well known": "Sehr gut bekannt",

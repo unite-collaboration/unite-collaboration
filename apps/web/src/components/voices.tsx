@@ -1,6 +1,5 @@
 import { describeTime, displayName, type SharedVoices, type VoiceOwner } from "@unite/contracts";
 import { ContactIcon, EllipsisIcon, Trash2Icon, UserIcon, UserXIcon } from "lucide-react";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -25,7 +24,6 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
@@ -36,7 +34,6 @@ import { language, n, t } from "@/lib/i18n";
 import type { VoicePerson } from "@/lib/recorder";
 import { refuseVoice } from "@/lib/shared-voices";
 import { strengthOf } from "@/lib/voices";
-import { PeopleCommand } from "./people-command";
 import { Person } from "./presence";
 import { SettingsCard } from "./settings-card";
 
@@ -52,7 +49,7 @@ export function Voices() {
     <SettingsCard
       title={t("Voices")}
       description={t(
-        "Whoever one of you names in a transcript is recognized by all of you next time. The bar grows with every meeting.",
+        "Whoever one of you names in a transcript is recognized by all of you next time.",
       )}
     >
       <FieldGroup>
@@ -132,7 +129,9 @@ export function Voices() {
           })}
         </ItemGroup>
       )}
-      {known.isOn && shared && <Refused refused={shared.refused} nameOf={nameOf} />}
+      {known.isOn && shared && shared.refused.length > 0 && (
+        <Refused refused={shared.refused} nameOf={nameOf} />
+      )}
     </SettingsCard>
   );
 }
@@ -163,36 +162,14 @@ interface RefusedProps {
   nameOf: (person: VoicePerson) => string;
 }
 
+/** Only once there is somebody: who that is, people say at a voice, not in a list of everybody. */
 function Refused({ refused, nameOf }: RefusedProps) {
-  const [isOpen, setIsOpen] = useState(false);
   return (
     <FieldGroup>
-      <Field orientation="horizontal">
-        <FieldContent>
-          <FieldTitle>{t("Not recognized")}</FieldTitle>
-          <FieldDescription>
-            {t("Whoever does not want it. Their voice is deleted and never learned again.")}
-          </FieldDescription>
-        </FieldContent>
-        <Popover open={isOpen} onOpenChange={setIsOpen}>
-          <PopoverTrigger render={<Button variant="outline" size="sm" />}>
-            {t("Add")}
-          </PopoverTrigger>
-          <PopoverContent align="end" aria-label={t("Who does not want it?")} className="p-0">
-            <PeopleCommand
-              taken={new Set(refused.map(({ id }) => id))}
-              onChoose={(who) => {
-                setIsOpen(false);
-                if ("actorId" in who) {
-                  attempt(refuseVoice({ kind: "member", id: who.actorId }, true));
-                } else if ("contactId" in who) {
-                  attempt(refuseVoice({ kind: "contact", id: who.contactId }, true));
-                }
-              }}
-            />
-          </PopoverContent>
-        </Popover>
-      </Field>
+      <FieldContent>
+        <FieldTitle>{t("Excluded")}</FieldTitle>
+        <FieldDescription>{t("They did not want to be recognized.")}</FieldDescription>
+      </FieldContent>
       {refused.map((owner) => {
         const person = { ...owner, name: t("Somebody who is gone") };
         return (

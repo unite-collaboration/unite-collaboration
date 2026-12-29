@@ -92,10 +92,10 @@ export function useTranscript(meetingId: string) {
       (id: string, changes: UtteranceChange) => changeAll((each) => each.id === id, changes),
       [changeAll],
     ),
-    /** Once for everything they said. */
-    changeSpeaker: useCallback(
-      (from: string, changes: UtteranceChange) =>
-        changeAll((each) => each.speaker === from, changes),
+    /** Several at once, such as everything somebody said. */
+    changeMany: useCallback(
+      (ids: ReadonlySet<string>, changes: UtteranceChange) =>
+        changeAll(({ id }) => ids.has(id), changes),
       [changeAll],
     ),
     /** For good: what was said in confidence should not wait in the trash. */

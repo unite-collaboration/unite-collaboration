@@ -163,7 +163,7 @@ marked open there is not decided.
   A meeting has one transcript, and every later part goes on in it (`openTranscript`). A recording from the lock screen has no meeting until a page is open: then `meetingId` is empty.
   What is said meanwhile (`Live.swift`) is a preview on the device that records: never stored, sent or taken for the transcript. A recording added as a file (`Incoming.swift`) goes the same way as any other.
   Voices that belong to a member or a contact are shared by everybody (`SharedVoices.swift`, `shared-voices.ts`, `apps/api/src/voices`): on the server only through `encryption.ts`, never for agents, never
-  in the feed or the history. A change there needs a test in `SharedVoicesTests` and `voices`. Whoever is refused is never learned, and nobody is recognized in a meeting that is `quiet`.
+  in the feed or the history. A change there needs a test in `SharedVoicesTests` and `voices`. A transcript knows voices (`speaker`), people see persons (`speakers.ts`): who has which is changed only in `use-speakers.ts`, so that what the app has learned goes along. Whoever is refused is never learned, and nobody is recognized in a meeting that is `quiet`.
   FluidVoice is GPL: never look at its code. What the notch of a Mac shows is decided only in `Island.swift`, and how that looks in `IslandView.swift`: look at `50-island.png` after a change.
 - Google refuses to be shown in an app, so that part happens in the browser of the system. The app needs no client of
   its own: `isFromApp` in `google.service.ts` marks the way, and the cookie with the verifier never leaves the app.

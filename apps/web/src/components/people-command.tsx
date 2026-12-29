@@ -1,5 +1,5 @@
 import { displayName } from "@unite/contracts";
-import { CheckIcon, ContactIcon, UserIcon } from "lucide-react";
+import { ContactIcon, UserIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import {
   Command,
@@ -21,8 +21,8 @@ interface PeopleCommandProps {
   /** Members and contacts that are left out, because they are there already. */
   taken: ReadonlySet<string | null>;
   onChoose: (who: Somebody) => void;
-  /** What somebody can do with only a name, if that is enough. */
-  nameLabel?: (name: string) => string;
+  /** What somebody can do with only a name. */
+  nameLabel: (name: string) => string;
   /** The attendees of the meeting come first, if there is one of them to choose. */
   attendees?: readonly Participant[];
   chosenId?: string | undefined;
@@ -68,11 +68,11 @@ export function PeopleCommand(props: PeopleCommandProps) {
                 key={id}
                 value={id}
                 keywords={[name]}
+                data-checked={id === chosenId}
                 onSelect={() => onChooseAttendee?.(id)}
               >
                 <ParticipantFace who={who} />
                 <span className="truncate">{name}</span>
-                {id === chosenId && <CheckIcon className="ml-auto" />}
               </CommandItem>
             ))}
           </CommandGroup>
@@ -110,7 +110,7 @@ export function PeopleCommand(props: PeopleCommandProps) {
             ))}
           </CommandGroup>
         )}
-        {nameLabel && text.trim() && (
+        {text.trim() && (
           <CommandGroup heading={t("Somebody else")} forceMount>
             <CommandItem
               forceMount

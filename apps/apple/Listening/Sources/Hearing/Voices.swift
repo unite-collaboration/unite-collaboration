@@ -137,15 +137,8 @@ public struct VoiceBook: Codable, Equatable, Sendable {
   /// Whose voices these are. Rather nobody than the wrong person: a wrong name in a transcript is worse than "Person 1".
   public func recognize(_ voices: [VoiceKey: Voiceprint], attendees: [Person] = []) -> [VoiceKey: Person] {
     let expected = Set(attendees.map(\.key))
-    var found: [(voice: VoiceKey, person: Person, score: Double)] = []
-    for (voice, print) in voices where print.seconds >= Self.enough {
-      let scores = known.map { ($0.person, score(print, $0)) }.sorted { $0.1 > $1.1 }
-      guard let best = scores.first else { continue }
-      let isExpected = expected.contains(best.0.key)
-      let isSure = best.1 >= (isExpected ? Self.sureOfAttendee : Self.sure)
-      // Between somebody who is there and somebody who is not, whoever is there is more likely.
-      let next = scores.dropFirst().first { !isExpected || expected.contains($0.0.key) || $0.1 > best.1 - 0.03 }
-      if isSure, best.1 - (next?.1 ?? -1) >= Self.margin { found.append((voice, best.0, best.1)) }
+    let found = voices.compactMap { voice, print in
+      closest(to: print, expected: expected).map { (voice: voice, person: $0.person, score: $0.score) }
     }
     // Nobody speaks with two voices in one track, except if one voice was taken for two: then both are very close.
     var result: [VoiceKey: Person] = [:]
@@ -154,6 +147,28 @@ public struct VoiceBook: Codable, Equatable, Sendable {
       if !isTaken || match.score >= Self.sure + 0.1 { result[match.voice] = match.person }
     }
     return result
+  }
+
+  private func closest(to print: Voiceprint, expected: Set<String>) -> (person: Person, score: Double)? {
+    guard print.seconds >= Self.enough else { return nil }
+    let scores = known.map { ($0.person, score(print, $0)) }.sorted { $0.1 > $1.1 }
+    guard let best = scores.first else { return nil }
+    let isExpected = expected.contains(best.0.key)
+    guard best.1 >= (isExpected ? Self.sureOfAttendee : Self.sure) else { return nil }
+    // Between somebody who is there and somebody who is not, whoever is there is more likely.
+    let next = scores.dropFirst().first { !isExpected || expected.contains($0.0.key) || $0.1 > best.1 - 0.03 }
+    return best.1 - (next?.1 ?? -1) >= Self.margin ? best : nil
+  }
+
+  /// Voices of a meeting that sound like somebody who is known, for example since a moment ago. The recording took them for
+  /// different people, so they have to be as close as in `recognize`.
+  public func matches(in meeting: String, attendees: [Person] = []) -> [(label: String, person: Person)] {
+    guard isOn, !isQuiet(in: meeting) else { return [] }
+    let expected = Set(attendees.map(\.key))
+    return heard.filter { $0.meeting == meeting }.compactMap { voice in
+      guard let best = closest(to: voice.print, expected: expected), best.score >= Self.sure + 0.1 else { return nil }
+      return (voice.label, best.person)
+    }
   }
 
   /// The same meeting went on, perhaps hours later: what its transcript calls these voices already.
