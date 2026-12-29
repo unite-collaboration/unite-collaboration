@@ -12,6 +12,7 @@ import type { Participant } from "@/hooks/use-attendees";
 import { useSync } from "@/hooks/use-sync";
 import { language, t } from "@/lib/i18n";
 import { titleOf } from "@/lib/links";
+import { ParticipantFace } from "./participant-face";
 import { Person } from "./presence";
 
 export type Somebody = { actorId: string } | { contactId: string } | { name: string };
@@ -62,14 +63,14 @@ export function PeopleCommand(props: PeopleCommandProps) {
       <CommandList>
         {attendees.length > 0 && (
           <CommandGroup heading={t("Attendees")}>
-            {attendees.map(({ id, name }) => (
+            {attendees.map(({ id, name, ...who }) => (
               <CommandItem
                 key={id}
                 value={id}
                 keywords={[name]}
                 onSelect={() => onChooseAttendee?.(id)}
               >
-                <UserIcon className="text-muted-foreground" />
+                <ParticipantFace who={who} />
                 <span className="truncate">{name}</span>
                 {id === chosenId && <CheckIcon className="ml-auto" />}
               </CommandItem>

@@ -1061,8 +1061,21 @@ export const german = {
   "Loads with Wi-Fi, about 800 MB.": "Lädt im WLAN, etwa 800 MB.",
   "Could not be loaded.": "Konnte nicht geladen werden.",
   Voices: "Stimmen",
-  "Whoever you name in a transcript is recognized next time.":
-    "Wen du in einem Transkript benennst, den erkennt unite beim nächsten Mal.",
+  "Whoever you name in a transcript is recognized next time. The bar grows with every meeting.":
+    "Wen du in einem Transkript benennst, wird beim nächsten Mal erkannt. Der Balken wächst mit jedem Meeting.",
+  "{n} meeting": "{n} Meeting",
+  "{n} meetings": "{n} Meetings",
+  "Hardly known": "Kaum bekannt",
+  "Well known": "Gut bekannt",
+  "Very well known": "Sehr gut bekannt",
+  "How well the voice of {name} is known": "Wie gut die Stimme von {name} bekannt ist",
+  "{time} heard": "{time} gehört",
+  "Open the settings. If needed, choose “System & App Protection Override” there.":
+    "Öffne die Einstellungen. Wähle dort, falls nötig, „Umgehen von Schutzfunktionen für System und Apps“.",
+  "Press + and choose unite, under “Recently Requested” or with “Choose App…”.":
+    "Drück + und wähle unite, unter „Zuletzt angefordert“ oder über „App auswählen“.",
+  "Choose “Override System Protections”, not single apps, and allow it.":
+    "Wähle „Schutzfunktionen des Systems umgehen“, nicht einzelne Apps, und erlaube es.",
   "Recognize voices": "Stimmen erkennen",
   "Ask people first. Turning it off deletes all voices from this device.":
     "Frag die Leute vorher. Ausschalten löscht alle Stimmen von diesem Gerät.",

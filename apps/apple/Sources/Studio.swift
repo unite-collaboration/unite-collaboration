@@ -94,7 +94,9 @@ final class Studio {
       }
       hotkeys.onRelease = { [dictation] in dictation.release() }
       hotkeys.onCancel = { [dictation] in Task { await dictation.cancel() } }
-      desk.dictation = { [hotkeys] in .init(isOn: hotkeys.isOn, hotkey: hotkeys.hotkey, isAllowed: Keyboard.isAllowed) }
+      desk.dictation = { [hotkeys] in
+        .init(isOn: hotkeys.isOn, hotkey: hotkeys.hotkey, isAllowed: Keyboard.isAllowed, isByHand: Keyboard.isByHand)
+      }
       desk.changeDictation = { [weak self, hotkeys] isOn, hotkey in
         if isOn, !hotkeys.isOn { Keyboard.ask() }
         defer { self?.tellPages() }

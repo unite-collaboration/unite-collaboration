@@ -77,6 +77,9 @@ public struct VoiceBook: Codable, Equatable, Sendable {
     public var person: Person
     var samples: [Sample]
     public var lastHeard: Date { samples.map(\.date).max() ?? .distantPast }
+    /// How much of this voice there is to compare with, in seconds.
+    public var seconds: Double { samples.reduce(0) { $0 + $1.print.seconds } }
+    public var meetings: Int { Set(samples.map { $0.source.split(separator: "/").first ?? "" }).count }
   }
 
   /// A voice of a meeting, whether somebody has said whose it is or not.

@@ -6,6 +6,7 @@ import type { Participant } from "@/hooks/use-attendees";
 import { useSpeaker } from "@/hooks/use-speaker";
 import type { UtteranceChange } from "@/hooks/use-transcript";
 import { t } from "@/lib/i18n";
+import { ParticipantFace } from "./participant-face";
 import { PeopleCommand } from "./people-command";
 
 interface SpeakerPickerProps {
@@ -24,11 +25,13 @@ export function SpeakerPicker(props: SpeakerPickerProps) {
   const { meetingId, speaker, name, attendeeId, attendees, onChange } = props;
   const [isOpen, setIsOpen] = useState(false);
   const { taken, choose, chooseAttendee, learns } = useSpeaker(meetingId, speaker, onChange);
-  const isKnown = attendeeId !== undefined;
+  const who = attendees.find(({ id }) => id === attendeeId);
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger render={<Button variant="outline" size="sm" className="max-w-56" />}>
-        {!isKnown && (
+        {who ? (
+          <ParticipantFace who={who} />
+        ) : (
           <CircleHelpIcon
             data-icon="inline-start"
             aria-label={t("Not one of the attendees yet")}

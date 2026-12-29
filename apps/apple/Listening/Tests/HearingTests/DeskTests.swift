@@ -167,6 +167,9 @@ private struct TwoPeople: Listener {
     _ = await ask(#"{"action":"remove","id":"\#(next)"}"#)
 
     #expect(await known() == 1)
+    let ben = ((await ask(#"{"action":"voices"}"#) as! [String: Any])["voices"] as! [[String: Any]])[0]
+    #expect(ben["meetings"] as? Int == 1)
+    #expect((ben["seconds"] as! Double) >= VoiceBook.enough)
     #expect(await known("two") == 0)
     // The transcript is deleted, so nobody can be named from it any longer. Ben stays.
     _ = await ask(#"{"action":"forgetMeeting","meetingId":"m1"}"#)

@@ -8,6 +8,10 @@
   final class Keyboard: Typist {
     /// Only whoever has the permission may press keys for other apps.
     static var isAllowed: Bool { CGPreflightPostEventAccess() }
+    /// Since macOS 27.3, the system asks nobody any more. Somebody has to add the app to a list, where it is not even suggested for long.
+    static var isByHand: Bool {
+      if #available(macOS 27.3, *) { true } else { false }
+    }
     static func ask() { _ = isAllowed || CGRequestPostEventAccess() }
 
     func type(_ text: String) async -> Bool {

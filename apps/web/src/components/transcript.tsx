@@ -22,7 +22,7 @@ import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Textarea } from "@/components/ui/textarea";
 import { useBringing } from "@/hooks/use-add-transcript";
-import { useAttendees } from "@/hooks/use-attendees";
+import { type Participant, useAttendees } from "@/hooks/use-attendees";
 import { useLiveOf } from "@/hooks/use-recorder";
 import { type UtteranceChange, useTranscript } from "@/hooks/use-transcript";
 import { pointOutFar, waitFor } from "@/lib/blocks";
@@ -31,6 +31,7 @@ import { dayOfMeeting } from "@/lib/meetings";
 import { endOf } from "@/lib/recorded";
 import { CreateDialog } from "./create-record";
 import { LiveTranscript, TranscriptToCome } from "./live-transcript";
+import { ParticipantFace } from "./participant-face";
 import { RecordMore } from "./recording";
 import { SpeakerPicker } from "./speaker-picker";
 import { AddToTranscript, TranscriptDrop } from "./transcript-drop";
@@ -71,7 +72,7 @@ export function Transcript({ meeting, at, asked }: TranscriptProps) {
       if (!found.has(each.speaker)) found.set(each.speaker, each);
     return [...found.values()];
   }, [utterances]);
-  const names = useMemo(() => new Map(attendees.map(({ id, name }) => [id, name])), [attendees]);
+  const known = useMemo(() => new Map(attendees.map((each) => [each.id, each])), [attendees]);
 
   if (!utterances) return null;
   const goesOn = live && <LiveTranscript meetingId={meeting.id} shift={endOf(utterances)} />;
@@ -129,8 +130,8 @@ export function Transcript({ meeting, at, asked }: TranscriptProps) {
             key={speaker}
             meetingId={meeting.id}
             speaker={speaker}
-            name={names.get(attendeeId ?? "") ?? (speaker || t("Unknown"))}
-            attendeeId={names.has(attendeeId ?? "") ? (attendeeId ?? undefined) : undefined}
+            name={known.get(attendeeId ?? "")?.name ?? (speaker || t("Unknown"))}
+            attendeeId={known.has(attendeeId ?? "") ? (attendeeId ?? undefined) : undefined}
             attendees={attendees}
             onChange={(changes) => changeSpeaker(speaker, changes)}
           />
@@ -141,7 +142,8 @@ export function Transcript({ meeting, at, asked }: TranscriptProps) {
           <Line
             key={each.id}
             utterance={each}
-            name={names.get(each.attendeeId ?? "") ?? (each.speaker || t("Unknown"))}
+            who={known.get(each.attendeeId ?? "")}
+            name={known.get(each.attendeeId ?? "")?.name ?? (each.speaker || t("Unknown"))}
             isNext={!words && index > 0 && isSameSpeaker(shown[index - 1], each)}
             onGo={words ? goTo : undefined}
             onChange={change}
@@ -209,6 +211,8 @@ function lineAt(list: HTMLElement | null, seconds: number) {
 
 interface LineProps {
   utterance: Utterance;
+  /** If somebody has said so. */
+  who: Participant | undefined;
   name: string;
   /** Whether the same person simply goes on. */
   isNext: boolean;
@@ -220,7 +224,7 @@ interface LineProps {
 }
 
 const Line = memo(function Line(props: LineProps) {
-  const { utterance, name, isNext, onGo, onChange, onQuote, onEditing } = props;
+  const { utterance, who, name, isNext, onGo, onChange, onQuote, onEditing } = props;
   const { id, at, text } = utterance;
   const [draft, setDraft] = useState<string>();
   const time = at !== null && describeTime(at);
@@ -248,7 +252,12 @@ const Line = memo(function Line(props: LineProps) {
         )}
       </span>
       <div className="flex min-w-0 flex-col">
-        {!isNext && <span className="font-medium">{name}</span>}
+        {!isNext && (
+          <span className="flex items-center gap-1.5 font-medium">
+            {who && <ParticipantFace who={who} />}
+            {name}
+          </span>
+        )}
         {draft === undefined ? (
           <div className="flex items-start gap-2">
             <p className="wrap-anywhere min-w-0 flex-1 whitespace-pre-wrap leading-5">{text}</p>

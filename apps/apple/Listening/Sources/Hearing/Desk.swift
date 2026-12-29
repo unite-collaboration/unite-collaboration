@@ -74,11 +74,14 @@ public enum ModelState: Codable, Equatable, Sendable {
     public var hotkey: Hotkey
     /// Whether it may type into other apps. Otherwise the text is in the clipboard.
     public var isAllowed: Bool
+    /// The system does not ask, and somebody has to add the app to its list.
+    public var isByHand: Bool
 
-    public init(isOn: Bool, hotkey: Hotkey, isAllowed: Bool) {
+    public init(isOn: Bool, hotkey: Hotkey, isAllowed: Bool, isByHand: Bool = false) {
       self.isOn = isOn
       self.hotkey = hotkey
       self.isAllowed = isAllowed
+      self.isByHand = isByHand
     }
   }
 
@@ -110,6 +113,8 @@ public enum ModelState: Codable, Equatable, Sendable {
     struct Voice: Encodable {
       var person: Person
       var lastHeard: Date
+      var seconds: Double
+      var meetings: Int
     }
     var isOn: Bool
     var voices: [Voice]
@@ -253,7 +258,7 @@ public enum ModelState: Codable, Equatable, Sendable {
       return Self.json(
         Known(
           isOn: book.isOn,
-          voices: book.known.map { .init(person: $0.person, lastHeard: $0.lastHeard) }
+          voices: book.known.map { .init(person: $0.person, lastHeard: $0.lastHeard, seconds: $0.seconds, meetings: $0.meetings) }
             .sorted { $0.person.name.localizedStandardCompare($1.person.name) == .orderedAscending }))
     case "recognize":
       guard let isOn = request.isOn else { return nil }

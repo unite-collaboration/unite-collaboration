@@ -8,6 +8,7 @@ export interface Participant {
   /** Of the attendee, not of the person. */
   id: string;
   name: string;
+  actorId: string | null;
   contactId: string | null;
   companyId: string | null;
 }
@@ -30,7 +31,13 @@ export function useAttendees(meetingId: string): Participant[] {
           : (contact?.data.name ?? data.name);
         if (!name) return [];
         return [
-          { id, name, contactId: data.contactId, companyId: contact?.data.companyId ?? null },
+          {
+            id,
+            name,
+            actorId: actor?.id ?? null,
+            contactId: data.contactId,
+            companyId: contact?.data.companyId ?? null,
+          },
         ];
       }),
     [client, actors, contacts, attendees, meetingId],

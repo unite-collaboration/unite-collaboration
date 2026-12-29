@@ -41,7 +41,7 @@ export interface RecorderState {
   done: { id: string; meetingId: string }[];
   problem?: RecorderProblem;
   /** Only on a Mac. */
-  dictation?: { isOn: boolean; hotkey: Hotkey; isAllowed: boolean };
+  dictation?: { isOn: boolean; hotkey: Hotkey; isAllowed: boolean; isByHand?: boolean };
   /** An older app has none of them: `live` writes along, `files` takes recordings from elsewhere. */
   skills?: ("live" | "files")[];
 }
@@ -89,7 +89,7 @@ export interface Recorded {
 
 export interface KnownVoices {
   isOn: boolean;
-  voices: { person: VoicePerson; lastHeard: number }[];
+  voices: { person: VoicePerson; lastHeard: number; seconds?: number; meetings?: number }[];
 }
 
 /** What a page can ask the app for, see `Desk.swift`. */
