@@ -527,12 +527,16 @@ final class FlowTests: XCTestCase {
 
   /// What an element is called: on a Mac, much of a page has a title instead of a label, and words have a value.
   private func named(_ name: String, _ how: String = "==") -> NSPredicate {
-    // The value of a heading is a number, in which nothing can be looked for.
-    let words = NSPredicate(format: "SELF \(how) %@", name)
-    return NSPredicate { element, _ in
-      guard let element = element as? XCUIElementAttributes else { return false }
-      return [element.label, element.title, element.value as? String ?? ""].contains { words.evaluate(with: $0) }
-    }
+    #if os(macOS)
+      // The value of a heading is a number there, in which nothing can be looked for.
+      let words = NSPredicate(format: "SELF \(how) %@", name)
+      return NSPredicate { element, _ in
+        guard let element = element as? XCUIElementAttributes else { return false }
+        return [element.label, element.title, element.value as? String ?? ""].contains { words.evaluate(with: $0) }
+      }
+    #else
+      return NSPredicate(format: "label \(how) %@ OR title \(how) %@ OR value \(how) %@", name, name, name)
+    #endif
   }
 
   /// The system speaks the language of the device, whatever the app speaks.
