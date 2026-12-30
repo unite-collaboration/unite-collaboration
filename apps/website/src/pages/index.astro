@@ -1,5 +1,15 @@
 ---
-import { ArrowRightIcon } from "lucide-react";
+import {
+  ArrowRightIcon,
+  BellIcon,
+  CalendarClockIcon,
+  LayersIcon,
+  MicIcon,
+  PlayIcon,
+  ShareIcon,
+  UsersIcon,
+  ZapIcon,
+} from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import About from "../components/About.astro";
 import AppWindow from "../components/AppWindow.astro";
@@ -7,6 +17,7 @@ import Beams from "../components/Beams.astro";
 import Cell from "../components/Cell.astro";
 import CompareTable from "../components/CompareTable.astro";
 import Devices from "../components/Devices.astro";
+import Face from "../components/Face.astro";
 import Faq from "../components/Faq.astro";
 import Filling from "../components/Filling.astro";
 import Final from "../components/Final.astro";
@@ -14,10 +25,11 @@ import Gallery from "../components/Gallery.astro";
 import Grid from "../components/Grid.astro";
 import Note from "../components/Note.astro";
 import Dictation from "../components/native/Dictation.astro";
+import LockScreen from "../components/native/LockScreen.astro";
+import MenuBar from "../components/native/MenuBar.astro";
 import Widget from "../components/native/Widget.astro";
 import Piece from "../components/Piece.astro";
 import Row from "../components/Row.astro";
-import Selected from "../components/Selected.astro";
 import Shot from "../components/Shot.astro";
 import Story from "../components/story/Story.astro";
 import Title from "../components/Title.astro";
@@ -55,11 +67,58 @@ const before = [
     page: "agents/connect/",
   },
 ];
+
+/** What starts an automation, with the names it has in the app. */
+const triggers = [
+  {
+    Icon: PlayIcon,
+    title: "Manual",
+    text: "A button below the title of every task, meeting or proposal it is for.",
+  },
+  {
+    Icon: CalendarClockIcon,
+    title: "Schedule",
+    text: "Every Monday at eight, look for new bills.",
+  },
+  {
+    Icon: ZapIcon,
+    title: "Record created, status changed",
+    text: "Drop in a file, and it is read and put where it belongs.",
+  },
+  {
+    Icon: UsersIcon,
+    title: "Before and after a meeting",
+    text: "The agenda is there an hour before, and the result right after.",
+  },
+];
+
+const native = [
+  {
+    Icon: ShareIcon,
+    title: "Files from every app",
+    text: "Share them from Mail or Photos, or drop them onto the icon in the Dock.",
+  },
+  {
+    Icon: BellIcon,
+    title: "Answer right there",
+    text: "Reply to a notification or tick it off, without opening unite.",
+  },
+  {
+    Icon: MicIcon,
+    title: "Siri and Shortcuts",
+    text: "A new task, a recording or the search, by voice or with a key.",
+  },
+  {
+    Icon: LayersIcon,
+    title: "Several accounts",
+    text: "Your studio and your club, each on its own server, in one app.",
+  },
+];
 ---
 
 <Layout
   title="unite – the open source workspace for people and agents"
-  description="Tasks, documents, meetings, customers and money in one open source app. Native on iPhone, iPad and Mac, complete offline, on your own server."
+  description="Tasks, documents, meetings, customers and money in one open source app, with Claude as a colleague. Native on Mac, iPhone and iPad, complete offline."
   questions={questions}
   checked={CHECKED}
 >
@@ -70,14 +129,12 @@ const before = [
         <h1
           class="max-w-4xl text-balance font-display font-semibold text-4xl leading-tight tracking-tight sm:text-7xl sm:leading-[1.1]"
         >
-          One workspace for <Selected tone="rose" by="Mia">people</Selected> and <Selected
-            tone="violet"
-            by="Claude">agents</Selected
-          >
+          One workspace for <span class="whitespace-nowrap"><Face who="you" isSeat class="mr-[0.3em] ml-[0.24em] align-[-0.14em] text-[0.86em]" />people</span> and
+          <span class="whitespace-nowrap"><Face who="claude" isSeat class="mr-[0.3em] ml-[0.24em] align-[-0.14em] text-[0.86em]" />agents</span>
         </h1>
         <p class="max-w-2xl text-pretty text-lg text-muted-foreground sm:text-xl">
-          Tasks, documents, meetings, customers and money in one app. Native on iPhone, iPad and Mac, complete offline, and
-          entirely open source.
+          Tasks, documents, meetings, customers and money in one app, and your Claude does its share in there. Native on Mac,
+          iPhone and iPad, complete offline, and entirely open source.
         </p>
         <div class="flex flex-wrap justify-center gap-3">
           <a href={demo()} class={buttonVariants({ size: "lg" })}>
@@ -107,6 +164,137 @@ const before = [
     </div>
   </div>
 
+  <Row id="story" tone="violet">
+    <div class="wash flex flex-col items-center gap-6 px-5 py-24 text-center sm:py-36">
+      <h2 class="max-w-4xl text-balance font-display font-semibold text-4xl tracking-tight sm:text-7xl">
+        One job, <span class="in-colour">the two of you</span>
+      </h2>
+      <p class="max-w-xl text-pretty text-lg text-muted-foreground">
+        You are Robin and run a small design studio. The orange one is your Claude. Scroll, and watch how a talk with a
+        customer turns into money in the bank.
+      </p>
+      <a href="#automations" class="text-muted-foreground text-sm underline underline-offset-4 hover:text-foreground">Skip the story</a>
+    </div>
+  </Row>
+  <Story />
+  <Row tone="emerald">
+    <div class="wash flex flex-col items-center gap-8 px-5 py-28 text-center sm:py-44">
+      <p class="max-w-4xl text-balance font-display font-semibold text-4xl leading-tight tracking-tight sm:text-7xl sm:leading-[1.1]">
+        Less typing for <span class="whitespace-nowrap"><Face who="you" isSeat class="mr-[0.3em] ml-[0.24em] align-[-0.14em] text-[0.86em]" />you</span>, more to do for
+        <span class="whitespace-nowrap"><Face who="claude" isSeat class="mr-[0.3em] ml-[0.24em] align-[-0.14em] text-[0.86em]" />Claude</span>
+      </p>
+      <p class="max-w-xl text-pretty text-lg text-muted-foreground">
+        Nobody copied anything from one tool to another. Claude works with your rights and on your own plan, and everything in
+        unite also works without it.
+      </p>
+      <div class="flex flex-wrap justify-center gap-3">
+        <a href={demo("/tasks?who=all")} class={buttonVariants({ size: "lg" })}>
+          Try the demo
+          <ArrowRightIcon data-icon="inline-end" />
+        </a>
+        <a href={`${docs}agents/connect/`} class={buttonVariants({ size: "lg", variant: "outline" })}>Connect your Claude</a>
+      </div>
+    </div>
+  </Row>
+
+  <Row id="automations" tone="rose">
+    <Grid>
+      <Cell class="lg:col-span-8"><Title label="Automations">Write it down once. Claude does it every time.</Title></Cell>
+      <Cell pattern="arcs" class="lg:col-span-4" />
+      {
+        triggers.map(({ Icon, title, text }) => (
+          <Cell class="lg:col-span-3">
+            <div class="flex h-full flex-col gap-3 p-5 sm:p-6">
+              <Icon aria-hidden="true" className="size-6 text-(--tone)" />
+              <h3 class="font-display font-semibold text-lg tracking-tight">{title}</h3>
+              <p class="text-pretty text-muted-foreground">{text}</p>
+            </div>
+          </Cell>
+        ))
+      }
+      <Cell class="lg:col-span-8">
+        <Piece piece="automation" label="An automation that waits for an answer" class="h-[34rem]" />
+      </Cell>
+      <Cell class="flex flex-col justify-center lg:col-span-4">
+        <Note title="In your own words">
+          No blocks to connect and no rules to click together. You write as you would write to a colleague.
+        </Note>
+        <Note title="One thing leads to the next">
+          If Claude makes a project, your automation for new projects starts. Nothing goes round in circles, and one click
+          stops a run.
+        </Note>
+        <Note title="Try it here">Press Start. The answer is prepared, in the app it is real.</Note>
+      </Cell>
+    </Grid>
+  </Row>
+
+  <Row id="apps" tone="violet">
+    <Title label="Apps">At home on your Mac and your iPhone</Title>
+    <div class="border-t"><Devices /></div>
+    <div class="border-t">
+      <Grid>
+        <Cell class="lg:col-span-7">
+          <Note title="Around the camera of your Mac">
+            While unite listens, it says so, in every app. Point at it to pause or to end.
+          </Note>
+          <div data-watch class="wash flex h-[27rem] items-end overflow-clip border-t px-4 pt-14 sm:px-10">
+            <MenuBar title="Next season, first talk" class="h-full w-full">
+              <div class="window mx-6 mt-36 max-sm:mx-3 max-sm:w-[165%]"><Shot name="mac-meeting" alt="" sizes="45rem" /></div>
+            </MenuBar>
+          </div>
+        </Cell>
+        <Cell class="lg:col-span-5">
+          <Note title="On the lock screen">Start, pause and end a recording without unlocking the iPhone.</Note>
+          <div class="wash flex h-[27rem] items-end justify-center overflow-clip border-t">
+            <LockScreen title="Next season, first talk" class="w-72 max-w-[82%] -translate-y-[9%]" />
+          </div>
+        </Cell>
+        <Cell class="lg:col-span-5">
+          <Note title="One press to record">On the home screen, in the control center and on the action button.</Note>
+          <div class="wash flex h-[25rem] items-center justify-center overflow-clip border-t">
+            <Widget class="drifts w-56 shadow-2xl" />
+          </div>
+        </Cell>
+        <Cell class="lg:col-span-7">
+          <Note title="Speak instead of typing, in every app">
+            Press ⌃⌥D on a Mac and talk. The words appear where your cursor is.
+          </Note>
+          <div data-watch class="wash flex h-[25rem] items-end overflow-clip border-t"><Dictation /></div>
+        </Cell>
+        {
+          native.map(({ Icon, title, text }) => (
+            <Cell class="lg:col-span-3">
+              <div class="flex h-full flex-col gap-3 p-5 sm:p-6">
+                <Icon aria-hidden="true" className="size-6 text-(--tone)" />
+                <h3 class="font-display font-semibold text-lg tracking-tight">{title}</h3>
+                <p class="text-pretty text-muted-foreground">{text}</p>
+              </div>
+            </Cell>
+          ))
+        }
+        <Cell class="flex flex-wrap items-center justify-between gap-6 p-5 sm:p-8 lg:col-span-12">
+          <p class="max-w-xl text-pretty text-muted-foreground">
+            Not in the App Store yet: until then, you build the app yourself, with Xcode. On Windows and Android, unite runs in the
+            browser.
+          </p>
+          <a href={to("/features/apps/")} class={buttonVariants({ size: "lg", variant: "outline" })}>
+            Everything about the apps
+            <ArrowRightIcon data-icon="inline-end" />
+          </a>
+        </Cell>
+      </Grid>
+    </div>
+  </Row>
+
+  <Row id="one" tone="rose">
+    <div class="pt-16 text-center sm:pt-24">
+      <h2 class="mx-auto max-w-3xl text-balance px-5 font-display font-semibold text-4xl tracking-tight sm:text-6xl">
+        Fifty small things. <span class="in-colour">One app.</span>
+      </h2>
+      <Filling />
+    </div>
+  </Row>
+
   <Row id="why" tone="violet">
     <Grid>
       <Cell class="lg:col-span-7"><Title label="Why">We knew everything twice</Title></Cell>
@@ -130,121 +318,6 @@ const before = [
     </Grid>
   </Row>
 
-  <Row id="one" tone="rose">
-    <div class="pt-16 text-center sm:pt-24">
-      <h2 class="mx-auto max-w-3xl text-balance px-5 font-display font-semibold text-4xl tracking-tight sm:text-6xl">
-        Fifty small things. <span class="in-colour">One app.</span>
-      </h2>
-      <Filling />
-    </div>
-  </Row>
-
-  <Row id="meetings" tone="violet">
-    <Title label="Meetings">Talk. The rest is written down.</Title>
-    <div class="border-t"><Story /></div>
-  </Row>
-
-  <Row id="native" tone="violet">
-    <Grid>
-      <Cell class="lg:col-span-7">
-        <Note title="Speak instead of typing, in every app">
-          Press ⌃⌥D on a Mac and talk. The words appear where your cursor is.
-        </Note>
-        <div data-watch class="wash flex h-[25rem] items-end overflow-clip border-t"><Dictation /></div>
-      </Cell>
-      <Cell class="flex flex-col lg:col-span-5">
-        <Note title="One press to record">On the home screen, the lock screen and the action button.</Note>
-        <div class="wash mt-auto flex h-[25rem] items-center justify-center overflow-clip border-t">
-          <Widget class="drifts w-56 shadow-2xl" />
-        </div>
-      </Cell>
-    </Grid>
-  </Row>
-
-  <Row id="work" tone="rose">
-    <Grid>
-      <Cell pattern="dots" class="lg:col-span-3" />
-      <Cell class="lg:col-span-9"><Title label="Work">Work with people and agents alike</Title></Cell>
-      <Cell class="lg:col-span-8">
-        <Piece piece="comments" label="Comments on a task" class="h-[26rem]" />
-      </Cell>
-      <Cell class="flex flex-col justify-end lg:col-span-4">
-        <Note title="Just write @claude">
-          It answers in the thread, with your rights and on your plan. Here the answer is prepared, in the
-          app it is real.
-        </Note>
-      </Cell>
-      <Cell class="lg:col-span-12">
-        <Piece piece="projects" label="Overview of projects" class="h-[30rem] sm:px-4 sm:py-3" />
-      </Cell>
-    </Grid>
-  </Row>
-
-  <Row id="about" tone="emerald"><About /></Row>
-
-  <Row id="documents" tone="amber">
-    <Grid>
-      <Cell class="lg:col-span-5">
-        <div class="flex h-full flex-col justify-center">
-          <Title label="Documents">Write it once, together</Title>
-          <Note title="Everything can be mentioned">
-            A task, a customer, a meeting: in the middle of a sentence, always with its latest state.
-          </Note>
-        </div>
-      </Cell>
-      <Cell class="lg:col-span-7">
-        <div class="wash h-full min-h-[26rem] overflow-clip pt-12 pl-8 sm:min-h-[40rem] sm:pt-20 sm:pl-14">
-          <div class="window tilts w-[64rem]">
-            <Shot name="mac-document" alt="A document with a callout, a checklist and links to a customer" sizes="64rem" />
-          </div>
-        </div>
-      </Cell>
-    </Grid>
-  </Row>
-
-  <Row id="customers" tone="amber">
-    <Grid>
-      <Cell class="lg:col-span-7">
-        <Title label="Customers">From the first talk to the signed offer</Title>
-      </Cell>
-      <Cell class="relative flex items-end p-5 sm:p-8 lg:col-span-5">
-        <div aria-hidden="true" class="dots absolute inset-x-0 top-0 h-1/2 max-lg:hidden"></div>
-        <Piece piece="worth" label="What the open deals are worth" class="relative h-28 w-full sm:h-32" />
-      </Cell>
-      <Cell class="lg:col-span-12">
-        <Piece piece="pipeline" label="Pipeline of opportunities" class="h-[27rem] sm:px-4 sm:py-3" />
-      </Cell>
-      <Cell class="flex flex-col lg:col-span-4">
-        <Note title="The offer adds itself up">
-          Change a quantity or the order, and the total follows. The PDF is always ready.
-        </Note>
-        <div aria-hidden="true" class="hatched min-h-24 flex-1 border-t max-lg:hidden"></div>
-      </Cell>
-      <Cell class="lg:col-span-8">
-        <Piece piece="proposal" label="Line items of a proposal" class="h-[27rem]" />
-      </Cell>
-    </Grid>
-  </Row>
-
-  <Row id="finance" tone="emerald">
-    <Grid>
-      <Cell class="lg:col-span-8">
-        <Title label="Finance">Know whether the money is enough</Title>
-      </Cell>
-      <Cell pattern="lines" class="lg:col-span-4" />
-      <Cell class="flex flex-col lg:col-span-7">
-        <Piece piece="coverage" label="Income next to expenses" class="min-h-[21rem]" />
-        <Piece piece="months" label="Income and expenses of each month" class="min-h-[18rem]" />
-      </Cell>
-      <Cell class="flex flex-col lg:col-span-5">
-        <Note title="From the invoice to the money">
-          Mark one as paid, and watch the bar and the month.
-        </Note>
-        <Piece piece="income" label="Income that is outstanding" class="mt-auto h-[24rem]" />
-      </Cell>
-    </Grid>
-  </Row>
-
   <Row id="offline" tone="emerald">
     <Grid>
       <Cell class="lg:col-span-7"><Title label="Offline">Cut the connection. Go on.</Title></Cell>
@@ -259,15 +332,12 @@ const before = [
     </Grid>
   </Row>
 
-  <Row id="devices" tone="violet">
-    <Title label="Apps">On every device, always the same</Title>
-    <div class="border-t"><Devices /></div>
-  </Row>
-
   <Row id="more" tone="rose">
     <Title label="And there is more">Look around</Title>
     <div class="border-t"><Gallery /></div>
   </Row>
+
+  <Row id="about" tone="emerald"><About /></Row>
 
   <Row id="compare" tone="amber">
     <Title label="Compare">How it compares, honestly</Title>
