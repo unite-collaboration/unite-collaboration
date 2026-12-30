@@ -2,6 +2,7 @@ import { type ComponentType, lazy, Suspense, useEffect, useState } from "react";
 
 /** The parts of the app on this website. Each is loaded when somebody gets near it. */
 const pieces = {
+  automation: lazy(() => import("./pieces/automation")),
   comments: lazy(() => import("./pieces/comments")),
   coverage: lazy(() =>
     import("./pieces/finances").then(({ CoveragePiece }) => ({ default: CoveragePiece })),

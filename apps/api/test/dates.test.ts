@@ -58,6 +58,7 @@ it("keeps the dates of every type, when creating and when changing", async () =>
     transcript: { meetingId: meeting.id },
     idea: { title: "A" },
     feedback: { statement: "A" },
+    automation: { title: "A", markdown: "Some text" },
     project: { name: "A" },
     task: { title: "A" },
     document: { title: "A", markdown: "Some text" },
@@ -76,7 +77,7 @@ it("keeps the dates of every type, when creating and when changing", async () =>
     comment: { targetId: company.id, body: "A" },
   };
   const missing = entityTypes.filter((type) => !(type in fields));
-  expect(missing.toSorted()).toEqual(["notification", "settings", "view"]);
+  expect(missing.toSorted()).toEqual(["notification", "run", "settings", "view"]);
 
   for (const [type, data] of Object.entries(fields)) {
     const made = await call(`create_${type}`, { ...data, createdAt, updatedAt: "2022-05-01" });
@@ -185,7 +186,7 @@ it("offers the dates in every tool that writes records", async () => {
   const writing = tools.filter(({ name }) =>
     /^(create|update)_(?!many|member|download)/.test(name),
   );
-  expect(writing.length).toBeGreaterThan(2 * (Object.keys(entityDefinitions).length - 3));
+  expect(writing.length).toBeGreaterThan(2 * (Object.keys(entityDefinitions).length - 4));
   for (const { name, inputSchema } of writing) {
     expect(Object.keys(inputSchema.properties ?? {}), name).toEqual(
       expect.arrayContaining(["createdAt", "updatedAt"]),

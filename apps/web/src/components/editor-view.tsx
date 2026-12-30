@@ -105,6 +105,8 @@ interface EditorViewProps {
   known?: readonly KnownFile[];
   /** To move blocks around. There has to be room on the left. */
   hasHandles?: boolean;
+  /** Everybody can read it, and this person cannot change it. */
+  isReadOnly?: boolean;
   /** For a whole block of any kind, from the menu at its handle. */
   onComment?: (blockId: string) => void;
   /** Further buttons for what is selected. */
@@ -118,6 +120,7 @@ export function EditorView({
   onFile,
   known = [],
   hasHandles = true,
+  isReadOnly = false,
   onComment,
   tools,
   children,
@@ -174,6 +177,7 @@ export function EditorView({
   return (
     <BlockNoteView
       editor={editor}
+      editable={!isReadOnly}
       theme={useIsDark() ? "dark" : "light"}
       aria-label={t("Text")}
       shadCNComponents={editorParts}
@@ -208,7 +212,7 @@ export function EditorView({
       <Parts value={{ editor, onFile, onComment, tools }}>
         <FormattingToolbarController formattingToolbar={Tools} />
         <FilePanelController filePanel={ChooseFile} />
-        {hasHandles && (
+        {hasHandles && !isReadOnly && (
           <SideMenuController sideMenu={Handles} floatingUIOptions={besideFirstLine} />
         )}
       </Parts>

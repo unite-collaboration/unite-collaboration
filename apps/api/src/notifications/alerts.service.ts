@@ -41,11 +41,13 @@ const phrases: Record<Language, Record<Reason, (name: string) => string>> = {
     mentioned: (name) => `${name} mentioned you`,
     assigned: (name) => `${name} assigned you`,
     commented: (name) => `${name} commented`,
+    failed: () => "An automation did not finish",
   },
   de: {
     mentioned: (name) => `${name} hat dich erwähnt`,
     assigned: (name) => `${name} hat dir etwas zugewiesen`,
     commented: (name) => `${name} hat kommentiert`,
+    failed: () => "Eine Automatisierung ist nicht fertig geworden",
   },
 };
 const words = {

@@ -53,7 +53,7 @@ unter den Knöpfen des Fensters, als Liste mit Namen, als Kacheln oder mit einem
 | Gruppe         | Orte                                          | Frage dahinter                       |
 | -------------- | --------------------------------------------- | ------------------------------------ |
 | (oben)         | Today, Inbox, Messages                        | Was betrifft mich?                   |
-| **Work**       | Tasks, Projects, Goals, Meetings              | Woran arbeiten wir?                  |
+| **Work**       | Tasks, Projects, Goals, Meetings, Automations | Woran arbeiten wir?                  |
 | **Knowledge**  | Documents, Files, Ideas, Feedback             | Was wissen wir?                      |
 | **Customers**  | Companies, Contacts, Opportunities, Proposals | Für wen, und was kommt als Nächstes? |
 | **Finance**    | Overview, Income, Expenses                    | Reicht, was hereinkommt?             |
@@ -96,6 +96,10 @@ Im eigenen Menü sind das Konto, die Settings, der Trash und das Abmelden.
 - **Projects:** Karten mit Fortschritt, Firma, Termin und Person, daneben die Tabelle. Ein Projekt wechselt seinen Status selten,
   deshalb kein Board. Gezeigt werden geplante und aktive, die übrigen sind einen Klick weiter.
 - **Goals:** dieselben Karten wie Projekte, dazu der Stand in eigenen Worten. Keine Tabelle: Es sind wenige.
+- **Automations:** eine Tabelle: Titel, wann, was zuletzt herauskam, und ein Knopf „Starten“. Ist noch keine da, stehen dort fertige zum Übernehmen. Auf der Seite einer Automatisierung steht
+  zuerst, was Claude zuletzt gesagt hat, dann die Anweisung, dann alles Frühere. Will Claude etwas wissen, legt es eine Aufgabe an, verbunden mit der Automatisierung, und macht weiter,
+  sobald sie erledigt ist: So gibt es nur einen Ort für alles, was man zu tun hat. Vorschläge sind darin Häkchen, alle gesetzt: Die meisten stimmen, und wer einen nicht will, nimmt es weg. Jede Automatisierung kann für eine Art von Eintrag sein. Dann steht sie dort als Knopf unter dem Titel, mit ihrem eigenen Namen, und die Antwort am selben Ort: Feste Knöpfe wie „Nachbereiten“ nur am Meeting waren zu eng. Ausgelöst wird sie mit einem Klick, zu festen Zeiten, um Meetings herum, oder wenn man selbst etwas anlegt oder in einen Status bringt. Was Claude tut, löst nur dort etwas aus, wo jemand das eingeschaltet hat, und nie im Kreis. Die Verbindung „mit deinem Claude“ steht nirgends
+  als Hinweis, solange sie funktioniert: nur wenn sie fehlt, dann deutlich.
 - **Opportunities und Proposals:** Board nach Phase oder Status (am Telefon beginnt es bei der ersten Spalte, in der etwas ist), mit der Summe je Spalte, wo es um
   Geld geht. Daneben dieselbe Tabelle wie überall.
 - **Listen** ohne Board zeigen zuerst, was offen ist; Erledigtes ist ein Reiter weiter. In der
@@ -110,7 +114,7 @@ Im eigenen Menü sind das Konto, die Settings, der Trash und das Abmelden.
 - **Ideas** stehen nach der Zahl der verschiedenen Unternehmen, die dahinterstehen.
 - **Income und Expenses:** je eine Liste nach Fälligkeit, Überfälliges zuerst, jede Gruppe mit Summe. Einmaliges und Regelmäßiges unterscheidet ein Reiter, kein
   Menüpunkt. Bei den Ausgaben zeigt „Prognose“, womit gerechnet wird, zuerst wofür die Rechnung fehlt. Rechnungen stehen bei den Einnahmen. Bankexport und Belege gehen von hier als Aufgabe an den eigenen Claude.
-- **Files** erkennt man am Bild, deshalb eine Galerie.
+- **Files** erkennt man am Bild, deshalb eine Galerie. Eine Datei kann man überall in unite fallen lassen, auch auf das Symbol der App: Claude findet heraus, wohin sie gehört.
 - **Tabellen am Telefon:** werden zu Listen. Oben Titel und Betrag, darunter, was ausgefüllt ist. Sortiert und gefiltert wird
   dort hinter einem Knopf.
 - **Overview (Finance):** zuerst ein Satz, der die Frage beantwortet („Fixe Einnahmen decken 73 % der Ausgaben“), darunter Einnahmen als Balken in drei

@@ -82,6 +82,16 @@
         }
       }
     },
+    "Automations": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisierungen"
+          }
+        }
+      }
+    },
     "Back": {
       "localizations": {
         "de": {
@@ -368,6 +378,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mehr zu %@"
+          }
+        }
+      }
+    },
+    "New automation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Automatisierung"
           }
         }
       }

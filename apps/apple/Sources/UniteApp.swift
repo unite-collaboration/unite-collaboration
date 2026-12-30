@@ -11,6 +11,7 @@ struct UniteApp: App {
 
   init() {
     Session.forgetFiles()
+    Files.forgetAll()
     #if DEBUG
       if CommandLine.arguments.contains("--without-accounts") { AccountStore.reset() }
     #endif

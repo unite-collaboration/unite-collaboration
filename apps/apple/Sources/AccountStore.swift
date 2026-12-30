@@ -136,6 +136,16 @@ final class AccountStore {
     session(of: account).open(link.page)
   }
 
+  /// From outside of the app: a link, or a file somebody has dropped onto its icon or shared with it.
+  func open(_ url: URL) {
+    if !url.isFileURL { return DeepLink(url).map(open) ?? () }
+    // Without an account there is nowhere to put it.
+    guard let account = current else { return isChoosing = true }
+    isChoosing = false
+    let session = session(of: account)
+    Task { await session.give(url) }
+  }
+
   /// After a click on a notification.
   func open(_ page: String, in id: UUID) {
     guard let account = accounts.first(where: { $0.id == id }) else { return }

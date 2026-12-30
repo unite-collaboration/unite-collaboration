@@ -552,6 +552,17 @@
   .bn-inline-content {
   color: var(--muted-foreground);
 }
+/* What Claude would do: a tick means yes here, and what somebody does not want is struck out. */
+[data-proposals] .bn-container .bn-editor [data-content-type="checkListItem"] {
+  &[data-checked="true"] .bn-inline-content {
+    color: inherit;
+    text-decoration: none;
+  }
+  &:not([data-checked="true"]) .bn-inline-content {
+    color: var(--muted-foreground);
+    text-decoration: line-through;
+  }
+}
 /* A record that is mentioned, looking like its badge. The icon comes from `RecordLinkStyle`. */
 .bn-container .bn-editor a[href^="/"]:not([href^="/api/"]) {
   display: inline-flex;

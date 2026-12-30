@@ -22,7 +22,7 @@ export async function noteMention(
   data: EntityData,
 ) {
   if (!("body" in data) || !callsAgent(data.body)) return;
-  const agentId = await findConnected(tx, authorId, eq(agent.ownerId, authorId));
+  const agentId = await findAgentOf(tx, authorId);
   // Editing the comment is not another call.
   if (agentId) await request(tx, authorId, commentId, agentId);
 }
@@ -91,6 +91,10 @@ export async function noteAssignment(
   const agentId = await findConnected(tx, authorId, eq(agent.id, assigneeId));
   if (agentId) await request(tx, authorId, taskId, agentId);
 }
+
+/** The agent of a person, if it can be called. */
+export const findAgentOf = (tx: Transaction, personId: string) =>
+  findConnected(tx, personId, eq(agent.ownerId, personId));
 
 /** Only people can call agents: two agents could otherwise keep each other busy for ever. */
 async function findConnected(tx: Transaction, authorId: string, which: SQL) {

@@ -15,6 +15,7 @@ const lasting: ReadonlySet<EntityType> = new Set([
   "participant",
   "message",
   "comment",
+  "run",
   "transcript",
 ]);
 

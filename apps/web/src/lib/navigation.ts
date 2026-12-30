@@ -27,6 +27,7 @@ import {
   TargetIcon,
   Trash2Icon,
   UserRoundIcon,
+  ZapIcon,
 } from "lucide-react";
 import { t } from "./i18n";
 
@@ -47,6 +48,7 @@ export const places = {
   projects: { title: t("Projects"), icon: FolderIcon },
   goals: { title: t("Goals"), icon: GoalIcon },
   meetings: { title: t("Meetings"), icon: CalendarIcon },
+  automations: { title: t("Automations"), icon: ZapIcon },
   documents: { title: t("Documents"), icon: FileTextIcon },
   files: { title: t("Files"), icon: PaperclipIcon },
   companies: { title: t("Companies"), icon: BuildingIcon },
@@ -74,7 +76,7 @@ export const personal: PlaceName[] = ["today", "inbox", "messages"];
 
 /** The content, in the sidebar with its names. */
 export const navigation: { label: string; places: PlaceName[] }[] = [
-  { label: t("Work"), places: ["tasks", "projects", "goals", "meetings"] },
+  { label: t("Work"), places: ["tasks", "projects", "goals", "meetings", "automations"] },
   { label: t("Knowledge"), places: ["documents", "files", "ideas", "feedback"] },
   { label: t("Customers"), places: ["companies", "contacts", "opportunities", "proposals"] },
   { label: t("Finance"), places: ["finances", "income", "expenses"] },
@@ -127,6 +129,7 @@ export const typeIcons: Partial<Record<EntityType, LucideIcon>> = {
   feedback: MessageSquareQuoteIcon,
   transcript: AudioLinesIcon,
   meeting: CalendarIcon,
+  automation: ZapIcon,
   document: FileTextIcon,
   file: PaperclipIcon,
   company: BuildingIcon,

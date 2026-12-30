@@ -66,6 +66,12 @@ export async function startWorkspace() {
       const actor = await actors.createPerson(db, memberName);
       return { actor, token: await app.get(AccessService).open(db, actor.id) };
     },
+    /** An agent of this person that can be asked to do something. Nobody wakes it up. */
+    async addClaude({ actor }: Member) {
+      const claude = await app.get(ActorsService).createAgent("Claude", actor.id);
+      await sql.query("insert into agent_connection (agent_id) values ($1)", [claude.actor.id]);
+      return claude;
+    },
     async stop() {
       await app.close();
       await sql.end();
@@ -94,7 +100,6 @@ export const haveSettled = ({ sql }: Workspace, devices: Device[]) =>
     // There may be a lot to send, and other tests run at the same time.
   }, 40_000);
 
-/** A device whose network can fail in every way that matters, and which can crash. */
 /** Writes the text of a record, the way an editor does. */
 export async function write(client: SyncClient, type: TypeWithBody, id: string, text: string) {
   const body = await client.openBody(type, id);
@@ -105,6 +110,7 @@ export async function write(client: SyncClient, type: TypeWithBody, id: string, 
   body.close();
 }
 
+/** A device whose network can fail in every way that matters, and which can crash. */
 export class Device {
   client!: SyncClient;
   largestRequest = 0;

@@ -1,5 +1,5 @@
 import type { AgentRequest } from "@unite/contracts";
-import { BotIcon } from "lucide-react";
+import { BotIcon, HourglassIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -21,17 +21,19 @@ interface CallStatusProps {
   request: AgentRequest;
   /** Whether it is the agent of this person. Only they can look at its session, or call it again. */
   own: boolean;
+  /** Claude does one automation after the other, and is still at another one. */
+  isQueued?: boolean;
 }
 
 /** How far an agent has got with what it was asked to do. */
-export function CallStatus({ id, request, own }: CallStatusProps) {
+export function CallStatus({ id, request, own, isQueued }: CallStatusProps) {
   if (request.state === "done") return null;
   const hasFailed = request.state === "failed";
   return (
     <div role="status" className="flex flex-wrap items-center gap-2 text-muted-foreground text-xs">
       <Badge variant={hasFailed ? "destructive" : "secondary"}>
-        {hasFailed ? <BotIcon /> : <Spinner aria-hidden="true" />}
-        {states[request.state]}
+        {hasFailed ? <BotIcon /> : isQueued ? <HourglassIcon /> : <Spinner aria-hidden="true" />}
+        {isQueued ? t("Waits for its turn") : states[request.state]}
       </Badge>
       {request.problem && translate(request.problem)}
       {own && request.sessionUrl && !hasFailed && (

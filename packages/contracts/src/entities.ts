@@ -128,7 +128,37 @@ export type ContactRole = (typeof contactRoles)[number];
  * came out of `toId`, such as a task out of a meeting.
  */
 export const referenceKinds = ["related", "source", "mentioned"] as const;
-export const notificationReasons = ["mentioned", "assigned", "commented"] as const;
+/** `failed` is about an automation that did not run, or did not get to its end. */
+export const notificationReasons = ["mentioned", "assigned", "commented", "failed"] as const;
+/** When an automation is for. It also decides where in unite it is offered. */
+export const automationOccasions = [
+  "click",
+  "on_create",
+  "on_status",
+  "schedule",
+  "before_meeting",
+  "after_meeting",
+] as const;
+export type AutomationOccasion = (typeof automationOccasions)[number];
+/** What an automation can be for, and what a run can be about. */
+export const automationTypes = [
+  "task",
+  "project",
+  "document",
+  "meeting",
+  "file",
+  "company",
+  "contact",
+  "opportunity",
+  "proposal",
+  "invoice",
+  "income",
+  "expense",
+  "goal",
+  "idea",
+  "feedback",
+] as const satisfies EntityType[];
+export type AutomationType = (typeof automationTypes)[number];
 
 /** Files are named after what is in them, so the same file is stored only once. */
 export const hashSchema = z.string().regex(/^[0-9a-f]{64}$/, "Must be a SHA-256 hash in hex");
@@ -633,6 +663,84 @@ const fileFields = z.strictObject({
   mimeType: text(200),
 });
 
+/** Longer than the name of any status. */
+export const MAX_STATUS = 50;
+/** Whatever a record can reach. Which of them fit which type is in `states`. */
+const everyStatus = [
+  ...taskStatuses,
+  ...projectStatuses,
+  ...meetingStatuses,
+  ...proposalStatuses,
+  ...invoiceStatuses,
+  ...opportunityStages,
+  ...companyKinds,
+  ...goalStatuses,
+  ...ideaStatuses,
+] as const;
+export type AnyStatus = (typeof everyStatus)[number];
+/** What the Claude of a person does again and again. The instructions are its text. Only whoever made it can change it. */
+const automationFields = z.strictObject({
+  title: line,
+  occasion: z
+    .enum(automationOccasions)
+    .describe(
+      "When it is for. click: only when somebody starts it. on_create: when its person makes a new record of recordType, or adds a file without saying where it belongs. on_status: when its person moves a record of recordType to the status in reaches. schedule: at a time. before_meeting: an hour before a meeting. after_meeting: once there is a transcript.",
+    ),
+  recordType: z
+    .enum(automationTypes)
+    .nullable()
+    .describe(
+      "What it is for. Every record of this type then has a button for it. Null if it is about none in particular, always so for schedule.",
+    ),
+  reaches: z
+    .enum([...new Set(everyStatus)])
+    .nullable()
+    .describe(
+      "Only for on_status: the status, the stage or the kind of the record that sets it off",
+    ),
+  monthDay: z
+    .int()
+    .min(1)
+    .max(31)
+    .nullable()
+    .describe("Day of the month of a schedule, instead of weekdays. 31 is always the last one."),
+  weekdays: z
+    .array(z.int().min(1).max(7))
+    .max(7)
+    .overwrite((days) => [...new Set(days)].sort((a, b) => a - b))
+    .describe("Days of a schedule. 1 is Monday, 7 is Sunday."),
+  time: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Must be a time such as 08:30")
+    .describe("Time of a schedule, in Vienna"),
+  meetingType: z
+    .enum(meetingTypes)
+    .nullable()
+    .describe("Only for meetings of this type. Without one, for all."),
+  startsItself: z
+    .boolean()
+    .describe(
+      "Whether it starts without a click, for everything but click. Only people can turn it on.",
+    ),
+  afterClaude: z
+    .boolean()
+    .describe(
+      "Only for on_create and on_status: whether it also starts when the Claude of its person did that, such as in another automation. Within such a chain, each automation starts only once. Only people can turn it on.",
+    ),
+  asksFirst: z
+    .boolean()
+    .describe(
+      "Whether Claude first makes a task with what it would do, and waits until its person has finished it",
+    ),
+});
+
+/** One time an automation was started. What came of it is in `request`. */
+const runFields = z.strictObject({
+  automationId: id,
+  aboutId: id.nullable().describe("The meeting, the file or another record it is about"),
+  byItself: z.boolean().describe("Nobody has started it by hand"),
+});
+
 /**
  * Something only those who take part can see: itself, its messages and their files. That is decided when
  * something is created and never changes, see `audience` in the database.
@@ -703,6 +811,8 @@ export interface EntityDataByType {
   transcript: z.infer<typeof transcriptFields>;
   idea: z.infer<typeof ideaFields>;
   feedback: z.infer<typeof feedbackFields>;
+  automation: z.infer<typeof automationFields>;
+  run: z.infer<typeof runFields>;
   reference: z.infer<typeof referenceFields>;
   proposal: z.infer<typeof proposalFields>;
   line_item: z.infer<typeof lineItemFields>;
@@ -924,6 +1034,28 @@ export const entityDefinitions = {
       important: false,
     },
   },
+  automation: {
+    create: automationFields.partial().required({ title: true }),
+    update: automationFields.partial(),
+    defaults: {
+      occasion: "click",
+      recordType: null,
+      reaches: null,
+      afterClaude: false,
+      startsItself: false,
+      asksFirst: true,
+      weekdays: [1, 2, 3, 4, 5] as number[],
+      monthDay: null,
+      time: "08:00",
+      meetingType: null,
+    },
+  },
+  run: {
+    create: runFields.partial({ aboutId: true, byItself: true }),
+    // What came of it is in its request, and what a person says to that in a task.
+    update: runFields.pick({}),
+    defaults: { aboutId: null, byItself: false },
+  },
   reference: {
     create: referenceFields
       .partial({ kind: true, at: true })
@@ -1100,7 +1232,7 @@ export interface Entity<T extends EntityType = EntityType> {
   data: EntityDataByType[T];
   /** What the server found out about a file. */
   content?: FileContent;
-  /** Set on a comment that calls an agent, and on a task that was assigned to one. */
+  /** Set on a comment that calls an agent, on a task that was assigned to one, and on every run. */
   request?: AgentRequest;
 }
 
@@ -1131,6 +1263,12 @@ export interface AgentRequest {
   problem: string | null;
   /** Where the agent's owner can watch it work. */
   sessionUrl: string | null;
+  /** What it said to a run. Everything else is answered with a comment. */
+  answer?: string;
+  /** The task it has made for its person, because it cannot go on without them. */
+  taskId?: string;
+  /** Once that task is done, it goes on. */
+  needsYou?: boolean;
 }
 
 export interface Actor {
@@ -1205,6 +1343,7 @@ export const typesWithBody = [
   "goal",
   "idea",
   "feedback",
+  "automation",
 ] as const;
 export type TypeWithBody = (typeof typesWithBody)[number];
 export const hasBody = (type: EntityType): type is TypeWithBody =>

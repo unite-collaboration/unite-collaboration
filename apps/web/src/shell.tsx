@@ -2,6 +2,7 @@ import { type CSSProperties, useCallback, useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { AppCommands } from "@/components/app-commands";
 import { AppSidebar } from "@/components/app-sidebar";
+import { FileInbox } from "@/components/file-inbox";
 import { Following } from "@/components/following";
 import { Questions } from "@/components/questions";
 import { RecordDrawer } from "@/components/record-drawer";
@@ -96,6 +97,7 @@ function Frame() {
         <RecordDrawer />
         <Following />
         <RecordingPill />
+        <FileInbox />
         <Search
           open={search.open}
           words={search.words}

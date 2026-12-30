@@ -108,7 +108,7 @@ Feedback has its place in `at`, and further ones in `alsoAt`. A `reference` betw
 
 Two more are only for agents that [belong to a person](/docs/agents/claude/):
 
-| Tool             | Input                 | What it does                                                                 |
-| ---------------- | --------------------- | ---------------------------------------------------------------------------- |
-| `get_requests`   | none                  | Takes over comments with @claude and assigned tasks. Each is handed out once |
-| `answer_request` | `requestId`, `answer` | Finishes a request with an answer below the comment or on the task           |
+| Tool             | Input                 | What it does                                                                                                                                                                           |
+| ---------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_requests`   | none                  | Takes over comments with @claude, assigned tasks and started automations. Each is handed out once, and automations one after the other                                                 |
+| `answer_request` | `requestId`, `answer` | Finishes a request with an answer below the comment, on the task or at the automation. There, `task` asks your person: unite makes the task, and you get the run again once it is done |

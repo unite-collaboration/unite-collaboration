@@ -14,6 +14,8 @@ import { AgentsController } from "./agents/agents.controller.js";
 import { AgentsService } from "./agents/agents.service.js";
 import { GrantsService } from "./agents/grants.service.js";
 import { MetadataController, OAuthController } from "./agents/oauth.controller.js";
+import { AutomationsService } from "./automations/automations.service.js";
+import { RunDetailsService } from "./automations/run-details.service.js";
 import { CorrespondenceController } from "./correspondence/correspondence.controller.js";
 import { CorrespondenceService } from "./correspondence/correspondence.service.js";
 import { DatabaseModule } from "./database/database.module.js";
@@ -103,6 +105,8 @@ import { VoicesService } from "./voices/voices.service.js";
     SearchIndexService,
     SearchService,
     AgentsService,
+    AutomationsService,
+    RunDetailsService,
     GrantsService,
     PresenceService,
     RecordWriter,

@@ -50,6 +50,8 @@ final class Session: NSObject {
   @ObservationIgnored private var page: String?
   /// What the page does once it is there.
   @ObservationIgnored private var command: Command?
+  /// What somebody has given to the app for this account.
+  @ObservationIgnored private let files = Files()
 
   private enum Source { case server, offlinePage, cache }
   /// On a train, a connection may be there and hardly deliver anything.
@@ -73,6 +75,8 @@ final class Session: NSObject {
       NotificationReceiver(account: account, isExtra: isExtra), contentWorld: .page, name: "uniteNotifications")
     configuration.userContentController.addScriptMessageHandler(
       RecorderReceiver(account: account, isMain: !isExtra), contentWorld: .page, name: "uniteRecorder")
+    configuration.userContentController.addScriptMessageHandler(
+      FilesReceiver(files: files, account: account), contentWorld: .page, name: "uniteFiles")
     Studio.shared.add(webView, of: account.id, isMain: !isExtra)
     webView.navigationDelegate = self
     webView.uiDelegate = self
@@ -143,6 +147,13 @@ final class Session: NSObject {
       arguments: ["command": command.rawValue], in: nil, in: .page)
   }
 
+  /// Hands a file over to the page. One that is not ready yet asks by itself once it is.
+  func give(_ file: URL) async {
+    if await files.add(file) { tellFiles() }
+  }
+
+  private func tellFiles() { webView.evaluateJavaScript("dispatchEvent(new Event('unite:files'))") }
+
   /// What is open here, in another window.
   func openWindow() { page.map(onWindow) }
 
@@ -170,6 +181,7 @@ final class Session: NSObject {
       webView.removeFromSuperview()
     #endif
     webView.loadHTMLString("", baseURL: nil)
+    files.forget()
     preview = nil
   }
 

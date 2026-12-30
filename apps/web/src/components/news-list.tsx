@@ -1,5 +1,5 @@
 import { displayName } from "@unite/contracts";
-import { CheckIcon, Undo2Icon } from "lucide-react";
+import { BotIcon, CheckIcon, Undo2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Item,
@@ -51,17 +51,15 @@ function NewsItem({ item }: { item: News[number] }) {
       {...handlers}
     >
       <Item size="xs" className="pr-12" render={<a href={href} onClick={() => read(item)} />}>
-        {by && (
-          <ItemMedia>
-            <Person actor={by} />
-          </ItemMedia>
-        )}
+        <ItemMedia>
+          {by ? <Person actor={by} /> : <BotIcon aria-hidden="true" className="size-5" />}
+        </ItemMedia>
         <ItemContent className="min-w-0">
           <ItemTitle
             className={cn("line-clamp-2 block font-normal", !isUnread && "text-muted-foreground")}
           >
-            <span className="font-medium">{by && displayName(by, actors, language)}</span> {reason}{" "}
-            <span className="font-medium">{title}</span>
+            {by && <span className="font-medium">{displayName(by, actors, language)} </span>}
+            {reason} <span className="font-medium">{title}</span>
           </ItemTitle>
           {text && <ItemDescription className="line-clamp-1">{text}</ItemDescription>}
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground text-xs">

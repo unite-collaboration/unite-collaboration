@@ -71,7 +71,7 @@ export function RecordTable({
           className={cn("text-muted-foreground", column.isAmount && "text-right")}
           style={{ width: `${column.width}rem` }}
         >
-          {column.title}
+          {column.isTitleHidden ? <span className="sr-only">{column.title}</span> : column.title}
         </TableHead>
       ));
 
@@ -140,6 +140,9 @@ const widths: Record<Field["kind"], number> = {
   flag: 7,
   time: 7,
   times: 10,
+  weekdays: 12,
+  "day of month": 12,
+  clock: 7,
   text: 13,
   "long text": 16,
 };

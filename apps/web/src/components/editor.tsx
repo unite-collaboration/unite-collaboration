@@ -45,6 +45,7 @@ interface EditorProps {
   draft: Place | undefined;
   /** Somebody wants to comment on a paragraph. */
   onComment: (draft: Draft) => void;
+  isReadOnly?: boolean | undefined;
 }
 
 export default function Editor(props: EditorProps) {
@@ -71,7 +72,7 @@ interface SurfaceProps extends EditorProps {
 }
 
 function Surface(props: SurfaceProps) {
-  const { body, part, awareness, entity, draft, onComment, onTime } = props;
+  const { body, part, awareness, entity, draft, onComment, onTime, isReadOnly } = props;
   const entityId = entity.id;
   const records = useRecordsIn(body.doc);
   const client = useSync();
@@ -155,6 +156,7 @@ function Surface(props: SurfaceProps) {
       onFile={keep}
       onComment={commentOn}
       known={files}
+      isReadOnly={isReadOnly ?? false}
       tools={
         <Button
           variant="ghost"

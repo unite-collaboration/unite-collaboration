@@ -53,6 +53,15 @@ targets:
           - CFBundleURLName: com.unite-collaboration.app
             CFBundleTypeRole: Viewer
             CFBundleURLSchemes: [unite]
+        # Any file, dropped onto the icon or shared with the app, see Files.swift. On a Mac it is never offered to open one: a
+        # double click must not send a file away.
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: File
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: $(FILES_RANK)
+            LSItemContentTypes: [public.data]
+        # A Mac knows nothing else. The app only reads the file and makes a copy of its own.
+        LSSupportsOpeningDocumentsInPlace: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
@@ -84,6 +93,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(UNITE_ID)
+        FILES_RANK: Alternate
+        "FILES_RANK[sdk=macosx*]": None
         CODE_SIGN_IDENTITY: "-"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor

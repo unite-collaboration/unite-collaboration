@@ -1,5 +1,6 @@
 import {
   type Actor,
+  type AgentRequest,
   addDays,
   buyerOf,
   type CreateData,
@@ -63,6 +64,7 @@ export const actors = [robin, mia, jonas, nora, claude];
 
 /** Records other parts of the demo point to. */
 export interface Landmarks {
+  automation: string;
   proposal: string;
   discussed: string;
   conversation: string;
@@ -838,10 +840,107 @@ export function makeWorkspace(): {
     entity.updatedBy = (lately[index % lately.length] ?? robin).id;
   }
 
+  const prepare = add("automation", {
+    title: "Prepare meetings",
+    occasion: "before_meeting",
+    startsItself: true,
+  });
+  write(
+    prepare,
+    bullet("Read what the meeting is about, who takes part, and what came of the last one."),
+    bullet("Find open tasks, projects and opportunities that belong to it."),
+    bullet("Write a short agenda into its preparation, and link everything you name."),
+  );
+  const debrief = add("automation", {
+    title: "Debrief meetings",
+    occasion: "after_meeting",
+    asksFirst: true,
+  });
+  write(
+    debrief,
+    bullet("Write down the decisions in the result, each with the time at which it was said."),
+    bullet("Make a task of everything somebody has promised, with who does it and until when."),
+  );
+  const bills = add("automation", {
+    title: "Record incoming invoices",
+    occasion: "schedule",
+    weekdays: [1],
+    time: "08:00",
+    startsItself: true,
+    asksFirst: true,
+  });
+  write(
+    bills,
+    text("Look through my mailbox for invoices we have received since the last time."),
+    bullet("Record each one as an expense, and attach the PDF."),
+    bullet("Leave out what is there already."),
+  );
+  const sort = add("automation", {
+    title: "Sort in files",
+    occasion: "on_create",
+    recordType: "file",
+    startsItself: true,
+  });
+  write(
+    sort,
+    bullet("Read the file and find out what it is."),
+    bullet("Attach it to the project or the company it belongs to."),
+    bullet("If it is a bill to us, record it as an expense and attach the file."),
+  );
+  const split = add("automation", { title: "Break into steps", recordType: "task" }, { by: mia });
+  write(split, text("Make a subtask of each step, in the order in which they have to be done."));
+  /** What Claude did, the way the server would have noted it. */
+  const ran = (
+    automationId: string,
+    aboutId: string | null,
+    hours: number,
+    request: Pick<AgentRequest, "answer" | "taskId" | "needsYou">,
+  ) => {
+    const id = add("run", { automationId, aboutId, byItself: true }, { hours });
+    const run = entities.find((each) => each.id === id);
+    if (run) {
+      run.request = {
+        agentId: claude.id,
+        state: "done",
+        problem: null,
+        sessionUrl: null,
+        ...request,
+      };
+    }
+  };
+  ran(prepare, kickOff, 25, {
+    answer: "The agenda is in the preparation: five plays, one look, and what the paper costs.",
+  });
+  ran(bills, null, 170, { answer: "Two new invoices, both recorded with their PDF." });
+  const question = add(
+    "task",
+    {
+      title: "Which invoices shall I record?",
+      status: "next",
+      assigneeId: robin.id,
+      aboutId: bills,
+      dueOn: day(0),
+    },
+    { by: claude, hours: 2 },
+  );
+  write(
+    question,
+    text("I have found three invoices that are not here yet. Untick what you do not want."),
+    check("Paper for the programme, 1,240 euros, due in two weeks", true),
+    check("Software for one year, 340 euros, paid by card", true),
+    check("Repair of the printer, 180 euros, due on Friday", true),
+  );
+  ran(bills, null, 2, {
+    answer: "I have found three invoices that are not here yet.",
+    taskId: question,
+    needsYou: true,
+  });
+
   return {
     entities,
     texts,
     landmarks: {
+      automation: bills,
       proposal,
       discussed,
       conversation,
