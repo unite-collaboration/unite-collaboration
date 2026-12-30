@@ -179,7 +179,7 @@ marked open there is not decided.
   What is said meanwhile (`Live.swift`) is a preview on the device that records: never stored, sent or taken for the transcript. A recording added as a file (`Incoming.swift`) goes the same way as any other.
   Voices that belong to a member or a contact are shared by everybody (`SharedVoices.swift`, `shared-voices.ts`, `apps/api/src/voices`): on the server only through `encryption.ts`, never for agents, never
   in the feed or the history. A change there needs a test in `SharedVoicesTests` and `voices`. A transcript knows voices (`speaker`), people see persons (`speakers.ts`): who has which is changed only in `use-speakers.ts`, so that what the app has learned goes along. Whoever is refused is never learned, and nobody is recognized in a meeting that is `quiet`.
-  Dictating starts with the globe key (`Globe.swift`), heard without any permission: the app learns how many other keys were pressed, never which ones.
+  Dictating starts with the globe key (`Globe.swift`), seen without any permission: the app looks at whether it is down (`GlobeKey`), and is never told of keys. On macOS 26, that stops what is typed into unite.
   FluidVoice is GPL: never look at its code. What the notch of a Mac shows is decided only in `Island.swift`, and how that looks in `IslandView.swift`: look at `50-island.png` after a change.
 - Files from other apps come in through `Files.swift`, whatever the way: the icon in the Dock, the share menu of iOS (`CFBundleDocumentTypes`), or on a Mac the extension in `Share`, which only
   gives them to the app and never sends or stores anything itself.

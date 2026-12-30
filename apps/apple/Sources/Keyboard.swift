@@ -161,54 +161,52 @@
     }
   }
 
-  /// The system has no shortcuts with the globe alone. It tells every app when a key such as ⇧ or this one goes down or up, without a
-  /// permission, and nothing about the others: of those, we only learn how many there were.
+  /// The system has no shortcuts with the globe alone. So the app looks at whether it is down, which needs no permission. Only as long as it
+  /// is, it also looks at whether any other key is, and forgets which one. It is never told of keys (`addGlobalMonitorForEvents`): on
+  /// macOS 26, that stops what is typed into unite. How many keys were pressed (`counterForEventType`) is known too late.
   @MainActor
   final class GlobeKey {
+    /// A tap takes longer than this.
+    private static let pause = 0.04
+    /// Another key may be down for a shorter time.
+    private static let pauseWhileDown = 0.01
+    /// Caps Lock counts as down as long as it is on.
+    private static let others = (0..<128).map { CGKeyCode($0) }.filter { $0 != kVK_Function && $0 != kVK_CapsLock }
+
     private var globe = Globe()
-    private var isDown = false
-    private var waiting: Task<Void, Never>?
-    // Only ever changed here, and read once more when nobody else can.
-    nonisolated(unsafe) private var monitors: [Any] = []
+    private var downSince: Date?
+    private let timer: DispatchSourceTimer
     private let act: (Globe.Deed) -> Void
 
     init(act: @escaping (Globe.Deed) -> Void) {
       self.act = act
-      let others = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
-        let (code, flags) = (event.keyCode, event.modifierFlags)
-        MainActor.assumeIsolated { self?.changed(code, flags) }
-      }
-      let own = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
-        let (code, flags) = (event.keyCode, event.modifierFlags)
-        MainActor.assumeIsolated { self?.changed(code, flags) }
-        return event
-      }
-      monitors = [others, own].compactMap { $0 }
+      timer = DispatchSource.makeTimerSource(queue: .main)
+      look(every: Self.pause)
+      timer.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.look() } }
+      timer.resume()
     }
 
-    deinit {
-      waiting?.cancel()
-      for monitor in monitors { NSEvent.removeMonitor(monitor) }
+    deinit { timer.cancel() }
+
+    private func look(every pause: Double) {
+      timer.schedule(deadline: .now() + pause, repeating: pause, leeway: .milliseconds(Int(pause * 250)))
     }
 
-    private var typed: UInt32 { CGEventSource.counterForEventType(.combinedSessionState, eventType: .keyDown) }
-
-    private func changed(_ code: UInt16, _ flags: NSEvent.ModifierFlags) {
-      let isAlone = flags.isDisjoint(with: [.command, .option, .control, .shift])
-      guard code == UInt16(kVK_Function), isAlone else {
-        waiting?.cancel()
-        return globe.other().forEach(act)
+    private func look() {
+      let isDown = CGEventSource.flagsState(.combinedSessionState).contains(.maskSecondaryFn)
+      guard isDown || downSince != nil else { return }
+      if isDown, downSince == nil {
+        downSince = .now
+        globe.down()
+        look(every: Self.pauseWhileDown)
       }
-      let isNowDown = flags.contains(.function)
-      guard isNowDown != isDown else { return }
-      isDown = isNowDown
-      waiting?.cancel()
-      guard isDown else { return globe.up(typed: typed).forEach(act) }
-      globe.down(typed: typed)
-      waiting = Task { [weak self] in
-        try? await Task.sleep(for: .seconds(Globe.wait))
-        guard !Task.isCancelled, let self else { return }
-        self.globe.held(typed: self.typed).forEach(self.act)
+      if Self.others.contains(where: { CGEventSource.keyState(.combinedSessionState, key: $0) }) { globe.other().forEach(act) }
+      if !isDown {
+        downSince = nil
+        look(every: Self.pause)
+        globe.up().forEach(act)
+      } else if let downSince, Date.now.timeIntervalSince(downSince) >= Globe.wait {
+        globe.held().forEach(act)
       }
     }
   }
