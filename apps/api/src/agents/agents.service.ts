@@ -43,6 +43,7 @@ import {
 } from "../database/schema.js";
 import { decrypt, encrypt, secretOf } from "../encryption.js";
 import { tellOfFailed } from "../notifications/notify.js";
+import { STOPPING_MINUTES } from "../sync/automations.js";
 import { lockFeed } from "../sync/feed.js";
 import { SyncService } from "../sync/sync.service.js";
 import { isVisibleTo } from "../sync/visibility.js";
@@ -253,7 +254,7 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
         and(
           eq(agentRequest.agentId, agentId),
           eq(agentRequest.state, "cancelled"),
-          gt(agentRequest.dueAt, sql`now() - ${WORK_MINUTES} * interval '1 minute'`),
+          gt(agentRequest.dueAt, sql`now() - ${STOPPING_MINUTES} * interval '1 minute'`),
         ),
       );
     return stopped.map(({ id }) => id);

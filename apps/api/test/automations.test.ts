@@ -277,6 +277,27 @@ describe("a run", () => {
     await cancel(anna);
     expect(requestOf(runId)?.state).toBe("cancelled");
 
+    // Its session may still make something. That must not start the same automation, although another one has run since.
+    const watched = await screen.client.create("automation", {
+      title: "Watch",
+      occasion: "on_create",
+      recordType: "document",
+      startsItself: true,
+    });
+    const first = await screen.client.create("run", { automationId: watched });
+    await sent(screen);
+    await use("get_requests");
+    await manage(anna, "POST", `/requests/${first}/cancel`);
+    const between = await screen.client.create("run", { automationId: next });
+    await sent(screen);
+    await use("get_requests");
+    await use("answer_request", { requestId: between, answer: "Done" });
+    await use("create_document", { title: "Written too late" });
+    await startDue(inMinutes(2));
+    expect(runsOf(watched)).toHaveLength(1);
+    expect((await workspace.sql.query("select from automation_cue")).rows).toHaveLength(0);
+    await screen.client.delete("automation", watched);
+
     const again = await screen.client.create("run", { automationId: id });
     await sent(screen);
     const [request] = await use<Request[]>("get_requests");
