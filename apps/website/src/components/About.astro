@@ -1,5 +1,5 @@
 ---
-/** Where unite comes from: an experiment. What the personas say is translated from the protocol of a focus group about this page. */
+/** Where unite comes from: an experiment. What the personas say is translated word for word from sessions with them: about the app, and one about this page. Only what tells nothing about our own company. */
 import { ArrowRightIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { maker } from "../links";
@@ -11,14 +11,29 @@ import Title from "./Title.astro";
 const said = [
   {
     who: "The one who builds",
-    words: "I get stuck right at the top, because the promises do not fit together.",
-    result: "That is why the page now says at the top what does not work yet.",
+    about: "about the first design of automations",
+    words:
+      "Having both a switch and a start button for every row in the list already feels a bit overloaded to me again.",
+    result: "Now there is only the button. Everything else is on the page of the automation.",
   },
   {
     who: "The one who talks to customers",
+    about: "about what Claude suggests after a meeting",
+    words: "Five at once with only one ‘Do it’ button are too sweeping for me.",
+    result: "Now each suggestion has a tick, and you take away what you do not want.",
+  },
+  {
+    who: "The one who talks to customers",
+    about: "about the inbox",
     words:
-      "To be believed, it takes the moment in which the personas contradicted us and we rebuilt something.",
-    result: "So this is one of these moments, and below is another.",
+      "If my inbox fills up every time just because some daily was prepared in the background, I switch it off again at once.",
+    result: "Now it only tells you when Claude needs you, or when something went wrong.",
+  },
+  {
+    who: "The one who builds",
+    about: "about this page",
+    words: "I get stuck right at the top, because the promises do not fit together.",
+    result: "That is why the page now says at the top what does not work yet.",
   },
 ];
 ---
@@ -43,14 +58,14 @@ const said = [
     </Note>
   </Cell>
   {
-    said.map(({ who, words, result }) => (
+    said.map(({ who, about, words, result }) => (
       <Cell class="lg:col-span-6">
         <figure class="flex h-full flex-col gap-5 p-5 sm:p-8">
           <blockquote class="text-pretty font-display font-semibold text-2xl tracking-tight sm:text-3xl">“{words}”</blockquote>
           <figcaption class="mt-auto text-muted-foreground text-sm">
             <span class="flex items-center gap-2 font-medium text-foreground">
               <span aria-hidden="true" class="size-2.5 shrink-0 rounded-full bg-(--tone)" />
-              {who}, a synthetic persona, about this page
+              {who}, a synthetic persona, {about}
             </span>
             <span class="mt-1 block">{result}</span>
           </figcaption>

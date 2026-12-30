@@ -76,10 +76,13 @@ import {
 import { notify } from "../notifications/notify.js";
 import {
   checkAutomation,
+  checkFile,
   checkNewAutomation,
   checkQuestion,
+  checkSaid,
   checkWords,
   followQuestion,
+  mayRemove,
   noteActivation,
   noteCues,
   noteRun,
@@ -224,6 +227,7 @@ export class SyncService {
               eq(entity.importId, importId),
               isNull(entity.deletedAt),
               isVisibleTo(author),
+              mayRemove(author),
               // What was issued since has to be kept.
               notInArray(entity.id, issuedInvoices(tx)),
               notInArray(entity.id, issuedItems(tx)),
@@ -524,7 +528,7 @@ export class SyncService {
 
     if (change.op === "erase") {
       if (!current.deletedAt) throw new Rejection("Only what is in the trash can be erased");
-      await checkAutomation(tx, author, current, before, undefined, true);
+      await this.checkRemoval(tx, author, current, before);
       await eraseTree(tx, current);
       // Until now, they would have come back together with the conversation.
       if (isParticipation(current, before) && current.deletedWith) {
@@ -545,7 +549,7 @@ export class SyncService {
       if ("kind" in before && before.kind === "mentioned") {
         throw new Rejection("This follows from the text. It goes when the mention there goes");
       }
-      await checkAutomation(tx, author, current, before, undefined, true);
+      await this.checkRemoval(tx, author, current, before);
       if (current.type === "run") await takeBackRun(tx, current.id);
       return this.trash(tx, actorId, current, before);
     }
@@ -579,6 +583,7 @@ export class SyncService {
     }
     await this.checkAudience(tx, author, current, data);
     await checkAutomation(tx, author, current, before, data);
+    if (current.type === "file") await checkFile(tx, author, before, data);
     if (current.type === "task") {
       await checkAssignee(tx, author, data, before);
       await checkQuestion(tx, author, current.id, data as Task, before as Task);
@@ -599,6 +604,15 @@ export class SyncService {
     if (current.type === "automation") await noteActivation(tx, current.id, data, before);
   }
 
+  /** Nobody takes away what the Claude of somebody else goes by. */
+  private async checkRemoval(tx: Transaction, author: Actor, current: EntityRow, data: EntityData) {
+    await checkAutomation(tx, author, current, data, undefined, true);
+    if (current.type === "file") await checkFile(tx, author, data);
+    if (current.type === "comment") {
+      await checkSaid(tx, author, current.id, data as EntityDataByType["comment"]);
+    }
+  }
+
   /** What Claude will read as the answer of its person. */
   private async checkAnswer(
     tx: Transaction,
@@ -610,7 +624,7 @@ export class SyncService {
     if (type === "task" && (fields.includes("title") || fields.includes(BODY_FIELD))) {
       await checkWords(tx, author, id);
     }
-    if (type === "comment" && fields.includes("body")) {
+    if (type === "comment" && (fields.includes("body") || fields.includes("targetId"))) {
       await checkWords(tx, author, (data as EntityDataByType["comment"]).targetId);
     }
   }
@@ -719,6 +733,10 @@ export class SyncService {
     const data = await tidy(tx, withClosing(current.type, then, isoNow()), before);
     await this.checkAudience(tx, author, current, data);
     await checkAutomation(tx, author, current, before, data);
+    if (current.type === "file") await checkFile(tx, author, before, data);
+    if (current.type === "comment") {
+      await checkSaid(tx, author, current.id, before as EntityDataByType["comment"]);
+    }
     if (current.type === "task") {
       await checkQuestion(tx, author, current.id, data as Task, before as Task);
     }
@@ -814,6 +832,7 @@ export class SyncService {
     }
     await checkOrigin(tx, id, origin, author);
     await checkNewAutomation(tx, author, type, data, isNews, origin?.createdById);
+    if (type === "file") await checkFile(tx, author, data);
     const isNew = await insertEntity(tx, actorId, type, id, data, audience, dates, origin);
     if (!isNew) throw new Rejection("A record with this id already exists");
     // Whoever wrote this did not know yet. It is kept, and comes back together with the other one.

@@ -78,7 +78,7 @@ export class RunDetailsService {
     const author = await this.actors.find(automation.createdBy);
     const person = await this.actors.find(run.createdBy);
     // Only from whoever wrote the instructions: a file of somebody else is no part of them. Nor is one that Claude has added
-    // to what starts by itself.
+    // to what starts by itself, or one from an import, which can name anybody as the author.
     const authors = [author?.ownerId ?? automation.createdBy];
     if (!startsItself) authors.push(automation.createdBy);
     const { answer, taskId } = run.request ?? {};
@@ -89,7 +89,7 @@ export class RunDetailsService {
       yourPerson: { id: run.createdBy, name: person?.name },
       instructions: blocks.map(({ markdown }) => markdown).join("\n\n"),
       files: files
-        .filter(({ createdBy }) => authors.includes(createdBy))
+        .filter(({ createdBy, importId }) => authors.includes(createdBy) && !importId)
         .map(({ id, data }) => ({ id, name: data.name })),
       ...(about &&
         !about.deleted && {

@@ -18,6 +18,7 @@ import {
   automationCue,
   automationStart,
   automationState,
+  comment,
   entity,
   notification,
   run,
@@ -69,6 +70,35 @@ export async function checkAutomation(
     throw new Rejection("Only people can change what starts by itself, or let it do so");
   }
 }
+
+/**
+ * The files of an automation are a part of what it says, whoever has made them. So this comes before one is added to it,
+ * taken away, or changed while it is there.
+ */
+export async function checkFile(
+  tx: Transaction,
+  author: Actor,
+  ...states: (EntityData | undefined)[]
+) {
+  const targets = states.flatMap((data) => (data as EntityDataByType["file"])?.targetId ?? []);
+  if (!targets.length) return;
+  const found = await tx
+    .select({ entity, automation })
+    .from(entity)
+    .innerJoin(automation, eq(automation.id, entity.id))
+    .where(inArray(entity.id, targets));
+  for (const { entity, automation } of found) {
+    await checkAutomation(tx, author, entity, automation, automation);
+  }
+}
+
+/** Of what comes from an import, everything but the automations of others. Whoever is gone has none any more. */
+export const mayRemove = (author: Actor) =>
+  sql`(${entity.type} not in ('automation', 'run') or exists (
+    select from "actor" "maker" join "actor" "owner" on "owner"."id" = coalesce("maker"."owner_id", "maker"."id")
+    where "maker"."id" = ${entity.createdBy}
+      and ("owner"."id" = ${author.ownerId ?? author.id} or "owner"."disabled_at" is not null)
+  ))`;
 
 /** For a new one of the two. */
 export async function checkNewAutomation(
@@ -172,6 +202,26 @@ export async function checkWords(tx: Transaction, author: Actor, taskId: string)
       "Only whoever Claude has asked can change this: it does what is written here",
     );
   }
+}
+
+/** What this person has said about it is a part of that, also in the thread of somebody else: a "not this one" must not go. */
+export async function checkSaid(
+  tx: Transaction,
+  author: Actor,
+  id: string,
+  { targetId }: EntityDataByType["comment"],
+) {
+  const asked = await askedWith(tx, targetId);
+  if (!asked || asked.personId === (author.ownerId ?? author.id)) return;
+  const [said] = await tx
+    .select({ id: comment.id })
+    .from(comment)
+    .innerJoin(entity, eq(entity.id, comment.id))
+    .where(
+      and(or(eq(comment.id, id), eq(comment.parentId, id)), eq(entity.createdBy, asked.personId)),
+    )
+    .limit(1);
+  if (said) await checkWords(tx, author, targetId);
 }
 
 /** The task of a question was finished, opened again, or is gone or back. */

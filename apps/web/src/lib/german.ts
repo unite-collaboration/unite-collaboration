@@ -323,6 +323,8 @@ export const german = {
   "Claude can add it, too": "Auch Claude kann es hinzufügen",
   "Drop the transcript here": "Transkript hierher ziehen",
   "or click to choose it: {types}": "oder klicken und auswählen: {types}",
+  "Only whoever made this automation can add files here.":
+    "Nur wer diese Automatisierung gemacht hat, kann hier Dateien hinzufügen.",
   "Only the app for Mac, iPhone and iPad makes a transcript out of a recording.":
     "Nur die App für Mac, iPhone und iPad macht aus einer Aufnahme ein Transkript.",
   "Drop a recording or a text here": "Aufnahme oder Text hierher ziehen",

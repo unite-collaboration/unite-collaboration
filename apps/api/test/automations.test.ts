@@ -167,9 +167,6 @@ describe("a run", () => {
     await write(screen.client, "automation", id, "Look at open tasks");
     await screen.client.addFile(new File(["x"], "example.txt"), id);
     await sent(screen);
-    await eventually(() => expect(phone.client.get(id)).toBeDefined());
-    await phone.client.addFile(new File(["y"], "from-ben.txt"), id);
-    await sent(phone);
     const aboutId = await screen.client.create("meeting", { title: "Weekly" });
     const runId = await screen.client.create("run", { automationId: id, aboutId });
     await eventually(() => expect(screen.client.get(runId)?.request?.state).toBe("called"));
@@ -177,7 +174,6 @@ describe("a run", () => {
     expect(request).toMatchObject({ requestId: runId, automationId: id, about: { id: aboutId } });
     expect(request?.instructions).toContain("Look at open tasks");
     expect(request).toMatchObject({ yourPerson: { id: anna.actor.id, name: "Anna" } });
-    // What others attach is no instruction.
     expect(request?.files.map(({ name }) => name)).toEqual(["example.txt"]);
     expect(request?.howToAnswer).toContain("without asking");
     await use("answer_request", { requestId: runId, answer: "Three things are open" });
@@ -416,6 +412,102 @@ describe("who may change an automation", () => {
     expect(rows[0].deleted_at).not.toBeNull();
     await screen.client.restore("comment", own, 1);
     await eventually(() => expect(phone.client.get(id)).toBeDefined());
+  });
+
+  it("nobody adds, changes or takes away a file of it, also not in the name of its owner", async () => {
+    const file = { hash: "c".repeat(64), size: 1, mimeType: "text/plain" };
+    const id = await screen.client.create("automation", { title: "With files" });
+    const own = await screen.client.create("file", { name: "own.txt", targetId: id, ...file });
+    await sent(screen);
+    await eventually(() => expect(phone.client.get(own)).toBeDefined());
+    const refused = "Only whoever made this automation";
+    await phone.client.create("file", { name: "sly.txt", targetId: id, ...file });
+    expect(await reasonOf(phone)).toContain(refused);
+    const loose = await phone.client.create("file", { name: "loose.txt", ...file });
+    await sent(phone);
+    await phone.client.update("file", loose, { targetId: id });
+    expect(await reasonOf(phone)).toContain(refused);
+    await phone.client.update("file", own, { name: "other.txt" });
+    expect(await reasonOf(phone)).toContain(refused);
+    await phone.client.delete("file", own);
+    expect(await reasonOf(phone)).toContain(refused);
+    const forgery = {
+      id: crypto.randomUUID(),
+      op: "create",
+      type: "file",
+      entityId: crypto.randomUUID(),
+      data: { name: "forged.txt", targetId: id, ...file },
+      origin: { createdById: anna.actor.id, importId: "forged" },
+    };
+    const [forged] = await workspace.app.get(SyncService).push(ben.actor.id, [forgery]);
+    expect(forged).toMatchObject({ status: "rejected", reason: expect.stringContaining(refused) });
+
+    await screen.client.create("run", { automationId: id });
+    await sent(screen);
+    const [request] = await use<Request[]>("get_requests");
+    expect(request?.files).toMatchObject([{ name: "own.txt" }]);
+    await use("answer_request", { requestId: request?.requestId, answer: "Done" });
+    await screen.client.delete("automation", id);
+    await sent(screen);
+  });
+
+  it("nobody takes away what its owner has said about a question", async () => {
+    const automationId = await screen.client.create("automation", { title: "Asks" });
+    await screen.client.create("run", { automationId });
+    await sent(screen);
+    const [request] = await use<Request[]>("get_requests");
+    await use("answer_request", {
+      requestId: request?.requestId,
+      answer: "Look",
+      task: { title: "Which ones?", markdown: "- [x] Everything" },
+    });
+    let targetId = "";
+    await eventually(() => {
+      const task = screen.client.list("task").find(({ data }) => data.title === "Which ones?");
+      expect(task).toBeDefined();
+      targetId = task?.id as string;
+    });
+    await eventually(() => expect(phone.client.get(targetId)).toBeDefined());
+    const thread = await phone.client.create("comment", { targetId, body: "All of them?" });
+    const other = await phone.client.create("comment", { targetId, body: "Never mind" });
+    await sent(phone);
+    await eventually(() => expect(screen.client.get(thread)).toBeDefined());
+    const said = await screen.client.create("comment", {
+      targetId,
+      parentId: thread,
+      body: "Not the second one",
+    });
+    await sent(screen);
+    await eventually(() => expect(phone.client.get(said)).toBeDefined());
+    for (const id of [said, thread]) {
+      await phone.client.delete("comment", id);
+      expect(await reasonOf(phone)).toContain("Only whoever Claude has asked");
+    }
+    // What is only their own stays theirs.
+    await phone.client.delete("comment", other);
+    await sent(phone);
+    expect(phone.client.rejected).toEqual([]);
+    await screen.client.update("task", targetId, { status: "done" });
+    await sent(screen);
+    const [again] = await use<Request[]>("get_requests");
+    expect(again?.task?.comments).toEqual(["Not the second one"]);
+    await use("answer_request", { requestId: again?.requestId, answer: "Done" });
+    await screen.client.delete("automation", automationId);
+    await sent(screen);
+  });
+
+  it("stays when somebody else takes back an import", async () => {
+    const importId = "both";
+    await use("create_many", {
+      importId,
+      records: [
+        { type: "automation", data: { title: "Imported" } },
+        { type: "company", data: { name: "Imported" } },
+      ],
+    });
+    const sync = workspace.app.get(SyncService);
+    expect(await sync.removeImport(ben.actor, importId)).toBe(1);
+    expect(await sync.removeImport(anna.actor, importId)).toBe(1);
   });
 
   it("lets Claude write one, but never let it start by itself", async () => {

@@ -212,7 +212,7 @@ Der Server lehnt das ab, auch über MCP. Auch `@claude` ruft immer den eigenen.
 
 **Automatisierungen** sind Anweisungen, die immer wieder gebraucht werden. Alle sehen sie und was herauskam, ändern kann sie nur, wer sie gemacht hat.
 Wer auf „Starten“ klickt, schickt immer den eigenen Claude, auch bei der Automatisierung von jemand anderem: So teilt ein Team gute Anweisungen, ohne dass jemand das Abo
-oder die Rechte eines anderen benutzt. Von selbst startet nur, was ein Mensch dafür eingeschaltet hat, höchstens 20 am Tag je Person. „Fragt vorher“ ist eine Bitte an Claude, keine Sperre:
+oder die Rechte eines anderen benutzt. Von selbst startet nur, was ein Mensch dafür eingeschaltet hat, höchstens 50 am Tag je Person. „Fragt vorher“ ist eine Bitte an Claude, keine Sperre:
 Eine echte bräuchte eigene Rechte je Lauf. In ein Postfach schaut Claude nur über das, was jemand in Claude selbst verbunden hat.
 
 ## Live-Anwesenheit

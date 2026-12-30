@@ -1,7 +1,7 @@
 import type { AutomationType, EntityDataByType } from "@unite/contracts";
 
 /*
- * A hundred automations two people who run a small company said they need, in their words made short, and who of them. They
+ * A hundred automations that two people in a small company could need, all invented: one builds, one talks to customers. They
  * are all there at once in `hundred.test.ts`, because that is where one of them would set off another by mistake.
  */
 
@@ -122,8 +122,8 @@ const ben: Line[] = [
   ["Tags to find it again", made("document")],
   ["What fits into the free hour", at(WEEKDAYS, "11:00")],
   ["Look back at the week", at(FRI, "09:00")],
-  ["Training around the meetings", at(FRI, "14:00"), "asks"],
-  ["Is this of use for our workshops", made("file"), undefined, ["document"]],
+  ["Breaks between the meetings", at(FRI, "14:00"), "asks"],
+  ["Is this of use for a customer", made("file"), undefined, ["document"]],
   ["Shall the customer hear of it", reached("task", "done"), "asks"],
   ["Collect loose notes for Monday", at(FRI, "17:00"), undefined, ["document"]],
   ["Remind me in a week", click("contact"), undefined, ["task"]],
