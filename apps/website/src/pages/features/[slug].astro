@@ -58,9 +58,9 @@ const others = features.filter((each) => each !== feature);
   </Row>
   <Row tone={tone}>
     <div class="grid gap-px bg-border lg:grid-cols-2">
-      <section class="flex flex-col gap-5 bg-background p-5 py-12 sm:p-8 sm:py-16">
+      <section class:list={["flex flex-col gap-5 bg-background p-5 py-12 sm:p-8 sm:py-16", !limits && "lg:col-span-2"]}>
         <h2 class="font-display font-semibold text-2xl tracking-tight">Also good to know</h2>
-        <ul class="flex flex-col gap-3">
+        <ul class:list={["grid gap-3", !limits && "lg:grid-cols-2 lg:gap-x-16"]}>
           {
             also.map((text) => (
               <li class="flex gap-3">
@@ -71,19 +71,21 @@ const others = features.filter((each) => each !== feature);
           }
         </ul>
       </section>
-      <section class="flex flex-col gap-5 bg-background p-5 py-12 sm:p-8 sm:py-16">
-        <h2 class="font-display font-semibold text-2xl tracking-tight">Where it ends</h2>
-        <ul class="flex flex-col gap-3 text-muted-foreground">
-          {
-            limits.map((text) => (
-              <li class="flex gap-3">
-                <MinusIcon className="mt-1 size-4 shrink-0" />
-                {text}
-              </li>
-            ))
-          }
-        </ul>
-      </section>
+      {
+        limits && (
+          <section class="flex flex-col gap-5 bg-background p-5 py-12 sm:p-8 sm:py-16">
+            <h2 class="font-display font-semibold text-2xl tracking-tight">Where it ends</h2>
+            <ul class="flex flex-col gap-3 text-muted-foreground">
+              {limits.map((text) => (
+                <li class="flex gap-3">
+                  <MinusIcon className="mt-1 size-4 shrink-0" />
+                  {text}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
     </div>
   </Row>
   <Row tone={tone}>

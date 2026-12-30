@@ -32,8 +32,8 @@ export interface Feature {
   parts: Part[];
   /** Small things worth knowing, in a few words each. */
   also: string[];
-  /** Where it ends. Everybody finds out anyway. */
-  limits: string[];
+  /** Where it ends, if there is something people have to know before. */
+  limits?: string[];
   /** In the docs, without `/docs/`. */
   docs: string;
 }
@@ -86,11 +86,6 @@ export const features: Feature[] = [
       "Goes on hours later, in the same transcript",
       "Correct or delete anything that was said, for good",
       "Reads transcripts of other tools as well",
-    ],
-    limits: [
-      "Recording needs the app and an Apple device. The transcript is there in every browser.",
-      "Who spoke is a guess, and sometimes a wrong one. A click corrects it.",
-      "Ask everybody first. That is the law in most places, and polite in all of them.",
     ],
     docs: "using/meetings/",
   },
