@@ -4,8 +4,12 @@ import { type Look, type Scene, type Stop, scenes, type Who } from "../../conten
 const WIDTH = 1280;
 /** How long it takes to get to the next place in a scene, and to look at something else. */
 const [WAY, TURN] = [0.13, 0.2];
+/** From one record to the next. */
+const STEP = 0.045;
 /** The header, which stays at the top. */
 const TOP = 56;
+/** How far somebody has to scroll before both leave the text at the top, so that a touch is not enough. */
+const LEAVE = 40;
 const crew: Who[] = ["claude", "you"];
 /** Behind Claude there is light in the colours of the logo, and behind Robin in their own. */
 const lights = {
@@ -32,6 +36,7 @@ function bow(a: Point, b: Point, t: number, height: number): Point {
 interface Shown {
   scene: Scene;
   root: HTMLElement;
+  pinned: HTMLElement;
   stage: HTMLElement;
   room: HTMLElement;
   lines: HTMLElement[];
@@ -45,16 +50,22 @@ interface Shown {
   /** How far it is, a little behind the finger. */
   at: number;
   drawn: number;
-  /** From points to the pixels of the stage. */
-  scale: number;
-  x: number;
-  y: number;
+  /** Where the stage is in the window as long as the scene stands still. Nothing is measured while somebody scrolls. */
+  box: { left: number; top: number; width: number; height: number };
 }
+
+type Seat = "from" | "to";
 
 interface Flyer extends Point {
   who: Who;
   element: HTMLElement;
   says: HTMLElement;
+  /** How wide its words are. */
+  wide: number;
+  size: number;
+  /** The line of text it is in. There, the face of that text is shown, which moves with the page by itself. */
+  seat?: Seat;
+  landing?: Animation;
   tail: (Point & { time: number })[];
 }
 
@@ -68,10 +79,11 @@ export function startFlight(story: HTMLElement) {
     const scene = scenes[Number(root.dataset.scene)];
     const [stage] = find(root, "[data-stage]");
     const [room] = find(root, "[data-room]");
-    if (!scene || !stage || !room) return [];
-    const timed = find(root, "[data-from], [data-deed]").map((element) => ({
+    const [pinned] = find(root, "[data-pinned]");
+    if (!scene || !stage || !room || !pinned) return [];
+    const timed = find(root, "[data-from]").map((element) => ({
       element,
-      at: Number(element.dataset.from ?? element.dataset.deed),
+      at: Number(element.dataset.from),
     }));
     const parts = {
       lines: find(root, "[data-line]"),
@@ -79,25 +91,28 @@ export function startFlight(story: HTMLElement) {
       holes: find(root, "[data-hole]"),
       pushed: find(root, "[data-pushed]"),
     };
-    const place = { start: 0, end: 0, at: 0, drawn: -1, scale: 1, x: 0, y: 0 };
-    return [{ scene, root, stage, room, timed, ...parts, ...place }];
+    const box = { left: 0, top: 0, width: 1, height: 1 };
+    const place = { start: 0, end: 0, at: 0, drawn: -1, box };
+    return [{ scene, root, pinned, stage, room, timed, ...parts, ...place }];
   });
   const flyers = crew.flatMap((who): Flyer[] => {
     const [element] = find(story, `[data-flyer="${who}"]`);
     const says = element?.querySelector<HTMLElement>(".says");
-    return element && says ? [{ who, element, says, x: 0, y: 0, tail: [] }] : [];
+    return element && says ? [{ who, element, says, wide: 0, size: 1, x: 0, y: 0, tail: [] }] : [];
   });
   /** Where they come from, and where they rest in the end: a place in a line of text above and below the story. */
   const seats = (who: Who) => find(document.documentElement, `[data-seat="${who}"]`);
-  const [from, to] = [0, 1].map((at) =>
-    Object.fromEntries(crew.map((who) => [who, seats(who)[at]])),
-  ) as [Record<Who, HTMLElement | undefined>, Record<Who, HTMLElement | undefined>];
-  const first = all[0];
+  const seatOf = (who: Who, seat: Seat) => seats(who)[seat === "from" ? 0 : 1];
   const last = all.at(-1);
-  if (!first || !last || crew.some((who) => !from[who] || !to[who])) return;
+  if (!last || crew.some((who) => !seatOf(who, "to"))) return;
   story.dataset.flies = "";
 
+  /** The middle of each seat on the page, and how large it is. */
+  const places = {} as Record<Who, Record<Seat, Point & { size: number }>>;
+  /** Where the page is scrolled to when both arrive in the text below. */
   let rest = 0;
+  /** How large a face is, in pixels. */
+  let own = 1;
   function measure() {
     const down = scrollY;
     for (const each of all) {
@@ -105,17 +120,43 @@ export function startFlight(story: HTMLElement) {
       each.start = top + down - TOP;
       each.end = each.start + height - (innerHeight - TOP);
       each.drawn = -1;
+      const box = each.stage.getBoundingClientRect();
+      const { top: above } = each.pinned.getBoundingClientRect();
+      const { clientWidth: width, clientHeight } = each.stage;
+      const left = box.left + each.stage.clientLeft;
+      each.box = {
+        ...{ left, top: box.top - above + TOP + each.stage.clientTop },
+        ...{ width, height: clientHeight },
+      };
     }
-    rest = (to.you?.getBoundingClientRect().top ?? 0) + down - innerHeight * 0.55;
+    for (const { who, landing, element } of flyers) {
+      landing?.finish();
+      own = Number.parseFloat(getComputedStyle(element).fontSize);
+      const [above, below] = (["from", "to"] as const).map((seat) => {
+        const { x, y, size } = middleOf(seatOf(who, seat));
+        return { x, y: y + down, size };
+      });
+      if (above && below) places[who] = { from: above, to: below };
+    }
+    rest = places.you.to.y - innerHeight * 0.55;
     const sharp = Math.min(2, devicePixelRatio);
-    if (canvas) [canvas.width, canvas.height] = [innerWidth * sharp, innerHeight * sharp];
-    pen?.setTransform(sharp, 0, 0, sharp, 0, 0);
+    const [width, height] = [Math.round(innerWidth * sharp), Math.round(innerHeight * sharp)];
+    // Another size empties it, and takes time.
+    if (canvas && (canvas.width !== width || canvas.height !== height)) {
+      [canvas.width, canvas.height] = [width, height];
+      pen?.setTransform(sharp, 0, 0, sharp, 0, 0);
+    }
     wake();
   }
 
+  function middleOf(element: HTMLElement | undefined) {
+    const box = element?.getBoundingClientRect();
+    if (!box) return { x: 0, y: 0, size: 1 };
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2, size: box.height };
+  }
+
   /** What there is to see, and from how near. */
-  function look({ scene: { looks }, stage }: Shown, at: number) {
-    const { clientWidth: width, clientHeight: height } = stage;
+  function look({ scene: { looks }, box: { width, height } }: Shown, at: number) {
     // On a phone, a little nearer, or nobody could read it.
     const near = width < 520 ? 1.32 : 1;
     const fit = ({ x, y, w, h }: Look) => ({
@@ -154,7 +195,17 @@ export function startFlight(story: HTMLElement) {
       const { x, y, w } = placeOfCard(shown, stop.along, at);
       return { x: Math.min(WIDTH - 24, x + w - 22), y: y + 6 };
     }
-    const { words } = shown.scene;
+    const { words, things } = shown.scene;
+    if (stop.along === "records") {
+      // From the end of one record to the end of the next.
+      const all = things.flatMap(({ shots = [] }) => shots.flatMap(({ records = [] }) => records));
+      const next = all.findLastIndex((record) => at >= record.at - STEP);
+      const end = ({ x, y, w, h }: Look) => ({ x: x + w - 6, y: y + h - 2 });
+      const [before, now] = [all[Math.max(0, next - 1)], all[Math.max(0, next)]];
+      if (!before || !now) return stop;
+      const [a, b, t] = [end(before), end(now), ease(within((at - now.at + STEP) / STEP))];
+      return { x: mix(a.x, b.x, t), y: mix(a.y, b.y, t) };
+    }
     if (stop.along !== "words" || !words) return stop;
     const done = within((at - words.from) / (words.to - words.from)) * words.lines.length;
     const line = words.lines[Math.min(words.lines.length - 1, Math.floor(done))];
@@ -173,7 +224,7 @@ export function startFlight(story: HTMLElement) {
     const before = stops[next - 1];
     const goal = placeOf(shown, stop, at);
     const point = before && t < 1 ? bow(placeOf(shown, before, at), goal, ease(t), 50) : goal;
-    const box = shown.stage.getBoundingClientRect();
+    const { box } = shown;
     const view = look(shown, at);
     return {
       x: inside(box.left + view.x + point.x * view.scale),
@@ -184,18 +235,12 @@ export function startFlight(story: HTMLElement) {
     };
   }
 
-  function sit(seat: HTMLElement | undefined) {
-    const box = seat?.getBoundingClientRect();
-    const [x, y] = box ? [box.left + box.width / 2, box.top + box.height / 2] : [0, 0];
-    return { x, y, size: box?.height ?? 0, says: undefined, isLeft: false, lift: 0 };
-  }
-
   function draw(shown: Shown) {
-    const { scene, at, room, lines, cards, holes, pushed, timed, stage } = shown;
+    const { scene, at, room, lines, cards, holes, pushed, timed, box } = shown;
     if (Math.abs(at - shown.drawn) < 0.0002) return;
     shown.drawn = at;
     const view = look(shown, at);
-    room.style.transform = `translate(${view.x}px, ${view.y}px) scale(${(view.scale * WIDTH) / stage.clientWidth})`;
+    room.style.transform = `translate(${view.x}px, ${view.y}px) scale(${(view.scale * WIDTH) / box.width})`;
     for (const { element, at: from } of timed) element.toggleAttribute("data-now", at >= from);
     if (scene.words) {
       const { from, to } = scene.words;
@@ -207,7 +252,7 @@ export function startFlight(story: HTMLElement) {
     for (const [index, card] of cards.entries()) {
       const { x, y, held } = placeOfCard(shown, index, at);
       const { x: fromX, y: fromY } = scene.cards?.[index] ?? { x: 0, y: 0 };
-      const unit = stage.clientWidth / WIDTH;
+      const unit = box.width / WIDTH;
       card.style.transform = `translate(${(x - fromX) * unit}px, ${(y - fromY) * unit}px) rotate(${held * 5}deg) scale(${1 + held * 0.06})`;
       card.style.boxShadow = held
         ? `0 ${held * 14}px ${held * 28}px rgb(0 0 0 / ${held * 0.28})`
@@ -217,27 +262,28 @@ export function startFlight(story: HTMLElement) {
     const arriving = scene.cards?.find(({ makesRoom }) => makesRoom);
     for (const column of pushed) {
       const t = arriving ? ease(within((at - arriving.to + 0.16) / 0.12)) : 0;
-      column.style.transform = `translateY(${((t * (arriving?.h ?? 0)) / WIDTH) * stage.clientWidth}px)`;
+      column.style.transform = `translateY(${((t * (arriving?.h ?? 0)) / WIDTH) * box.width}px)`;
     }
   }
 
   /** Nobody is cut off by the edge of a phone. */
   const inside = (x: number) => Math.max(30, Math.min(innerWidth - 30, x));
 
-  /** Where somebody has to be at this moment: in a scene, or on the way to the next one, which takes as long as the scrolling. */
+  /**
+   * Where somebody has to be at this moment, in the window: in a scene, or on the way to the next one, which takes as long as the scrolling.
+   * Nothing here follows something that is scrolling at the same time, or it would always be a little behind and tremble.
+   */
   function aim(who: Who) {
     const down = scrollY;
-    if (down <= 0) return { ...sit(from[who]), isSeated: true };
-    if (down >= rest) return { ...sit(to[who]), isSeated: true };
     const next = all.findIndex(({ end }) => down < end);
     const scene = all[next];
-    if (scene && down >= scene.start)
-      return { ...stand(scene, who, scene.at), size: 0, isSeated: false };
+    if (scene && down >= scene.start) return stand(scene, who, scene.at);
     const before = next === -1 ? last : all[next - 1];
-    const begin = before ? before.end : 0;
+    const begin = before ? before.end : LEAVE;
     const t = within((down - begin) / ((scene ? scene.start : rest) - begin));
-    const a = before ? stand(before, who, 1) : sit(from[who]);
-    const b = scene ? stand(scene, who, 0) : sit(to[who]);
+    const { from, to } = places[who];
+    const a = before ? stand(before, who, 1) : { x: from.x, y: from.y - LEAVE };
+    const b = scene ? stand(scene, who, 0) : { x: to.x, y: to.y - rest };
     const side = who === "you" ? -1 : 1;
     const wide = Math.min(180, innerWidth * 0.16);
     const point = bow(a, b, t, wide * side);
@@ -248,9 +294,38 @@ export function startFlight(story: HTMLElement) {
       says: undefined,
       isLeft: false,
       lift: Math.sin(Math.PI * t),
-      size: 0,
-      isSeated: false,
     };
+  }
+
+  /** The text they belong into at this moment, if any. A little scrolling back and forth changes nothing. */
+  function seatNow({ seat }: Flyer): Seat | undefined {
+    if (scrollY < (seat === "from" ? LEAVE : 4)) return "from";
+    return scrollY >= rest - (seat === "to" ? LEAVE : 0) ? "to" : undefined;
+  }
+
+  /** From here on, the face in the text flies the rest of the way, and so it moves with the page. */
+  function land(flyer: Flyer, seat: Seat) {
+    const place = seatOf(flyer.who, seat);
+    if (!place) return;
+    const { x, y, size } = middleOf(place);
+    const away = Math.hypot(flyer.x - x, flyer.y - y);
+    place.removeAttribute("data-away");
+    if (isFirst || away > innerHeight * 1.5) return;
+    const way = `translate(${flyer.x - x}px, ${flyer.y - y}px) scale(${(flyer.size * own) / size})`;
+    flyer.landing = place.animate([{ transform: way }, { transform: "none" }], {
+      duration: Math.min(900, 420 + away * 0.8),
+      easing: "cubic-bezier(0.3, 1.18, 0.5, 1)",
+    });
+  }
+
+  /** And back, from wherever it is just now. */
+  function leave(flyer: Flyer, seat: Seat) {
+    const place = seatOf(flyer.who, seat);
+    const { x, y, size } = middleOf(place);
+    [flyer.x, flyer.y, flyer.size] = [x, y, size / own];
+    flyer.landing?.cancel();
+    flyer.landing = undefined;
+    place?.setAttribute("data-away", "");
   }
 
   let sparks: (Point & { dx: number; dy: number; life: number; colour: string })[] = [];
@@ -278,8 +353,11 @@ export function startFlight(story: HTMLElement) {
     if (met || (last?.at ?? 0) < 0.85) hasMet = met;
   }
 
+  let isBlank = true;
   function paint(time: number, passed: number) {
-    if (!pen) return;
+    const isEmpty = !sparks.length && flyers.every(({ tail }) => !tail.length);
+    if (!pen || (isEmpty && isBlank)) return;
+    isBlank = isEmpty;
     pen.clearRect(0, 0, innerWidth, innerHeight);
     pen.lineCap = "round";
     for (const { who, tail } of flyers) {
@@ -339,33 +417,42 @@ export function startFlight(story: HTMLElement) {
     }
     for (const flyer of flyers) {
       const { who, element, says, tail } = flyer;
-      const goal = aim(who);
       const share = isFirst ? 1 : 1 - Math.exp(-passed * 13);
+      const seat = seatNow(flyer);
+      if (isFirst) for (const each of ["from", "to"] as const) leave(flyer, each);
+      if (seat !== flyer.seat || isFirst) {
+        if (flyer.seat) leave(flyer, flyer.seat);
+        if (seat) land(flyer, seat);
+        flyer.seat = seat;
+        element.toggleAttribute("data-rests", seat !== undefined);
+      }
+      if (seat) {
+        if (flyer.landing?.playState === "running") {
+          tail.push({ ...middleOf(seatOf(who, seat)), time });
+          isMoving = true;
+        }
+        if (tail.length) isMoving = true;
+        continue;
+      }
+      const goal = aim(who);
       const [dx, dy] = [(goal.x - flyer.x) * share, (goal.y - flyer.y) * share];
       flyer.x += dx;
       flyer.y += dy;
-      const isThere = Math.hypot(goal.x - flyer.x, goal.y - flyer.y) < 0.4;
-      // In a line of text, the real one takes over, or the page would run away under it.
-      const isAtRest = goal.isSeated && Math.hypot(goal.x - flyer.x, goal.y - flyer.y) < 6;
-      const isAtStart = scrollY < rest;
-      from[who]?.toggleAttribute("data-away", !(isAtRest && isAtStart));
-      to[who]?.toggleAttribute("data-away", !(isAtRest && !isAtStart));
-      element.toggleAttribute("data-rests", isAtRest);
-
-      const speed = Math.hypot(dx, dy) / passed;
-      if (speed > 60 && !isAtRest) tail.push({ x: flyer.x, y: flyer.y, time });
+      flyer.size = mix(flyer.size, 1 + goal.lift * 0.22, share);
+      if (Math.hypot(dx, dy) / passed > 60) tail.push({ x: flyer.x, y: flyer.y, time });
       const tilt = Math.max(-22, Math.min(22, (dx / passed) * 0.018));
-      const own = element.offsetParent ? Number.parseFloat(getComputedStyle(element).fontSize) : 1;
-      const size = (goal.size ? goal.size / own : 1) * (1 + goal.lift * 0.22);
-      element.style.transform = `translate(${flyer.x}px, ${flyer.y}px) rotate(${tilt}deg) scale(${size})`;
-      if (goal.says) says.textContent = goal.says;
+      element.style.transform = `translate(${flyer.x}px, ${flyer.y}px) rotate(${tilt}deg) scale(${flyer.size})`;
+      if (goal.says && says.textContent !== goal.says) {
+        says.textContent = goal.says;
+        flyer.wide = says.offsetWidth;
+      }
+      const { wide } = flyer;
       element.toggleAttribute("data-says", goal.says !== undefined);
-      const wide = says.offsetWidth;
-      const isLeft = goal.isLeft || flyer.x + wide + own > innerWidth;
-      element.toggleAttribute("data-left", isLeft);
+      element.toggleAttribute("data-left", goal.isLeft || flyer.x + wide + own > innerWidth);
       // On a phone, the words are below the face, as far in the middle of it as the edge allows.
       const over = Math.max(8, Math.min(innerWidth - wide - 8, flyer.x - wide / 2)) - flyer.x;
       element.style.setProperty("--over", `${over}px`);
+      const isThere = Math.hypot(goal.x - flyer.x, goal.y - flyer.y) < 0.4;
       if (!isThere || tail.length) isMoving = true;
     }
     meet();

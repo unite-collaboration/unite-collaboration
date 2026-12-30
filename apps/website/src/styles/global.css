@@ -188,6 +188,8 @@ html {
       animation-timeline: scroll(root);
       animation-range: 0 32rem;
       transform-origin: 50% 0;
+      /* There is a whole app in it, which would be drawn anew for every step. */
+      will-change: transform;
     }
     .tilts {
       animation-name: tilts;

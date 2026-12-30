@@ -1,5 +1,5 @@
 ---
-import { ArrowRightIcon, CheckIcon, MinusIcon } from "lucide-react";
+import { ArrowRightIcon, CheckIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import Final from "../../components/Final.astro";
 import Hero from "../../components/Hero.astro";
@@ -18,7 +18,7 @@ interface Props {
   feature: Feature;
 }
 const { feature } = Astro.props;
-const { slug, name, label, tone, title, description, shot, shotAlt, parts, also, limits } = feature;
+const { slug, name, label, tone, title, description, shot, shotAlt, parts, also } = feature;
 const others = features.filter((each) => each !== feature);
 ---
 
@@ -57,34 +57,19 @@ const others = features.filter((each) => each !== feature);
     </div>
   </Row>
   <Row tone={tone}>
-    <div class="grid gap-px bg-border lg:grid-cols-2">
-      <section class="flex flex-col gap-5 bg-background p-5 py-12 sm:p-8 sm:py-16">
-        <h2 class="font-display font-semibold text-2xl tracking-tight">Also good to know</h2>
-        <ul class="flex flex-col gap-3">
-          {
-            also.map((text) => (
-              <li class="flex gap-3">
-                <CheckIcon className="mt-1 size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
-                {text}
-              </li>
-            ))
-          }
-        </ul>
-      </section>
-      <section class="flex flex-col gap-5 bg-background p-5 py-12 sm:p-8 sm:py-16">
-        <h2 class="font-display font-semibold text-2xl tracking-tight">Where it ends</h2>
-        <ul class="flex flex-col gap-3 text-muted-foreground">
-          {
-            limits.map((text) => (
-              <li class="flex gap-3">
-                <MinusIcon className="mt-1 size-4 shrink-0" />
-                {text}
-              </li>
-            ))
-          }
-        </ul>
-      </section>
-    </div>
+    <section class="flex flex-col gap-5 p-5 py-12 sm:p-8 sm:py-16">
+      <h2 class="font-display font-semibold text-2xl tracking-tight">Also good to know</h2>
+      <ul class="grid gap-3 lg:grid-cols-2 lg:gap-x-16">
+        {
+          also.map((text) => (
+            <li class="flex gap-3">
+              <CheckIcon className="mt-1 size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+              {text}
+            </li>
+          ))
+        }
+      </ul>
+    </section>
   </Row>
   <Row tone={tone}>
     <nav aria-label="More features" class="flex flex-wrap gap-2 p-5 sm:p-8">

@@ -18,6 +18,10 @@ const { who, isSeat, class: className } = Astro.props;
 </span>
 
 <style>
+  .face[data-seat] {
+    position: relative;
+    z-index: 20;
+  }
   .face {
     display: inline-block;
     width: 1em;

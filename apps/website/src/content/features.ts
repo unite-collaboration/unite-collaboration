@@ -32,8 +32,6 @@ export interface Feature {
   parts: Part[];
   /** Small things worth knowing, in a few words each. */
   also: string[];
-  /** Where it ends. Everybody finds out anyway. */
-  limits: string[];
   /** In the docs, without `/docs/`. */
   docs: string;
 }
@@ -67,7 +65,7 @@ export const features: Feature[] = [
       },
       {
         title: "Speak instead of typing",
-        text: "On a Mac, press ⌃⌥D in any app and talk. What you said appears where the cursor is, understood on your device.",
+        text: "On a Mac, press the globe key in any app and talk. What you said appears where the cursor is, understood on your device.",
         sight: { native: "dictation" },
       },
       {
@@ -86,11 +84,6 @@ export const features: Feature[] = [
       "Goes on hours later, in the same transcript",
       "Correct or delete anything that was said, for good",
       "Reads transcripts of other tools as well",
-    ],
-    limits: [
-      "Recording needs the app and an Apple device. The transcript is there in every browser.",
-      "Who spoke is a guess, and sometimes a wrong one. A click corrects it.",
-      "Ask everybody first. That is the law in most places, and polite in all of them.",
     ],
     docs: "using/meetings/",
   },
@@ -135,11 +128,6 @@ export const features: Feature[] = [
       "Lists with their filters, to keep",
       "⌘Z takes back every change",
     ],
-    limits: [
-      "One level of subtasks. Whatever needs more is a project.",
-      "Fields and states are the same for everybody, and cannot be changed.",
-      "No time tracking and no Gantt chart.",
-    ],
     docs: "using/tasks-and-lists/",
   },
   {
@@ -176,10 +164,6 @@ export const features: Feature[] = [
       "Pictures, PDFs and any other file",
       "Every record has a text like this: tasks, deals, projects",
       "30 days in the trash before anything is gone",
-    ],
-    limits: [
-      "No databases with fields of your own, and no whiteboard.",
-      "No public pages: a document is for those who can sign in.",
     ],
     docs: "using/documents/",
   },
@@ -218,10 +202,6 @@ export const features: Feature[] = [
       "What customers said, linked to the ideas it led to",
       "When you last met somebody, without entering it",
       "Projects that remember the deal they came from",
-    ],
-    limits: [
-      "No newsletters, no email sequences and no forms for your website.",
-      "unite does not read your emails or your calendar. Your Claude can, if you connect them to it.",
     ],
     docs: "using/contacts/",
   },
@@ -269,11 +249,6 @@ export const features: Feature[] = [
       "Without VAT, and nothing counted twice",
       "Expenses that are only a forecast",
     ],
-    limits: [
-      "This is no accounting. Your tax adviser gets the PDFs, and not a balance sheet.",
-      "unite does not send invoices by itself.",
-      "Made with the rules of Austria in mind. Ask your tax adviser about yours.",
-    ],
     docs: "using/money/",
   },
   {
@@ -316,11 +291,54 @@ export const features: Feature[] = [
       "Brings your data over from other tools",
       "You allow it in the browser, and end it there",
     ],
-    limits: [
-      "You need your own plan with Claude, or another agent.",
-      "Everything else in unite works without any AI.",
-    ],
     docs: "agents/claude/",
+  },
+  {
+    slug: "automations",
+    name: "Automations",
+    label: "Written once, done every time",
+    tone: "rose",
+    title: "Write it down once. Claude does it every time.",
+    description:
+      "Tell your Claude in your own words what to do, and when. It starts by itself, and asks you before anything you want to decide.",
+    shot: "mac-automations",
+    shotAlt: "A list of automations with what starts them and when they last ran",
+    parts: [
+      {
+        title: "Try it here",
+        text: "Press Start. The answer is prepared, in the app it is real.",
+        sight: {
+          piece: "automation",
+          label: "An automation that waits for an answer",
+          height: "h-[42rem] sm:h-[37rem]",
+        },
+        isWide: true,
+      },
+      {
+        title: "Before and after a meeting",
+        text: "The agenda is there an hour before, and the result right after.",
+        sight: {
+          shot: "mac-preparation",
+          alt: "The preparation of a meeting, written by an automation",
+        },
+      },
+      {
+        title: "It asks when it is not sure",
+        text: "What it would do becomes a task. Take away what you do not want, and it goes on.",
+        sight: {
+          shot: "mac-question",
+          alt: "A task in which Claude asks which invoices to record",
+        },
+      },
+    ],
+    also: [
+      "Manual: a button below the title of every record it is for",
+      "Schedule: every Monday at eight, look for new bills",
+      "Record created or status changed: drop in a file, and it is put where it belongs",
+      "One automation can lead to the next, never in circles",
+      "One click stops a run",
+    ],
+    docs: "using/automations/",
   },
   {
     slug: "offline",
@@ -359,10 +377,6 @@ export const features: Feature[] = [
       "What waits to be sent survives a restart",
       "Changes that cannot be kept are shown, never dropped",
       "Signing out removes the copy",
-    ],
-    limits: [
-      "Files come from the server, except for those you have just added.",
-      "In a browser, it needs HTTPS and one first visit.",
     ],
     docs: "using/offline/",
   },
@@ -414,10 +428,6 @@ export const features: Feature[] = [
       "Shortcuts and Siri",
       "Light and dark, and large text",
       "In English and German",
-    ],
-    limits: [
-      "Not in the App Store yet: you build the app yourself, with Xcode.",
-      "No app for Windows or Android. There, unite runs in the browser and can be installed from it.",
     ],
     docs: "using/apps/",
   },

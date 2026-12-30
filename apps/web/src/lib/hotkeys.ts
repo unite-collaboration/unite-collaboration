@@ -61,7 +61,11 @@ const codes: Record<string, number> = {
   F20: 90,
 };
 
+/** The key with the globe. A page never hears of it, so it cannot be pressed to choose it. */
+export const globe: Hotkey = { code: 63, alt: false, ctrl: false, meta: false, shift: false };
+
 const nameOfKey = (code: number) => {
+  if (code === globe.code) return "🌐\uFE0E";
   const key = Object.keys(codes).find((each) => codes[each] === code) ?? "?";
   return key === "Space" ? "␣" : key.replace(/^(Key|Digit)/, "");
 };

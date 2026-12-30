@@ -46,5 +46,18 @@ import Testing
       let again = Hotkeys(defaults: defaults)
       #expect(!again.isOn && again.hotkey == other)
     }
+
+    /// Once, and never against somebody who chooses it again.
+    @Test func replacesTheFormerShortcut() throws {
+      let name = "tests-\(UUID().uuidString)"
+      let defaults = try #require(UserDefaults(suiteName: name))
+      defer { defaults.removePersistentDomain(forName: name) }
+      defaults.set(try JSONEncoder().encode(Hotkey.former), forKey: "dictation.hotkey")
+      let hotkeys = Hotkeys(defaults: defaults)
+      #expect(hotkeys.hotkey == .globe)
+      #expect(hotkeys.change(isOn: true, .former))
+      #expect(Hotkeys(defaults: defaults).hotkey == .former)
+      #expect(hotkeys.change(isOn: false, .globe))
+    }
   #endif
 }

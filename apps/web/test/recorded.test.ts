@@ -1,6 +1,6 @@
 import type { Utterance } from "@unite/contracts";
 import { describe, expect, it } from "vitest";
-import { hotkeyOf, nameOfHotkey } from "../src/lib/hotkeys";
+import { globe, hotkeyOf, nameOfHotkey } from "../src/lib/hotkeys";
 import { endOf, namesOf, utterancesOf } from "../src/lib/recorded";
 import type { Recorded, VoicePerson } from "../src/lib/recorder";
 
@@ -186,6 +186,7 @@ describe("shortcuts", () => {
     expect(known && nameOfHotkey(known)).toBe("⌃⌥D");
     const space = hotkeyOf(press("Space", "meta", "shift"));
     expect(space && nameOfHotkey(space)).toBe("⇧⌘␣");
+    expect(nameOfHotkey(globe)).toBe("🌐\uFE0E");
   });
 
   it("never take a letter away", () => {

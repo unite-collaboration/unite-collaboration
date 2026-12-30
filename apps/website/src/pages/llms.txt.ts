@@ -20,8 +20,8 @@ export const GET: APIRoute = ({ site, url }) => {
 
 ${features
   .map(
-    ({ name, slug, description, parts, also, limits }) =>
-      `### [${name}](${at(`/features/${slug}/`)})\n\n${description}\n\n${parts.map((part) => `- ${part.title}: ${part.text}`).join("\n")}\n${also.map((each) => `- ${each}`).join("\n")}\n\nLimits:\n\n${limits.map((each) => `- ${each}`).join("\n")}`,
+    ({ name, slug, description, parts, also }) =>
+      `### [${name}](${at(`/features/${slug}/`)})\n\n${description}\n\n${parts.map((part) => `- ${part.title}: ${part.text}`).join("\n")}\n${also.map((each) => `- ${each}`).join("\n")}`,
   )
   .join("\n\n")}
 

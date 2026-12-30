@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
 import { useRecorder } from "@/hooks/use-recorder";
-import { hotkeyOf, nameOfHotkey } from "@/lib/hotkeys";
+import { globe, hotkeyOf, nameOfHotkey } from "@/lib/hotkeys";
 import { t } from "@/lib/i18n";
 import { askRecorder, type Hotkey } from "@/lib/recorder";
 import { LoadModel, OpenSettings } from "./recording";
@@ -111,6 +111,7 @@ const HowToAllow = () => (
 function HotkeyField({ hotkey }: { hotkey: Hotkey }) {
   const [isAsking, setIsAsking] = useState(false);
   const [problem, setProblem] = useState("");
+  const isGlobe = hotkey.code === globe.code;
 
   async function change(next: Hotkey) {
     setIsAsking(false);
@@ -123,9 +124,16 @@ function HotkeyField({ hotkey }: { hotkey: Hotkey }) {
       <FieldContent>
         <FieldLabel htmlFor="hotkey">{t("Shortcut")}</FieldLabel>
         <FieldDescription role="status">
-          {problem || (isAsking && t("Together with ⌃, ⌥ or ⌘. Esc cancels."))}
+          {problem ||
+            (isAsking && t("Together with ⌃, ⌥ or ⌘. Esc cancels.")) ||
+            (isGlobe && t("In the keyboard settings of the Mac, set the 🌐 key to “Do Nothing”."))}
         </FieldDescription>
       </FieldContent>
+      {!isGlobe && (
+        <Button variant="ghost" size="sm" onClick={() => void change(globe)}>
+          {t("Use 🌐")}
+        </Button>
+      )}
       <Button
         id="hotkey"
         variant="outline"

@@ -78,6 +78,7 @@ export interface Landmarks {
   goal: string;
   project: string;
   company: string;
+  contact: string;
   opportunity: string;
   invoice: string;
   idea: string;
@@ -626,6 +627,7 @@ export function makeWorkspace(): {
     add("reference", { kind: "source", fromId: id, toId: kickOff, at });
     return id;
   };
+  add("reference", { kind: "source", fromId: next, toId: kickOff, at: 498 });
   const proof = cameOf("Print the green on three papers", mia, 6, 312);
   cameOf("Send Ida the dates for the photos", robin, 1, 655);
   cameOf("Count the pages of last year", claude, -1, 498, "done");
@@ -687,6 +689,18 @@ export function makeWorkspace(): {
   const write = (id: string, ...lines: Line[]) => texts.set(id, writeTexts({ notes: lines }));
   const idaNamed = named(ida, "Ida Brandt", "contact");
   const seasonNamed = named(season, "Season programme", "project");
+
+  // What Claude has learned about Ida in the first talk.
+  const talkNamed = named(kickOff, "Next season, first talk", "meeting");
+  write(
+    ida,
+    text(["Learned in ", talkNamed, ":"]),
+    bullet("Decides alone, by the end of next week"),
+    bullet("Keeps every programme on a shelf"),
+    bullet("Wants to feel the paper first"),
+  );
+  const contact = entities.find(({ id }) => id === ida);
+  if (contact) [contact.updatedBy, contact.updatedAt] = [claude.id, before(20)];
 
   texts.set(
     kickOff,
@@ -950,6 +964,7 @@ export function makeWorkspace(): {
       goal: regulars,
       project: season,
       company: theatre,
+      contact: ida,
       opportunity: next,
       invoice: billed,
       idea: kit,

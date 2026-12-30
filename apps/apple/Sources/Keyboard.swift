@@ -53,6 +53,7 @@
     private(set) var hotkey: Hotkey
     private let defaults: UserDefaults
     private var main: EventHotKeyRef?
+    private var globe: GlobeKey?
     private var cancel: EventHotKeyRef?
     private var handler: EventHandlerRef?
 
@@ -62,8 +63,13 @@
     init(defaults: UserDefaults = .standard) {
       self.defaults = defaults
       isOn = defaults.object(forKey: "dictation.isOn") as? Bool ?? true
-      hotkey =
+      let kept =
         defaults.data(forKey: "dictation.hotkey").flatMap { try? JSONDecoder().decode(Hotkey.self, from: $0) } ?? .standard
+      // Whoever only ever had the former one gets the new one, once. If they choose it again, it stays.
+      let isFormer = kept == .former && !defaults.bool(forKey: "dictation.knowsGlobe")
+      hotkey = isFormer ? .standard : kept
+      defaults.set(true, forKey: "dictation.knowsGlobe")
+      if isFormer { defaults.set(try? JSONEncoder().encode(hotkey), forKey: "dictation.hotkey") }
     }
 
     func begin() {
@@ -86,7 +92,7 @@
           MainActor.assumeIsolated { keys.handle(number, isPressed) }
           return noErr
         }, types.count, &types, Unmanaged.passUnretained(self).toOpaque(), &handler)
-      if isOn { main = register(hotkey, .dictate) }
+      if isOn { _ = listen(to: hotkey) }
     }
 
     private func handle(_ number: UInt32, _ isPressed: Bool) {
@@ -101,17 +107,30 @@
     func change(isOn: Bool, _ hotkey: Hotkey) -> Bool {
       let before = (self.isOn, self.hotkey)
       unregister(&main)
-      if isOn {
-        guard let new = register(hotkey, .dictate) else {
-          if before.0 { main = register(before.1, .dictate) }
-          return false
-        }
-        main = new
+      globe = nil
+      if isOn, !listen(to: hotkey) {
+        if before.0 { _ = listen(to: before.1) }
+        return false
       }
       (self.isOn, self.hotkey) = (isOn, hotkey)
       defaults.set(isOn, forKey: "dictation.isOn")
       defaults.set(try? JSONEncoder().encode(hotkey), forKey: "dictation.hotkey")
       return true
+    }
+
+    private func listen(to hotkey: Hotkey) -> Bool {
+      if hotkey == .globe {
+        globe = GlobeKey { [weak self] deed in
+          switch deed {
+          case .press: self?.onPress()
+          case .release: self?.onRelease()
+          case .cancel: self?.onCancel()
+          }
+        }
+        return true
+      }
+      main = register(hotkey, .dictate)
+      return main != nil
     }
 
     /// Esc is for other apps again as soon as nobody dictates.
@@ -139,6 +158,56 @@
     private func unregister(_ reference: inout EventHotKeyRef?) {
       if let old = reference { UnregisterEventHotKey(old) }
       reference = nil
+    }
+  }
+
+  /// The system has no shortcuts with the globe alone. So the app looks at whether it is down, which needs no permission. Only as long as it
+  /// is, it also looks at whether any other key is, and forgets which one. It is never told of keys (`addGlobalMonitorForEvents`): on
+  /// macOS 26, that stops what is typed into unite. How many keys were pressed (`counterForEventType`) is known too late.
+  @MainActor
+  final class GlobeKey {
+    /// A tap takes longer than this.
+    private static let pause = 0.04
+    /// Another key may be down for a shorter time.
+    private static let pauseWhileDown = 0.01
+    /// Caps Lock counts as down as long as it is on.
+    private static let others = (0..<128).map { CGKeyCode($0) }.filter { $0 != kVK_Function && $0 != kVK_CapsLock }
+
+    private var globe = Globe()
+    private var downSince: Date?
+    private let timer: DispatchSourceTimer
+    private let act: (Globe.Deed) -> Void
+
+    init(act: @escaping (Globe.Deed) -> Void) {
+      self.act = act
+      timer = DispatchSource.makeTimerSource(queue: .main)
+      look(every: Self.pause)
+      timer.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.look() } }
+      timer.resume()
+    }
+
+    deinit { timer.cancel() }
+
+    private func look(every pause: Double) {
+      timer.schedule(deadline: .now() + pause, repeating: pause, leeway: .milliseconds(Int(pause * 250)))
+    }
+
+    private func look() {
+      let isDown = CGEventSource.flagsState(.combinedSessionState).contains(.maskSecondaryFn)
+      guard isDown || downSince != nil else { return }
+      if isDown, downSince == nil {
+        downSince = .now
+        globe.down()
+        look(every: Self.pauseWhileDown)
+      }
+      if Self.others.contains(where: { CGEventSource.keyState(.combinedSessionState, key: $0) }) { globe.other().forEach(act) }
+      if !isDown {
+        downSince = nil
+        look(every: Self.pause)
+        globe.up().forEach(act)
+      } else if let downSince, Date.now.timeIntervalSince(downSince) >= Globe.wait {
+        globe.held().forEach(act)
+      }
     }
   }
 #endif

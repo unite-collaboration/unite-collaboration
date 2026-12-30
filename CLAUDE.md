@@ -137,6 +137,8 @@ marked open there is not decided.
   `scripts/shots.mjs`. Take them again when the app looks different. The logo that fills up on the start page is the one of the app (`filled` in `liquid.ts`). The faces are CC0, see `src/demo/people`.
 - The start page tells one job of the demo in pictures, and Robin and Claude fly from one to the next (`components/story`). Who does what where, in points of a picture, is
   only in `src/content/story.ts`: look at all of it again when the pictures are new. Without a script or with less motion, everything is there and stands still.
+  Nothing in `flight.ts` follows what is scrolling at the same time, or it trembles: in a text above or below, the face of that text flies itself. What unite can do is on the
+  pages of the features, not on the start page, which has few words and speaks of Robin in the third person.
 - What the website says about features is in `src/content/features.ts`, and about other tools in `src/content/compare.ts`: only what their own
   documentation says, with its source and the day in `CHECKED`. Not found is not the same as missing. Every link goes through `to()`: the website may
   not be at the top of its address.
@@ -177,6 +179,7 @@ marked open there is not decided.
   What is said meanwhile (`Live.swift`) is a preview on the device that records: never stored, sent or taken for the transcript. A recording added as a file (`Incoming.swift`) goes the same way as any other.
   Voices that belong to a member or a contact are shared by everybody (`SharedVoices.swift`, `shared-voices.ts`, `apps/api/src/voices`): on the server only through `encryption.ts`, never for agents, never
   in the feed or the history. A change there needs a test in `SharedVoicesTests` and `voices`. A transcript knows voices (`speaker`), people see persons (`speakers.ts`): who has which is changed only in `use-speakers.ts`, so that what the app has learned goes along. Whoever is refused is never learned, and nobody is recognized in a meeting that is `quiet`.
+  Dictating starts with the globe key (`Globe.swift`), seen without any permission: the app looks at whether it is down (`GlobeKey`), and is never told of keys. On macOS 26, that stops what is typed into unite.
   FluidVoice is GPL: never look at its code. What the notch of a Mac shows is decided only in `Island.swift`, and how that looks in `IslandView.swift`: look at `50-island.png` after a change.
 - Files from other apps come in through `Files.swift`, whatever the way: the icon in the Dock, the share menu of iOS (`CFBundleDocumentTypes`), or on a Mac the extension in `Share`, which only
   gives them to the app and never sends or stores anything itself.

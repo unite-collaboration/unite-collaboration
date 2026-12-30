@@ -108,7 +108,7 @@ before something is built.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme/recording-dark.webp"><img src="docs/brand/readme/recording-light.webp" alt="A recording around the camera of a Mac, as a widget and on the lock screen of an iPhone"></picture>
 
-One press on a widget, the lock screen or the action button starts it. On a Mac, ⌃⌥D also types what you say, in any app.
+One press on a widget, the lock screen or the action button starts it. On a Mac, the 🌐 key also types what you say, in any app.
 
 ### In your pocket
 

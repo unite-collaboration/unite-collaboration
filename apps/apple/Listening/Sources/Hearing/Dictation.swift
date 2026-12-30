@@ -17,13 +17,16 @@ public struct Hotkey: Codable, Equatable, Sendable {
     self.shift = shift
   }
 
-  /// ⌃⌥D
-  public static let standard = Hotkey(code: 2, alt: true, ctrl: true)
+  /// The key with the globe, at the lower left of the keyboard. It writes nothing, so it needs nothing with it.
+  public static let globe = Hotkey(code: 63)
+  public static let standard = globe
+  /// ⌃⌥D, until the globe took its place.
+  public static let former = Hotkey(code: 2, alt: true, ctrl: true)
   /// F1 to F20 are no letters, so they need nothing with them.
   private static let functionKeys: Set<UInt32> = [122, 120, 99, 118, 96, 97, 98, 100, 101, 109, 103, 111, 105, 107, 113, 106, 64, 79, 80, 90]
 
   /// Otherwise nobody could write that letter any longer. Shift alone only makes it a capital one.
-  public var isPossible: Bool { alt || ctrl || meta || Self.functionKeys.contains(code) }
+  public var isPossible: Bool { self == .globe || alt || ctrl || meta || Self.functionKeys.contains(code) }
 }
 
 /// Makes text out of a few sentences, at once.

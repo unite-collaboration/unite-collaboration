@@ -127,8 +127,8 @@ final class FlowTests: XCTestCase {
         }
         picture("end of the new meeting")
         let place = heading.frame.minY
-        // The text is right above.
-        files.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0)).withOffset(CGVector(dx: 0, dy: -140)).tap()
+        // The text is right above. Close to its end, or the heading is there instead when the page has scrolled further.
+        files.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0)).withOffset(CGVector(dx: 0, dy: -60)).tap()
         picture("writing in a window")
         for line in 1...14 { app.typeText("Line \(line)\n") }
         app.typeText("The end")

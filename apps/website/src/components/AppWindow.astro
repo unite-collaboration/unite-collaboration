@@ -40,7 +40,19 @@ import Shot from "./Shot.astro";
     place.append(frame);
   }
   if (matchMedia("(width >= 48rem)").matches) {
-    // First everything people see at once.
-    addEventListener("load", () => setTimeout(open, 300));
+    // It takes a moment in which nothing else moves. So it waits until nobody scrolls, and until somebody can see it.
+    let timer = 0;
+    const wait = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (place.getBoundingClientRect().bottom < 0) return;
+        removeEventListener("scroll", wait);
+        open();
+      }, 700);
+    };
+    addEventListener("load", () => {
+      addEventListener("scroll", wait, { passive: true });
+      wait();
+    });
   }
 </script>
