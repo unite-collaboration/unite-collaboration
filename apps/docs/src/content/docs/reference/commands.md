@@ -12,11 +12,11 @@ In development, use `pnpm --filter @unite/api cli <command>`.
 
 ## People
 
-| Command                    | What it does                                                                                 |
-| -------------------------- | -------------------------------------------------------------------------------------------- |
-| `set-email <email> <name>` | Says with which Google account a person signs in from now on                                 |
-| `disable <name>`           | Takes away the access of a person and their agent, also at Google, and empties their devices |
-| `enable <name>`            | Lets a person in again                                                                       |
+| Command                    | What it does                                                                 |
+| -------------------------- | ---------------------------------------------------------------------------- |
+| `set-email <email> <name>` | Says with which Google account a person signs in from now on                 |
+| `disable <name>`           | Takes away the access of a person and their agent, and empties their devices |
+| `enable <name>`            | Lets a person in again                                                       |
 
 ## Agents
 

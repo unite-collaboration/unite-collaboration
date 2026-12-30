@@ -27,5 +27,10 @@ Everybody stays signed in where they are, and stays the same person:
 - For whoever is signed out already, use `set-email anna@example.org "Anna"` with their address at Google **before** they sign
   in. Otherwise they join as somebody new.
 
+**From a version that showed emails and appointments:** unite does not read them any more, and the update removes the access to them from the
+database. Older backups still contain it. To end it at Google as well, everybody removes unite under
+[their connections](https://myaccount.google.com/connections) and signs in again. In the Google Cloud console, you can turn off the Gmail API and the Google
+Calendar API and take their scopes out of the consent screen.
+
 **From a version without files:** add the `S3_` settings from `deploy/.env.example` to your
 `deploy/.env` first.

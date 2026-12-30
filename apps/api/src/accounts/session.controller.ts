@@ -90,7 +90,7 @@ export class SessionController {
     return actor;
   }
 
-  /** Leads to Google. With `allow`, whoever is signed in is asked again what unite may do. */
+  /** Leads to Google. With `allow`, whoever is signed in connects their account. */
   @Public()
   @Get("google")
   @Redirect()
@@ -105,7 +105,6 @@ export class SessionController {
     const actorId = signedIn?.actor.kind === "human" ? signedIn.actor.id : undefined;
     const { url, question } = this.google.ask(
       {
-        insisted: actorId !== undefined,
         forApp: app !== undefined,
         ...(actorId && { actorId }),
         ...(token && { previousHash: hashSecret(token) }),
@@ -145,18 +144,10 @@ export class SessionController {
     if (error === "access_denied") throw new SignInError("cancelled");
     if (!code) throw new Error(`Google sent nobody back: ${error?.slice(0, 100)}`);
     const person = await this.google.exchange(code, question);
-    const { token, lasts } = await this.accounts.signIn(person, question, userAgent);
+    const { token } = await this.accounts.signIn(person, question, userAgent);
     this.limiter.giveBack("signInFrom", place);
     const session = cookie(request, token, ONE_YEAR);
-    if (lasts || question.insisted) {
-      return { url: pageUrl(signInPages.done), cookies: [session, questionCookie(request)] };
-    }
-    // They agreed once before, and Google gives lasting access only when they do so again.
-    const again = this.google.ask(
-      { insisted: true, forApp: isFromApp(state), previousHash: hashSecret(token) },
-      person.email,
-    );
-    return { url: again.url, cookies: [session, questionCookie(request, again.question)] };
+    return { url: pageUrl(signInPages.done), cookies: [session, questionCookie(request)] };
   }
 
   @Public()

@@ -12,28 +12,21 @@ belongs to your company can join. For that, Google has to know your server. This
 Do this in the [Google Cloud console](https://console.cloud.google.com), with an account of your company:
 
 1. **Create a project** for unite.
-2. **Turn on** the _Gmail API_ and the _Google Calendar API_ under _APIs & Services_, _Library_.
-3. **Fill in the consent screen** under _Google Auth Platform_. As the audience, choose **Internal** if all members
-   are in the same Google Workspace.
-4. **Create a client** of the type _Web application_. Its authorized redirect URI is `PUBLIC_URL` with
+2. **Fill in the consent screen** under _Google Auth Platform_. As the audience, choose **Internal** if all members
+   are in the same Google Workspace, otherwise **External**, and publish the app. unite needs no scopes besides who somebody is.
+3. **Create a client** of the type _Web application_. Its authorized redirect URI is `PUBLIC_URL` with
    `/api/session/google/callback` behind it, exactly:
 
    ```text
    https://unite.example.org/api/session/google/callback
    ```
 
-5. **Copy** its id and secret into `deploy/.env`:
+4. **Copy** its id and secret into `deploy/.env`:
 
    ```bash
    GOOGLE_CLIENT_ID=1234567890-abc.apps.googleusercontent.com
    GOOGLE_CLIENT_SECRET=GOCSPX-…
    ```
-
-:::caution
-Without a Google Workspace, or with members outside of it, the audience has to be _External_. Google then shows a warning
-before people sign in, allows at most 100 of them, and as long as the app is in _Testing_, forgets after seven days what they
-allowed. To get rid of that, Google has to verify the app, because reading emails is a restricted permission.
-:::
 
 The [apps for iPhone, iPad and Mac](/docs/using/apps/) need nothing else at Google: they sign in through your server, with
 the same client and the same redirect URI.
@@ -63,20 +56,10 @@ devices remove their copy. The log says who that was. Once they are in `MEMBERS`
 - Whoever has not signed in since unite knows this keeps the copy on their device until they sign in again or you use
   [`disable`](/docs/self-hosting/people/).
 
-## What unite may do
+## What unite gets from Google
 
-When signing in, Google also asks whether unite may
+Who somebody is: name, address, picture and company. unite asks for nothing else, so it can read neither emails nor calendars, and it
+keeps no access to anybody's account.
 
-- read emails,
-- read calendars,
-- create and change events, with a link for Google Meet.
-
-Everybody can leave out any of it and still sign in. _Settings_, _Account_ shows what somebody allowed. There, they can allow
-the rest later, or take it back at Google.
-
-With the first two, the page of a contact or a company shows what was written and arranged with them, see
-[Contacts and companies](/docs/using/contacts/). unite looks for the addresses that are entered there, and only when somebody opens
-the page. The answers are kept in memory for a minute and never stored. Everybody sees only their own, until they decide to share them.
-unite does not create events yet.
-
-The permission is in the database, and works only together with `GOOGLE_CLIENT_SECRET`. Keep the two apart in your backups.
+Whoever wants to work with emails or appointments connects them to their own Claude, see
+[Automations](/docs/using/automations/#emails-and-appointments). That works with every provider Claude has a connector for.

@@ -186,7 +186,7 @@ function AccountSection() {
   return (
     <>
       <PhotoSettings account={account ?? null} onChange={reload} />
-      {account !== undefined && <GoogleAccess account={account} onChange={reload} />}
+      {account !== undefined && <GoogleAccess account={account} />}
       <Message message={action.message} />
       {account && <DeleteAccount />}
     </>

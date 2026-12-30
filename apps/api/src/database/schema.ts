@@ -9,7 +9,6 @@ import {
   type EntityVersion,
   entityTypes,
   expenseCategories,
-  type GooglePermission,
   goalStatuses,
   type IssuedInvoice,
   ideaStatuses,
@@ -138,16 +137,7 @@ export const account = pgTable(
     company: text(),
     /** Access was taken away because `MEMBERS` does not name them any more. It comes back as soon as it does. */
     isFormer: boolean("is_former").notNull().default(false),
-    /**
-     * Lets the server use what they allowed. Worth nothing to whoever reads this table: Google takes it only
-     * together with `GOOGLE_CLIENT_SECRET`, which is not in the database. See `encryption.ts` as well.
-     */
-    refreshToken: text("refresh_token"),
-    /** What `refreshToken` is good for. */
-    permissions: jsonb().$type<GooglePermission[]>().notNull().default([]),
     emailAlerts: boolean("email_alerts").notNull().default(true),
-    /** Whether others see what they write and arrange with customers. */
-    sharesCorrespondence: boolean("shares_correspondence").notNull().default(false),
     /** What emails and push messages are written in. */
     language: languageName().notNull().default("en"),
   },
@@ -156,7 +146,6 @@ export const account = pgTable(
       "account_email",
       sql`${table.email} ~ ${sql.raw(EMAIL)} and ${table.email} = lower(${table.email}) and char_length(${table.email}) <= 254`,
     ),
-    check("account_refreshed", sql`${table.refreshToken} is null or ${table.googleId} is not null`),
   ],
 );
 

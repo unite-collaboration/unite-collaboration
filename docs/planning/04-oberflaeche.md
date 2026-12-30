@@ -142,7 +142,7 @@ Teilnehmende eines Meetings, nächste Termine einer regelmäßigen Ausgabe) und 
   Ohne Transkript lässt sich dort eine Textdatei (.txt, .vtt, .srt) ablegen, in der App auch Ton oder Video, und das überall im Meeting. Die Datei selbst wird nicht aufgehoben. Unter Dateien bleibt sie eine Datei.
 - **Opportunity:** Stand, nächster Schritt, Angebote, wer mitredet. Gewonnen: ein Hinweis, der zum Projekt führt oder es anlegt.
 - **Project:** oben das Ziel mit ganzem Text („Zahlt ein auf“), dann der neueste offene Kommentar: das, was man vor einem Anruf sucht. Auch Company, Contact und Opportunity zeigen ihn.
-- **Company und Contact:** auf einen Blick Projekte mit Stand, offene Deals, Angebote und was noch nicht bezahlt ist, höchstens vier je Art. Dann E-Mails und Termine mit ihnen (nur, wenn es welche gibt), und was sie gesagt haben und was daraus wurde. „Telefonat notieren“ am Kontakt legt ein Meeting an: Dafür gibt es keine eigene Art.
+- **Company und Contact:** auf einen Blick Projekte mit Stand, offene Deals, Angebote und was noch nicht bezahlt ist, höchstens vier je Art. Dann, was sie gesagt haben und was daraus wurde. „Telefonat notieren“ am Kontakt legt ein Meeting an: Dafür gibt es keine eigene Art.
 - **Idea:** Bedarf, wohin sie führt samt Fortschritt, und alle Aussagen dazu. Ist sie noch offen, obwohl schon etwas daraus wurde, bietet ein Hinweis „Angenommen“ an. **Goal:** der Stand in eigenen Worten, erledigte Aufgaben der Projekte und die Zeit bis zum Termin, dann was dazu beiträgt. Ob es auf Kurs ist, beurteilt unite nicht.
 - **Proposal:** Weicht der Betrag nach dem Annehmen vom Deal ab, lässt er sich übernehmen; netto und brutto gelten beide als richtig. Positionen mit Rhythmus, darunter die Summen: einmalig und je Rhythmus eine eigene, nie zusammengezählt. Titel und Zahlen ändert man in der Zeile, alles Weitere im Fenster der Position (Stift): Die Zeile selbst stellt sich nie um.
   Versendet: ein Hinweis, solange kein Nachfassen geplant ist. Angenommen: Knöpfe für Deal, Anzahlung, Rechnung, regelmäßige Einnahme und Projekt, bis alles da ist.
@@ -264,4 +264,4 @@ weiterhin.
 
 ## Noch nicht dabei
 
-- Ein eigener Kalender und ein eigenes Postfach. Sie gehören zu Phase 2 im [Plan](03-plan.md).
+- Ein eigener Kalender. Ein Postfach kommt nicht: E-Mails und Termine liest der Claude jeder Person, siehe [Plan](03-plan.md).

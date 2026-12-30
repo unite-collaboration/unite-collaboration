@@ -13,16 +13,12 @@ import {
   session,
   sharedVoice,
 } from "../database/schema.js";
-import { decrypt, encrypt, secretOf } from "../encryption.js";
 import { SyncService } from "../sync/sync.service.js";
 import { lockVoices } from "../voices/voices.service.js";
 import { AccessService, isOpen, revokeSessions } from "./access.service.js";
-import { type GoogleAccount, GoogleService, type Question, SignInError } from "./google.service.js";
+import { type GoogleAccount, type Question, SignInError } from "./google.service.js";
 import { couldJoin, mayJoin } from "./members.js";
 import { PhotosService } from "./photos.service.js";
-
-/** Whoever comes back later decides anew what others see. */
-const NOTHING_ALLOWED = { refreshToken: null, permissions: [], sharesCorrespondence: false };
 
 /**
  * Who belongs to which Google account. Whoever `MEMBERS` lets in joins by signing in for the first time.
@@ -36,7 +32,6 @@ export class AccountsService {
     @InjectDatabase() private readonly db: Database,
     private readonly actors: ActorsService,
     private readonly access: AccessService,
-    private readonly google: GoogleService,
     private readonly sync: SyncService,
     private readonly photos: PhotosService,
   ) {}
@@ -58,23 +53,14 @@ export class AccountsService {
       const change = {
         googleId: person.id,
         company: person.company ?? "",
-        ...(person.refreshToken && {
-          refreshToken: encrypt(person.refreshToken, secretOf.google(actorId)),
-          permissions: person.permissions,
-        }),
         // Somebody else had it, and has not signed in with their new one yet.
         ...((!taken || taken.actorId === actorId) && { email: person.email }),
       };
-      const [saved] = hasAccount
-        ? await tx.update(account).set(change).where(eq(account.actorId, actorId)).returning()
-        : await tx
-            .insert(account)
-            .values({ ...change, actorId, email: person.email })
-            .returning();
+      if (hasAccount) await tx.update(account).set(change).where(eq(account.actorId, actorId));
+      else await tx.insert(account).values({ ...change, actorId, email: person.email });
       return {
         actorId,
         isNews: isFirst || isRenamed || isBack,
-        lasts: saved?.refreshToken != null,
         token: await this.access.open(tx, actorId, userAgent, question.previousHash),
       };
     });
@@ -161,16 +147,15 @@ export class AccountsService {
   async find(actorId: string): Promise<Account | null> {
     const [found] = await this.db.select().from(account).where(eq(account.actorId, actorId));
     if (!found) return null;
-    const { email, googleId, permissions, emailAlerts, sharesCorrespondence, language } = found;
+    const { email, googleId, emailAlerts, language } = found;
     const photos = await this.db
       .select({ isOwn: actorPhoto.isOwn })
       .from(actorPhoto)
       .where(eq(actorPhoto.actorId, actorId));
     return {
       email,
-      permissions: googleId ? permissions : null,
+      hasGoogle: googleId !== null,
       emailAlerts,
-      sharesCorrespondence,
       language,
       hasOwnPhoto: photos.some(({ isOwn }) => isOwn),
       hasGooglePhoto: photos.some(({ isOwn }) => !isOwn),
@@ -187,38 +172,21 @@ export class AccountsService {
    * with this address is them.
    */
   async setEmail(actorId: string, email: string) {
-    const before = await this.db.transaction(async (tx) => {
+    await this.db.transaction(async (tx) => {
       await lockAccounts(tx);
       const [taken] = await tx.select().from(account).where(eq(account.email, email));
       if (taken && taken.actorId !== actorId) {
         throw new ConflictException("Somebody else uses this address");
       }
-      const [found] = await tx.select().from(account).where(eq(account.actorId, actorId));
-      const change = { email, googleId: null, company: null, ...NOTHING_ALLOWED };
+      const change = { email, googleId: null, company: null };
       await tx
         .insert(account)
         .values({ actorId, ...change })
         .onConflictDoUpdate({ target: account.actorId, set: change });
-      return found?.refreshToken;
-    });
-    if (before) await this.google.giveBack(decrypt(before, secretOf.google(actorId)));
-  }
-
-  /** They took back at Google what they had allowed. What they allowed again meanwhile stays. */
-  async forgetAccess(actorId: string, refreshToken: string) {
-    await this.db.transaction(async (tx) => {
-      await lockAccounts(tx);
-      const [found] = await tx.select().from(account).where(eq(account.actorId, actorId));
-      const stored = found?.refreshToken;
-      if (!stored || decrypt(stored, secretOf.google(actorId)) !== refreshToken) return;
-      await tx
-        .update(account)
-        .set({ refreshToken: null, permissions: [] })
-        .where(eq(account.actorId, actorId));
     });
   }
 
-  /** Ends everything somebody could still get in with, and what they allowed at Google. */
+  /** Ends everything somebody could still get in with. */
   async disable(actorId: string) {
     await this.end(actorId, async () => {});
   }
@@ -237,26 +205,18 @@ export class AccountsService {
   }
 
   private async end(actorId: string, andThen: (tx: Transaction) => Promise<void>) {
-    const refreshToken = await this.db.transaction(async (tx) => {
+    await this.db.transaction(async (tx) => {
       await lockAccounts(tx);
       await tx.update(actor).set({ disabledAt: sql`now()` }).where(eq(actor.id, actorId));
       await revokeSessions(tx, actorId);
       await tx.delete(agentCode).where(eq(agentCode.ownerId, actorId));
       const agents = tx.select({ id: actor.id }).from(actor).where(eq(actor.ownerId, actorId));
       await tx.delete(agentGrant).where(inArray(agentGrant.agentId, agents));
-      const [found] = await tx.select().from(account).where(eq(account.actorId, actorId));
-      await tx
-        .update(account)
-        .set({ ...NOTHING_ALLOWED, isFormer: false })
-        .where(eq(account.actorId, actorId));
+      await tx.update(account).set({ isFormer: false }).where(eq(account.actorId, actorId));
       await andThen(tx);
-      return found?.refreshToken;
     });
     this.access.announceEnd();
     this.sync.announce();
-    if (refreshToken) {
-      await this.google.giveBack(decrypt(refreshToken, secretOf.google(actorId)));
-    }
   }
 
   /** They sign in again as before. Devices from then stay signed out. */
@@ -268,7 +228,7 @@ export class AccountsService {
     });
   }
 
-  /** Which member this is. `expected` is who was signed in on this device and wants to allow something. */
+  /** Which member this is. `expected` is who was signed in on this device and wants to connect their account. */
   private async whoIs(tx: Transaction, { id, email }: GoogleAccount, expected?: string) {
     const rows = await tx
       .select()

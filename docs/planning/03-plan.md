@@ -11,7 +11,7 @@ Stand: 22. Dezember 2026.
 - **Feste Entitäten,** keine frei baubaren Felder. Genau das macht das Tool aus.
 - **Tasks und Projekte** genügen, keine Epics. GTD als Kanban: Inbox, Next, Waiting, Someday, Done.
 - **Finanzen:** Einnahmen und Ausgaben im Verhältnis, ohne Kontostand und ohne Bankanbindung. Den Export der Bank gleicht Claude über MCP ab.
-- **E-Mail und Kalender** erst in Phase 2.
+- **E-Mail und Kalender** liest unite nicht. Das macht der Claude jeder Person, mit eigenen Konnektoren und einer Automatisierung: Die Berechtigung hängt an Claude, und es geht mit jedem Anbieter.
 - **KI ist nie Voraussetzung.** Text erkennen und suchen erledigt der eigene Server. Claude arbeitet nur,
   wenn ihn jemand mit @claude ruft, über das Abo dieser Person und mit deren Rechten.
 - **Oberfläche:** shadcn mit Base UI, Preset `bbVJxYW`.
@@ -165,10 +165,7 @@ Verlauf, Dateien, Anwesenheit, Benachrichtigungen und Agents fragen alle dort na
 - **Eine Person ist ihr Google-Konto,** nicht ihre Adresse. Wer später dieselbe Adresse bekommt, wird nicht zu ihr.
 - **Der Name kommt von Google,** bei jeder Anmeldung neu.
 - **Eine Sitzung pro Gerät.** Geräte lassen sich einzeln abmelden und leeren dabei ihre Kopie.
-- **Beim Anmelden fragt Google auch nach E-Mail und Kalender:** E-Mails lesen, Kalender lesen, Termine mit Meet anlegen.
-  Jede Person kann davon weglassen, was sie will. Gelesen wird erst, wenn
-  jemand einen Kontakt oder eine Firma öffnet, und nur mit den Adressen, die dort stehen. Gespeichert wird nichts, nicht einmal der Betreff. Jeder sieht zuerst nur das Eigene und
-  entscheidet selbst, ob die anderen es auch sehen. Was zwischen Mitgliedern ist, zeigt unite nie.
+- **Google dient nur zum Anmelden:** Name, Adresse, Bild und Firma. unite fragt nach nichts sonst und behält keinen Zugang.
 - **Wer geht, wird mit `disable` gesperrt.** Ein gesperrtes Google-Konto allein beendet bestehende Sitzungen noch nicht.
 
 ## Benachrichtigungen
@@ -249,7 +246,7 @@ Jede Etappe endet mit etwas, das wir selbst täglich benutzen.
 | **5 CRM** (Kern)           | Firmen, Kontakte, Pipeline, Proposals                              | Wir führen unseren Vertrieb hier               |
 | **6 Finanzen** (Kern)      | Rechnungen, Einnahmen, Ausgaben, fix und Potenzial                 | Rechnungen und Planung kommen ohne Tabelle aus |
 | **7 Kommunikation** (Kern) | Nachrichten, Push                                                  | Interne Absprachen laufen hier                 |
-| **Phase 2**                | macOS- und iOS-Apps, lokale Transkription, E-Mail, Kalender        |                                                |
+| **Phase 2**                | macOS- und iOS-Apps, lokale Transkription                          |                                                |
 
 Etappe 4: Aufgaben lassen sich nach Person, Projekt und Fälligkeit filtern, als Board oder Tabelle, und jede
 Tabelle ist direkt bearbeitbar. Im Board gilt die Reihenfolge von Hand, mit der Maus verschiebbar.

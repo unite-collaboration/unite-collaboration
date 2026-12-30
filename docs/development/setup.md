@@ -13,8 +13,7 @@ pnpm dev
 
 ## Sign in
 
-In development, a stand-in takes the place of Google. It asks who you want to be and lets you in without a password. It also has
-invented emails with every contact, and appointments with `anna@customer.example`. To
+In development, a stand-in takes the place of Google. It asks who you want to be and lets you in without a password. To
 try working together, sign in as somebody else in a private window. It works only on your own computer: with another
 `PUBLIC_URL`, or in production, the server refuses to start with it.
 
