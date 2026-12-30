@@ -483,6 +483,22 @@ describe("who may change an automation", () => {
       await phone.client.delete("comment", id);
       expect(await reasonOf(phone)).toContain("Only whoever Claude has asked");
     }
+    // Nor by taking back an import that the thread has come with.
+    const parentId = crypto.randomUUID();
+    const sync = workspace.app.get(SyncService);
+    const imported = {
+      id: crypto.randomUUID(),
+      op: "create",
+      type: "comment",
+      entityId: parentId,
+      data: { targetId, body: "From elsewhere" },
+      origin: { importId: "thread" },
+    };
+    expect(await sync.push(ben.actor.id, [imported])).toMatchObject([{ status: "applied" }]);
+    await eventually(() => expect(screen.client.get(parentId)).toBeDefined());
+    await screen.client.create("comment", { targetId, parentId, body: "Nor the third" });
+    await sent(screen);
+    expect(await sync.removeImport(ben.actor, "thread")).toBe(0);
     // What is only their own stays theirs.
     await phone.client.delete("comment", other);
     await sent(phone);
@@ -490,7 +506,7 @@ describe("who may change an automation", () => {
     await screen.client.update("task", targetId, { status: "done" });
     await sent(screen);
     const [again] = await use<Request[]>("get_requests");
-    expect(again?.task?.comments).toEqual(["Not the second one"]);
+    expect(again?.task?.comments.toSorted()).toEqual(["Nor the third", "Not the second one"]);
     await use("answer_request", { requestId: again?.requestId, answer: "Done" });
     await screen.client.delete("automation", automationId);
     await sent(screen);

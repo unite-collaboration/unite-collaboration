@@ -82,7 +82,6 @@ import {
   checkSaid,
   checkWords,
   followQuestion,
-  mayRemove,
   noteActivation,
   noteCues,
   noteRun,
@@ -216,6 +215,8 @@ export class SyncService {
    */
   async removeImport(author: Actor, importId: string): Promise<number> {
     let count = 0;
+    // What only somebody else can delete, such as their automation, also stays when an import is taken back.
+    const kept: string[] = [];
     for (;;) {
       const removed = await this.db.transaction(async (tx) => {
         await lockFeed(tx);
@@ -227,7 +228,7 @@ export class SyncService {
               eq(entity.importId, importId),
               isNull(entity.deletedAt),
               isVisibleTo(author),
-              mayRemove(author),
+              kept.length ? notInArray(entity.id, kept) : undefined,
               // What was issued since has to be kept.
               notInArray(entity.id, issuedInvoices(tx)),
               notInArray(entity.id, issuedItems(tx)),
@@ -241,13 +242,20 @@ export class SyncService {
           const [row] = await tx.select().from(entity).where(eq(entity.id, id));
           const data = row && (await readData(tx, row.type, [id])).get(id);
           if (!row || !data || row.deletedAt) continue;
+          try {
+            await this.checkRemoval(tx, author, row, data);
+          } catch (error) {
+            if (!(error instanceof Rejection)) throw error;
+            kept.push(id);
+            continue;
+          }
           await this.trash(tx, author.id, row, data, importId);
         }
         return rows.length;
       });
       count += removed;
       if (removed) this.changed.next();
-      if (removed < REMOVED_AT_ONCE) return count;
+      if (removed < REMOVED_AT_ONCE) return count - kept.length;
     }
   }
 
