@@ -92,14 +92,6 @@ export async function checkFile(
   }
 }
 
-/** Of what comes from an import, everything but the automations of others. Whoever is gone has none any more. */
-export const mayRemove = (author: Actor) =>
-  sql`(${entity.type} not in ('automation', 'run') or exists (
-    select from "actor" "maker" join "actor" "owner" on "owner"."id" = coalesce("maker"."owner_id", "maker"."id")
-    where "maker"."id" = ${entity.createdBy}
-      and ("owner"."id" = ${author.ownerId ?? author.id} or "owner"."disabled_at" is not null)
-  ))`;
-
 /** For a new one of the two. */
 export async function checkNewAutomation(
   tx: Transaction,
