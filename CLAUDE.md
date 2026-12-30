@@ -121,7 +121,7 @@ marked open there is not decided.
 - An `automation` is an instruction for Claude, and each `run` of it one request to the Claude of whoever started it. Who may change or start what is decided only in
   `apps/api/src/sync/automations.ts`: only its owner changes one, and only people start runs or let one start by itself. What is due follows from the database, in
   `apps/api/src/automations/automations.service.ts`, with an id made from its reason, so that nothing happens twice. Which ones are offered where is decided in `automationsFor`
-  (`packages/contracts/src/automations.ts`), what Claude gets in `run-details.service.ts`, and what is ready to use in `lib/automation-templates.ts` of the app. A change there needs a test in `automations`.
+  (`packages/contracts/src/automations.ts`), and what Claude gets in `run-details.service.ts`. The app never offers ready-made ones: people write their own. A change there needs a test in `automations`.
   An automation is for any `recordType`, never for one in particular: no page has a button of its own. `RecordAutomations` shows them below every title.
   What somebody makes or moves on is noted in the same transaction (`noteCues`) and starts a moment later (`dueByCue`). Only the owner's own deeds count, never imports, question tasks or
   what somebody else does. What led to a run is in `automation_start.causes`: no automation twice in a chain, and at most `MAX_CHAIN`. The runs of one person go one after the other (`isTurn`), or nobody would know what led to what.

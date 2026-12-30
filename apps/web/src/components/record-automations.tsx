@@ -95,7 +95,7 @@ export function OffersForNew({ toChoose, coming, chosen, onChoose }: OffersForNe
       {coming.map((automation) => (
         <p key={automation.id} className="flex items-center gap-2 text-muted-foreground text-sm">
           <SparklesIcon aria-hidden="true" className="size-4 shrink-0" />
-          {titleOf(automation)} · {t("Starts by itself")}
+          {titleOf(automation)} · {t("starts automatically")}
         </p>
       ))}
       {toChoose.map((automation) => (

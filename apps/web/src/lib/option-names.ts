@@ -14,12 +14,12 @@ const optionNames: Record<string, string> = {
   small_business: "Small business without VAT",
   de: "German",
   en: "English",
-  click: "When somebody starts it",
-  schedule: "At a fixed time",
-  before_meeting: "Before a meeting",
-  after_meeting: "After a meeting",
-  on_create: "When it is new",
-  on_status: "When it reaches a status",
+  click: "Manual",
+  schedule: "Schedule",
+  before_meeting: "Before a meeting (1 hour)",
+  after_meeting: "After a meeting (transcript complete)",
+  on_create: "Record created",
+  on_status: "Status changed",
 };
 
 const regions = new Intl.DisplayNames(language, { type: "region" });

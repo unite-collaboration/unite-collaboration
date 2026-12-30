@@ -3,10 +3,10 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useRunsOf, useStart } from "@/hooks/use-automations";
 import { useActors, useClient } from "@/hooks/use-sync";
-import { canStartAlone } from "@/lib/automation-templates";
 import { type Automation, isMine, stateOfRun } from "@/lib/automations";
 import { t } from "@/lib/i18n";
 import { titleOf } from "@/lib/links";
+import { canStartAlone } from "@/lib/schedule";
 import { useChoice } from "./file-drop";
 
 interface StartButtonProps {

@@ -3,7 +3,6 @@ import type { LocalEntity } from "@unite/sync";
 import { useCallback, useEffect, useRef } from "react";
 import { toast } from "@/components/ui/toast";
 import { useOwnAgent } from "@/lib/agent";
-import { isForNewFiles } from "@/lib/automation-templates";
 import {
   type Automation,
   belongsToOther,
@@ -17,6 +16,7 @@ import { addFiles } from "@/lib/files";
 import { n, t } from "@/lib/i18n";
 import { hrefOf, titleOf } from "@/lib/links";
 import { isPageOf, navigate } from "@/lib/route";
+import { isForNewFiles } from "@/lib/schedule";
 import { useActors, useClient, useList } from "./use-sync";
 import { useNow } from "./use-today";
 
@@ -94,9 +94,9 @@ export function useRunsAbout(id: string): Run[] {
 
 /**
  * Files somebody has dropped without saying where they belong. They are added, and whoever has an automation for new files
- * has nothing more to do: the server starts it. `onOffer` is for whoever has none yet.
+ * has nothing more to do: the server starts it.
  */
-export function useSortIn(onOffer: (fileId: string) => void) {
+export function useSortIn() {
   const client = useClient();
   const start = useStart();
   const agent = useOwnAgent();
@@ -115,24 +115,23 @@ export function useSortIn(onOffer: (fileId: string) => void) {
       const own = forFiles.find((each) => isOwn(each) && isForNewFiles(each.data));
       if (agent && own) {
         const title = name
-          ? t("{name} is here. Claude takes care of it.", { name })
-          : n(added.length, "{n} file is here.", "{n} files are here. Claude takes care of them.");
+          ? t("{name} added. The automation is starting.", { name })
+          : n(added.length, "{n} file added.", "{n} files added. The automation is starting.");
         return tell(title, t("Show"), show, { type: "success" });
       }
       const title = name
-        ? t("{name} is here", { name })
-        : n(added.length, "{n} file is here.", "{n} files are here.");
+        ? t("{name} added", { name })
+        : n(added.length, "{n} file added.", "{n} files added.");
       const other = forFiles.find(isOwn) ?? forFiles[0];
-      if (agent) {
+      if (agent && other) {
         const sort = async () => {
-          if (!other) return onOffer(first);
           for (const id of added) await start(other.id, id);
         };
         return tell(title, t("Let Claude sort it in"), () => void sort(), { type: "success" });
       }
       tell(title, t("Show"), show, { type: "success" });
     },
-    [client, start, agent, onOffer],
+    [client, start, agent],
   );
 }
 

@@ -38,7 +38,6 @@ import { useStart } from "@/hooks/use-automations";
 import { type DraftFile, useCreate } from "@/hooks/use-create";
 import { useUrlsIn } from "@/hooks/use-text-files";
 import { today } from "@/hooks/use-today";
-import type { Template } from "@/lib/automation-templates";
 import {
   type Field as AnyField,
   fieldOf,
@@ -56,7 +55,6 @@ import { t } from "@/lib/i18n";
 import { hrefOf, newNameOf } from "@/lib/links";
 import { navigate } from "@/lib/route";
 import { isElsewhere } from "@/lib/schedule";
-import { TemplateButtons } from "./automation-templates";
 import { AnyInput, maxLengthOf } from "./field-input";
 import { DropZone } from "./file-drop";
 import {
@@ -96,7 +94,13 @@ const first: Partial<Record<EntityType, string[]>> = {
 };
 
 /** Follow from something else, or make no sense before there is a record. */
-const later = new Set(["recurringId", "recurringOn", "settledUntil", "afterClaude"]);
+const later = new Set([
+  "recurringId",
+  "recurringOn",
+  "settledUntil",
+  "afterClaude",
+  "startsItself",
+]);
 /** To be accepted, an idea needs something it leads to. */
 const isLater = (type: EntityType, { name }: AnyField) =>
   later.has(name) ||
@@ -131,8 +135,6 @@ export interface CreateDialogProps {
   sourceId?: string | undefined;
   /** What is in the fields to begin with, as somebody would type it. */
   suggest?: Record<string, string>;
-  /** Something ready to begin with, for an automation. */
-  template?: Template | undefined;
   title?: string;
   description?: string;
   open: boolean;
@@ -151,18 +153,15 @@ export function CreateDialog({
   onOpenChange,
   title = newNameOf(type),
   description,
-  template,
   onCreated = type === "automation" ? openAutomation : undefined,
   ...form
 }: CreateDialogProps) {
   const start = useRef<HTMLTextAreaElement>(null);
-  const [chosen, setChosen] = useState(template);
   const [hasContent, setHasContent] = useState(false);
   const [isAsking, setIsAsking] = useState(false);
   const close = () => {
     setIsAsking(false);
     setHasContent(false);
-    setChosen(template);
     onOpenChange(false);
   };
   /** Nobody should lose what they wrote because a finger slipped. Whoever cancels means it. */
@@ -183,15 +182,8 @@ export function CreateDialog({
           <PanelTitle className="font-normal text-muted-foreground text-sm">{title}</PanelTitle>
           {description && <PanelDescription>{description}</PanelDescription>}
         </PanelHeader>
-        {type === "automation" && !template && !form.preset && !hasContent && (
-          <div className="pb-3">
-            <TemplateButtons onChoose={setChosen} />
-          </div>
-        )}
         <CreateForm
-          key={chosen?.id}
           type={type}
-          template={chosen}
           start={start}
           onDone={close}
           onChange={setHasContent}
@@ -220,7 +212,7 @@ export function CreateDialog({
 }
 
 interface CreateFormProps
-  extends Pick<CreateDialogProps, "type" | "preset" | "suggest" | "sourceId" | "template"> {
+  extends Pick<CreateDialogProps, "type" | "preset" | "suggest" | "sourceId"> {
   start: { current: HTMLTextAreaElement | null };
   onCreated?: ((id: string) => void) | undefined;
   onDone: () => void;
@@ -263,12 +255,11 @@ function followingFromWhen(values: Record<string, string>, changed: string) {
 type Automation = EntityDataByType["automation"];
 
 function CreateForm(props: CreateFormProps) {
-  const { type, template, sourceId, suggest, start, onCreated, onDone, onChange } = props;
-  const { preset = template?.data ?? {} } = props;
+  const { type, preset = {}, sourceId, suggest, start, onCreated, onDone, onChange } = props;
   const [values, setValues] = useState(() => startValues({ type, preset, suggest }));
   const [files, setFiles] = useState<DraftFile[]>([]);
   const [isChecked, setIsChecked] = useState(false);
-  const { create, draft, isBusy } = useCreate(type, sourceId, template?.lines);
+  const { create, draft, isBusy } = useCreate(type, sourceId);
   const inText = useUrlsIn(draft);
   useEffect(() => {
     const mark = () => onChange(true);
@@ -338,7 +329,12 @@ function CreateForm(props: CreateFormProps) {
     }
     if (isSent.current) return;
     isSent.current = true;
-    const data = { ...preset, ...Object.fromEntries(entries) };
+    const data = {
+      ...preset,
+      ...Object.fromEntries(entries),
+      // Whoever has chosen a trigger wants it to work.
+      ...("startsItself" in known && { startsItself: known.startsItself }),
+    };
     const id = await create(data, files, !onCreated).catch((problem: unknown) => {
       isSent.current = false;
       throw problem;
@@ -416,9 +412,24 @@ function CreateForm(props: CreateFormProps) {
                     {t("Only a guess. It counts until its bill is there")}
                   </FieldDescription>
                 )}
+                {type === "automation" &&
+                  field.name === "occasion" &&
+                  ["on_create", "on_status"].includes(values.occasion ?? "") && (
+                    <FieldDescription className="px-2 pt-1 text-xs">
+                      {t("Only your own changes, no imports")}
+                    </FieldDescription>
+                  )}
+                {type === "automation" &&
+                  field.name === "recordType" &&
+                  values.occasion === "click" &&
+                  values.recordType && (
+                    <FieldDescription className="px-2 pt-1 text-xs">
+                      {t("Adds a button to every record of this type")}
+                    </FieldDescription>
+                  )}
                 {field.name === "asksFirst" && (
                   <FieldDescription className="px-2 text-xs">
-                    {t("Claude first makes a task for you, with what it would do")}
+                    {t("Claude first lists its changes in a task")}
                   </FieldDescription>
                 )}
                 {type === "automation" && field.name === "time" && isElsewhere() && (
@@ -452,10 +463,12 @@ function CreateForm(props: CreateFormProps) {
           chosen={chosen}
           onChoose={(id, isChosen) => setWishes((all) => ({ ...all, [id]: isChosen }))}
         />
-        {template?.hint && <FieldDescription>{template.hint}</FieldDescription>}
         {hasBody(type) && (
           // As high as there is room, so that the files are at the lower end, and a click anywhere in it begins to write.
           <div className="flex shrink-0 grow flex-col border-t pt-5 [&_.bn-container]:flex [&_.bn-container]:grow [&_.bn-container]:flex-col [&_.bn-editor]:min-h-30 [&_.bn-editor]:grow">
+            {type === "automation" && (
+              <h3 className="pb-3 font-medium text-sm">{t("Instructions for Claude")}</h3>
+            )}
             <Suspense>
               <DraftEditor
                 doc={draft}

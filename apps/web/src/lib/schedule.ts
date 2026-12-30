@@ -1,9 +1,17 @@
-import { type EntityDataByType, SCHEDULE_ZONE } from "@unite/contracts";
+import { canStartItself, type EntityDataByType, SCHEDULE_ZONE } from "@unite/contracts";
 import { locale, t } from "./i18n";
 import { typeNames } from "./links";
 import { nameOfOption } from "./option-names";
 
 type Automation = EntityDataByType["automation"];
+
+/** What is for a record is started there. A file can be added on the spot, and for a meeting Claude takes the next one. */
+export const canStartAlone = ({ recordType }: Automation) =>
+  recordType === null || recordType === "file" || recordType === "meeting";
+
+/** The one for files that nobody has said a place for. */
+export const isForNewFiles = ({ occasion, recordType, startsItself }: Automation) =>
+  occasion === "on_create" && recordType === "file" && startsItself;
 
 /** 1 is Monday, 7 is Sunday. */
 export const weekdays = [1, 2, 3, 4, 5, 6, 7] as const;
@@ -30,9 +38,15 @@ export const isElsewhere = () =>
   new Intl.DateTimeFormat("en", { timeZoneName: "longOffset" }).format() !==
   new Intl.DateTimeFormat("en", { timeZoneName: "longOffset", timeZone: SCHEDULE_ZONE }).format();
 
-/** When an automation is for, in a few words. */
+/** What starts an automation, in a few words, and whether it does so right now. */
 export function describeOccasion(automation: Automation): string {
-  const { occasion, monthDay, time, meetingType, recordType, reaches, startsItself } = automation;
+  const trigger = describeTrigger(automation);
+  const isPaused = canStartItself(automation.occasion) && !automation.startsItself;
+  return isPaused ? `${trigger} · ${t("paused")}` : trigger;
+}
+
+function describeTrigger(automation: Automation): string {
+  const { occasion, monthDay, time, meetingType, recordType, reaches } = automation;
   // Without a sentence around it, no language needs a gender for it.
   const type = recordType && typeNames[recordType];
   const kind = [type, meetingType && nameOfOption(meetingType)].filter(Boolean).join(" ");
@@ -43,14 +57,14 @@ export function describeOccasion(automation: Automation): string {
       return t("{days} at {time}", { days, time });
     }
     case "before_meeting":
-      return `${kind} · ${startsItself ? t("an hour before") : t("before")}`;
+      return `${kind} · ${t("1 hour before")}`;
     case "after_meeting":
-      return `${kind} · ${t("afterwards")}`;
+      return `${kind} · ${t("after transcript")}`;
     case "on_create":
-      return `${kind} · ${t("new")}`;
+      return `${kind} · ${t("created")}`;
     case "on_status":
-      return `${kind} · ${nameOfOption(reaches ?? "")}`;
+      return `${kind} · ${t("status")}: ${nameOfOption(reaches ?? "")}`;
     case "click":
-      return kind ? `${kind} · ${t("with a click")}` : t("With a click");
+      return kind ? `${kind} · ${t("manual")}` : t("Manual");
   }
 }

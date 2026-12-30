@@ -33,7 +33,7 @@ export function CallStatus({ id, request, own, isQueued }: CallStatusProps) {
     <div role="status" className="flex flex-wrap items-center gap-2 text-muted-foreground text-xs">
       <Badge variant={hasFailed ? "destructive" : "secondary"}>
         {hasFailed ? <BotIcon /> : isQueued ? <HourglassIcon /> : <Spinner aria-hidden="true" />}
-        {isQueued ? t("Waits for its turn") : states[request.state]}
+        {isQueued ? t("Queued") : states[request.state]}
       </Badge>
       {request.problem && translate(request.problem)}
       {own && request.sessionUrl && !hasFailed && (

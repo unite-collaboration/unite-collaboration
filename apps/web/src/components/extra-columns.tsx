@@ -56,8 +56,8 @@ export const extraColumns: Partial<Record<EntityType, ExtraColumn[]>> = {
     { title: t("Next meeting"), width: 8, isFirst: true, Cell: NextMeeting },
   ],
   automation: [
-    { title: t("When"), width: 13.5, isFirst: true, isBelow: true, Cell: Occasion },
-    { title: t("Last time"), width: 13.5, isFirst: true, isBelow: true, Cell: LastRun },
+    { title: t("Trigger"), width: 13.5, isFirst: true, isBelow: true, Cell: Occasion },
+    { title: t("Last run"), width: 13.5, isFirst: true, isBelow: true, Cell: LastRun },
     {
       title: t("Start"),
       width: 6.75,
@@ -86,13 +86,7 @@ export const extraColumns: Partial<Record<EntityType, ExtraColumn[]>> = {
 
 function Occasion({ entity }: { entity: LocalEntity }) {
   const { data } = entity as Automation;
-  const isPaused = data.occasion === "schedule" && !data.startsItself;
-  return (
-    <span className="block truncate">
-      {describeOccasion(data)}
-      {isPaused && ` · ${t("Paused")}`}
-    </span>
-  );
+  return <span className="block truncate">{describeOccasion(data)}</span>;
 }
 
 /** Whether Claude is at it, or how it ended. */

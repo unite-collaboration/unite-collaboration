@@ -105,16 +105,16 @@ const labels: Record<string, string> = {
   lostReason: "Lost because",
   trigger: "Why now",
   summary: "Where it stands",
-  occasion: "When",
-  recordType: "For",
-  reaches: "Which status",
-  startsItself: "Starts by itself",
-  afterClaude: "Also through Claude",
-  asksFirst: "Asks first",
-  monthDay: "Repeats",
-  weekdays: "Days",
+  occasion: "Trigger",
+  recordType: "Record type",
+  reaches: "New status",
+  startsItself: "Active",
+  afterClaude: "Include changes by Claude",
+  asksFirst: "Approval first",
+  monthDay: "Repeat",
+  weekdays: "Days of the week",
   time: "Time",
-  meetingType: "Which meetings",
+  meetingType: "Meeting type",
 };
 
 /** Where one type has a better name for it. */
@@ -138,9 +138,9 @@ const noneOf: Record<string, string> = {
   "line_item.rhythm": "Once",
   "income.rhythm": "Once",
   "expense.rhythm": "Once",
-  "automation.monthDay": "Every week",
-  "automation.recordType": "Nothing in particular",
-  "automation.meetingType": "All",
+  "automation.monthDay": "Weekly",
+  "automation.recordType": "Independent of records",
+  "automation.meetingType": "All types",
 };
 
 /** "settledUntil" becomes "Settled until", and "companyId" becomes "Company". */

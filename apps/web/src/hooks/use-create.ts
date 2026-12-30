@@ -1,15 +1,31 @@
-import { type CreateData, type EntityType, hasBody } from "@unite/contracts";
+import {
+  type CreateData,
+  EMPTY_BODY,
+  EMPTY_PARTS,
+  type EntityType,
+  hasBody,
+} from "@unite/contracts";
 import type { SyncClient } from "@unite/sync";
 import { useEffect, useState } from "react";
-import { applyUpdate, type Doc, encodeStateAsUpdate } from "yjs";
+import { applyUpdate, Doc, encodeStateAsUpdate } from "yjs";
 import { toast } from "@/components/ui/toast";
-import { draftText } from "@/lib/draft";
 import { addFiles } from "@/lib/files";
 import { t } from "@/lib/i18n";
 import { hrefOf } from "@/lib/links";
 import { navigate } from "@/lib/route";
 import { replaceUrls } from "@/lib/text-files";
 import { useClient } from "./use-sync";
+
+const EMPTY = [EMPTY_BODY, EMPTY_PARTS].map((start) =>
+  Uint8Array.from(atob(start), (letter) => letter.charCodeAt(0)),
+);
+
+/** A text that belongs to nothing yet. */
+function emptyText() {
+  const doc = new Doc();
+  for (const start of EMPTY) applyUpdate(doc, start);
+  return doc;
+}
 
 /** A file that was chosen before there is a record. In the text, it goes by `url` until then. */
 export interface DraftFile {
@@ -27,12 +43,12 @@ async function keepText(client: SyncClient, type: EntityType, id: string, draft:
 
 /**
  * Makes a record together with its text and its files. `draft` is the text until then, and `sourceId` what it
- * comes out of. With `lines`, the text begins with them.
+ * comes out of.
  */
-export function useCreate(type: EntityType, sourceId?: string, lines?: readonly string[]) {
+export function useCreate(type: EntityType, sourceId?: string) {
   const client = useClient();
-  const [draft] = useState(() => draftText(lines));
-  const [isWritten, setIsWritten] = useState(Boolean(lines?.length));
+  const [draft] = useState(emptyText);
+  const [isWritten, setIsWritten] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
 
   useEffect(() => {

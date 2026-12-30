@@ -1,6 +1,6 @@
 ---
 title: Automations
-description: Write down once what Claude is to do, and let it happen with a click, at a fixed time, or whenever something is new or has reached a status.
+description: Write down once what Claude is to do, and start it manually, on a schedule, or when a record is created or changes its status.
 ---
 
 An automation is an instruction for Claude that you use again and again. You write it as you would write to a person, name
@@ -8,36 +8,35 @@ records with `@`, and attach files it needs. Only you can change any of that. Fo
 
 ## Make one
 
-_New automation_ offers some that are ready: prepare meetings, debrief them, sort in files, begin what was accepted, record incoming
-invoices and prepare the daily. Choose one and change what you like, or write your own.
+Press _New automation_, choose a trigger, and write the instructions in your own words.
 
-| When                       | What happens                                                                         |
-| -------------------------- | ------------------------------------------------------------------------------------ |
-| When somebody starts it    | Nothing by itself. You press its button                                              |
-| When something is new      | You make a new task, contact, expense or whatever you choose, or drop in a file      |
-| When it reaches a status   | You move something on: a proposal is accepted, a task is done, a company a customer  |
-| At a fixed time            | On certain days of the week, or on one day of each month. The time is that of Vienna |
-| Before a meeting           | An hour before it starts                                                             |
-| After a meeting            | Once it is over and its transcript has not changed for ten minutes                   |
+| Trigger                              | Starts                                                                                |
+| ------------------------------------ | ------------------------------------------------------------------------------------- |
+| Manual                               | Only with its button                                                                  |
+| Record created                       | When you create a record of the chosen type, or drop in a file                        |
+| Status changed                       | When you move a record to the chosen status, such as a proposal to _Accepted_         |
+| Schedule                             | On certain days of the week, or on one day of each month. The time is that of Vienna  |
+| Before a meeting (1 hour)            | An hour before it starts                                                              |
+| After a meeting (transcript complete) | Once it is over and its transcript has not changed for ten minutes                   |
 
-Without _Starts by itself_, it waits for a click. For what is due after some days, such as a proposal nobody has answered, let it look
+To pause it, turn off _Active_ on its page. Its button still works. For what is due after some days, such as a proposal nobody has answered, use a schedule and let it look
 every morning.
 
 ## On every record
 
-Say what an automation is for, such as tasks or proposals, and each of them has a button for it below its title. So you can start it at any time, also if it starts by itself.
+Choose a record type, such as tasks or proposals, and each of them has a button for it below its title. So you can start it at any time, also if it has another trigger.
 The menu of a record has the same buttons, and _New automation_ for its kind. What Claude says is right there as well, and
 the form of something new offers what fits.
 
-## What starts by itself
+## What starts automatically
 
 - Only what **you** do starts your automations. What others do, what is imported and what you take back at once does not.
 - Claude waits a minute until you have stopped writing. A new file it takes right away.
 - Several can be for the same thing. They run one after the other.
-- What Claude does starts nothing. If you want a next step, such as tasks for each new project Claude has made, turn on _Also through
-  Claude_ on the page of the automation that comes next.
+- What Claude does starts nothing. If you want a next step, such as tasks for each new project Claude has made, turn on _Include
+  changes by Claude_ on the page of the automation that comes next.
 - Even then nothing goes round in circles: no automation follows from itself, and after five in a row it ends.
-- At most 50 start by themselves in a day for each person. Those you start yourself do not count.
+- At most 50 start automatically in a day for each person. Those you start yourself do not count.
 
 A start that was missed, such as while the server was off, is made up for within six hours, and left out after that.
 
@@ -52,10 +51,10 @@ Claude then makes a task and gives it to you, so that everything you have to do 
 the automation and at the record it is about. Change its text or write a comment if you want something else, and set it to done: Claude goes on
 with what is written there. Only you can change its text and finish it. If you delete the task, Claude does nothing more.
 
-With _Asks first_, Claude is told to change nothing until then. The task lists what it would do, and you untick what you do not want.
+With _Approval first_, Claude is told to change nothing until then. The task lists what it would do, and you untick what you do not want.
 This is an instruction to Claude, not a lock: Claude may do whatever you may do.
 
-As long as the task is open, the automation does not start by itself again. If something did not work, it is in
+As long as the task is open, the automation does not start automatically again. If a run has failed, it is in
 your [inbox](/docs/using/comments-and-inbox/).
 
 ## What Claude is always told
@@ -75,11 +74,11 @@ an automation for new files, Claude then reads it, recognizes a bill for example
 
 ## Invoices from your mailbox
 
-Connect Claude with your mailbox in Claude itself: unite never gives it any emails. _Record incoming invoices_ then looks for the ones
-you have received and records each as an expense, with its PDF.
+Connect Claude with your mailbox in Claude itself: unite never gives it any emails. Then an automation can look for the ones
+you have received, for example every Monday, and record each as an expense with its PDF.
 
 ## Whose Claude
 
 Everybody sees all automations and what came of them. Whoever presses _Start_ lets their own Claude do it, with what they may see, and
-nobody can use the Claude of somebody else. What starts by itself runs with the Claude of whoever made it, and only they can
-change it. Claude can write an automation, but only a person can let it start by itself.
+nobody can use the Claude of somebody else. What starts automatically runs with the Claude of whoever made it, and only they can
+change it. Claude can write an automation, but only a person can make it active.

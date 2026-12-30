@@ -142,11 +142,11 @@ All of it is in `motion.css`. It is subtle and answers somebody:
   on the lock screen. From everywhere it can be paused and ended. The waves there move only with the voice.
 - **On a Mac**, what is done often is in the menus as well, see `Commands.swift`. Do not reuse a shortcut of the system.
 - **Words:** short, and no prose. An empty place says in a few words what belongs there, a hint is one short sentence at most, and nobody is told what a button
-  next to it says already. Only what cannot be taken back, costs something or is about privacy says a bit more. In sentence case, and the same for the same thing everywhere. English through `t()`, German in `lib/german.ts`, with _du_.
+  next to it says already. Only what cannot be taken back, costs something or is about privacy says a bit more. A field, a trigger and a state have the exact name people know from other tools: _Trigger_, _Schedule_, _Status changed_, never _When it is new_. In sentence case, and the same for the same thing everywhere. English through `t()`, German in `lib/german.ts`, with _du_.
 
 ## Decided, do not change without asking
 
-Inter and Lucide instead of the fonts and icons of the system. A setting for light and dark. An opaque sidebar with a fixed width. No tabs on tablets.
+No ready-made automations to choose from, neither on their page nor in their form. Inter and Lucide instead of the fonts and icons of the system. A setting for light and dark. An opaque sidebar with a fixed width. No tabs on tablets.
 No names below the icons in the tabs, as in Safari: labels were tried and rejected. No "More": it is called _Content_. No projects or documents inside the sidebar. In the sidebar, only
 content has names: _Today_, _Inbox_, _Messages_ and the search are four icons side by side above it, on the left, on a Mac in one line with the buttons of the window. They never move, and a line that does not reach the edges is below them. Folded, the sidebar on a Mac stays as wide as these buttons. _Settings_ and _Trash_ are in the menu of the person below, and on a phone on their _Profile_. Its icons are larger when it is folded.
 New records in a panel, never in a small window. There, the text has all the room there is, and the files are at the lower end.
