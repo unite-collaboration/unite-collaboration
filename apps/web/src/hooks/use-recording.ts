@@ -215,8 +215,7 @@ function meetingAt(client: SyncClient, now: number) {
   const running = client.list("meeting").filter(({ id, data }) => {
     if (!data.startsAt) return false;
     const start = Date.parse(data.startsAt);
-    const end = data.endsAt ? Date.parse(data.endsAt) : start + 60 * MINUTE;
-    if (now < start - 10 * MINUTE || now > end) return false;
+    if (now < start - 10 * MINUTE || now > start + 60 * MINUTE) return false;
     return attendeesOf(client, id).some(({ data }) => data.actorId === mine);
   });
   return running.length === 1 ? running[0] : undefined;

@@ -653,7 +653,6 @@ export const meeting = pgTable(
     /** Only if the time is not known. */
     on: day("on"),
     startsAt: isoMoment("starts_at"),
-    endsAt: isoMoment("ends_at"),
     location: text().notNull(),
     companyId: companyId(),
     opportunityId: uuid("opportunity_id").references(() => opportunity.id, setNull),
@@ -773,8 +772,6 @@ export const automation = pgTable(
     recordType: entityType("record_type").$type<AutomationType>(),
     reaches: text().$type<AnyStatus>(),
     startsItself: boolean("starts_itself").notNull(),
-    afterClaude: boolean("after_claude").notNull(),
-    asksFirst: boolean("asks_first").notNull(),
     weekdays: integer().array().notNull(),
     monthDay: integer("month_day"),
     time: text().notNull(),
@@ -1530,6 +1527,7 @@ export const requestState = pgEnum("request_state", [
   "working",
   "done",
   "failed",
+  "cancelled",
 ]);
 
 /** A comment that calls an agent, a task assigned to one, or a run. Saved together with it, so none gets lost. */

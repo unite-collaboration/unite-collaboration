@@ -88,7 +88,6 @@ const labels: Record<string, string> = {
   invoiceFooter: "Below every invoice",
   recurringOn: "Instead of",
   isForecast: "Forecast",
-  endsAt: "Ends",
   on: "Day",
   body: "Text",
   closedAt: "Closed",
@@ -109,8 +108,6 @@ const labels: Record<string, string> = {
   recordType: "Record type",
   reaches: "New status",
   startsItself: "Active",
-  afterClaude: "Include changes by Claude",
-  asksFirst: "Approval first",
   monthDay: "Repeat",
   weekdays: "Days of the week",
   time: "Time",
@@ -215,7 +212,7 @@ export function isUseful({ name }: Pick<Field, "name">, data: EntityData): boole
   if (name === "alsoAt") return values.at != null || (values.alsoAt as number[]).length > 0;
   // What has to be paid is rarely uncertain.
   if (name === "probability" && "billedOn" in values) return values.probability !== 100;
-  if ("asksFirst" in data) return isAsked(name, data);
+  if ("startsItself" in data) return isAsked(name, data);
   if (values[name]) return true;
   switch (name) {
     // What comes again and again is settled date by date.
@@ -272,8 +269,6 @@ function isAsked(name: string, data: EntityDataByType["automation"]) {
   if (name === "startsItself") return canStartItself(data.occasion);
   if (name === "recordType") return ["click", "on_create", "on_status"].includes(data.occasion);
   if (name === "reaches") return data.occasion === "on_status";
-  if (name === "afterClaude")
-    return data.startsItself && ["on_create", "on_status"].includes(data.occasion);
   if (name === "monthDay" || name === "time") return isScheduled;
   if (name === "weekdays") return isScheduled && data.monthDay === null;
   if (name === "meetingType") return data.recordType === "meeting";

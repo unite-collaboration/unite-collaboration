@@ -39,5 +39,6 @@ export const agentApi = {
   whoAsks: (query: string) => request<AgentVisitor>("POST", "oauth/question", { query }),
   answer: (query: string, allow: boolean) =>
     request<{ url: string }>("POST", "oauth/answer", { query, allow }),
+  cancel: (runId: string) => request("POST", `agent/requests/${runId}/cancel`),
   retry: (requestId: string) => request("POST", `agent/requests/${requestId}/retry`),
 };

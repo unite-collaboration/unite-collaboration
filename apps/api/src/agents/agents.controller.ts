@@ -74,6 +74,15 @@ export class AgentsController {
     await this.agents.retry(person(actor), requestId);
   }
 
+  @Post("requests/:requestId/cancel")
+  @HttpCode(204)
+  async cancel(
+    @CurrentActor() actor: Actor,
+    @Param("requestId", { schema: z.uuid() }) requestId: string,
+  ) {
+    await this.agents.cancel(person(actor), requestId);
+  }
+
   @Delete()
   @HttpCode(204)
   async disconnect(@CurrentActor() actor: Actor) {

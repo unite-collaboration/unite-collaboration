@@ -88,7 +88,7 @@ export function useRunsAbout(id: string): Run[] {
     const key = `${run.data.automationId} ${run.createdBy}`;
     if (seen.has(key)) return false;
     seen.add(key);
-    return index === 0 || stateOfRun(run) !== "done";
+    return index === 0 || !["done", "cancelled"].includes(stateOfRun(run));
   });
 }
 
@@ -155,6 +155,8 @@ function noteEnd(client: ReturnType<typeof useClient>, run: Run) {
   const about = client.get(aboutId ?? "");
   if (isPageOf(automationId) || (about && isPageOf(about.id))) return;
   const state = stateOfRun(run);
+  // Whoever has stopped it knows.
+  if (state === "cancelled") return;
   const { answer = "", taskId = "" } = requestOf(run);
   const task = client.get(taskId);
   const title = titleOf((state === "asks" && task) || about || client.get(automationId));

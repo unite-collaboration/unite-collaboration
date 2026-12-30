@@ -62,7 +62,7 @@ export const statusOf = (type: EntityType, data: EntityData): unknown => {
 /** What an automation is for fits its occasion, so that none waits for something that can never happen. */
 export function withSubject(given: Automation): Automation {
   const { occasion } = given;
-  let { recordType, reaches, meetingType, startsItself, afterClaude } = given;
+  let { recordType, reaches, meetingType, startsItself } = given;
   if (occasion === "schedule") recordType = null;
   if (occasion === "before_meeting" || occasion === "after_meeting") recordType = "meeting";
   if (occasion === "on_create") recordType ??= "file";
@@ -71,8 +71,7 @@ export function withSubject(given: Automation): Automation {
   if (!reaches || !known?.options.includes(reaches)) reaches = known?.success ?? null;
   if (recordType !== "meeting") meetingType = null;
   if (!canStartItself(occasion)) startsItself = false;
-  if (!startsItself || (occasion !== "on_create" && occasion !== "on_status")) afterClaude = false;
-  return { ...given, recordType, reaches, meetingType, startsItself, afterClaude };
+  return { ...given, recordType, reaches, meetingType, startsItself };
 }
 
 const clock = new Intl.DateTimeFormat("en-CA", {
@@ -152,13 +151,17 @@ export const isFor = (automation: Automation, { type, data }: Thing) =>
   automation.recordType === type &&
   (type !== "meeting" || fitsMeeting(automation, data as EntityDataByType["meeting"]));
 
-/** Before and after a meeting, only what is for then. Everything else can be started at any time. */
+/**
+ * What prepares a meeting is over with it, and nothing can come of one that is certainly still ahead. Otherwise people decide:
+ * a meeting may have no date, and something can be done once more.
+ */
 function isTimely({ occasion }: Automation, { data }: Thing, moment: Moment) {
   if (occasion !== "before_meeting" && occasion !== "after_meeting") return true;
   const meeting = data as EntityDataByType["meeting"];
-  return occasion === "after_meeting"
-    ? isOver(meeting, moment) && meeting.status !== "debriefed"
-    : !isOver(meeting, moment) && meeting.status === "created";
+  if (occasion === "before_meeting")
+    return !isOver(meeting, moment) && meeting.status !== "debriefed";
+  const { startsAt, on } = meeting;
+  return startsAt ? Date.parse(startsAt) <= moment.time : on === null || on <= moment.today;
 }
 
 /**

@@ -35,7 +35,7 @@ export function useWeight(
   };
 }
 
-const urgency = { asks: 2, failed: 1, running: 0, done: 0 };
+const urgency = { asks: 2, failed: 1, running: 0, done: 0, cancelled: 0 };
 
 /** Which automations wait for this person, or did not work the last time. */
 function useWaiting() {

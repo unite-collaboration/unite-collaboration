@@ -33,19 +33,19 @@ const traps: Wanted[] = [
   {
     title: "Every new task",
     who: "anna",
-    when: { on: "on_create", type: "task", afterClaude: true },
+    when: { on: "on_create", type: "task" },
     makes: ["task"],
   },
   {
     title: "Every new document",
     who: "ben",
-    when: { on: "on_create", type: "document", afterClaude: true },
+    when: { on: "on_create", type: "document" },
     makes: ["expense"],
   },
   {
     title: "Every finished task",
     who: "ben",
-    when: { on: "on_status", type: "task", to: "done", afterClaude: true },
+    when: { on: "on_status", type: "task", to: "done" },
   },
 ];
 const all = [...hundred, ...traps];
@@ -188,11 +188,10 @@ interface Event {
   causes?: string[];
 }
 
-const isSetOff = ({ when }: Wanted, { type, isNew, status, causes }: Event) =>
+const isSetOff = ({ when }: Wanted, { type, isNew, status }: Event) =>
   (when.on === "on_create" || when.on === "on_status") &&
   when.type === type &&
-  (when.on === "on_create" ? Boolean(isNew) : when.to === status) &&
-  (!causes || Boolean(when.afterClaude));
+  (when.on === "on_create" ? Boolean(isNew) : when.to === status);
 
 /** All that follows from one automation, step by step. */
 function runOf({ who, title, makes = [] }: Wanted, before: string[] = []): Started[] {
@@ -225,7 +224,6 @@ const fieldsOf = (when: When) => ({
   startsItself: when.on !== "click",
   ...("type" in when && { recordType: when.type }),
   ...("to" in when && { reaches: when.to }),
-  ...("afterClaude" in when && { afterClaude: true }),
   ...("meeting" in when && { meetingType: when.meeting }),
   ...(when.on === "schedule" && {
     time: when.time,
@@ -268,7 +266,6 @@ beforeAll(async () => {
   for (const each of all) {
     const id = await people[each.who].device.client.create("automation", {
       title: each.title,
-      asksFirst: Boolean(each.asks),
       ...fieldsOf(each.when),
     } as unknown as { title: string });
     idOf.set(each.title, id);
@@ -423,20 +420,19 @@ it(
       for (const who of whos) {
         const other = who === "anna" ? "ben" : "anna";
         const { client } = people[who].device;
-        const meet = async (from: number, to: number) => {
+        const meet = async (from: number) => {
           const meetingId = await client.create("meeting", {
             title: `${type} of ${who}`,
             type,
             startsAt: inMinutes(from).toISOString(),
-            endsAt: inMinutes(to).toISOString(),
           } as EntityDataByType["meeting"]);
           await client.create("attendee", { meetingId, actorId: people[other].member.actor.id });
           await sent(who);
           return meetingId;
         };
-        await meet(45, 90);
+        await meet(45);
         await expectAfter(`Before ${type} of ${who}`, forMeeting(who, "before_meeting", type));
-        const meetingId = await meet(-90, -30);
+        const meetingId = await meet(-90);
         const { id } = await use<{ id: string }>(who, "create_transcript", { meetingId });
         const utterances = [{ at: 1, speaker: "Anna", text: "We agree" }];
         await use(who, "append_transcript", { meetingId, utterances });

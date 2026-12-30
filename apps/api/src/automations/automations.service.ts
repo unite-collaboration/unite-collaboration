@@ -8,7 +8,6 @@ import {
   type EntityDataByType,
   fitsMeeting,
   isFor,
-  isOver,
   lastStartOf,
   MAX_STARTS_A_DAY,
   PREPARE_MINUTES,
@@ -35,7 +34,6 @@ import { tellOfFailed } from "../notifications/notify.js";
 import { activeAutomations } from "../sync/automations.js";
 import { readData } from "../sync/entity-tables.js";
 import { lockFeed } from "../sync/feed.js";
-import { dayOf } from "../sync/invoices.js";
 import { SyncService } from "../sync/sync.service.js";
 
 const PAUSE_MS = 30_000;
@@ -242,11 +240,7 @@ export class AutomationsService implements OnApplicationBootstrap, OnApplication
         ),
       )
       .orderBy(asc(said.createdAt));
-    const moment = { time: now.getTime(), today: dayOf(now) };
-    const over = found.filter(
-      ({ meeting }) => (!meeting.startsAt && !meeting.on) || isOver(meeting, moment),
-    );
-    return this.forMeetings("after_meeting", over, automations);
+    return this.forMeetings("after_meeting", found, automations);
   }
 
   /** Each meeting for one person who takes part, with all that they have for it. */

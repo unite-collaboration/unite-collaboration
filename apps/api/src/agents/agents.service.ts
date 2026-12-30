@@ -220,6 +220,45 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
     if (again) await this.sync.refresh([requestId]);
   }
 
+  /**
+   * Their own agent is to stop with a run. Nobody can end its session from here, but it hears of it with its next step, and
+   * what it says after that does not count.
+   */
+  async cancel(ownerId: string, runId: string) {
+    const agentId = await this.agentOf(ownerId);
+    if (!agentId) return;
+    const [cancelled] = await this.db
+      .update(agentRequest)
+      // When it ended: see `causesOf`.
+      .set({ state: "cancelled", problem: null, dueAt: new Date() })
+      .where(
+        and(
+          eq(agentRequest.entityId, runId),
+          eq(agentRequest.agentId, agentId),
+          inArray(agentRequest.state, ["waiting", "called", "working"]),
+          exists(this.db.select().from(run).where(eq(run.id, runId))),
+        ),
+      )
+      .returning();
+    // The next one can begin.
+    if (cancelled) await this.sync.refresh([runId]);
+  }
+
+  /** What a session of this agent may still be working on, although its person has stopped it. */
+  async stoppedLately(agentId: string) {
+    const stopped = await this.db
+      .select({ id: agentRequest.entityId })
+      .from(agentRequest)
+      .where(
+        and(
+          eq(agentRequest.agentId, agentId),
+          eq(agentRequest.state, "cancelled"),
+          gt(agentRequest.dueAt, sql`now() - ${WORK_MINUTES} * interval '1 minute'`),
+        ),
+      );
+    return stopped.map(({ id }) => id);
+  }
+
   // The agent's side
 
   /** Hands out what is waiting. Each request goes to one session only. */
@@ -317,7 +356,7 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
         // When it was finished: see `causesOf`.
         dueAt: new Date(),
       })
-      .where(eq(agentRequest.entityId, requestId));
+      .where(and(eq(agentRequest.entityId, requestId), ne(agentRequest.state, "cancelled")));
     await this.sync.refresh([requestId]);
   }
 

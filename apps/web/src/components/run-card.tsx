@@ -2,10 +2,11 @@ import type { LocalEntity } from "@unite/sync";
 import { ChevronDownIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { useIsQueued } from "@/hooks/use-automations";
+import { toast } from "@/components/ui/toast";
+import { useIsQueued, useStart } from "@/hooks/use-automations";
 import { useChange } from "@/hooks/use-change";
 import { useActors, useClient, useEntity } from "@/hooks/use-sync";
-import { useOwnAgent } from "@/lib/agent";
+import { agentApi, useOwnAgent } from "@/lib/agent";
 import {
   isMine,
   type Run,
@@ -75,7 +76,10 @@ function FinishedRun({ run }: { run: Run }) {
         />
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <Answer text={answer ?? ""} className="px-4 pb-3" />
+        <div className="flex flex-col items-start gap-1 px-4 pb-3">
+          <Answer text={answer ?? ""} />
+          <Again run={run} />
+        </div>
       </CollapsibleContent>
     </Collapsible>
   );
@@ -118,7 +122,7 @@ function OpenRun({ run, isAtRecord }: RunCardProps) {
             {titleOf(automation)}
           </a>
         )}
-        {state === "done" || state === "asks" ? (
+        {state === "done" || state === "asks" || state === "cancelled" ? (
           <RunStateName
             state={state}
             className={cn("text-foreground", !automation && "font-medium text-sm")}
@@ -135,7 +139,8 @@ function OpenRun({ run, isAtRecord }: RunCardProps) {
         <Ago at={run.createdAt} />
         {run.data.byItself && <span>{t("automatic")}</span>}
         {about && !isAtRecord && <About entity={about} />}
-        {own && ["waiting", "called"].includes(request.state) && <Cancel run={run} />}
+        {own && state === "running" && <Cancel run={run} />}
+        {state !== "running" && state !== "failed" && <Again run={run} />}
       </header>
       {answer && state !== "running" && <Answer text={answer} />}
       {task && state === "asks" && (
@@ -162,17 +167,54 @@ const About = ({ entity }: { entity: LocalEntity }) => (
   </a>
 );
 
-/** Only as long as Claude has not begun: what it does is not taken back by this. */
+/** What Claude has not begun is simply gone. Otherwise it stops with its next step, and what it has done already stays. */
 function Cancel({ run }: { run: Run }) {
   const client = useClient();
+  const hasBegun = requestOf(run).state === "working";
+  const cancel = async () => {
+    if (!hasBegun) return void client.delete("run", run.id);
+    try {
+      await agentApi.cancel(run.id);
+      toast.add({ title: t("Stopped. What Claude has already changed stays.") });
+    } catch {
+      toast.add({ type: "error", title: t("Claude could not be stopped") });
+    }
+  };
   return (
     <Button
       variant="link"
       size="xs"
       className="text-muted-foreground"
-      onClick={() => void client.delete("run", run.id)}
+      onClick={() => void cancel()}
     >
-      {t("Cancel")}
+      {hasBegun ? t("Stop") : t("Cancel")}
+    </Button>
+  );
+}
+
+/** The same once more, with one's own Claude: also where its button is not offered any more. An open question is then out of date. */
+function Again({ run }: { run: Run }) {
+  const start = useStart();
+  const agent = useOwnAgent();
+  const { automationId, aboutId } = run.data;
+  const automation = useEntity(automationId);
+  const about = useEntity(aboutId);
+  const client = useClient();
+  const actors = useActors();
+  const { needsYou, taskId } = requestOf(run);
+  const again = async () => {
+    if (needsYou && taskId && isMine(actors, run)) await client.delete("task", taskId);
+    await start(automationId, aboutId);
+  };
+  if (!agent || !automation || (aboutId && !about)) return null;
+  return (
+    <Button
+      variant="link"
+      size="xs"
+      className="px-0 text-muted-foreground"
+      onClick={() => void again()}
+    >
+      {t("Run again")}
     </Button>
   );
 }

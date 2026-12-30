@@ -316,7 +316,6 @@ const meetingFields = z.strictObject({
     .nullable()
     .describe("The day, if the time is not known. Empty as soon as there is a startsAt."),
   startsAt: moment.nullable(),
-  endsAt: moment.nullable(),
   location: shortText,
   companyId: id.nullable(),
   opportunityId: id.nullable(),
@@ -684,7 +683,7 @@ const automationFields = z.strictObject({
   occasion: z
     .enum(automationOccasions)
     .describe(
-      "When it is for. click: only when somebody starts it. on_create: when its person makes a new record of recordType, or adds a file without saying where it belongs. on_status: when its person moves a record of recordType to the status in reaches. schedule: at a time. before_meeting: an hour before a meeting. after_meeting: once there is a transcript.",
+      "When it is for. click: only when somebody starts it. on_create: when its person or their Claude makes a new record of recordType, or adds a file without saying where it belongs. on_status: when one of the two moves a record of recordType to the status in reaches. schedule: at a time. before_meeting: an hour before a meeting. after_meeting: once there is a transcript.",
     ),
   recordType: z
     .enum(automationTypes)
@@ -721,16 +720,6 @@ const automationFields = z.strictObject({
     .boolean()
     .describe(
       "Whether it starts without a click, for everything but click. Only people can turn it on.",
-    ),
-  afterClaude: z
-    .boolean()
-    .describe(
-      "Only for on_create and on_status: whether it also starts when the Claude of its person did that, such as in another automation. Within such a chain, each automation starts only once. Only people can turn it on.",
-    ),
-  asksFirst: z
-    .boolean()
-    .describe(
-      "Whether Claude first makes a task with what it would do, and waits until its person has finished it",
     ),
 });
 
@@ -993,7 +982,6 @@ export const entityDefinitions = {
       type: null,
       on: null,
       startsAt: null,
-      endsAt: null,
       location: "",
       companyId: null,
       opportunityId: null,
@@ -1041,9 +1029,7 @@ export const entityDefinitions = {
       occasion: "click",
       recordType: null,
       reaches: null,
-      afterClaude: false,
       startsItself: false,
-      asksFirst: true,
       weekdays: [1, 2, 3, 4, 5] as number[],
       monthDay: null,
       time: "08:00",
@@ -1257,8 +1243,10 @@ export const previewUrl = (id: string) => `/api/files/${id}/preview`;
 
 export interface AgentRequest {
   agentId: string;
-  /** "waiting": the agent is being called. "called": it was, and has not started yet. */
-  state: "waiting" | "called" | "working" | "done" | "failed";
+  /**
+   * "waiting": the agent is being called. "called": it was, and has not started yet. "cancelled": its person has stopped a run.
+   */
+  state: "waiting" | "called" | "working" | "done" | "failed" | "cancelled";
   /** Why it failed, or why it takes longer. */
   problem: string | null;
   /** Where the agent's owner can watch it work. */

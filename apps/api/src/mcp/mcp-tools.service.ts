@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer, type RegisteredTool } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { Injectable } from "@nestjs/common";
 import {
   type Actor,
@@ -125,6 +126,26 @@ const id = z.uuid();
 const readableTypes = entityTypes.filter((type) => type !== "notification" && type !== "view");
 const target = { type: z.enum(readableTypes), id };
 
+/** Several sessions can be the same agent, so each has to see for itself whether it is meant. */
+const wasStopped = (ids: string[]) =>
+  `Your person has cancelled the run ${ids.join(", ")}. If you are working on it, stop now: change nothing more and do not answer it. If you are doing something else, go on.`;
+
+/** Adds this to the answer of every tool. It has to come before the tools do. */
+function sayWithEverything(server: McpServer, text: string) {
+  type Run = (...args: unknown[]) => CallToolResult | Promise<CallToolResult>;
+  const register = server.registerTool.bind(server) as unknown as (
+    name: string,
+    config: object,
+    run: Run,
+  ) => RegisteredTool;
+  const registerTool = (name: string, config: object, run: Run) =>
+    register(name, config, async (...args) => {
+      const result = await run(...args);
+      return { ...result, content: [...result.content, { type: "text" as const, text }] };
+    });
+  server.registerTool = registerTool as unknown as typeof server.registerTool;
+}
+
 @Injectable()
 export class McpToolsService {
   constructor(
@@ -151,6 +172,8 @@ export class McpToolsService {
     );
     this.presence.touchAgent(actor);
     await this.agents.noteActivity(actor.id);
+    const stopped = await this.agents.stoppedLately(actor.id);
+    if (stopped.length) sayWithEverything(server, wasStopped(stopped));
     this.addReadTools(server, actor);
     this.addPresenceTools(server, actor);
     for (const type of readableTypes) if (type !== "run") this.addWriteTools(server, actor, type);
@@ -662,6 +685,7 @@ export class McpToolsService {
         const request = await this.agents.findRequest(actor.id, requestId);
         if (!request) return failure("This request does not exist, or was taken back");
         if (request.state === "done") return failure("This request is already answered");
+        if (request.state === "cancelled") return failure(wasStopped([requestId]));
         if (request.isRun) {
           const asked = task && (await this.runs.ask(actor, requestId, task));
           if (asked && "error" in asked) return failure(asked.error);

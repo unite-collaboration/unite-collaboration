@@ -74,7 +74,7 @@ const DraftEditor = lazy(() => import("./draft-editor"));
 /** What people think of first. Everything else follows below. */
 const first: Partial<Record<EntityType, string[]>> = {
   task: ["status", "assigneeId", "dueOn", "rhythm", "projectId"],
-  meeting: ["type", "startsAt", "endsAt", "on", "location"],
+  meeting: ["type", "startsAt", "on", "location"],
   project: ["status", "ownerId", "area"],
   idea: ["need"],
   feedback: ["companyId", "contactId", "meetingId", "at", "alsoAt"],
@@ -94,13 +94,7 @@ const first: Partial<Record<EntityType, string[]>> = {
 };
 
 /** Follow from something else, or make no sense before there is a record. */
-const later = new Set([
-  "recurringId",
-  "recurringOn",
-  "settledUntil",
-  "afterClaude",
-  "startsItself",
-]);
+const later = new Set(["recurringId", "recurringOn", "settledUntil", "startsItself"]);
 /** To be accepted, an idea needs something it leads to. */
 const isLater = (type: EntityType, { name }: AnyField) =>
   later.has(name) ||
@@ -110,8 +104,12 @@ const isLater = (type: EntityType, { name }: AnyField) =>
   // The rest follows from who gets it, or is on its page.
   (type === "invoice" && !first.invoice?.includes(name));
 
-const suggested = (type: EntityType): Record<string, string> =>
-  type === "income" || type === "expense" ? { dueOn: today() } : {};
+function suggested(type: EntityType, preset: Record<string, unknown>): Record<string, string> {
+  if (type === "income" || type === "expense") return { dueOn: today() };
+  // Mostly, somebody makes it right before it begins.
+  const field = type === "meeting" && !preset.on && !preset.startsAt && fieldOf(type, "startsAt");
+  return field ? { startsAt: toInput(field, new Date().toISOString()) } : {};
+}
 
 function fieldsToFill(type: EntityType) {
   const names = first[type] ?? [];
@@ -222,12 +220,12 @@ interface CreateFormProps
 
 function startValues({
   type,
-  preset,
+  preset = {},
   suggest,
 }: Pick<CreateFormProps, "type" | "preset" | "suggest">) {
   const known: Record<string, unknown> = { ...entityDefinitions[type].defaults, ...preset };
   const values = fieldsOf(type).map((field) => [field.name, toInput(field, known[field.name])]);
-  return { ...Object.fromEntries(values), ...suggested(type), ...suggest } as Record<
+  return { ...Object.fromEntries(values), ...suggested(type, preset), ...suggest } as Record<
     string,
     string
   >;
@@ -416,7 +414,7 @@ function CreateForm(props: CreateFormProps) {
                   field.name === "occasion" &&
                   ["on_create", "on_status"].includes(values.occasion ?? "") && (
                     <FieldDescription className="px-2 pt-1 text-xs">
-                      {t("Only your own changes, no imports")}
+                      {t("Your changes and those of your Claude, no imports")}
                     </FieldDescription>
                   )}
                 {type === "automation" &&
@@ -427,11 +425,6 @@ function CreateForm(props: CreateFormProps) {
                       {t("Adds a button to every record of this type")}
                     </FieldDescription>
                   )}
-                {field.name === "asksFirst" && (
-                  <FieldDescription className="px-2 text-xs">
-                    {t("Claude first lists its changes in a task")}
-                  </FieldDescription>
-                )}
                 {type === "automation" && field.name === "time" && isElsewhere() && (
                   <FieldDescription className="pt-1 text-xs">
                     {t("Time in Vienna")}

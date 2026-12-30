@@ -246,7 +246,7 @@ export async function followQuestion(
     });
   } else {
     // Ticked off by mistake, or back from the trash. What Claude has begun is not taken back by that.
-    if (needsYou || state === "working" || state === "failed") return;
+    if (needsYou || (state !== "waiting" && state !== "called" && state !== "done")) return;
     await change({ state: "done", problem: null, needsYou: true });
   }
   await tx.update(entity).set({ seq: nextSeq }).where(eq(entity.id, entityId));
@@ -335,7 +335,7 @@ async function causesOf(tx: Transaction, agentId: string) {
         or(
           eq(agentRequest.state, "working"),
           and(
-            inArray(agentRequest.state, ["done", "failed"]),
+            inArray(agentRequest.state, ["done", "failed", "cancelled"]),
             gt(agentRequest.dueAt, sql`now() - make_interval(mins => ${AFTERWARDS_MINUTES})`),
           ),
         ),
@@ -348,7 +348,7 @@ async function causesOf(tx: Transaction, agentId: string) {
 
 /**
  * Somebody has made a record, or moved it on. That sets something off only for them: nobody uses the Claude of somebody else
- * that way. What their own Claude does counts only for an automation that says so, and never for one that has led to it.
+ * that way. What their own Claude does counts as well, but never for an automation that has led to it.
  */
 export async function noteCues(
   tx: Transaction,
@@ -375,7 +375,6 @@ export async function noteCues(
   const fitting = active.filter(
     ({ ownerId, automation }) =>
       ownerId === personId &&
-      (!isClaude || automation.afterClaude) &&
       isFor(automation, { type, data }) &&
       (automation.occasion === "on_create" || automation.reaches === status),
   );

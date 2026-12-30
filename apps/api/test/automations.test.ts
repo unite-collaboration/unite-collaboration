@@ -163,7 +163,7 @@ beforeEach(() =>
 
 describe("a run", () => {
   it("goes to the Claude of whoever starts it, with everything it needs", async () => {
-    const id = await screen.client.create("automation", { title: "Prepare", asksFirst: false });
+    const id = await screen.client.create("automation", { title: "Prepare" });
     await write(screen.client, "automation", id, "Look at open tasks");
     await screen.client.addFile(new File(["x"], "example.txt"), id);
     await sent(screen);
@@ -175,7 +175,7 @@ describe("a run", () => {
     expect(request?.instructions).toContain("Look at open tasks");
     expect(request).toMatchObject({ yourPerson: { id: anna.actor.id, name: "Anna" } });
     expect(request?.files.map(({ name }) => name)).toEqual(["example.txt"]);
-    expect(request?.howToAnswer).toContain("without asking");
+    expect(request?.howToAnswer).toContain("whether to ask first");
     await use("answer_request", { requestId: runId, answer: "Three things are open" });
     // Everybody can read what came of it, and nobody has to deal with it.
     await eventually(() =>
@@ -188,13 +188,13 @@ describe("a run", () => {
     expect(screen.client.list("comment")).toEqual([]);
   });
 
-  /** Starts an automation that asks first, and lets Claude ask. */
+  /** Starts an automation, and lets Claude ask. */
   async function ask(title: string, aboutId: string | null = null) {
     const id = await screen.client.create("automation", { title });
     const runId = await screen.client.create("run", { automationId: id, aboutId });
     await sent(screen);
     const [request] = await use<Request[]>("get_requests");
-    expect(request?.howToAnswer).toContain("Change nothing yet");
+    expect(request?.howToAnswer).toContain("whether to ask first");
     const { taskId } = await use<{ taskId: string }>("answer_request", {
       requestId: runId,
       answer: "Two changes",
@@ -249,6 +249,40 @@ describe("a run", () => {
       expect(requestOf(runId)?.needsYou).toBeUndefined();
       expect(requestOf(runId)?.taskId).toBeUndefined();
     });
+  });
+
+  it("stops when its person says so, and can be run again", async () => {
+    const id = await screen.client.create("automation", { title: "Too much" });
+    const next = await screen.client.create("automation", { title: "After that" });
+    const runId = await screen.client.create("run", { automationId: id });
+    await sent(screen);
+    expect((await use<Request[]>("get_requests"))[0]?.howToAnswer).not.toContain("once more");
+    const waiting = await screen.client.create("run", { automationId: next });
+    await sent(screen);
+
+    const cancel = (member: Member) => manage(member, "POST", `/requests/${runId}/cancel`);
+    await cancel(ben);
+    expect((await claude.callTool({ name: "who_is_here", arguments: {} })).content).toHaveLength(1);
+    expect((await cancel(anna)).status).toBe(204);
+    await eventually(() => expect(requestOf(runId)?.state).toBe("cancelled"));
+
+    // Whatever Claude does next, it hears of it.
+    const { content } = await claude.callTool({ name: "who_is_here", arguments: {} });
+    expect((content as { text: string }[]).at(-1)?.text).toContain(`cancelled the run ${runId}`);
+    await expect(use("answer_request", { requestId: runId, answer: "Done" })).rejects.toThrow(
+      "stop now",
+    );
+    expect(await use<Request[]>("get_requests")).toMatchObject([{ requestId: waiting }]);
+    await use("answer_request", { requestId: waiting, answer: "Done" });
+    await cancel(anna);
+    expect(requestOf(runId)?.state).toBe("cancelled");
+
+    const again = await screen.client.create("run", { automationId: id });
+    await sent(screen);
+    const [request] = await use<Request[]>("get_requests");
+    expect(request?.requestId).toBe(again);
+    expect(request?.howToAnswer).toContain("once more on purpose");
+    await use("answer_request", { requestId: again, answer: "Done" });
   });
 
   it("lets nobody else answer, and least of all Claude", async () => {
@@ -563,7 +597,7 @@ describe("who may change an automation", () => {
 it("goes on with the next run only when the last one is answered", async () => {
   const ids = [];
   for (const title of ["First", "Second", "Third"]) {
-    const automationId = await screen.client.create("automation", { title, asksFirst: false });
+    const automationId = await screen.client.create("automation", { title });
     ids.push(await screen.client.create("run", { automationId }));
   }
   await sent(screen);
@@ -666,7 +700,7 @@ describe("starting by itself", () => {
     await startDue();
     await eventually(() => expect(about(sort)).toEqual([alone]));
 
-    // Neither Claude nor somebody else sets it off, and what is moved back at once was a mistake.
+    // The Claude of its person sets it off as well, but nobody else, and what is moved back at once was a mistake.
     const [byClaude, byBen, hasty] = await Promise.all(
       ["Claude's", "Ben's", "Hasty"].map((title) =>
         screen.client.create("task", { title, ...task }),
@@ -687,7 +721,7 @@ describe("starting by itself", () => {
     expect(about(review)).toEqual([]);
     await soon();
     await soon();
-    await eventually(() => expect(about(review)).toEqual([taskId]));
+    await eventually(() => expect(new Set(about(review))).toEqual(new Set([taskId, byClaude])));
     expect(about(sort)).toEqual([alone]);
     expect(runsOf(paused)).toEqual([]);
     expect((await workspace.sql.query("select from automation_cue")).rows).toHaveLength(0);
@@ -695,14 +729,13 @@ describe("starting by itself", () => {
     await sent(screen);
   });
 
-  it("follows what Claude does only where somebody wants that, and never in circles", async () => {
+  it("follows what the Claude of its person does, and never in circles", async () => {
     const make = (title: string, more: object) =>
-      screen.client.create("automation", { title, startsItself: true, asksFirst: false, ...more });
+      screen.client.create("automation", { title, startsItself: true, ...more });
     const onExpense = { occasion: "on_create", recordType: "expense" };
-    const onTask = { occasion: "on_create", recordType: "task", afterClaude: true };
+    const onTask = { occasion: "on_create", recordType: "task" };
     const first = await make("Sort", { occasion: "on_create", recordType: "document" });
-    const next = await make("Check", { ...onExpense, afterClaude: true });
-    const without = await make("Not after Claude", onExpense);
+    const next = await make("Check", onExpense);
     const back = await make("Back again", onTask);
     await sent(screen);
     const soon = () => startDue(inMinutes(2));
@@ -719,7 +752,6 @@ describe("starting by itself", () => {
     await use("create_expense", { title: "Paper", amount: 10, dueOn: "2026-12-31" });
     await use("answer_request", { requestId: one, answer: "Done" });
     await soon();
-    expect(runsOf(without)).toEqual([]);
     const two = await only(next);
     // Each of them has led to this, so none of them starts again.
     await use("create_expense", { title: "Another", amount: 10, dueOn: "2026-12-31" });
@@ -734,13 +766,13 @@ describe("starting by itself", () => {
     // Right after its answer, it is still the same work.
     await use("create_task", { title: "Forgotten" });
     await soon();
-    expect([first, next, back, without].map((id) => runsOf(id).length)).toEqual([1, 1, 1, 0]);
+    expect([first, next, back].map((id) => runsOf(id).length)).toEqual([1, 1, 1]);
     expect((await workspace.sql.query("select from automation_cue")).rows).toHaveLength(0);
 
     await expect(
       use("create_automation", { title: "Sly", ...onTask, startsItself: true }),
     ).rejects.toThrow("Only people");
-    for (const id of [first, next, without, back]) await screen.client.delete("automation", id);
+    for (const id of [first, next, back]) await screen.client.delete("automation", id);
     await sent(screen);
   });
 
@@ -750,7 +782,6 @@ describe("starting by itself", () => {
       occasion: "on_create",
       recordType: "company",
       startsItself: true,
-      afterClaude: true,
     });
     await sent(screen);
     const soon = () => startDue(inMinutes(2));
@@ -838,8 +869,8 @@ describe("starting by itself", () => {
     const meet = async (title: string) => {
       const meetingId = await screen.client.create("meeting", {
         title,
-        startsAt: inMinutes(-90).toISOString(),
-        endsAt: inMinutes(-30).toISOString(),
+        // Shorter than most: it is over as soon as nothing more is said.
+        startsAt: inMinutes(-30).toISOString(),
       });
       await sent(screen);
       const transcript = await use<{ id: string }>("create_transcript", { meetingId });
