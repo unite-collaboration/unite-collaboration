@@ -67,7 +67,7 @@ export const features: Feature[] = [
       },
       {
         title: "Speak instead of typing",
-        text: "On a Mac, press ⌃⌥D in any app and talk. What you said appears where the cursor is, understood on your device.",
+        text: "On a Mac, press the globe key in any app and talk. What you said appears where the cursor is, understood on your device.",
         sight: { native: "dictation" },
       },
       {
@@ -321,6 +321,58 @@ export const features: Feature[] = [
       "Everything else in unite works without any AI.",
     ],
     docs: "agents/claude/",
+  },
+  {
+    slug: "automations",
+    name: "Automations",
+    label: "Written once, done every time",
+    tone: "rose",
+    title: "Write it down once. Claude does it every time.",
+    description:
+      "Tell your Claude in your own words what to do, and when. It starts by itself, and asks you before anything you want to decide.",
+    shot: "mac-automations",
+    shotAlt: "A list of automations with what starts them and when they last ran",
+    parts: [
+      {
+        title: "Try it here",
+        text: "Press Start. The answer is prepared, in the app it is real.",
+        sight: {
+          piece: "automation",
+          label: "An automation that waits for an answer",
+          height: "h-[42rem] sm:h-[37rem]",
+        },
+        isWide: true,
+      },
+      {
+        title: "Before and after a meeting",
+        text: "The agenda is there an hour before, and the result right after.",
+        sight: {
+          shot: "mac-preparation",
+          alt: "The preparation of a meeting, written by an automation",
+        },
+      },
+      {
+        title: "It asks when it is not sure",
+        text: "What it would do becomes a task. Take away what you do not want, and it goes on.",
+        sight: {
+          shot: "mac-question",
+          alt: "A task in which Claude asks which invoices to record",
+        },
+      },
+    ],
+    also: [
+      "Manual: a button below the title of every record it is for",
+      "Schedule: every Monday at eight, look for new bills",
+      "Record created or status changed: drop in a file, and it is put where it belongs",
+      "One automation can lead to the next, never in circles",
+      "One click stops a run",
+    ],
+    limits: [
+      "You need your own plan with Claude.",
+      "There are no ready-made ones: you write your own.",
+      "Only you can change yours, and it always runs as your Claude.",
+    ],
+    docs: "using/automations/",
   },
   {
     slug: "offline",

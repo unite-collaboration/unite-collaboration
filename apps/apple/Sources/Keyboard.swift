@@ -53,6 +53,7 @@
     private(set) var hotkey: Hotkey
     private let defaults: UserDefaults
     private var main: EventHotKeyRef?
+    private var globe: GlobeKey?
     private var cancel: EventHotKeyRef?
     private var handler: EventHandlerRef?
 
@@ -62,8 +63,13 @@
     init(defaults: UserDefaults = .standard) {
       self.defaults = defaults
       isOn = defaults.object(forKey: "dictation.isOn") as? Bool ?? true
-      hotkey =
+      let kept =
         defaults.data(forKey: "dictation.hotkey").flatMap { try? JSONDecoder().decode(Hotkey.self, from: $0) } ?? .standard
+      // Whoever only ever had the former one gets the new one, once. If they choose it again, it stays.
+      let isFormer = kept == .former && !defaults.bool(forKey: "dictation.knowsGlobe")
+      hotkey = isFormer ? .standard : kept
+      defaults.set(true, forKey: "dictation.knowsGlobe")
+      if isFormer { defaults.set(try? JSONEncoder().encode(hotkey), forKey: "dictation.hotkey") }
     }
 
     func begin() {
@@ -86,7 +92,7 @@
           MainActor.assumeIsolated { keys.handle(number, isPressed) }
           return noErr
         }, types.count, &types, Unmanaged.passUnretained(self).toOpaque(), &handler)
-      if isOn { main = register(hotkey, .dictate) }
+      if isOn { _ = listen(to: hotkey) }
     }
 
     private func handle(_ number: UInt32, _ isPressed: Bool) {
@@ -101,17 +107,30 @@
     func change(isOn: Bool, _ hotkey: Hotkey) -> Bool {
       let before = (self.isOn, self.hotkey)
       unregister(&main)
-      if isOn {
-        guard let new = register(hotkey, .dictate) else {
-          if before.0 { main = register(before.1, .dictate) }
-          return false
-        }
-        main = new
+      globe = nil
+      if isOn, !listen(to: hotkey) {
+        if before.0 { _ = listen(to: before.1) }
+        return false
       }
       (self.isOn, self.hotkey) = (isOn, hotkey)
       defaults.set(isOn, forKey: "dictation.isOn")
       defaults.set(try? JSONEncoder().encode(hotkey), forKey: "dictation.hotkey")
       return true
+    }
+
+    private func listen(to hotkey: Hotkey) -> Bool {
+      if hotkey == .globe {
+        globe = GlobeKey { [weak self] deed in
+          switch deed {
+          case .press: self?.onPress()
+          case .release: self?.onRelease()
+          case .cancel: self?.onCancel()
+          }
+        }
+        return true
+      }
+      main = register(hotkey, .dictate)
+      return main != nil
     }
 
     /// Esc is for other apps again as soon as nobody dictates.
@@ -139,6 +158,58 @@
     private func unregister(_ reference: inout EventHotKeyRef?) {
       if let old = reference { UnregisterEventHotKey(old) }
       reference = nil
+    }
+  }
+
+  /// The system has no shortcuts with the globe alone. It tells every app when a key such as ⇧ or this one goes down or up, without a
+  /// permission, and nothing about the others: of those, we only learn how many there were.
+  @MainActor
+  final class GlobeKey {
+    private var globe = Globe()
+    private var isDown = false
+    private var waiting: Task<Void, Never>?
+    // Only ever changed here, and read once more when nobody else can.
+    nonisolated(unsafe) private var monitors: [Any] = []
+    private let act: (Globe.Deed) -> Void
+
+    init(act: @escaping (Globe.Deed) -> Void) {
+      self.act = act
+      let others = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
+        let (code, flags) = (event.keyCode, event.modifierFlags)
+        MainActor.assumeIsolated { self?.changed(code, flags) }
+      }
+      let own = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
+        let (code, flags) = (event.keyCode, event.modifierFlags)
+        MainActor.assumeIsolated { self?.changed(code, flags) }
+        return event
+      }
+      monitors = [others, own].compactMap { $0 }
+    }
+
+    deinit {
+      waiting?.cancel()
+      for monitor in monitors { NSEvent.removeMonitor(monitor) }
+    }
+
+    private var typed: UInt32 { CGEventSource.counterForEventType(.combinedSessionState, eventType: .keyDown) }
+
+    private func changed(_ code: UInt16, _ flags: NSEvent.ModifierFlags) {
+      let isAlone = flags.isDisjoint(with: [.command, .option, .control, .shift])
+      guard code == UInt16(kVK_Function), isAlone else {
+        waiting?.cancel()
+        return globe.other().forEach(act)
+      }
+      let isNowDown = flags.contains(.function)
+      guard isNowDown != isDown else { return }
+      isDown = isNowDown
+      waiting?.cancel()
+      guard isDown else { return globe.up(typed: typed).forEach(act) }
+      globe.down(typed: typed)
+      waiting = Task { [weak self] in
+        try? await Task.sleep(for: .seconds(Globe.wait))
+        guard !Task.isCancelled, let self else { return }
+        self.globe.held(typed: self.typed).forEach(self.act)
+      }
     }
   }
 #endif

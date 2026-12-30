@@ -1,15 +1,5 @@
 ---
-import {
-  ArrowRightIcon,
-  BellIcon,
-  CalendarClockIcon,
-  LayersIcon,
-  MicIcon,
-  PlayIcon,
-  ShareIcon,
-  UsersIcon,
-  ZapIcon,
-} from "lucide-react";
+import { ArrowRightIcon, GlobeIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import About from "../components/About.astro";
 import AppWindow from "../components/AppWindow.astro";
@@ -21,22 +11,18 @@ import Face from "../components/Face.astro";
 import Faq from "../components/Faq.astro";
 import Filling from "../components/Filling.astro";
 import Final from "../components/Final.astro";
-import Gallery from "../components/Gallery.astro";
 import Grid from "../components/Grid.astro";
 import Note from "../components/Note.astro";
 import Dictation from "../components/native/Dictation.astro";
 import LockScreen from "../components/native/LockScreen.astro";
 import MenuBar from "../components/native/MenuBar.astro";
 import Widget from "../components/native/Widget.astro";
-import Piece from "../components/Piece.astro";
-import Points from "../components/Points.astro";
 import Row from "../components/Row.astro";
 import Shot from "../components/Shot.astro";
 import Story from "../components/story/Story.astro";
 import Title from "../components/Title.astro";
 import { CHECKED, mainTools } from "../content/compare";
 import { questions } from "../content/questions";
-import { Demo } from "../demo/demo";
 import Layout from "../layouts/Layout.astro";
 import { demo, docs, repository, to, waitingList } from "../links";
 
@@ -44,77 +30,6 @@ const commands = `git clone ${repository}.git
 cd unite-collaboration
 cp deploy/.env.example deploy/.env   # then fill it in
 docker compose -f deploy/compose.yaml up -d --build --wait`;
-
-/** What somebody wants to know before real customers and invoices go in there. */
-const before = [
-  {
-    title: "Where your data is",
-    text: "In your Postgres and your bucket, and a copy on every device of your team. There is no server of ours.",
-    page: "self-hosting/install/",
-  },
-  {
-    title: "What it talks to",
-    text: "Google for signing in, Apple for notifications, and once Hugging Face for the model of the search. Claude only if you connect yours.",
-    page: "self-hosting/google/",
-  },
-  {
-    title: "Backups",
-    text: "One command for the database, and a copy of the bucket. Restoring is written down as well.",
-    page: "self-hosting/backup/",
-  },
-  {
-    title: "Getting out again",
-    text: "The database is an ordinary Postgres, files stay files, and an agent can read everything through MCP.",
-    page: "agents/connect/",
-  },
-];
-
-/** What starts an automation, with the names it has in the app. */
-const triggers = [
-  {
-    Icon: PlayIcon,
-    title: "Manual",
-    text: "A button below the title of every task, meeting or proposal it is for.",
-  },
-  {
-    Icon: CalendarClockIcon,
-    title: "Schedule",
-    text: "Every Monday at eight, look for new bills.",
-  },
-  {
-    Icon: ZapIcon,
-    title: "Record created, status changed",
-    text: "Drop in a file, and it is read and put where it belongs.",
-  },
-  {
-    Icon: UsersIcon,
-    title: "Before and after a meeting",
-    text: "The agenda is there an hour before, and the result right after.",
-  },
-];
-
-const native = [
-  {
-    Icon: ShareIcon,
-    title: "Files from every app",
-    text: "Share them from Mail or Photos, or drop them onto the icon in the Dock.",
-  },
-  {
-    Icon: BellIcon,
-    title: "Answer right there",
-    text: "Reply to a notification or tick it off, without opening unite.",
-  },
-  {
-    Icon: MicIcon,
-    title: "Siri and Shortcuts",
-    text: "A new task, a recording or the search, by voice or with a key.",
-  },
-  {
-    Icon: LayersIcon,
-    title: "Several accounts",
-    text: "Your studio and your club, each on its own server, in one app.",
-  },
-];
 ---
 
 <Layout
@@ -134,8 +49,7 @@ const native = [
           <span class="whitespace-nowrap"><Face who="claude" isSeat class="mr-[0.36em] ml-[0.12em] align-[-0.14em] text-[0.86em]" />agents</span>
         </h1>
         <p class="max-w-2xl text-pretty text-lg text-muted-foreground sm:text-xl">
-          Tasks, documents, meetings, customers and money in one app, and your Claude does its share in there. Native on Mac,
-          iPhone and iPad, complete offline, and entirely open source.
+          Tasks, documents, meetings, customers and money in one app. Native on Mac, iPhone and iPad, and open source.
         </p>
         <div class="flex flex-wrap justify-center gap-3">
           <a href={demo()} class={buttonVariants({ size: "lg" })}>
@@ -146,12 +60,9 @@ const native = [
             Host it yourself
           </a>
         </div>
-        <p class="max-w-xl text-balance text-sm">
-          The demo is the real app with invented data. No account, no server, only in your browser.
-        </p>
         <p class="max-w-xl text-balance text-muted-foreground text-sm">
-          Close to its first alpha: <a href={waitingList} class="underline underline-offset-4">not hosted for you</a> and not in the App Store yet, sign&#8209;in with Google only, and no roles.
-          MIT licensed, and your data is yours at any time.
+          Close to its first alpha: <a href={waitingList} class="underline underline-offset-4">not hosted for you</a> and not in the App
+          Store yet.
         </p>
       </div>
       <div class="relative px-2 pb-6 sm:px-8">
@@ -159,7 +70,7 @@ const native = [
         <AppWindow />
       </div>
       <p class="px-5 pt-2 pb-12 text-center text-muted-foreground text-sm">
-        <span class="max-md:hidden">Not a video: this is the real app with invented data. Go ahead and click.</span>
+        <span class="max-md:hidden">This is the real app, with invented data. Go ahead and click.</span>
         <span class="md:hidden">Tap it to open the demo.</span>
       </p>
     </div>
@@ -168,13 +79,11 @@ const native = [
   <Row id="story" tone="violet">
     <div class="wash flex flex-col items-center gap-6 px-5 py-24 text-center sm:py-36">
       <h2 class="max-w-4xl text-balance font-display font-semibold text-4xl tracking-tight sm:text-7xl">
-        One job, <span class="in-colour">the two of you</span>
+        One job, <span class="in-colour">done by two</span>
       </h2>
       <p class="max-w-xl text-pretty text-lg text-muted-foreground">
-        You are Robin and run a small design studio. The orange one is your Claude. Scroll, and watch how a talk with a
-        customer turns into money in the bank.
+        Robin runs a small design studio and wants to make the programme of a theatre. Claude helps.
       </p>
-      <a href="#automations" class="text-muted-foreground text-sm underline underline-offset-4 hover:text-foreground">Skip the story</a>
     </div>
   </Row>
   <Story />
@@ -185,8 +94,7 @@ const native = [
         <span class="whitespace-nowrap"><Face who="claude" isSeat class="mr-[0.36em] ml-[0.12em] align-[-0.14em] text-[0.86em]" />Claude</span>
       </p>
       <p class="max-w-xl text-pretty text-lg text-muted-foreground">
-        Nobody copied anything from one tool to another. Claude works with your rights and on your own plan, and everything in
-        unite also works without it.
+        It works with your rights and on your own plan. Everything in unite also works without it.
       </p>
       <div class="flex flex-wrap justify-center gap-3">
         <a href={demo("/tasks?who=all")} class={buttonVariants({ size: "lg" })}>
@@ -198,35 +106,14 @@ const native = [
     </div>
   </Row>
 
-  <Row id="automations" tone="rose">
-    <Grid>
-      <Cell class="lg:col-span-9"><Title label="Automations">Write it down once. Claude does it every time.</Title></Cell>
-      <Cell pattern="arcs" class="lg:col-span-3" />
-      <Cell class="lg:col-span-12"><Points points={triggers} /></Cell>
-      <Cell class="lg:col-span-9">
-        <Piece piece="automation" label="An automation that waits for an answer" class="h-[42rem] sm:h-[37rem]" />
-      </Cell>
-      <Cell class="flex flex-col justify-center lg:col-span-3">
-        <Note title="In your own words">
-          No blocks to connect and no rules to click together. You write as you would write to a colleague.
-        </Note>
-        <Note title="One thing leads to the next">
-          If Claude makes a project, your automation for new projects starts. Nothing goes round in circles, and one click
-          stops a run.
-        </Note>
-        <Note title="Try it here">Press Start. The answer is prepared, in the app it is real.</Note>
-      </Cell>
-    </Grid>
-  </Row>
-
   <Row id="apps" tone="violet">
-    <Title label="Apps">At home on your Mac and your iPhone</Title>
+    <Title label="Native apps">Native on Mac, iPhone and iPad</Title>
     <div class="border-t"><Devices /></div>
     <div class="border-t">
       <Grid>
         <Cell class="lg:col-span-7">
           <Note title="Around the camera of your Mac">
-            While unite listens, it says so, in every app. Point at it to pause or to end.
+            See that unite listens, in every app.
           </Note>
           <div data-watch class="wash flex h-[27rem] items-end overflow-clip border-t px-4 pt-14 sm:px-10">
             <MenuBar title="Next season, first talk" class="h-full w-full">
@@ -235,31 +122,29 @@ const native = [
           </div>
         </Cell>
         <Cell class="lg:col-span-5">
-          <Note title="On the lock screen">Start, pause and end a recording without unlocking the iPhone.</Note>
+          <Note title="On the lock screen">Pause and end a recording without unlocking.</Note>
           <div class="wash flex h-[27rem] items-end justify-center overflow-clip border-t">
             <LockScreen title="Next season, first talk" class="w-72 max-w-[82%] -translate-y-[12%]" />
           </div>
         </Cell>
         <Cell class="lg:col-span-7">
           <Note title="Speak instead of typing, in every app">
-            Press ⌃⌥D on a Mac and talk. The words appear where your cursor is.
+            Press <span class="whitespace-nowrap">the <GlobeIcon className="inline size-4 align-[-0.15em]" aria-label="globe" /> key</span> and talk.
           </Note>
           <div data-watch class="wash flex h-[25rem] items-end overflow-clip border-t"><Dictation /></div>
         </Cell>
         <Cell class="lg:col-span-5">
-          <Note title="One press to record">On the home screen, in the control center and on the action button.</Note>
+          <Note title="One press to record">A widget starts it, or the action button.</Note>
           <div class="wash flex h-[25rem] items-center justify-center overflow-clip border-t">
             <Widget class="drifts w-56 shadow-2xl" />
           </div>
         </Cell>
-        <Cell class="lg:col-span-12"><Points points={native} /></Cell>
         <Cell class="flex flex-wrap items-center justify-between gap-6 p-5 sm:p-8 lg:col-span-12">
           <p class="max-w-xl text-pretty text-muted-foreground">
-            Not in the App Store yet: until then, you build the app yourself, with Xcode. On Windows and Android, unite runs in the
-            browser.
+            Not in the App Store yet: until then, you build them with Xcode.
           </p>
           <a href={to("/features/apps/")} class={buttonVariants({ size: "lg", variant: "outline" })}>
-            Everything about the apps
+            More about the apps
             <ArrowRightIcon data-icon="inline-end" />
           </a>
         </Cell>
@@ -273,6 +158,10 @@ const native = [
         Fifty small things. <span class="in-colour">One app.</span>
       </h2>
       <Filling />
+      <a href={to("/features/")} class={buttonVariants({ size: "lg", variant: "outline", class: "mb-16 sm:mb-24" })}>
+        All features
+        <ArrowRightIcon data-icon="inline-end" />
+      </a>
     </div>
   </Row>
 
@@ -280,42 +169,12 @@ const native = [
     <Grid>
       <Cell class="lg:col-span-7"><Title label="Why">We knew everything twice</Title></Cell>
       <Cell class="flex items-end lg:col-span-5">
-        <Note title="Before">
-          Our documents were in one tool, and what Claude knew was in another. After every meeting, somebody went looking for what
-          had been agreed.
-        </Note>
-      </Cell>
-      <Cell class="lg:col-span-7">
-        <Note title="Then we put it in one place">
-          Tasks, documents, customers and money, and Claude works right in there. A customer, the meeting with them, the project and the
+        <Note title="Now it is in one place">
+          Our documents were in one tool, and what Claude knew was in another. Now a customer, the meeting with them, the project and the
           invoice know about each other.
         </Note>
       </Cell>
-      <Cell class="lg:col-span-5">
-        <Note title="For small teams who just want to work">
-          Not for companies with ten levels of approval, and not for those who love to build their own tool.
-        </Note>
-      </Cell>
     </Grid>
-  </Row>
-
-  <Row id="offline" tone="emerald">
-    <Grid>
-      <Cell class="lg:col-span-7"><Title label="Offline">Cut the connection. Go on.</Title></Cell>
-      <Cell class="flex items-end lg:col-span-5">
-        <Note title="Try it with these two">
-          Switch the phone off the net, tick something off on both sides, and switch it on again.
-        </Note>
-      </Cell>
-      <Cell class="lg:col-span-12">
-        <Piece piece="offline" label="Two devices with a switch for the connection" class="min-h-[52rem] md:min-h-[29rem]" />
-      </Cell>
-    </Grid>
-  </Row>
-
-  <Row id="more" tone="rose">
-    <Title label="And there is more">Look around</Title>
-    <div class="border-t"><Gallery /></div>
   </Row>
 
   <Row id="about" tone="emerald"><About /></Row>
@@ -347,23 +206,9 @@ const native = [
             tabindex="0"><code>{commands}</code></pre>
         </div>
       </Cell>
-      {
-        before.map(({ title, text, page }) => (
-          <Cell class="lg:col-span-3">
-            <div class="flex h-full flex-col gap-2 p-5 sm:p-8">
-              <h3 class="font-display font-semibold text-lg tracking-tight">{title}</h3>
-              <p class="text-pretty text-muted-foreground text-sm">{text}</p>
-              <a href={`${docs}${page}`} class="mt-auto pt-2 font-medium text-sm underline underline-offset-4">
-                Read how
-              </a>
-            </div>
-          </Cell>
-        ))
-      }
       <Cell class="flex flex-wrap items-center justify-between gap-6 p-5 sm:p-8 lg:col-span-12">
         <p class="max-w-xl text-pretty text-muted-foreground">
-          No server, and nobody who runs one? Everything can be tried in the <a href={demo()} class="underline underline-offset-4">demo</a>. If you want
-          unite hosted for you, write to us, and you hear from us as soon as that exists.
+          No server? Try the <a href={demo()} class="underline underline-offset-4">demo</a>, or write to us, and you hear from us as soon as we host it.
         </p>
         <div class="flex flex-wrap gap-3">
           <a href={waitingList} class={buttonVariants({ size: "lg" })}>Tell me when it is hosted</a>
@@ -382,5 +227,4 @@ const native = [
   </Row>
 
   <Final />
-  <Demo piece="record" client:idle />
 </Layout>

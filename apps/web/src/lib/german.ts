@@ -1078,6 +1078,9 @@ export const german = {
   "Without permission to type, the text is only in the clipboard.":
     "Ohne Erlaubnis zum Tippen ist der Text nur in der Zwischenablage.",
   Shortcut: "Kurzbefehl",
+  "Use 🌐": "🌐 verwenden",
+  "In the keyboard settings of the Mac, set the 🌐 key to “Do Nothing”.":
+    "Stell die Taste 🌐 in den Tastatureinstellungen des Mac auf „Keine Aktion“.",
   "Together with ⌃, ⌥ or ⌘. Esc cancels.": "Zusammen mit ⌃, ⌥ oder ⌘. Esc bricht ab.",
   "Press the keys…": "Tasten drücken …",
   "Another app uses this shortcut already.": "Diesen Kurzbefehl verwendet schon eine andere App.",

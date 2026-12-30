@@ -47,6 +47,11 @@ function prepare() {
       for (const box of boxes()) if (box.checked) box.click();
     },
     decide: () => boxes().at(-1)?.click(),
+    // What came of a meeting is below its result.
+    outcome: () =>
+      [...document.querySelectorAll("h2, h3")]
+        .find((each) => each.textContent.includes("What came of it"))
+        ?.scrollIntoView({ block: "start" }),
     pay: () => press("button", "Mark as paid"),
     conversation: () => press("a", "Studio"),
     search: () => {

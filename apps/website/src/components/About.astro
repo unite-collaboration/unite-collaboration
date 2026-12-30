@@ -10,24 +10,10 @@ import Title from "./Title.astro";
 
 const said = [
   {
-    who: "The one who builds",
-    about: "about the first design of automations",
-    words:
-      "Having both a switch and a start button for every row in the list already feels a bit overloaded to me again.",
-    result: "Now there is only the button. Everything else is on the page of the automation.",
-  },
-  {
     who: "The one who talks to customers",
     about: "about what Claude suggests after a meeting",
     words: "Five at once with only one ‘Do it’ button are too sweeping for me.",
     result: "Now each suggestion has a tick, and you take away what you do not want.",
-  },
-  {
-    who: "The one who talks to customers",
-    about: "about the inbox",
-    words:
-      "If my inbox fills up every time just because some daily was prepared in the background, I switch it off again at once.",
-    result: "Now it only tells you when Claude needs you, or when something went wrong.",
   },
   {
     who: "The one who builds",
@@ -43,18 +29,17 @@ const said = [
   <Cell pattern="arcs" class="lg:col-span-4" />
   <Cell class="lg:col-span-4">
     <Note title="Meetings became two personas">
-      With Hey Audience, we turned many hours of our own internal meetings into two synthetic personas.
+      Made from many hours of our own meetings.
     </Note>
   </Cell>
   <Cell class="lg:col-span-4">
     <Note title="Design sessions with them">
-      unite was worked out with the two, in many synthetic focus groups and in interviews with each of them alone. The input comes from
-      them, and they tested every step.
+      Focus groups and interviews. They tested every step.
     </Note>
   </Cell>
   <Cell class="lg:col-span-4">
     <Note title="Claude wrote all of the code">
-      The server, the apps, the docs and this website. All of it is public, with the tests that check every change.
+      All of it is public, with its tests.
     </Note>
   </Cell>
   {
@@ -75,8 +60,7 @@ const said = [
   }
   <Cell class="flex flex-wrap items-center justify-between gap-6 p-5 sm:p-8 lg:col-span-12">
     <p class="max-w-3xl text-pretty text-muted-foreground">
-      After two rounds with them, repeating tasks, saved lists and emails next to a contact were built, and milestones were not.
-      Synthetic personas do not replace talking to real people. They make it easy to ask before something is built.
+      They do not replace talking to real people. They make it easy to ask before something is built.
     </p>
     <a href={maker} class={buttonVariants({ size: "lg", variant: "outline" })}>
       What Hey Audience does

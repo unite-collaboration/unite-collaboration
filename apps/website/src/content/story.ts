@@ -1,6 +1,6 @@
 import type { Tone } from "./features";
 
-/** Whoever visits the website is Robin, and next to them is their Claude. */
+/** Robin, whom the story is about, and their Claude. */
 export type Who = "you" | "claude";
 
 /**
@@ -11,8 +11,8 @@ export interface Stop {
   at: number;
   x: number;
   y: number;
-  /** Goes along with what is written, or with the card of this number. */
-  along?: "words" | number;
+  /** Goes along with what is written, with the records that appear, or with the card of this number. */
+  along?: "words" | "records" | number;
   /** What they do there, in a few words. */
   says?: string;
   /** Their words are on the left, so that they hide nothing. */
@@ -30,8 +30,8 @@ export interface Look {
 
 export interface Thing {
   is: "mac" | "phone" | "lock";
-  /** Its picture, and the ones that take its place later. */
-  shots?: { name: string; at: number }[];
+  /** Its picture, and the ones that take its place later. The records on it are not there until their moment comes. */
+  shots?: { name: string; at: number; records?: Look[] }[];
   x: number;
   y: number;
   w: number;
@@ -63,19 +63,20 @@ export interface Scene {
   text: string;
   /** For those who cannot see it. */
   alt: string;
-  deeds: { who: Who; at: number; text: string }[];
   things: Thing[];
   looks: Look[];
   stops: Record<Who, Stop[]>;
   /** Lines of a text, as x, y, width and height. They appear one after the other. */
   words?: { from: number; to: number; lines: [number, number, number, number][] };
   cards?: Card[];
+  /** For how many screens of scrolling it stays. Without it, two. */
+  long?: number;
 }
 
 const ALL = { x: 640, y: 410, w: 1400, h: 900 };
-const mac = (...shots: [name: string, at: number][]): Thing => ({
+const mac = (...shots: [name: string, at: number, records?: Look[]][]): Thing => ({
   is: "mac",
-  shots: shots.map(([name, at]) => ({ name, at })),
+  shots: shots.map(([name, at, records]) => ({ name, at, records })),
   x: 0,
   y: 0,
   w: 1280,
@@ -87,14 +88,9 @@ export const scenes: Scene[] = [
     id: "before",
     tone: "violet",
     label: "Before the talk",
-    title: "It is prepared before you are",
-    text: "You wrote down once how you like to go into a meeting. An hour before each one, your Claude reads up on it and writes the agenda.",
+    title: "Claude prepares the meeting",
+    text: "An hour before, Robin finds the agenda.",
     alt: "The preparation of a meeting on a Mac, with three questions",
-    deeds: [
-      { who: "claude", at: 0.08, text: "Starts by itself, an hour before" },
-      { who: "claude", at: 0.3, text: "Writes what to ask" },
-      { who: "you", at: 0.82, text: "Read it on the way there" },
-    ],
     things: [mac(["mac-preparation", 0])],
     looks: [
       { at: 0, ...ALL },
@@ -126,14 +122,9 @@ export const scenes: Scene[] = [
     id: "talk",
     tone: "violet",
     label: "In the talk",
-    title: "You talk. No bot joins.",
-    text: "Put the iPhone on the table, or let the Mac listen to the call. Who said what is understood on your device, in 25 European languages. The sound never leaves it.",
+    title: "Robin talks. No bot joins.",
+    text: "The iPhone writes down who said what. The sound never leaves it.",
     alt: "An iPhone that records a meeting on its lock screen, and next to it the transcript with the names of everybody",
-    deeds: [
-      { who: "you", at: 0.08, text: "Record from the lock screen" },
-      { who: "claude", at: 0.2, text: "Waits outside" },
-      { who: "you", at: 0.6, text: "Find every word next to its name" },
-    ],
     things: [
       { is: "lock", x: 300, y: 80, w: 304 },
       {
@@ -164,34 +155,62 @@ export const scenes: Scene[] = [
     id: "after",
     tone: "rose",
     label: "After the talk",
-    title: "One click, and it is written down",
-    text: "Claude turns what was said into a result. Every line leads to the second it was said, and what somebody promised becomes a task.",
-    alt: "The result of the meeting, with times that lead into the transcript",
-    deeds: [
-      { who: "you", at: 0.08, text: "Press “Debrief meetings”" },
-      { who: "claude", at: 0.25, text: "Writes the result, with the times" },
-      { who: "you", at: 0.82, text: "Read it, and change what you like" },
+    title: "One talk becomes real work",
+    text: "Not only a summary: new tasks, and the contact is up to date.",
+    alt: "What came of the meeting: tasks, an opportunity and feedback, and then the contact with what Claude has learned",
+    long: 3.4,
+    things: [
+      mac(
+        ["mac-meeting", 0],
+        [
+          "mac-outcome",
+          0.36,
+          [
+            { at: 0.42, x: 321, y: 204, w: 494, h: 75 },
+            { at: 0.46, x: 321, y: 280, w: 494, h: 68 },
+            { at: 0.5, x: 321, y: 349, w: 494, h: 68 },
+            { at: 0.55, x: 321, y: 418, w: 494, h: 76 },
+            { at: 0.59, x: 321, y: 495, w: 494, h: 76 },
+            { at: 0.63, x: 321, y: 572, w: 494, h: 98 },
+          ],
+        ],
+        [
+          "mac-contact",
+          0.72,
+          [
+            { at: 0.79, x: 321, y: 350, w: 494, h: 90 },
+            { at: 0.86, x: 312, y: 562, w: 512, h: 124 },
+          ],
+        ],
+      ),
     ],
-    things: [mac(["mac-meeting", 0])],
     looks: [
       { at: 0, x: 560, y: 300, w: 760, h: 620 },
-      { at: 0.28, x: 565, y: 440, w: 760, h: 560 },
+      { at: 0.2, x: 565, y: 440, w: 760, h: 560 },
+      { at: 0.42, x: 568, y: 400, w: 660, h: 580 },
+      { at: 0.78, x: 568, y: 380, w: 660, h: 600 },
+      { at: 0.92, x: 568, y: 460, w: 660, h: 580 },
     ],
     stops: {
       you: [
         { at: 0, x: 494, y: 150, says: "Debrief meetings" },
-        { at: 0.3, x: 300, y: 316 },
-        { at: 0.88, x: 720, y: 566, says: "Exactly", isLeft: true },
+        { at: 0.24, x: 300, y: 316 },
+        { at: 0.44, x: 520, y: 172, says: "Real tasks" },
+        { at: 0.76, x: 600, y: 118 },
+        { at: 0.96, x: 720, y: 600, says: "Good to know" },
       ],
       claude: [
         { at: 0, x: 800, y: 201 },
-        { at: 0.24, x: 330, y: 440, along: "words", says: "Writing" },
-        { at: 0.94, x: 690, y: 670 },
+        { at: 0.16, x: 330, y: 440, along: "words", says: "Writing" },
+        { at: 0.42, x: 815, y: 280, along: "records", says: "New task" },
+        { at: 0.55, x: 815, y: 490, along: "records", says: "Opportunity" },
+        { at: 0.63, x: 815, y: 670, along: "records", says: "What Ida said" },
+        { at: 0.79, x: 815, y: 440, along: "records", says: "Ida Brandt" },
       ],
     },
     words: {
-      from: 0.26,
-      to: 0.8,
+      from: 0.14,
+      to: 0.33,
       lines: [
         [316, 426, 502, 25],
         [316, 451, 502, 24],
@@ -209,12 +228,8 @@ export const scenes: Scene[] = [
     tone: "rose",
     label: "The work",
     title: "Side by side, on one board",
-    text: "You see where Claude is and what it does, as with everybody else in the team. Whatever it changes is in the history, and can be taken back.",
+    text: "Robin always sees what Claude is doing.",
     alt: "A board of tasks, on which Robin and Claude move their cards",
-    deeds: [
-      { who: "you", at: 0.12, text: "Put an idea aside for later" },
-      { who: "claude", at: 0.5, text: "Finishes a task, and moves it to Done" },
-    ],
     things: [mac(["mac-tasks", 0])],
     looks: [
       { at: 0, ...ALL },
@@ -244,14 +259,9 @@ export const scenes: Scene[] = [
     id: "bills",
     tone: "amber",
     label: "The bills",
-    title: "Not sure? Claude asks you.",
-    text: "On Mondays at eight, it looks for new bills in the mailbox you have connected to it. What it would do becomes a task: take away what you do not want, and it goes on.",
+    title: "Not sure? Claude asks.",
+    text: "Robin decides which bills count.",
     alt: "An automation that waits for an answer, and the task in which Claude asks",
-    deeds: [
-      { who: "claude", at: 0.08, text: "Has found three bills" },
-      { who: "you", at: 0.6, text: "Take one of them away" },
-      { who: "claude", at: 0.88, text: "Records the other two" },
-    ],
     things: [mac(["mac-automation", 0], ["mac-question", 0.4], ["mac-decided", 0.68])],
     looks: [
       { at: 0, x: 600, y: 330, w: 900, h: 680 },
@@ -275,12 +285,8 @@ export const scenes: Scene[] = [
     tone: "emerald",
     label: "The money",
     title: "And then it is paid",
-    text: "Mark the invoice as paid, and the outlook follows, on every device at once. You always know whether the money is enough.",
+    text: "One click, and the outlook follows on every device.",
     alt: "An invoice that was paid on a Mac, and the financial outlook on an iPhone",
-    deeds: [
-      { who: "you", at: 0.12, text: "Mark it as paid" },
-      { who: "claude", at: 0.6, text: "Sees it at once, as everybody does" },
-    ],
     things: [
       mac(["mac-invoice", 0], ["mac-paid", 0.34]),
       { is: "phone", shots: [{ name: "iphone-finances", at: 0 }], x: 880, y: 110, w: 290, at: 0.5 },

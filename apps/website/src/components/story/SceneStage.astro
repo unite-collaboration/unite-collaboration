@@ -36,9 +36,17 @@ const rest = (who: Who) => stops[who].findLast(({ along }) => along === undefine
               </Phone>
             ))
           ) : (
-            shots.map(({ name, at }, index) => (
+            shots.map(({ name, at, records = [] }, index) => (
               <div class:list={["window", index && "later"]} data-from={index ? at : undefined}>
                 <Shot name={name} alt="" sizes="(width < 48rem) 50rem, 100rem" />
+                {records.map(({ x, y, w, h }) => <i class="gap" style={place(x, y, w, h)} />)}
+                {records.map(({ at, x, y, w, h }) => (
+                  <div class="record" data-from={at} style={place(x, y, w, h)}>
+                    <div class="picture" style={cut(x, y, w, h)}>
+                      <Shot name={name} alt="" sizes="(width < 48rem) 50rem, 100rem" />
+                    </div>
+                  </div>
+                ))}
               </div>
             ))
           )}
@@ -107,6 +115,8 @@ const rest = (who: Who) => stops[who].findLast(({ along }) => along === undefine
   .cover,
   .hole,
   .card,
+  .gap,
+  .record,
   .resting {
     position: absolute;
   }
@@ -117,6 +127,8 @@ const rest = (who: Who) => stops[who].findLast(({ along }) => along === undefine
     box-shadow: none;
   }
   .cover,
+  .gap,
+  .record,
   .cards {
     display: none;
   }
@@ -150,6 +162,21 @@ const rest = (who: Who) => stops[who].findLast(({ along }) => along === undefine
       display: block;
       background: var(--background);
       transform-origin: 100% 50%;
+    }
+    /* What Claude makes appears one after the other, each with a little light around it. */
+    .gap {
+      display: block;
+      background: var(--background);
+    }
+    .record {
+      display: block;
+      overflow: hidden;
+      background: var(--background);
+      opacity: 0;
+      &[data-now] {
+        opacity: 1;
+        animation: comes 0.9s cubic-bezier(0.2, 0.9, 0.3, 1);
+      }
     }
     .later {
       opacity: 0;
@@ -205,6 +232,26 @@ const rest = (who: Who) => stops[who].findLast(({ along }) => along === undefine
       &.blue {
         --column: --alpha(var(--tone-blue) / 6%);
       }
+    }
+  }
+  @keyframes comes {
+    0% {
+      opacity: 0;
+      transform: translateY(35%) scale(0.86);
+    }
+    35%,
+    60% {
+      opacity: 1;
+      transform: scale(1.06);
+      border-radius: 0.6rem;
+      box-shadow:
+        0 0 0 0.12rem #d97757,
+        0 1rem 2rem rgb(0 0 0 / 0.25);
+      z-index: 1;
+    }
+    100% {
+      box-shadow: 0 0 0 0 transparent;
+      z-index: 1;
     }
   }
   @media (width >= 64rem), (width >= 40rem) and (height <= 30rem) {
