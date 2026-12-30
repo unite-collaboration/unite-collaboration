@@ -24,6 +24,8 @@ beforeAll(async () => {
   workspace = await startWorkspace();
   anna = await workspace.addMember("human", "Anna");
   ben = await workspace.addMember("human", "Ben");
+  // Only whoever has one can start an automation.
+  await workspace.addClaude(anna);
   a = await Device.start(workspace.url, anna);
   b = await Device.start(workspace.url, ben);
 });
@@ -363,6 +365,8 @@ describe("every relation", () => {
     transcript: async () => ({ meetingId: await make("meeting") }),
     idea: () => ({ title: "Idea" }),
     feedback: () => ({ statement: "Feedback" }),
+    automation: () => ({ title: "Automation" }),
+    run: async () => ({ automationId: await make("automation") }),
     project: () => ({ name: "Project" }),
     task: () => ({ title: "Task" }),
     document: () => ({ title: "Document" }),
@@ -747,6 +751,7 @@ describe("limits", () => {
       goal: { title: "x" },
       idea: { title: "x" },
       feedback: { statement: "x" },
+      automation: { title: "x" },
       project: { name: "x" },
       task: { title: "x" },
       document: { title: "x" },

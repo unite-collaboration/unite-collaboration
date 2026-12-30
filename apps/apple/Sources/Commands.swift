@@ -7,6 +7,7 @@ enum Command: String {
   case newProject = "new:project"
   case newGoal = "new:goal"
   case newMeeting = "new:meeting"
+  case newAutomation = "new:automation"
   case newDocument = "new:document"
   case newCompany = "new:company"
   case newContact = "new:contact"
@@ -121,6 +122,7 @@ private enum Entries {
       Record(title: "New project", icon: "project", command: .newProject),
       Record(title: "New goal", icon: "goal", command: .newGoal),
       Record(title: "New meeting", icon: "meeting", command: .newMeeting),
+      Record(title: "New automation", icon: "automation", command: .newAutomation),
       Record(title: "New document", icon: "document", command: .newDocument),
     ],
     [
@@ -151,6 +153,7 @@ private enum Entries {
       Place(title: "Projects", icon: "project", page: "/projects"),
       Place(title: "Goals", icon: "goal", page: "/goals"),
       Place(title: "Meetings", icon: "meeting", page: "/meetings"),
+      Place(title: "Automations", icon: "automation", page: "/automations"),
     ],
     [
       Place(title: "Documents", icon: "document", page: "/documents"),

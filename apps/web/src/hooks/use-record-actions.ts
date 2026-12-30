@@ -1,6 +1,8 @@
 import {
   type Actor,
   addDays,
+  automationsFor,
+  automationTypes,
   canAssignTo,
   displayName,
   type EntityType,
@@ -21,8 +23,10 @@ import {
   type LucideIcon,
   PanelRightOpenIcon,
   PanelTopOpenIcon,
+  PlayIcon,
   PlusIcon,
   ShareIcon,
+  SparklesIcon,
   SquareArrowOutUpRightIcon,
   StarIcon,
   StarOffIcon,
@@ -30,7 +34,10 @@ import {
   UserIcon,
 } from "lucide-react";
 import { toast } from "@/components/ui/toast";
+import { useOwnAgent } from "@/lib/agent";
 import { canOpenWindows, isInApp } from "@/lib/app";
+import { canStartAlone } from "@/lib/automation-templates";
+import { belongsToOther, isMine } from "@/lib/automations";
 import { copyTasks } from "@/lib/copy-tasks";
 import { describeDay, type Field, fieldOf, nameOfOption } from "@/lib/fields";
 import { canBeCancelled, canBePaid, type Invoice, isInvoice, markAsPaid } from "@/lib/finances";
@@ -39,12 +46,13 @@ import { hrefOf, nameWithin, newNameOf, sectionOf, titleOf } from "@/lib/links";
 import { typeIcons } from "@/lib/navigation";
 import { isPageOf, navigate, openBeside } from "@/lib/route";
 import { rememberedActor } from "@/lib/session";
+import { useStart } from "./use-automations";
 import { useChange } from "./use-change";
 import { useStars } from "./use-favorites";
 import { useIsPhone } from "./use-mobile";
 import { useRemove } from "./use-remove";
 import { useClient } from "./use-sync";
-import { today } from "./use-today";
+import { now, today } from "./use-today";
 
 export interface Choosable {
   id: string;
@@ -137,6 +145,8 @@ export function useRecordActions(
   const remove = useRemove();
   const saveChange = useChange();
   const isPhone = useIsPhone();
+  const start = useStart();
+  const agent = useOwnAgent();
   const { hasStar, toggle: toggleStar } = useStars();
 
   const optionsOf = (field: Field, current: string): Choosable[] => {
@@ -219,6 +229,12 @@ export function useRecordActions(
     const title = titleOf(entity);
     const isText = type === "message" || type === "comment";
     const own = entity.createdBy === rememberedActor()?.id;
+    const canHave = agent && (automationTypes as readonly string[]).includes(type);
+    const offers = canHave
+      ? automationsFor(client.list("automation"), entity, now(), (each) =>
+          isMine(client.actors, each),
+        )
+      : [];
     const removal: RecordAction = {
       id: "delete",
       label: t("Delete {name}", { name: nameWithin(type) }),
@@ -274,6 +290,18 @@ export function useRecordActions(
               : []),
           ],
       [
+        // One that is for files needs one: that is asked for on its page.
+        ...("recordType" in entity.data &&
+        entity.data.recordType !== "file" &&
+        canStartAlone(entity.data)
+          ? [{ id: "start", label: t("Start"), icon: PlayIcon, run: () => start(id) }]
+          : []),
+        ...offers.map((automation) => ({
+          id: `start-${automation.id}`,
+          label: titleOf(automation),
+          icon: SparklesIcon,
+          run: () => start(automation.id, id),
+        })),
         ...(quick[type] ?? []).flatMap((name) => change(entity, name)),
         ...(isUnpaid
           ? [
@@ -300,6 +328,16 @@ export function useRecordActions(
         }),
       ),
       [
+        ...(canHave
+          ? [
+              {
+                id: "automate",
+                label: newNameOf("automation"),
+                icon: typeIcons.automation ?? PlusIcon,
+                run: () => onNew({ type: "automation", preset: { recordType: type } }),
+              },
+            ]
+          : []),
         ...(type === "project"
           ? [
               {
@@ -391,7 +429,8 @@ export function useRecordActions(
               run: () => onCancel(entity),
             },
           ]
-        : isInvoice(entity) && entity.data.status !== "draft"
+        : (isInvoice(entity) && entity.data.status !== "draft") ||
+            belongsToOther(client.actors, entity)
           ? []
           : [removal],
     ];

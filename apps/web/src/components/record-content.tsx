@@ -2,6 +2,7 @@ import { type EntityType, hasBody, isForecast } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { CheckIcon, PhoneIcon, ReceiptTextIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useIsOthers, useQuestion } from "@/hooks/use-automations";
 import { type Draft, NOWHERE } from "@/hooks/use-comments";
 import { useNoteCall } from "@/hooks/use-note-call";
 import { useClient, useList } from "@/hooks/use-sync";
@@ -11,6 +12,7 @@ import { t } from "@/lib/i18n";
 import { hrefOf } from "@/lib/links";
 import { invoiceForIncome } from "@/lib/proposals";
 import { navigate } from "@/lib/route";
+import { AutomationContent } from "./automation-content";
 import { BillOfForecast } from "./bill-of-forecast";
 import { Bills } from "./bills";
 import { BodyEditor } from "./body-editor";
@@ -32,10 +34,13 @@ import { PdfButton } from "./pdf-preview";
 import { ProjectGoal } from "./project-goal";
 import { ProjectTasks } from "./project-tasks";
 import { ProposalStep } from "./proposal-step";
+import { RecordAutomations } from "./record-automations";
 import { LongField, TitleField } from "./record-fields";
 import { RecurringDates } from "./recurring-dates";
+import { StartButton } from "./start-button";
 import { WhatTheySaid } from "./statements";
 import { Subtasks } from "./subtasks";
+import { TaskQuestion } from "./task-question";
 
 interface RecordContentProps {
   entity: LocalEntity;
@@ -52,6 +57,7 @@ export function RecordContent({ entity, draft, onComment }: RecordContentProps) 
         <TitleField entity={entity} />
         <TaskCall entity={entity} />
       </div>
+      <RecordAutomations entity={entity} />
       <Content entity={entity} draft={draft} onComment={onComment} />
     </>
   );
@@ -69,6 +75,8 @@ export function RecordActions({ entity }: { entity: LocalEntity }) {
       </>
     );
   if (isMovement(entity)) return <MoneyActions entity={entity} />;
+  if (entity.type === "automation")
+    return <StartButton automation={entity as LocalEntity<"automation">} />;
   if (entity.type === "contact") return <NoteCall contact={entity as LocalEntity<"contact">} />;
   return null;
 }
@@ -79,6 +87,8 @@ const hasLatest = new Set<EntityType>(["project", "company", "contact", "opportu
 /** The most important first. */
 function Content({ entity, draft, onComment }: RecordContentProps) {
   const { id, type } = entity;
+  const isOthers = useIsOthers(entity);
+  const isQuestion = useQuestion(entity.id) !== undefined;
   const isWaiting = isMovement(entity) && isForecast(entity.data);
   if (type === "file") {
     return (
@@ -87,6 +97,10 @@ function Content({ entity, draft, onComment }: RecordContentProps) {
         <LongField entity={entity} name="description" />
       </>
     );
+  }
+  if (type === "automation") {
+    const automation = entity as LocalEntity<"automation">;
+    return <AutomationContent automation={automation} draft={draft} onComment={onComment} />;
   }
   if (type === "meeting") {
     const meeting = entity as LocalEntity<"meeting">;
@@ -124,10 +138,19 @@ function Content({ entity, draft, onComment }: RecordContentProps) {
       )}
       {isMovement(entity) && !isWaiting && <Bills entity={entity as LocalEntity} />}
       {type === "project" && <ProjectTasks project={entity} />}
+      {type === "task" && <TaskQuestion task={entity as LocalEntity<"task">} />}
       {type === "task" && <Subtasks task={entity as LocalEntity<"task">} />}
       {type === "document" && <DocumentsInside document={entity as LocalEntity<"document">} />}
       {hasBody(type) && (
-        <BodyEditor entity={entity} type={type} draft={draft} onComment={onComment} />
+        <div data-proposals={isQuestion || undefined} className="contents">
+          <BodyEditor
+            entity={entity}
+            type={type}
+            draft={draft}
+            onComment={onComment}
+            isReadOnly={isOthers}
+          />
+        </div>
       )}
     </>
   );

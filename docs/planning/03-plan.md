@@ -34,6 +34,7 @@ Spalten:
 actor            Mensch oder Agent
 entity           id, Typ, Version, Feed-Nummer, wer und wann, gelöscht, Publikum
  ├─ task, project, document, meeting + attendee, file, comment, notification
+ ├─ automation + run     Anweisung an Claude, und jedes Mal, dass er sie ausgeführt hat
  ├─ reference            verbindet zwei beliebige Einträge
  ├─ conversation + participant + message
  ├─ company, contact, opportunity, proposal + line_item
@@ -208,6 +209,11 @@ Eine Aufgabe, die ein Mensch einem Agent zuweist, startet ihn wie `@claude`. Wei
 niemand, sonst könnten sich zwei gegenseitig beschäftigen. Zuweisen kann man an jede Person, aber an keinen
 Claude außer dem eigenen: Er würde das Abo eines anderen verbrauchen und könnte verraten, was nur der sieht.
 Der Server lehnt das ab, auch über MCP. Auch `@claude` ruft immer den eigenen.
+
+**Automatisierungen** sind Anweisungen, die immer wieder gebraucht werden. Alle sehen sie und was herauskam, ändern kann sie nur, wer sie gemacht hat.
+Wer auf „Starten“ klickt, schickt immer den eigenen Claude, auch bei der Automatisierung von jemand anderem: So teilt ein Team gute Anweisungen, ohne dass jemand das Abo
+oder die Rechte eines anderen benutzt. Von selbst startet nur, was ein Mensch dafür eingeschaltet hat, höchstens 20 am Tag je Person. „Fragt vorher“ ist eine Bitte an Claude, keine Sperre:
+Eine echte bräuchte eigene Rechte je Lauf. In ein Postfach schaut Claude nur über das, was jemand in Claude selbst verbunden hat.
 
 ## Live-Anwesenheit
 

@@ -33,7 +33,7 @@ struct MainView: View {
         dismissWindow(id: WindowName.main)
       }
       .opensWindows(of: store)
-      .onOpenURL { url in DeepLink(url).map(store.open) }
+      .onOpenURL { store.open($0) }
       .task { await store.clean() }
     #else
       Group {
@@ -46,7 +46,7 @@ struct MainView: View {
         }
       }
       .sheet(isPresented: isChoosing) { AccountsSheet(store: store) }
-      .onOpenURL { url in DeepLink(url).map(store.open) }
+      .onOpenURL { store.open($0) }
       .task { await store.clean() }
     #endif
   }
@@ -120,9 +120,9 @@ struct MainView: View {
       AccountsView(store: store, onOpen: showPage)
         .frame(width: 460, height: 480)
         .onOpenURL { url in
-          guard let link = DeepLink(url) else { return }
-          store.open(link)
-          if store.unknown == nil { showPage() } else { store.isChoosing = false }
+          guard url.isFileURL || DeepLink(url) != nil else { return }
+          store.open(url)
+          if store.unknown == nil, store.current != nil { showPage() } else { store.isChoosing = false }
         }
         .onDisappear { store.unknown = nil }
     }

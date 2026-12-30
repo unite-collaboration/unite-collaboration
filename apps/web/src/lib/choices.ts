@@ -1,4 +1,4 @@
-import { type EntityDataByType, type EntityType, stepOfMeeting } from "@unite/contracts";
+import { type EntityDataByType, states, stepOfMeeting } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import {
   ArrowRightCircleIcon,
@@ -116,21 +116,8 @@ const looks: Record<string, Record<string, Look>> = {
 export const lookOf = (field: string, option: string): Look =>
   looks[field]?.[option] ?? { tone: "gray" };
 
-/** The field that says how far a record is, or what it is. */
-const states: Partial<Record<EntityType, string>> = {
-  task: "status",
-  project: "status",
-  meeting: "status",
-  proposal: "status",
-  invoice: "status",
-  opportunity: "stage",
-  company: "kind",
-  goal: "status",
-  idea: "status",
-};
-
 export function stateOf({ type, data }: Pick<LocalEntity, "type" | "data">) {
-  const field = states[type];
+  const field = states[type]?.field;
   if (!field) return undefined;
   const option =
     type === "meeting"

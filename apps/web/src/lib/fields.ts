@@ -1,19 +1,26 @@
 import {
   type Actor,
   addDays,
+  canStartItself,
   describeTime,
   displayName,
   type EntityData,
+  type EntityDataByType,
   type EntityType,
   entityDefinitions,
   isIban,
   moneyFields,
   type Relation,
   relations,
+  states,
 } from "@unite/contracts";
 import type { SyncClient } from "@unite/sync";
 import { language, locale, translate } from "./i18n";
 import { titleOf } from "./links";
+import { nameOfOption } from "./option-names";
+import { nameOfMonthDay, namesOfWeekdays } from "./schedule";
+
+export { nameOfOption };
 
 /** Where customers of a European company usually are. */
 const countries =
@@ -26,6 +33,8 @@ export type FieldKind =
   | { kind: "text" | "long text" | "number" | "money" | "day" | "moment" | "actor" }
   /** Something that is so or not, and one or several places in a recording. */
   | { kind: "flag" | "time" | "times" }
+  /** Days of a week or of a month, and the time of a clock. */
+  | { kind: "weekdays" | "day of month" | "clock" }
   | { kind: "choice"; options: readonly string[] }
   /** Any number of them. In an input, they are separated by commas. */
   | { kind: "choices"; options: readonly string[] }
@@ -96,6 +105,16 @@ const labels: Record<string, string> = {
   lostReason: "Lost because",
   trigger: "Why now",
   summary: "Where it stands",
+  occasion: "When",
+  recordType: "For",
+  reaches: "Which status",
+  startsItself: "Starts by itself",
+  afterClaude: "Also through Claude",
+  asksFirst: "Asks first",
+  monthDay: "Repeats",
+  weekdays: "Days",
+  time: "Time",
+  meetingType: "Which meetings",
 };
 
 /** Where one type has a better name for it. */
@@ -119,6 +138,9 @@ const noneOf: Record<string, string> = {
   "line_item.rhythm": "Once",
   "income.rhythm": "Once",
   "expense.rhythm": "Once",
+  "automation.monthDay": "Every week",
+  "automation.recordType": "Nothing in particular",
+  "automation.meetingType": "All",
 };
 
 /** "settledUntil" becomes "Settled until", and "companyId" becomes "Company". */
@@ -153,6 +175,11 @@ function describeField(type: EntityType, name: string, optional: unknown): Field
   if (name.toLowerCase().endsWith("country")) return { ...own, kind: "choice", options: countries };
   if (schema.def.type === "enum") return { ...own, kind: "choice", options: schema.options ?? [] };
   if (name === "alsoAt") return { ...own, kind: "times" };
+  // Which ones there are depends on what it is for, see `fittingField`.
+  if (name === "reaches") return { ...own, kind: "choice", options: [], required: true };
+  if (name === "weekdays") return { ...own, kind: "weekdays" };
+  if (name === "monthDay") return { ...own, kind: "day of month" };
+  if (type === "automation" && name === "time") return { ...own, kind: "clock" };
   if (schema.def.type === "array") {
     return { ...own, kind: "choices", options: schema.def.element?.options ?? [] };
   }
@@ -188,6 +215,7 @@ export function isUseful({ name }: Pick<Field, "name">, data: EntityData): boole
   if (name === "alsoAt") return values.at != null || (values.alsoAt as number[]).length > 0;
   // What has to be paid is rarely uncertain.
   if (name === "probability" && "billedOn" in values) return values.probability !== 100;
+  if ("asksFirst" in data) return isAsked(name, data);
   if (values[name]) return true;
   switch (name) {
     // What comes again and again is settled date by date.
@@ -230,6 +258,26 @@ export function isUseful({ name }: Pick<Field, "name">, data: EntityData): boole
     default:
       return true;
   }
+}
+
+/** With the options that there are for this record. */
+export const fittingField = (field: Field, data: EntityData): Field =>
+  field.name === "reaches" && "recordType" in data && data.recordType
+    ? ({ ...field, kind: "choice", options: states[data.recordType]?.options ?? [] } as Field)
+    : field;
+
+/** What an automation has to know depends on when it is for. */
+function isAsked(name: string, data: EntityDataByType["automation"]) {
+  const isScheduled = data.occasion === "schedule";
+  if (name === "startsItself") return canStartItself(data.occasion);
+  if (name === "recordType") return ["click", "on_create", "on_status"].includes(data.occasion);
+  if (name === "reaches") return data.occasion === "on_status";
+  if (name === "afterClaude")
+    return data.startsItself && ["on_create", "on_status"].includes(data.occasion);
+  if (name === "monthDay" || name === "time") return isScheduled;
+  if (name === "weekdays") return isScheduled && data.monthDay === null;
+  if (name === "meetingType") return data.recordType === "meeting";
+  return true;
 }
 
 /** Whether a card has to say it. Whom a task waited for is history once it goes on. */
@@ -304,6 +352,9 @@ export function fromInput(field: Field, text: string): unknown {
   }
   if (name === "iban" && text.trim()) return isIban(text) ? text : undefined;
   if (kind === "choices") return text.split(",").filter(Boolean);
+  if (kind === "weekdays") return text.split(",").filter(Boolean).map(Number);
+  if (kind === "day of month") return text ? Number(text) : null;
+  if (kind === "clock") return /^\d\d:\d\d$/.test(text) ? text : undefined;
   if (kind === "text" || kind === "long text") return required && !text.trim() ? undefined : text;
   if (kind === "flag") return text === "true";
   if (!text) return required ? undefined : null;
@@ -375,30 +426,6 @@ export function describeDay(day: string, today: string): string {
   return dateOfDay(day);
 }
 
-/** Words that mean something else on a button. */
-const optionNames: Record<string, string> = {
-  open: "Not decided yet",
-  every_day: "Every day",
-  biweekly: "Every two weeks",
-  vat: "VAT",
-  standard: "With VAT",
-  reverse_charge: "Reverse charge",
-  intra_community: "Goods to another EU country",
-  export: "Goods outside the EU",
-  outside: "Services outside the EU",
-  small_business: "Small business without VAT",
-  de: "German",
-  en: "English",
-};
-
-const regions = new Intl.DisplayNames(language, { type: "region" });
-
-/** "lead" becomes "Lead", and "AT" becomes "Austria". */
-export const nameOfOption = (option: string) =>
-  /^[A-Z]{2}$/.test(option)
-    ? (regions.of(option) ?? option)
-    : translate(optionNames[option] ?? option.charAt(0).toUpperCase() + option.slice(1));
-
 /** Numbers that are a part of something. */
 const percents = new Set(["probability", "discount", "taxRate"]);
 
@@ -420,6 +447,10 @@ export function describeValue(
       return describeTimes(value);
     case "flag":
       return value ? field.label : "";
+    case "weekdays":
+      return namesOfWeekdays(value as number[]);
+    case "day of month":
+      return nameOfMonthDay(Number(value));
     case "day":
       return dateOf(new Date(`${value}T00:00:00`));
     case "moment":

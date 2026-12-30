@@ -5,9 +5,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useField } from "@/hooks/use-field";
-import type { Field } from "@/lib/fields";
+import { type Field, fittingField } from "@/lib/fields";
 import { cn } from "@/lib/utils";
 import { Picker } from "./picker";
+import { MonthDayInput, WeekdaysInput } from "./schedule-inputs";
 
 interface FieldInputProps {
   entity: LocalEntity;
@@ -29,7 +30,7 @@ export function FieldInput(props: FieldInputProps) {
   return (
     <AnyInput
       type={entity.type}
-      field={field}
+      field={fittingField(field, entity.data)}
       exceptId={entity.id}
       id={id}
       className={className}
@@ -65,7 +66,7 @@ interface AnyInputProps
   style?: CSSProperties | undefined;
 }
 
-const inputTypes = { day: "date", moment: "datetime-local" } as const;
+const inputTypes = { day: "date", moment: "datetime-local", clock: "time" } as const;
 
 /** Written the way it is on an envelope. */
 const severalLines = new Set(["address", "companyAddress", "invoiceFooter"]);
@@ -117,6 +118,10 @@ export function AnyInput({
         </span>
       );
     }
+    case "weekdays":
+      return <WeekdaysInput {...props} />;
+    case "day of month":
+      return <MonthDayInput field={field} {...props} />;
     case "time":
       return <Input inputMode="numeric" autoComplete="off" placeholder="16:45" {...props} />;
     case "times":

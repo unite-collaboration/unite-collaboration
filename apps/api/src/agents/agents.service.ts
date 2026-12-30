@@ -5,7 +5,21 @@ import {
   type OnApplicationShutdown,
 } from "@nestjs/common";
 import type { Actor, AgentConnection, AgentRequest, ConnectAgent } from "@unite/contracts";
-import { and, asc, eq, exists, gt, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  exists,
+  getTableColumns,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Subscription } from "rxjs";
 import { lockAccounts } from "../accounts/accounts.service.js";
@@ -20,11 +34,16 @@ import {
   agentGrant,
   agentRequest,
   agentToken,
+  blob,
   comment,
   entity,
+  file,
+  run,
   task,
 } from "../database/schema.js";
 import { decrypt, encrypt, secretOf } from "../encryption.js";
+import { tellOfFailed } from "../notifications/notify.js";
+import { lockFeed } from "../sync/feed.js";
 import { SyncService } from "../sync/sync.service.js";
 import { isVisibleTo } from "../sync/visibility.js";
 import { callWebhook, type Outcome } from "./webhook.js";
@@ -37,6 +56,8 @@ const START_MINUTES = 10;
 /** An agent that has not called any tool for this long is not coming back. */
 const WORK_MINUTES = 30;
 const MAX_ATTEMPTS = 6;
+/** How long a run waits for the file it is about. */
+const FILE_MINUTES = 30;
 const NO_WEBHOOK = "Without a webhook, nothing can wake Claude. It can be added in the settings";
 
 /** What is known about one webhook says nothing about the next. */
@@ -166,7 +187,9 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
         ),
       )
       .returning({ id: agentRequest.entityId });
-    await this.sync.refresh(open.map(({ id }) => id));
+    const ids = open.map(({ id }) => id);
+    await this.tellOfFailed(ids);
+    await this.sync.refresh(ids);
     this.sync.announce();
   }
 
@@ -205,14 +228,27 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
       .update(agentConnection)
       .set({ answeredAt: new Date() })
       .where(and(eq(agentConnection.agentId, agent.id), isNotNull(agentConnection.lastCalledAt)));
-    const taken = await this.db
-      .update(agentRequest)
-      .set({ state: "working", problem: null, dueAt: minutesFromNow(WORK_MINUTES) })
-      .where(
-        and(eq(agentRequest.agentId, agent.id), inArray(agentRequest.state, ["waiting", "called"])),
-      )
-      .returning({ id: agentRequest.entityId });
-    const ids = taken.map(({ id }) => id);
+    const ids = await this.db.transaction(async (tx) => {
+      // Two sessions may ask at the same time.
+      await tx.select().from(actor).where(eq(actor.id, agent.id)).for("update");
+      const isOpen = inArray(agentRequest.state, ["waiting", "called"]);
+      const waiting = await tx
+        .select({ id: agentRequest.entityId, runId: run.id })
+        .from(agentRequest)
+        .innerJoin(entity, eq(entity.id, agentRequest.entityId))
+        .leftJoin(run, eq(run.id, agentRequest.entityId))
+        .where(and(eq(agentRequest.agentId, agent.id), isOpen, isReadable, isTurn("working")))
+        .orderBy(asc(entity.createdAt), asc(entity.id));
+      const [first] = waiting.filter(({ runId }) => runId);
+      const next = waiting.filter((each) => !each.runId || each === first).map(({ id }) => id);
+      if (!next.length) return [];
+      const taken = await tx
+        .update(agentRequest)
+        .set({ state: "working", problem: null, dueAt: minutesFromNow(WORK_MINUTES) })
+        .where(and(inArray(agentRequest.entityId, next), isOpen))
+        .returning({ id: agentRequest.entityId });
+      return taken.map(({ id }) => id);
+    });
     if (!ids.length) return [];
     await this.sync.refresh(ids);
     const about = await this.db
@@ -247,18 +283,80 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
     const [found] = await this.db
       .select({
         state: agentRequest.state,
+        isRun: sql<boolean>`${run.id} is not null`,
         targetId: sql<string>`coalesce(${comment.targetId}, ${agentRequest.entityId})`,
         /** First comment of the thread. A task is answered with a comment of its own. */
         threadId: sql<string | null>`coalesce(${comment.parentId}, ${comment.id})`,
       })
       .from(agentRequest)
       .leftJoin(comment, eq(comment.id, agentRequest.entityId))
+      .leftJoin(run, eq(run.id, agentRequest.entityId))
       .where(and(eq(agentRequest.entityId, requestId), eq(agentRequest.agentId, agentId)));
     return found;
   }
 
   async finish(requestId: string) {
     await this.setState([requestId], { state: "done", problem: null });
+  }
+
+  /** The task with which it asks. It waits for it only from `finishRun` on. */
+  async connectTask(requestId: string, taskId: string) {
+    await this.db.update(agentRequest).set({ taskId }).where(eq(agentRequest.entityId, requestId));
+  }
+
+  /** What Claude says to a run is part of it, not a comment. With a task, it goes on once that is done. */
+  async finishRun(requestId: string, answer: string, taskId: string | null) {
+    await this.db
+      .update(agentRequest)
+      .set({
+        state: "done",
+        problem: null,
+        answer,
+        taskId,
+        needsYou: taskId !== null,
+        // When it was finished: see `causesOf`.
+        dueAt: new Date(),
+      })
+      .where(eq(agentRequest.entityId, requestId));
+    await this.sync.refresh([requestId]);
+  }
+
+  /** Whether there is another run after this one. */
+  async hasMore(agentId: string) {
+    const [more] = await this.db
+      .select({ id: run.id })
+      .from(agentRequest)
+      .innerJoin(run, eq(run.id, agentRequest.entityId))
+      .where(
+        and(
+          eq(agentRequest.agentId, agentId),
+          inArray(agentRequest.state, ["waiting", "called"]),
+          isReadable,
+        ),
+      )
+      .limit(1);
+    return more !== undefined;
+  }
+
+  /** Whoever has started a run has to know that it did not get to its end. */
+  private async tellOfFailed(requestIds: string[]) {
+    if (!requestIds.length) return;
+    await this.db.transaction(async (tx) => {
+      await lockFeed(tx);
+      const runs = await tx
+        .select({
+          automationId: run.automationId,
+          personId: entity.createdBy,
+          agentId: agentRequest.agentId,
+        })
+        .from(run)
+        .innerJoin(entity, eq(entity.id, run.id))
+        .innerJoin(agentRequest, eq(agentRequest.entityId, run.id))
+        .where(and(inArray(run.id, requestIds), isNull(entity.deletedAt)));
+      for (const { automationId, personId, agentId } of runs) {
+        await tellOfFailed(tx, automationId, personId, agentId);
+      }
+    });
   }
 
   /** Any tool call shows that the agent is still busy. */
@@ -279,6 +377,8 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
         and(
           inArray(agentRequest.state, ["waiting", "called", "working"]),
           lte(agentRequest.dueAt, sql`now()`),
+          isReadable,
+          or(ne(agentRequest.state, "waiting"), isTurn("called", "working")),
         ),
       )
       .orderBy(asc(agentRequest.dueAt))
@@ -306,16 +406,24 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
   private async callFor(agentId: string) {
     // Whoever was offline sends several at once. Something else may have woken this up in between.
     await this.sync.whole();
-    const waiting = await this.db
-      .select()
+    const due = await this.db
+      .select({ ...getTableColumns(agentRequest), runId: run.id })
       .from(agentRequest)
+      .innerJoin(entity, eq(entity.id, agentRequest.entityId))
+      .leftJoin(run, eq(run.id, agentRequest.entityId))
       .where(
         and(
           eq(agentRequest.agentId, agentId),
           eq(agentRequest.state, "waiting"),
           lte(agentRequest.dueAt, sql`now()`),
+          isReadable,
+          isTurn("called", "working"),
         ),
-      );
+      )
+      .orderBy(asc(entity.createdAt), asc(entity.id));
+    const [first] = due.filter(({ runId }) => runId);
+    const waiting = due.filter((each) => !each.runId || each === first);
+    if (!waiting.length) return;
     const ids = waiting.map(({ entityId }) => entityId);
     const [known] = await this.db
       .select()
@@ -380,7 +488,9 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
       .set(change)
       .where(and(inArray(agentRequest.entityId, requestIds), open))
       .returning({ id: agentRequest.entityId });
-    await this.sync.refresh(changed.map(({ id }) => id));
+    const ids = changed.map(({ id }) => id);
+    if (change.state === "failed") await this.tellOfFailed(ids);
+    await this.sync.refresh(ids);
   }
 
   private async findConnection(ownerId: string) {
@@ -406,6 +516,34 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
     return found?.id;
   }
 }
+
+/**
+ * A file somebody has just dropped may still be on its way, or not read yet. After a while Claude is called anyway, and says
+ * what is missing.
+ */
+const isReadable = sql`not exists (
+  select from ${run}
+  join ${entity} "started" on "started"."id" = ${run.id}
+  join ${file} on ${file.id} = ${run.aboutId}
+  left join ${blob} on ${blob.hash} = ${file.hash}
+  where ${run.id} = ${agentRequest.entityId}
+    and coalesce(${blob.state}::text, 'missing') not in ('done', 'failed')
+    and "started"."created_at" > now() - ${FILE_MINUTES} * interval '1 minute')`;
+
+/**
+ * Automations of one person run one after the other, so that it is always clear which of them something came out of, see
+ * `causesOf`. `states` are those in which another one is before it.
+ */
+const isTurn = (...states: RequestState[]) => sql`not exists (
+  select from ${run} "own", ${run} "other"
+  join "agent_request" "before" on "before"."entity_id" = "other"."id"
+  where "own"."id" = ${agentRequest.entityId}
+    and "other"."id" <> ${agentRequest.entityId}
+    and "before"."agent_id" = ${agentRequest.agentId}
+    and "before"."state"::text in (${sql.join(
+      states.map((state) => sql`${state}`),
+      sql`, `,
+    )}))`;
 
 /** Whoever has not come for months has to be let in again. */
 const canComeBack = (db: Database) =>

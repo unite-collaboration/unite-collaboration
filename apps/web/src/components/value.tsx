@@ -1,6 +1,6 @@
 import { displayName, type EntityDataByType, isOverdue, stepOfMeeting } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
-import { RepeatIcon, StarIcon } from "lucide-react";
+import { CheckIcon, RepeatIcon, StarIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useActors, useClient, useEntity } from "@/hooks/use-sync";
 import { useNow, useToday } from "@/hooks/use-today";
@@ -63,9 +63,12 @@ export function Shown({ field, value }: { field: Field; value: unknown }) {
         describeValue(client, field, value)
       );
     case "flag":
-      return value ? (
+      if (!value) return null;
+      return field.name === "important" ? (
         <StarIcon aria-label={field.label} className="inline size-4 text-tone-amber" />
-      ) : null;
+      ) : (
+        <CheckIcon aria-label={field.label} className="inline size-4 text-tone-green" />
+      );
     case "choice":
       return <Choice field={field.name} option={String(value)} />;
     case "choices":

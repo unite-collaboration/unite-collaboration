@@ -1,4 +1,5 @@
 import {
+  automationTypes,
   type Entity,
   type EntityData,
   type EntityDataByType,
@@ -52,6 +53,7 @@ export const subjects = [
   "goal",
   "idea",
   "feedback",
+  "automation",
 ] as const satisfies EntityType[];
 
 /** The single place that says how entities depend on each other. The database has the same rules. */
@@ -85,6 +87,7 @@ export const relations: Relations = {
       "goal",
       "idea",
       "feedback",
+      "automation",
     ),
   },
   document: {
@@ -107,6 +110,12 @@ export const relations: Relations = {
     companyId: link("company"),
     contactId: link("contact"),
     meetingId: link("meeting"),
+  },
+  automation: {},
+  // What it was about can go. That Claude did something stays.
+  run: {
+    automationId: part("automation"),
+    aboutId: link(...automationTypes),
   },
   // Any record can refer to any number of others. Both show it, and it goes with either of them.
   reference: { fromId: part(...subjects), toId: part(...subjects) },
@@ -174,6 +183,7 @@ export function linksOf({ type, data }: Pick<Entity, "type" | "data">) {
 
 /** Types that make sense only as a part of something else, so they are not searched or listed. */
 const HIDDEN: readonly EntityType[] = [
+  "run",
   "attendee",
   "opportunity_contact",
   "reference",

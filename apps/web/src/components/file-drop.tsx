@@ -60,7 +60,7 @@ interface Choice {
 }
 
 /** A hidden input, and what opens it. */
-function useChoice(onFiles: OnFiles, { isSingle, accept }: Choice = {}) {
+export function useChoice(onFiles: OnFiles, { isSingle, accept }: Choice = {}) {
   const input = useRef<HTMLInputElement>(null);
   function choose(event: ChangeEvent<HTMLInputElement>) {
     // Copied, because clearing the field empties its list. Clearing allows the same file again.

@@ -1,4 +1,7 @@
 import {
+  type AnyStatus,
+  type AutomationType,
+  automationOccasions,
   closedStates,
   companyKinds,
   contactRoles,
@@ -16,6 +19,7 @@ import {
   invoiceStatuses,
   languages,
   MAX_FILE_BYTES,
+  MAX_STATUS,
   type Mention,
   meetingStatuses,
   meetingTypes,
@@ -758,6 +762,103 @@ export const feedback = pgTable(
   ],
 );
 
+export const automationOccasion = pgEnum("automation_occasion", automationOccasions);
+/** What Claude does again and again. The instructions are in `bodyUpdate`. */
+export const automation = pgTable(
+  "automation",
+  {
+    id: entityId(),
+    title: text().notNull(),
+    occasion: automationOccasion().notNull(),
+    recordType: entityType("record_type").$type<AutomationType>(),
+    reaches: text().$type<AnyStatus>(),
+    startsItself: boolean("starts_itself").notNull(),
+    afterClaude: boolean("after_claude").notNull(),
+    asksFirst: boolean("asks_first").notNull(),
+    weekdays: integer().array().notNull(),
+    monthDay: integer("month_day"),
+    time: text().notNull(),
+    meetingType: meetingType("meeting_type"),
+  },
+  (table) => [
+    isNamed("automation", table.title),
+    check(
+      "automation_weekdays",
+      sql`1 <= all (${table.weekdays}) and 7 >= all (${table.weekdays}) and cardinality(${table.weekdays}) <= 7`,
+    ),
+    fits("automation", [[table.reaches, MAX_STATUS]]),
+    check("automation_month_day", sql`${table.monthDay} between 1 and 31`),
+    check("automation_time", sql`${table.time} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`),
+  ],
+);
+
+/** One time an automation was started. How far Claude is with it, and what it answered, is in `agentRequest`. */
+export const run = pgTable(
+  "run",
+  {
+    id: entityId(),
+    automationId: uuid("automation_id")
+      .notNull()
+      .references(() => automation.id, cascade),
+    aboutId: uuid("about_id").references(() => entity.id, setNull),
+    byItself: boolean("by_itself").notNull(),
+  },
+  (table) => [index("run_automation").on(table.automationId), index("run_about").on(table.aboutId)],
+);
+
+/** Since when an automation starts by itself, so that switching it on does not catch up on what was before. */
+export const automationState = pgTable("automation_state", {
+  automationId: uuid("automation_id")
+    .primaryKey()
+    .references(() => entity.id, cascade),
+  activeSince: moment("active_since").notNull(),
+});
+
+/** The automations in which Claude did what set this one off, so that no chain of them goes round in circles. */
+const causes = () => uuid().array().notNull().default(sql`'{}'::uuid[]`);
+
+/**
+ * Somebody has made or moved a record that sets off an automation of theirs. Written together with that change, so that it
+ * is never lost, and gone as soon as it has started.
+ */
+export const automationCue = pgTable(
+  "automation_cue",
+  {
+    /** Becomes the id of the run. */
+    id: uuid().primaryKey().defaultRandom(),
+    automationId: uuid("automation_id")
+      .notNull()
+      .references(() => automation.id, cascade),
+    aboutId: uuid("about_id")
+      .notNull()
+      .references(() => entity.id, cascade),
+    at: moment("at").notNull().defaultNow(),
+    causes: causes(),
+  },
+  (table) => [
+    unique("automation_cue_once").on(table.automationId, table.aboutId),
+    index("automation_cue_about").on(table.aboutId),
+  ],
+);
+
+/**
+ * Every time something was due to start by itself, whether it could or not. It stays when the run is deleted, so that
+ * nothing ever starts twice for the same reason.
+ */
+export const automationStart = pgTable(
+  "automation_start",
+  {
+    /** Follows from what it was for, and is the id of the run. */
+    id: uuid().primaryKey(),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => actor.id),
+    at: moment("at").notNull().defaultNow(),
+    causes: causes(),
+  },
+  (table) => [index("automation_start_owner").on(table.ownerId, table.at)],
+);
+
 export const referenceKind = pgEnum("reference_kind", referenceKinds);
 export const reference = pgTable(
   "reference",
@@ -1431,7 +1532,7 @@ export const requestState = pgEnum("request_state", [
   "failed",
 ]);
 
-/** A comment that calls an agent, or a task assigned to one. Saved together with it, so none gets lost. */
+/** A comment that calls an agent, a task assigned to one, or a run. Saved together with it, so none gets lost. */
 export const agentRequest = pgTable(
   "agent_request",
   {
@@ -1449,10 +1550,17 @@ export const agentRequest = pgTable(
     dueAt: moment("due_at").notNull().defaultNow(),
     problem: text(),
     sessionUrl: text("session_url"),
+    /** What it said to a run. Everything else is answered with a comment. */
+    answer: text(),
+    /** The task it has made for its person, because it cannot go on without them. */
+    taskId: uuid("task_id").references(() => task.id, { onDelete: "set null" }),
+    /** Whether it waits for that task. */
+    needsYou: boolean("needs_you").notNull().default(false),
   },
   (table) => [
     check("agent_request_attempts", sql`${table.attempts} >= 0`),
     index("agent_request_due").on(table.state, table.dueAt),
+    index("agent_request_task").on(table.taskId),
   ],
 );
 

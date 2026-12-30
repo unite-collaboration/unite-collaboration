@@ -56,6 +56,31 @@ export const notifyMentioned = (
   people: string[],
 ) => tellPeople(tx, actorId, people, { reason: "mentioned", aboutId, commentId: null });
 
+/**
+ * About a run that could not be done. Without a Claude, it is as if it came from themselves, and
+ * they still have to hear of it.
+ */
+export async function tellOfFailed(
+  tx: Transaction,
+  automationId: string,
+  recipientId: string,
+  byId = recipientId,
+) {
+  const [found] = await tx
+    .select({ id: actor.id })
+    .from(actor)
+    .where(and(eq(actor.id, recipientId), isNull(actor.disabledAt)));
+  if (!found) return;
+  const news = {
+    reason: "failed" as const,
+    aboutId: automationId,
+    commentId: null,
+    recipientId,
+    byId,
+  };
+  await deliver(tx, { ...news, readAt: null, done: false });
+}
+
 async function tellPeople(
   tx: Transaction,
   actorId: string,

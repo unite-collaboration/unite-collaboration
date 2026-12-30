@@ -65,7 +65,7 @@ const TEXT_FIELDS = [
   "number",
   "body",
 ];
-const STATUS_FIELDS = ["status", "stage", "kind", "category"];
+const STATUS_FIELDS = ["status", "stage", "kind", "category", "occasion"];
 const DUE_FIELDS = ["dueOn"];
 const RESPONSIBLE_FIELDS = ["assigneeId", "ownerId", "actorId"];
 

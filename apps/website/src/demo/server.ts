@@ -9,6 +9,7 @@ import {
   type EntityVersion,
   entityDefinitions,
   type Focus,
+  isFor,
   type LiveMessage,
   linksOf,
   type Mutation,
@@ -18,6 +19,7 @@ import {
   type PullResponse,
   parseMutation,
   SETTINGS_ID,
+  statusOf,
   type VersionChanges,
 } from "@unite/contracts";
 
@@ -239,6 +241,7 @@ export class DemoServer {
         ...this.requestFor(actorId, data),
       });
       this.keepVersion(this.get(entityId) as Entity, "create", actorId, Object.keys(mutation.data));
+      this.startFor(actorId, this.get(entityId) as Entity);
       return;
     }
     if (!before) throw new Error("It no longer exists");
@@ -254,6 +257,8 @@ export class DemoServer {
       const missing = missingFor(type, data, before.data);
       if (missing) throw new Error(missing.message);
       this.save({ ...before, ...touched, data, ...this.requestFor(actorId, data, before.data) });
+      if (type === "task") this.followQuestion(this.get(entityId) as Entity<"task">);
+      this.startFor(actorId, this.get(entityId) as Entity, before);
       this.keepVersion(
         { ...before, ...touched, data },
         "update",
@@ -266,6 +271,7 @@ export class DemoServer {
       for (const part of this.partsOf(entityId)) {
         if (!part.deleted) this.save({ ...part, deleted: true, deletedWith: entityId });
       }
+      if (type === "task") this.followQuestion(this.get(entityId) as Entity<"task">);
     }
     if (mutation.op === "restore") {
       const { deletedWith: _, ...rest } = before;
@@ -275,6 +281,7 @@ export class DemoServer {
         const { deletedWith: _with, ...alone } = part;
         this.save({ ...alone, deleted: false });
       }
+      if (type === "task") this.followQuestion(this.get(entityId) as Entity<"task">);
     }
     if (mutation.op === "erase") {
       for (const { id } of [before, ...this.partsOf(entityId)]) {
@@ -304,14 +311,52 @@ export class DemoServer {
     return { number };
   }
 
-  /** Calls the Claude of whoever writes to it, or gives it a task. */
+  /** What somebody makes or moves on sets off those of their automations that are for that. */
+  private startFor(actorId: string, { id, type, data }: Entity, before?: Entity) {
+    if ("targetId" in data && data.targetId) return;
+    const status = statusOf(type, data);
+    const isMoved = status !== undefined && status !== (before && statusOf(type, before.data));
+    for (const { entity } of [...this.saved.values()]) {
+      if (entity.type !== "automation" || entity.deleted || entity.createdBy !== actorId) continue;
+      const automation = entity.data as EntityDataByType["automation"];
+      const isDue =
+        automation.occasion === "on_create"
+          ? !before
+          : automation.occasion === "on_status" && isMoved && automation.reaches === status;
+      if (!isDue || !automation.startsItself || !isFor(automation, { type, data })) continue;
+      this.carryOut(actorId, {
+        id: crypto.randomUUID(),
+        op: "create",
+        type: "run",
+        entityId: crypto.randomUUID(),
+        data: { automationId: entity.id, aboutId: id, byItself: true },
+      });
+    }
+  }
+
+  /** Claude goes on as soon as the task it has asked with is done. */
+  private followQuestion({ id, data: { status }, deleted }: Entity<"task">) {
+    const run = [...this.saved.values()].find(({ entity }) => entity.request?.taskId === id);
+    const request = run?.entity.request;
+    if (!request || (request.state !== "done" && request.state !== "waiting")) return;
+    const { needsYou, ...rest } = request;
+    const isOpen = !deleted && status !== "done";
+    if (isOpen === Boolean(needsYou)) return;
+    const next = isOpen
+      ? { ...rest, state: "done" as const, needsYou: true }
+      : { ...rest, state: deleted ? ("done" as const) : ("waiting" as const) };
+    this.save({ ...run.entity, request: next });
+  }
+
+  /** Calls the Claude of whoever writes to it, gives it a task or starts an automation. */
   private requestFor(actorId: string, data: EntityData, before?: EntityData) {
     const agent = this.actors.find(({ ownerId }) => ownerId === actorId);
     if (!agent) return {};
     const assigneeOf = (each?: EntityData) => (each as EntityDataByType["task"])?.assigneeId;
     const isMention = !before && "body" in data && callsAgent(data.body);
     const isTask = assigneeOf(data) === agent.id && assigneeOf(before) !== agent.id;
-    if (!isMention && !isTask) return {};
+    const isRun = "automationId" in data && !before;
+    if (!isMention && !isTask && !isRun) return {};
     return {
       request: { agentId: agent.id, state: "waiting", problem: null, sessionUrl: null },
     } satisfies Pick<Entity, "request">;

@@ -18,6 +18,7 @@ interface AppWindow {
       unite?: { postMessage: (message: "accounts" | "drag" | "press") => void };
       /** Only in the app for iOS. */
       uniteTabs?: { postMessage: (state: string) => void };
+      uniteFiles?: { postMessage: (message: AboutFiles) => Promise<unknown> };
       uniteNotifications?: {
         postMessage: (message: AboutNotifications) => Promise<AppNotifications>;
       };
@@ -70,6 +71,60 @@ export function onCommandInApp(run: (command: AppCommand) => void) {
   listen();
   addEventListener("unite:command", listen);
   return () => removeEventListener("unite:command", listen);
+}
+
+/** A file somebody has dropped onto the icon of the app or shared with it, see `Files.swift`. */
+interface AppFile {
+  id: string;
+  name: string;
+  type: string;
+}
+type AboutFiles =
+  | { do: "take" }
+  /** Answers with a piece of it in Base64, which is empty at the end. */
+  | { do: "read"; id: string; from: number }
+  | { do: "finish"; id: string };
+
+async function readFromApp({ id, name, type }: AppFile) {
+  const files = (globalThis as AppWindow).webkit?.messageHandlers?.uniteFiles;
+  const pieces: Uint8Array<ArrayBuffer>[] = [];
+  let from = 0;
+  try {
+    for (;;) {
+      const text = (await files?.postMessage({ do: "read", id, from })) as string | undefined;
+      if (!text) break;
+      const piece = Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0));
+      pieces.push(piece);
+      from += piece.length;
+    }
+    return new File(pieces, name, { type });
+  } finally {
+    void files?.postMessage({ do: "finish", id });
+  }
+}
+
+/** Files may have come before the page was ready, so it asks once by itself. `onFailed` gets the names of those that cannot be read. */
+export function onFilesInApp(take: (files: File[]) => void, onFailed: (names: string[]) => void) {
+  const app = (globalThis as AppWindow).webkit?.messageHandlers?.uniteFiles;
+  if (!app) return () => undefined;
+  const listen = async () => {
+    const waiting = (await app.postMessage({ do: "take" })) as AppFile[];
+    const files: File[] = [];
+    const failed: string[] = [];
+    // One after the other: together, large ones would need a lot of memory.
+    for (const file of waiting) {
+      try {
+        files.push(await readFromApp(file));
+      } catch {
+        failed.push(file.name);
+      }
+    }
+    if (files.length) take(files);
+    if (failed.length) onFailed(failed);
+  };
+  void listen();
+  addEventListener("unite:files", listen);
+  return () => removeEventListener("unite:files", listen);
 }
 
 /** On a Mac the app has windows for that, and elsewhere there are tabs. An app on an iPad has neither. */

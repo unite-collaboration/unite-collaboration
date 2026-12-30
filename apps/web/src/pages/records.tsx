@@ -2,6 +2,8 @@ import type { EntityType } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { SearchIcon, SearchXIcon } from "lucide-react";
 import { useMemo } from "react";
+import { ClaudeMissing } from "@/components/automation-content";
+import { FirstAutomation } from "@/components/automation-templates";
 import { CreateButton } from "@/components/create-record";
 import { DocumentList } from "@/components/document-list";
 import { DocumentTable } from "@/components/document-table";
@@ -118,6 +120,7 @@ export function RecordsPage({ type }: { type: EntityType }) {
       layout={isBoard && everything.length > 0 ? "screen" : "wide"}
       actions={<CreateButton type={type} />}
     >
+      {type === "automation" && <ClaudeMissing />}
       {everything.length > 0 && (
         <ListToolbar
           type={type}
@@ -132,7 +135,9 @@ export function RecordsPage({ type }: { type: EntityType }) {
           {t("No meeting or call for six weeks, and none planned.")}
         </p>
       )}
-      {everything.length === 0 ? (
+      {everything.length === 0 && type === "automation" ? (
+        <FirstAutomation />
+      ) : everything.length === 0 ? (
         <Nothing
           icon={icon}
           title={t("{things}: nothing yet", { things: title })}

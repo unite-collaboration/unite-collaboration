@@ -298,6 +298,12 @@ export const features: Feature[] = [
         sight: { phone: "iphone-tasks", alt: "Tasks of people and Claude on an iPhone" },
       },
       {
+        title: "Let it do the same thing every time",
+        text: "Write down once how you prepare a meeting or record a bill. Claude does it with a click, at a fixed time, or whenever something is new or has moved on: a file you drop in, a proposal that is accepted, a meeting that is over. If you want, it first gives you a task with what it would do, and goes on once you have ticked that off.",
+        sight: { piece: "automation", label: "An automation with a question", height: "h-[34rem]" },
+        isWide: true,
+      },
+      {
         title: "Any agent, through MCP",
         text: "Connect Claude, or an agent of your own, to everything in unite: tasks, texts, transcripts, customers and money. It never acts because another agent told it to.",
         sight: { shot: "mac-goal", alt: "A goal with the projects that lead to it" },

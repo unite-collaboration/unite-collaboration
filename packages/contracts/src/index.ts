@@ -1,5 +1,6 @@
 export * from "./account.js";
 export * from "./agent.js";
+export * from "./automations.js";
 export * from "./changes.js";
 export * from "./closing.js";
 export * from "./correspondence.js";

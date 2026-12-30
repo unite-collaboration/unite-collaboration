@@ -4,6 +4,7 @@ import { ArrowUpRightIcon, SmilePlusIcon } from "lucide-react";
 import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { useIsOthers } from "@/hooks/use-automations";
 import { useClient, useEntity, useList } from "@/hooks/use-sync";
 import {
   type Field as AnyField,
@@ -69,7 +70,8 @@ export function RecordFields({ entity, names }: { entity: LocalEntity; names?: s
 function Property({ entity, field }: { entity: LocalEntity; field: AnyField }) {
   const id = useId();
   const target = useEntity(isSettled(entity, field) ? String(readField(entity, field.name)) : "");
-  if (isLocked(entity, field.name)) {
+  const isOthers = useIsOthers(entity);
+  if (isOthers || isLocked(entity, field.name)) {
     return (
       <div className="flex min-h-9 items-center gap-3 text-sm">
         <span className="w-34 @md:w-44 shrink-0 text-muted-foreground">{field.label}</span>
@@ -144,8 +146,9 @@ function addressOf({ name }: AnyField, value: unknown) {
 /** The title of a record, written right where it stands. */
 export function TitleField({ entity }: { entity: LocalEntity }) {
   const field = titleFieldOf(entity.type);
+  const isOthers = useIsOthers(entity);
   if (!field) return null;
-  if (isLocked(entity, field.name)) {
+  if (isOthers || isLocked(entity, field.name)) {
     return (
       <h1 className="wrap-anywhere py-1 font-semibold text-2xl tracking-tight">
         {titleOf(entity)}

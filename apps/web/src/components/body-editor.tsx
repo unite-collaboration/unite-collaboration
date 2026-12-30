@@ -11,6 +11,8 @@ export interface TextProps {
   /** The place somebody is writing a comment about. */
   draft?: Draft | undefined;
   onComment: (draft: Draft) => void;
+  /** Whoever cannot change it still reads it. */
+  isReadOnly?: boolean | undefined;
 }
 
 /** The text of an entity. */

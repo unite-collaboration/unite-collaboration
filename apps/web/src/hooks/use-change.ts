@@ -1,4 +1,6 @@
 import {
+  type AutomationOccasion,
+  canStartItself,
   type EntityData,
   type EntityDataByType,
   type EntityType,
@@ -48,6 +50,9 @@ export function useChange(): Change {
   const plain = useCallback<Change>(
     async ({ id, type }, given) => {
       const data = followingFrom(client, { id, type }, given);
+      // Whoever says when it is due wants it to happen then.
+      if (type === "automation" && given.occasion)
+        data.startsItself ??= canStartItself(given.occasion as AutomationOccasion);
       await client.update(type, id, data as UpdateData<EntityType>);
       return true;
     },

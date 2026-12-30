@@ -1,9 +1,13 @@
 import {
+  type AutomationOccasion,
+  canStartItself,
   type EntityData,
+  type EntityDataByType,
   type EntityType,
   entityDefinitions,
   hasBody,
   missingFor,
+  withSubject,
 } from "@unite/contracts";
 import { PaperclipIcon, PlusIcon, XIcon } from "lucide-react";
 import {
@@ -30,13 +34,16 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import { useStart } from "@/hooks/use-automations";
 import { type DraftFile, useCreate } from "@/hooks/use-create";
 import { useUrlsIn } from "@/hooks/use-text-files";
 import { today } from "@/hooks/use-today";
+import type { Template } from "@/lib/automation-templates";
 import {
   type Field as AnyField,
   fieldOf,
   fieldsOf,
+  fittingField,
   fromInput,
   isTitle,
   isUseful,
@@ -48,6 +55,8 @@ import { describeSize } from "@/lib/files";
 import { t } from "@/lib/i18n";
 import { hrefOf, newNameOf } from "@/lib/links";
 import { navigate } from "@/lib/route";
+import { isElsewhere } from "@/lib/schedule";
+import { TemplateButtons } from "./automation-templates";
 import { AnyInput, maxLengthOf } from "./field-input";
 import { DropZone } from "./file-drop";
 import {
@@ -59,6 +68,7 @@ import {
   PanelHeader,
   PanelTitle,
 } from "./panel";
+import { OffersForNew, useOffersForNew } from "./record-automations";
 
 /** The editor is large, so it only comes when somebody makes something. */
 const DraftEditor = lazy(() => import("./draft-editor"));
@@ -86,7 +96,7 @@ const first: Partial<Record<EntityType, string[]>> = {
 };
 
 /** Follow from something else, or make no sense before there is a record. */
-const later = new Set(["recurringId", "recurringOn", "settledUntil"]);
+const later = new Set(["recurringId", "recurringOn", "settledUntil", "afterClaude"]);
 /** To be accepted, an idea needs something it leads to. */
 const isLater = (type: EntityType, { name }: AnyField) =>
   later.has(name) ||
@@ -110,6 +120,9 @@ function fieldsToFill(type: EntityType) {
 /** The rest of an invoice is on its page. */
 export const openInvoice = (id: string) => navigate(hrefOf({ type: "invoice", id }));
 
+/** Whoever has made one wants to start it, or to see when it will. */
+const openAutomation = (id: string) => navigate(hrefOf({ type: "automation", id }));
+
 export interface CreateDialogProps {
   type: EntityType;
   /** What the new record already knows, for example the company it was added to. */
@@ -118,6 +131,8 @@ export interface CreateDialogProps {
   sourceId?: string | undefined;
   /** What is in the fields to begin with, as somebody would type it. */
   suggest?: Record<string, string>;
+  /** Something ready to begin with, for an automation. */
+  template?: Template | undefined;
   title?: string;
   description?: string;
   open: boolean;
@@ -136,14 +151,18 @@ export function CreateDialog({
   onOpenChange,
   title = newNameOf(type),
   description,
+  template,
+  onCreated = type === "automation" ? openAutomation : undefined,
   ...form
 }: CreateDialogProps) {
   const start = useRef<HTMLTextAreaElement>(null);
+  const [chosen, setChosen] = useState(template);
   const [hasContent, setHasContent] = useState(false);
   const [isAsking, setIsAsking] = useState(false);
   const close = () => {
     setIsAsking(false);
     setHasContent(false);
+    setChosen(template);
     onOpenChange(false);
   };
   /** Nobody should lose what they wrote because a finger slipped. Whoever cancels means it. */
@@ -164,7 +183,21 @@ export function CreateDialog({
           <PanelTitle className="font-normal text-muted-foreground text-sm">{title}</PanelTitle>
           {description && <PanelDescription>{description}</PanelDescription>}
         </PanelHeader>
-        <CreateForm type={type} start={start} onDone={close} onChange={setHasContent} {...form} />
+        {type === "automation" && !template && !form.preset && !hasContent && (
+          <div className="pb-3">
+            <TemplateButtons onChoose={setChosen} />
+          </div>
+        )}
+        <CreateForm
+          key={chosen?.id}
+          type={type}
+          template={chosen}
+          start={start}
+          onDone={close}
+          onChange={setHasContent}
+          onCreated={onCreated}
+          {...form}
+        />
       </PanelContent>
       <AlertDialog open={isAsking} onOpenChange={setIsAsking}>
         <AlertDialogContent className="shadow-2xl">
@@ -187,7 +220,7 @@ export function CreateDialog({
 }
 
 interface CreateFormProps
-  extends Pick<CreateDialogProps, "type" | "preset" | "suggest" | "sourceId"> {
+  extends Pick<CreateDialogProps, "type" | "preset" | "suggest" | "sourceId" | "template"> {
   start: { current: HTMLTextAreaElement | null };
   onCreated?: ((id: string) => void) | undefined;
   onDone: () => void;
@@ -208,12 +241,34 @@ function startValues({
   >;
 }
 
+/** What an automation is for follows from its occasion, see `withSubject`. */
+function followingFromWhen(values: Record<string, string>, changed: string) {
+  const occasion = values.occasion as AutomationOccasion;
+  const data = withSubject({
+    ...entityDefinitions.automation.defaults,
+    title: "",
+    occasion,
+    recordType: (values.recordType || null) as Automation["recordType"],
+    reaches: (values.reaches || null) as Automation["reaches"],
+    meetingType: (values.meetingType || null) as Automation["meetingType"],
+  });
+  return {
+    recordType: data.recordType ?? "",
+    reaches: data.reaches ?? "",
+    meetingType: data.meetingType ?? "",
+    // Whoever says when it is due wants it to happen then.
+    ...(changed === "occasion" && { startsItself: canStartItself(occasion) ? "true" : "" }),
+  };
+}
+type Automation = EntityDataByType["automation"];
+
 function CreateForm(props: CreateFormProps) {
-  const { type, preset = {}, sourceId, suggest, start, onCreated, onDone, onChange } = props;
+  const { type, template, sourceId, suggest, start, onCreated, onDone, onChange } = props;
+  const { preset = template?.data ?? {} } = props;
   const [values, setValues] = useState(() => startValues({ type, preset, suggest }));
   const [files, setFiles] = useState<DraftFile[]>([]);
   const [isChecked, setIsChecked] = useState(false);
-  const { create, draft, isBusy } = useCreate(type, sourceId);
+  const { create, draft, isBusy } = useCreate(type, sourceId, template?.lines);
   const inText = useUrlsIn(draft);
   useEffect(() => {
     const mark = () => onChange(true);
@@ -240,6 +295,7 @@ function CreateForm(props: CreateFormProps) {
     setValues((current) => ({
       ...current,
       [name]: value,
+      ...(type === "automation" && followingFromWhen({ ...current, [name]: value }, name)),
       ...(follows && { tax: ((amount * taxShare) / 100).toFixed(2) }),
     }));
   };
@@ -257,6 +313,13 @@ function CreateForm(props: CreateFormProps) {
   } as EntityData;
   const missing = missingFor(type, known);
   const fields = fieldsToFill(type).filter((field) => isUseful(field, known));
+  const offers = useOffersForNew(type, known);
+  /** What somebody has said about each. A meeting is mostly made to be prepared. */
+  const [wishes, setWishes] = useState<Record<string, boolean>>({});
+  const chosen = offers.toChoose
+    .filter(({ id, data }) => wishes[id] ?? data.occasion === "before_meeting")
+    .map(({ id }) => id);
+  const startAutomation = useStart();
   const isWrong = (field: AnyField) =>
     isChecked && (read(field) === undefined || field.name === missing?.field);
 
@@ -280,6 +343,7 @@ function CreateForm(props: CreateFormProps) {
       isSent.current = false;
       throw problem;
     });
+    for (const automationId of chosen) void startAutomation(automationId, id);
     onCreated?.(id);
     onDone();
   }
@@ -336,7 +400,7 @@ function CreateForm(props: CreateFormProps) {
                 <AnyInput
                   id={`new-${type}-${field.name}`}
                   type={type}
-                  field={field}
+                  field={fittingField(field, known)}
                   value={values[field.name] ?? ""}
                   aria-invalid={isWrong(field)}
                   onChange={({ target }) => change(field.name, target.value)}
@@ -350,6 +414,16 @@ function CreateForm(props: CreateFormProps) {
                 {field.name === "isForecast" && (
                   <FieldDescription className="pt-1 text-xs">
                     {t("Only a guess. It counts until its bill is there")}
+                  </FieldDescription>
+                )}
+                {field.name === "asksFirst" && (
+                  <FieldDescription className="px-2 text-xs">
+                    {t("Claude first makes a task for you, with what it would do")}
+                  </FieldDescription>
+                )}
+                {type === "automation" && field.name === "time" && isElsewhere() && (
+                  <FieldDescription className="pt-1 text-xs">
+                    {t("Time in Vienna")}
                   </FieldDescription>
                 )}
                 {isAskingAgain(field, known) && (
@@ -373,6 +447,12 @@ function CreateForm(props: CreateFormProps) {
             </Field>
           ))}
         </FieldGroup>
+        <OffersForNew
+          {...offers}
+          chosen={chosen}
+          onChoose={(id, isChosen) => setWishes((all) => ({ ...all, [id]: isChosen }))}
+        />
+        {template?.hint && <FieldDescription>{template.hint}</FieldDescription>}
         {hasBody(type) && (
           // As high as there is room, so that the files are at the lower end, and a click anywhere in it begins to write.
           <div className="flex shrink-0 grow flex-col border-t pt-5 [&_.bn-container]:flex [&_.bn-container]:grow [&_.bn-container]:flex-col [&_.bn-editor]:min-h-30 [&_.bn-editor]:grow">

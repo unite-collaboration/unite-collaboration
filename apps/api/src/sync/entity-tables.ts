@@ -13,6 +13,7 @@ import type { Transaction } from "../database/database.js";
 import {
   agentRequest,
   attendee,
+  automation,
   blob,
   comment,
   company,
@@ -37,6 +38,7 @@ import {
   project,
   proposal,
   reference,
+  run,
   settings,
   task,
   transcript,
@@ -60,6 +62,8 @@ const tables = {
   transcript,
   idea,
   feedback,
+  automation,
+  run,
   reference,
   proposal,
   income,
@@ -116,7 +120,7 @@ export async function toEntities(tx: Transaction, rows: EntityRow[]): Promise<En
   }
   const idsOf = (type: EntityType) => rows.filter((row) => row.type === type).map(({ id }) => id);
   const contents = await readContents(tx, idsOf("file"));
-  const requests = await readRequests(tx, [...idsOf("comment"), ...idsOf("task")]);
+  const requests = await readRequests(tx, [...idsOf("comment"), ...idsOf("task"), ...idsOf("run")]);
   return rows.map((row) => {
     const content = contents.get(row.id);
     const request = requests.get(row.id);
@@ -163,9 +167,17 @@ async function readRequests(tx: Transaction, ids: string[]): Promise<Map<string,
   if (!ids.length) return new Map();
   const rows = await tx.select().from(agentRequest).where(inArray(agentRequest.entityId, ids));
   return new Map(
-    rows.map(({ entityId, agentId, state, problem, sessionUrl }) => [
+    rows.map(({ entityId, agentId, state, problem, sessionUrl, answer, taskId, needsYou }) => [
       entityId,
-      { agentId, state, problem, sessionUrl },
+      {
+        agentId,
+        state,
+        problem,
+        sessionUrl,
+        ...(answer !== null && { answer }),
+        ...(taskId && { taskId }),
+        ...(needsYou && { needsYou }),
+      },
     ]),
   );
 }

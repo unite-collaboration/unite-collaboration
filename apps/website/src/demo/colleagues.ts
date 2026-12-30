@@ -1,5 +1,13 @@
-import { displayName, type Entity, type EntityDataByType, lastPosition } from "@unite/contracts";
+import {
+  displayName,
+  type Entity,
+  type EntityDataByType,
+  lastPosition,
+  type Mutation,
+} from "@unite/contracts";
+import { today } from "@/hooks/use-today";
 import type { DemoServer } from "./server";
+import { check, text, writeTexts } from "./texts";
 import { actors, claude, type Landmarks, mia, robin } from "./workspace";
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -57,28 +65,60 @@ async function answerRequests(server: DemoServer) {
   for (;;) {
     await wait(400);
     for (const entity of server.requests) {
-      const targetId = "targetId" in entity.data ? (entity.data.targetId ?? "") : entity.id;
+      const run = entity.type === "run" ? (entity as Entity<"run">) : undefined;
+      const targetId =
+        run?.data.automationId ??
+        ("targetId" in entity.data ? (entity.data.targetId ?? "") : entity.id);
       const request = { agentId: claude.id, problem: null, sessionUrl: null };
       server.note(entity.id, { ...request, state: "called" });
       await pause(1_200);
       server.note(entity.id, { ...request, state: "working" });
       server.place(CLAUDE, claude.id, { entityId: targetId, field: null, activity: "viewing" });
       await pause(2_200);
-      answer(server, entity, targetId);
-      server.note(entity.id, { ...request, state: "done" });
+      if (!run) answer(server, entity, targetId);
+      server.note(entity.id, { ...request, state: "done", ...(run && answerRun(server, run)) });
     }
   }
 }
 
+const change = (server: DemoServer, mutation: object) =>
+  server.change(claude.id, { id: crypto.randomUUID(), ...mutation } as Mutation);
+
+/** What Claude says to a run. If it is to ask first, it makes a task before it does anything. */
+function answerRun(
+  server: DemoServer,
+  { data: { automationId, aboutId }, request }: Entity<"run">,
+) {
+  const note = "(This answer is prepared: no AI runs on this website.)";
+  const automation = server.get<"automation">(automationId);
+  if (request?.taskId || !automation?.data.asksFirst) return { answer: `Done. ${note}` };
+  const taskId = crypto.randomUUID();
+  const data = {
+    title: `${automation.data.title}: may I do this?`,
+    status: "next",
+    assigneeId: robin.id,
+    aboutId: automation.id,
+    dueOn: today(),
+  };
+  const update = writeTexts({
+    notes: [
+      text("Untick what you do not want, then set this task to done."),
+      check("The first thing you wrote down", true),
+      check("The second one", true),
+    ],
+  });
+  change(server, { op: "create", type: "task", entityId: taskId, data });
+  change(server, { op: "edit", type: "task", entityId: taskId, update });
+  if (aboutId) {
+    const link = { fromId: taskId, toId: aboutId };
+    change(server, { op: "create", type: "reference", entityId: crypto.randomUUID(), data: link });
+  }
+  return { answer: `I have read your instructions. ${note}`, taskId, needsYou: true };
+}
+
 function answer(server: DemoServer, asked: Entity, targetId: string) {
   const create = (type: "task" | "comment", data: object) =>
-    server.change(claude.id, {
-      id: crypto.randomUUID(),
-      op: "create",
-      type,
-      entityId: crypto.randomUUID(),
-      data,
-    } as Parameters<DemoServer["change"]>[1]);
+    change(server, { op: "create", type, entityId: crypto.randomUUID(), data });
   const name = displayName(claude, actors);
   const note = `(This answer is prepared: no AI runs on this website. In your unite, ${name} reads the record, does the work and answers here.)`;
   if (asked.type !== "comment") {

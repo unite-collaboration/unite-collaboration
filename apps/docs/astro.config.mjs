@@ -69,6 +69,7 @@ export default defineConfig({
           items: [
             "using/tasks-and-lists",
             "using/meetings",
+            "using/automations",
             "using/contacts",
             "using/documents",
             "using/goals-and-ideas",

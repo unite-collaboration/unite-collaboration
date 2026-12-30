@@ -120,6 +120,7 @@ const minimal: { [T in EntityType]?: object } = {
   goal: { title: "Goal" },
   idea: { title: "Idea" },
   feedback: { statement: "Feedback" },
+  automation: { title: "Automation" },
   transcript: {},
 };
 

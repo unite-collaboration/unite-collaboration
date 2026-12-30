@@ -1,3 +1,4 @@
+import { withSubject } from "./automations.js";
 import type { EntityData, EntityDataByType, EntityType } from "./entities.js";
 
 /** The states in which nothing more is to be done, for the types that have such an end. */
@@ -23,6 +24,7 @@ const isClosed = (type: EntityType, data: EntityData) => {
 export function withClosing<T extends EntityData>(type: EntityType, given: T, now: string): T {
   const data =
     type === "meeting" ? withStart(given) : "settledUntil" in given ? withRhythm(given) : given;
+  if (type === "automation") return withSubject(data as EntityDataByType["automation"]) as T;
   if (!("closedAt" in data)) return data;
   if (!isClosed(type, data)) return data.closedAt === null ? data : { ...data, closedAt: null };
   // A clock may be wrong, but nothing was finished in the future.

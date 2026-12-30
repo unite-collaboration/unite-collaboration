@@ -20,6 +20,7 @@ import {
   type Origin,
   type PullResponse,
   parseMutation,
+  RUN_DAYS,
   TRASH_DAYS,
   type VersionChanges,
   withClosing,
@@ -53,6 +54,7 @@ import type { Database, Transaction } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
 import {
   actor,
+  agentRequest,
   entity,
   entityVersion,
   erased,
@@ -72,6 +74,18 @@ import {
   toBlocks,
 } from "../documents/body-editor.js";
 import { notify } from "../notifications/notify.js";
+import {
+  checkAutomation,
+  checkNewAutomation,
+  checkQuestion,
+  checkWords,
+  followQuestion,
+  noteActivation,
+  noteCues,
+  noteRun,
+  OPEN,
+  takeBackRun,
+} from "./automations.js";
 import {
   appendUpdate,
   authorsOf,
@@ -246,6 +260,7 @@ export class SyncService {
     await trashTree(tx, row.id, importId);
     await this.record(tx, actorId, row, { operation: "delete", data, fields: [] });
     if (isParticipation(row, data)) await conversations.left(tx, data);
+    if (row.type === "task") await followQuestion(tx, row.id, false, false);
   }
 
   /** Gives up content that no file has. See `releaseContent`. */
@@ -277,6 +292,17 @@ export class SyncService {
                   .select({ id: notification.id })
                   .from(notification)
                   .where(eq(notification.done, true)),
+              ),
+            ),
+            and(
+              eq(entity.type, "run"),
+              lt(entity.updatedAt, sql`now() - make_interval(days => ${RUN_DAYS})`),
+              notInArray(
+                entity.id,
+                tx
+                  .select({ id: agentRequest.entityId })
+                  .from(agentRequest)
+                  .where(inArray(agentRequest.state, [...OPEN])),
               ),
             ),
           ),
@@ -498,6 +524,7 @@ export class SyncService {
 
     if (change.op === "erase") {
       if (!current.deletedAt) throw new Rejection("Only what is in the trash can be erased");
+      await checkAutomation(tx, author, current, before, undefined, true);
       await eraseTree(tx, current);
       // Until now, they would have come back together with the conversation.
       if (isParticipation(current, before) && current.deletedWith) {
@@ -505,7 +532,11 @@ export class SyncService {
       }
       return;
     }
-    if (change.op === "edit") return this.edit(tx, actorId, current, before, change);
+    if (change.op === "edit") {
+      await checkAutomation(tx, author, current, before);
+      if (current.type === "task") await checkWords(tx, author, current.id);
+      return this.edit(tx, author, current, before, change);
+    }
     if (change.op === "restore") {
       return this.restore(tx, author, current, before, change.version, change.importId);
     }
@@ -514,6 +545,8 @@ export class SyncService {
       if ("kind" in before && before.kind === "mentioned") {
         throw new Rejection("This follows from the text. It goes when the mention there goes");
       }
+      await checkAutomation(tx, author, current, before, undefined, true);
+      if (current.type === "run") await takeBackRun(tx, current.id);
       return this.trash(tx, actorId, current, before);
     }
 
@@ -545,8 +578,13 @@ export class SyncService {
       throw new Rejection("An accepted idea leads somewhere: connect it with a project or a task");
     }
     await this.checkAudience(tx, author, current, data);
-    if (current.type === "task") await checkAssignee(tx, author, data, before);
+    await checkAutomation(tx, author, current, before, data);
+    if (current.type === "task") {
+      await checkAssignee(tx, author, data, before);
+      await checkQuestion(tx, author, current.id, data as Task, before as Task);
+    }
     const fields = changedFields(before, data);
+    await this.checkAnswer(tx, author, current, data, fields);
     const dates = datesAfter(current, change.dates, new Date(), fields.length > 0);
     if (change.dates) fields.push(...correctedDates(current, dates, fields.length > 0));
     await checkOrigin(tx, current.id, change.origin);
@@ -557,8 +595,39 @@ export class SyncService {
     await this.record(tx, actorId, current, { operation: "update", data, fields, dates, origin });
     // A date of its own means that it comes from elsewhere, which is not news.
     await this.tellOthers(tx, actorId, change, data, before, Boolean(change.dates?.updatedAt));
-    if (current.type === "task")
-      await followRhythm(tx, actorId, current, data as Task, before as Task);
+    if (current.type === "task") await this.followTask(tx, actorId, current, data, before);
+    if (current.type === "automation") await noteActivation(tx, current.id, data, before);
+  }
+
+  /** What Claude will read as the answer of its person. */
+  private async checkAnswer(
+    tx: Transaction,
+    author: Actor,
+    { id, type }: EntityRow,
+    data: EntityData,
+    fields: readonly string[],
+  ) {
+    if (type === "task" && (fields.includes("title") || fields.includes(BODY_FIELD))) {
+      await checkWords(tx, author, id);
+    }
+    if (type === "comment" && fields.includes("body")) {
+      await checkWords(tx, author, (data as EntityDataByType["comment"]).targetId);
+    }
+  }
+
+  /** What follows from whether a task is done. */
+  private async followTask(
+    tx: Transaction,
+    actorId: string,
+    current: EntityRow,
+    data: EntityData,
+    before: EntityData,
+  ) {
+    await followRhythm(tx, actorId, current, data as Task, before as Task);
+    const { status } = data as Task;
+    if (status !== (before as Task).status || current.deletedAt) {
+      await followQuestion(tx, current.id, status === "done");
+    }
   }
 
   /** What was said in private must not get out by hanging it on something else, nor the reverse. */
@@ -586,6 +655,7 @@ export class SyncService {
   ) {
     if (type === "task") await noteAssignment(tx, actorId, entityId, data, before, isQuiet);
     if (isQuiet) return;
+    await noteCues(tx, actorId, entityId, type, data, before);
     if (type === "comment") await noteMention(tx, actorId, entityId, data);
     await notify(tx, actorId, type, entityId, data, before);
   }
@@ -593,17 +663,21 @@ export class SyncService {
   /** Writing in something that was deleted meanwhile brings it back, so that no text is lost. */
   private async edit(
     tx: Transaction,
-    actorId: string,
+    author: Actor,
     current: EntityRow,
     data: EntityData,
     change: EditMutation,
   ) {
+    const actorId = author.id;
     const body = Buffer.from(change.update, "base64");
     if (!isValidUpdate(body)) throw new Rejection("The text is damaged");
     if (!(await noteAuthor(tx, current.id, actorId, body))) return;
     const operation = current.deletedAt ? "restore" : "update";
     const mentioned = await mentionsIn(tx, current, body);
-    if (current.deletedAt) await this.bringBack(tx, actorId, current);
+    if (current.deletedAt) {
+      await this.bringBack(tx, author, current);
+      if (current.type === "automation") await noteActivation(tx, current.id, data);
+    }
     await this.record(tx, actorId, current, {
       operation,
       data,
@@ -644,6 +718,10 @@ export class SyncService {
     const then = await checkLinks(tx, author, current.type, old);
     const data = await tidy(tx, withClosing(current.type, then, isoNow()), before);
     await this.checkAudience(tx, author, current, data);
+    await checkAutomation(tx, author, current, before, data);
+    if (current.type === "task") {
+      await checkQuestion(tx, author, current.id, data as Task, before as Task);
+    }
     await checkLineItem(tx, current.type, data);
     const fields = changedFields(before, data);
     if (current.type === "message" && fields.length) {
@@ -660,31 +738,37 @@ export class SyncService {
       }
     }
     if (!fields.length && !current.deletedAt) return;
+    await this.checkAnswer(tx, author, current, data, fields);
     const isBack = current.deletedAt && isParticipation(current, data);
     if (isBack && (await conversations.isIn(tx, data, current.id))) {
       throw new Rejection("They take part already");
     }
-    if (current.deletedAt) await this.bringBack(tx, actorId, current);
+    if (current.deletedAt) await this.bringBack(tx, author, current);
     await updateData(tx, current.type, current.id, data);
     const mentioned = body && (await mentionsIn(tx, current, body));
     const origin = importId ? { importId } : {};
     await this.record(tx, actorId, current, { operation: "restore", data, fields, body, origin });
-    if (current.type === "task")
-      await followRhythm(tx, actorId, current, data as Task, before as Task);
+    if (current.type === "task") await this.followTask(tx, actorId, current, data, before);
+    if (current.type === "automation") {
+      await noteActivation(tx, current.id, data, current.deletedAt ? undefined : before);
+    }
     // Whoever was named back then has heard of it.
     if (mentioned) await followMentions(tx, actorId, current.id, mentioned, false);
     if (isBack) await conversations.joined(tx, data);
   }
 
   /** Takes out of the trash what an entity needs, and what went there with it. */
-  private async bringBack(tx: Transaction, actorId: string, current: EntityRow) {
+  private async bringBack(tx: Transaction, author: Actor, current: EntityRow) {
     for (;;) {
       const whole = await trashedWholeOf(tx, current);
       if (!whole) break;
       const data = (await readData(tx, whole.type, [whole.id])).get(whole.id);
       if (!data) throw new Error(`Entity ${whole.id} has no ${whole.type} row`);
-      await this.bringBack(tx, actorId, whole);
-      await this.record(tx, actorId, whole, { operation: "restore", data, fields: [] });
+      // A comment brings back what it is about, and that may be for somebody else to decide.
+      await checkAutomation(tx, author, whole, data, data);
+      await this.bringBack(tx, author, whole);
+      if (whole.type === "automation") await noteActivation(tx, whole.id, data);
+      await this.record(tx, author.id, whole, { operation: "restore", data, fields: [] });
     }
     await restoreTree(tx, current);
   }
@@ -729,12 +813,15 @@ export class SyncService {
       throw new Rejection("In a conversation, everybody speaks for themselves");
     }
     await checkOrigin(tx, id, origin, author);
+    await checkNewAutomation(tx, author, type, data, isNews, origin?.createdById);
     const isNew = await insertEntity(tx, actorId, type, id, data, audience, dates, origin);
     if (!isNew) throw new Rejection("A record with this id already exists");
     // Whoever wrote this did not know yet. It is kept, and comes back together with the other one.
     const whole = await trashedWholeOf(tx, { id, type });
     if (whole) await trashWith(tx, id, whole);
     else if (isNews) await this.tellOthers(tx, actorId, change, data);
+    if (type === "automation") await noteActivation(tx, id, data);
+    if (type === "run") await noteRun(tx, actorId, id);
     if (type === "conversation") await conversations.open(tx, author, id);
     if (type === "participant") await conversations.joined(tx, data as Participation);
   }
