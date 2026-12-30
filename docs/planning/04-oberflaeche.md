@@ -96,7 +96,7 @@ Im eigenen Menü sind das Konto, die Settings, der Trash und das Abmelden.
 - **Projects:** Karten mit Fortschritt, Firma, Termin und Person, daneben die Tabelle. Ein Projekt wechselt seinen Status selten,
   deshalb kein Board. Gezeigt werden geplante und aktive, die übrigen sind einen Klick weiter.
 - **Goals:** dieselben Karten wie Projekte, dazu der Stand in eigenen Worten. Keine Tabelle: Es sind wenige.
-- **Automations:** eine Tabelle: Titel, wann, was zuletzt herauskam, und ein Knopf „Starten“. Ist noch keine da, stehen dort fertige zum Übernehmen. Auf der Seite einer Automatisierung steht
+- **Automations:** eine Tabelle: Titel, wann, was zuletzt herauskam, und ein Knopf „Starten“. Fertige zum Übernehmen gibt es bewusst nicht: Jeder schreibt seine eigenen. Auf der Seite einer Automatisierung steht
   zuerst, was Claude zuletzt gesagt hat, dann die Anweisung, dann alles Frühere. Will Claude etwas wissen, legt es eine Aufgabe an, verbunden mit der Automatisierung, und macht weiter,
   sobald sie erledigt ist: So gibt es nur einen Ort für alles, was man zu tun hat. Vorschläge sind darin Häkchen, alle gesetzt: Die meisten stimmen, und wer einen nicht will, nimmt es weg. Jede Automatisierung kann für eine Art von Eintrag sein. Dann steht sie dort als Knopf unter dem Titel, mit ihrem eigenen Namen, und die Antwort am selben Ort: Feste Knöpfe wie „Nachbereiten“ nur am Meeting waren zu eng. Ausgelöst wird sie mit einem Klick, zu festen Zeiten, um Meetings herum, oder wenn man selbst etwas anlegt oder in einen Status bringt. Was Claude tut, löst nur dort etwas aus, wo jemand das eingeschaltet hat, und nie im Kreis. Die Verbindung „mit deinem Claude“ steht nirgends
   als Hinweis, solange sie funktioniert: nur wenn sie fehlt, dann deutlich.

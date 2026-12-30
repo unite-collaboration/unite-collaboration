@@ -1391,7 +1391,50 @@ export const german = {
   "Own VAT number": "Eigene UID",
   "From {host}, which sees it if you load this": "Von {host}. Dort sieht man, dass du es lädst",
   // Automations
-  "Waits for its turn": "Wartet, bis es dran ist",
+  "Before a meeting (1 hour)": "Vor einem Meeting (1 Stunde)",
+  "After a meeting (transcript complete)": "Nach einem Meeting (Transkript vollständig)",
+  paused: "pausiert",
+  "Days of the week": "Wochentage",
+  "Approval first": "Freigabe einholen",
+  "Independent of records": "Unabhängig von Einträgen",
+  "Only your own changes, no imports": "Nur eigene Änderungen, keine Importe",
+  "Claude first lists its changes in a task": "Claude listet Änderungen zuerst in einer Aufgabe",
+  "Adds a button to every record of this type": "Erscheint als Knopf bei jedem Eintrag dieses Typs",
+  "Instructions for Claude": "Anweisung für Claude",
+  Trigger: "Auslöser",
+  Manual: "Manuell",
+  manual: "manuell",
+  Schedule: "Zeitplan",
+  "1 hour before": "1 Stunde vorher",
+  "after transcript": "nach Transkript",
+  "Record created": "Eintrag erstellt",
+  created: "erstellt",
+  "Status changed": "Status geändert",
+  status: "Status",
+  "Record type": "Eintragstyp",
+  "New status": "Neuer Status",
+  "starts automatically": "startet automatisch",
+  "Include changes by Claude": "Änderungen durch Claude einbeziehen",
+  Repeat: "Wiederholung",
+  "Meeting type": "Meeting-Typ",
+  "Last run": "Letzter Lauf",
+  automatic: "automatisch",
+  "Previous runs": "Bisherige Läufe",
+  "Your automations only start once it is connected.":
+    "Deine Automatisierungen starten erst, wenn er verbunden ist.",
+  "Next run: {day}, {time}": "Nächster Lauf: {day}, {time}",
+  "is the owner": "ist Eigentümer:in",
+  Queued: "In der Warteschlange",
+  "Release to upload": "Loslassen zum Hochladen",
+  Failed: "Fehlgeschlagen",
+  "{name} added": "{name} hinzugefügt",
+  "{name} added. The automation is starting.": "{name} hinzugefügt. Die Automatisierung startet.",
+  "{n} file added.": "{n} Datei hinzugefügt.",
+  "{n} files added.": "{n} Dateien hinzugefügt.",
+  "{n} files added. The automation is starting.":
+    "{n} Dateien hinzugefügt. Die Automatisierung startet.",
+  "Instructions for Claude that run manually, on a schedule or on an event.":
+    "Anweisungen für Claude, die manuell, nach Zeitplan oder bei einem Ereignis laufen.",
   Automations: "Automatisierungen",
   Automation: "Automatisierung",
   Run: "Lauf",
@@ -1401,127 +1444,38 @@ export const german = {
   Running: "Läuft",
   Start: "Starten",
   "Time in Vienna": "Uhrzeit in Wien",
-  "by itself": "von selbst",
-  "Last time": "Zuletzt",
-  "Let Claude do it every time": "Lass das jedes Mal Claude machen",
-  "To begin with": "Für den Anfang",
-  "Let go to add it to unite": "Loslassen, um es zu unite zu geben",
   "Your Claude is not connected": "Dein Claude ist nicht verbunden",
-  "Until then, nothing of yours starts.": "Solange startet von dir nichts.",
   Instructions: "Anweisung",
-  "So far": "Bisher",
-  "Next: {day}, {time}": "Nächstes Mal: {day}, {time}",
-  "can change it": "kann sie ändern",
-  "{name} is here": "{name} ist da",
   "Let Claude sort it in": "Von Claude einordnen lassen",
   "Claude could not finish: {title}": "Claude ist nicht fertig geworden: {title}",
   "Claude is finished: {title}": "Claude ist fertig: {title}",
-  "{n} file is here.": "{n} Datei ist da.",
-  "{n} files are here.": "{n} Dateien sind da.",
   "Claude could not finish:": "Claude ist nicht fertig geworden:",
   Weekdays: "Werktags",
   "Every {day}": "Jeden {day}",
   "On the last day of a month": "Am letzten Tag des Monats",
   "Monthly on day {day}": "Monatlich am {day}.",
   "{days} at {time}": "{days} um {time}",
-  "Before a meeting": "Vor einem Meeting",
-  "After a meeting": "Nach einem Meeting",
-  "With a click": "Auf Klick",
-  "When somebody starts it": "Wenn jemand sie startet",
-  "At a fixed time": "Zu festen Zeiten",
-  "Did not work": "Hat nicht geklappt",
   Repeats: "Wiederholt sich",
-  "Every week": "Jede Woche",
-  Days: "Tage",
   Time: "Uhrzeit",
-  "Which meetings": "Welche Meetings",
-  All: "Alle",
-  "Asks first": "Fragt vorher",
-  "Starts by itself": "Startet von selbst",
   "Prepare meetings": "Meetings vorbereiten",
-  "An agenda from open tasks and the last meeting.":
-    "Eine Agenda aus offenen Aufgaben und dem letzten Meeting.",
-  "Read what the meeting is about, who takes part, and what came of the last one of its kind.":
-    "Lies, worum es im Meeting geht, wer dabei ist und was beim letzten dieser Art herausgekommen ist.",
   "Find open tasks, projects and opportunities that belong to it.":
     "Such offene Aufgaben, Projekte und Deals, die dazugehören.",
   "Write a short agenda into its preparation, and link everything you name.":
     "Schreib eine kurze Agenda in die Vorbereitung und verlinke alles, was du nennst.",
-  "If no meeting is given, take the next one.": "Ist kein Meeting angegeben, nimm das nächste.",
   "Debrief meetings": "Meetings nachbereiten",
-  "Decisions and tasks from the transcript, once you have agreed.":
-    "Entscheidungen und Aufgaben aus dem Transkript, sobald du zugestimmt hast.",
-  "Read the transcript and the notes.": "Lies das Transkript und die Notizen.",
   "Write down the decisions in the result, each with the time at which it was said.":
     "Schreib die Entscheidungen ins Ergebnis, jede mit der Stelle, an der sie gefallen ist.",
   "Make a task of everything somebody has promised, with who does it and until when.":
     "Mach aus allem, was jemand zugesagt hat, eine Aufgabe, mit wer und bis wann.",
-  "Link the meeting with the projects, companies and opportunities it was about.":
-    "Verknüpfe das Meeting mit den Projekten, Firmen und Deals, um die es ging.",
-  "If no meeting is given, take the last one.": "Ist kein Meeting angegeben, nimm das letzte.",
   "Sort in files": "Dateien einordnen",
-  "Begin what was accepted": "Angenommenes beginnen",
-  "A project with its first tasks, as soon as a proposal is accepted.":
-    "Ein Projekt mit den ersten Aufgaben, sobald ein Angebot angenommen ist.",
-  "Read the proposal with its line items, and what we have talked about with this customer.":
-    "Lies das Angebot mit seinen Positionen, und was wir mit diesem Kunden besprochen haben.",
-  "Make a project for it with the company, the contact and the dates, and link the proposal.":
-    "Leg dafür ein Projekt an, mit Firma, Kontakt und Terminen, und verknüpfe das Angebot.",
-  "Add the first tasks, with who does them and until when, as in similar projects.":
-    "Leg die ersten Aufgaben an, mit wer sie macht und bis wann, wie in ähnlichen Projekten.",
-  "Look first whether there is a project for it already.":
-    "Schau zuerst, ob es schon ein Projekt dafür gibt.",
-  "Drop a file into unite, and Claude finds out where it belongs.":
-    "Zieh eine Datei in unite, und Claude findet heraus, wohin sie gehört.",
   "Read the file and find out what it is.": "Lies die Datei und finde heraus, was sie ist.",
-  "Attach it to the company, contact, project or opportunity it belongs to.":
-    "Häng sie an die Firma, den Kontakt, das Projekt oder den Deal, zu dem sie gehört.",
-  "If it is a bill to us, record it as an expense with its amount, VAT, date and number, and attach the file.":
-    "Ist es eine Rechnung an uns, erfasse sie als Ausgabe mit Betrag, Umsatzsteuer, Datum und Nummer und häng die Datei an.",
-  "Look first whether it is there already.": "Schau zuerst, ob es sie schon gibt.",
   "Record incoming invoices": "Eingangsrechnungen erfassen",
-  "From your mailbox to the expenses, with the PDF.":
-    "Aus deinem Postfach zu den Ausgaben, samt PDF.",
-  "For this, connect Claude with your mailbox in Claude itself. unite never gives it any emails.":
-    "Verbinde dafür in Claude selbst dein Postfach. unite gibt Claude nie E-Mails.",
   "Look through my mailbox for invoices we have received since the last time.":
     "Such in meinem Postfach nach Rechnungen, die wir seit dem letzten Mal bekommen haben.",
-  "Record each one as an expense with its amount, VAT, date, number and company, and attach the PDF.":
-    "Erfasse jede als Ausgabe mit Betrag, Umsatzsteuer, Datum, Nummer und Firma und häng das PDF an.",
-  "Leave out what is there already: compare the number, the amount and the company.":
-    "Lass aus, was es schon gibt: Vergleiche Nummer, Betrag und Firma.",
-  "Leave the invoices we write ourselves alone.":
-    "Lass die Rechnungen, die wir selbst schreiben, in Ruhe.",
-  "Prepare the daily": "Daily vorbereiten",
-  "What was done, what is due and what is stuck, before everybody meets.":
-    "Was erledigt, fällig und blockiert ist, bevor ihr euch trefft.",
-  "Look at what was done since the last daily, what is due today and what is waiting.":
-    "Schau, was seit dem letzten Daily erledigt wurde, was heute fällig ist und was wartet.",
-  "Write it into the preparation of today's daily, for each person. If there is none yet, make it.":
-    "Schreib es in die Vorbereitung des heutigen Dailys, je Person. Gibt es noch keines, leg es an.",
-  "Say what is overdue and what nobody is taking care of.":
-    "Sag, was überfällig ist und worum sich niemand kümmert.",
   "Waits for you": "Wartet auf dich",
   "Claude has a task for you: {title}": "Claude hat eine Aufgabe für dich: {title}",
   "Only whoever Claude has asked can answer this.":
     "Das kann nur beantworten, wen Claude gefragt hat.",
   "Claude goes on as soon as this is done, with what is written here.":
     "Sobald das erledigt ist, macht Claude weiter, mit dem, was hier steht.",
-  "Claude first makes a task for you, with what it would do":
-    "Claude legt dir zuerst eine Aufgabe an, mit dem, was es tun würde",
-  "Write down once what is to be done. Claude does it with a click, at a fixed time, or as soon as something is new or done.":
-    "Schreib einmal auf, was zu tun ist. Claude macht es mit einem Klick, zu einer festen Zeit oder sobald etwas neu oder erledigt ist.",
-  "{name} is here. Claude takes care of it.": "{name} ist da. Claude kümmert sich darum.",
-  "{n} files are here. Claude takes care of them.":
-    "{n} Dateien sind da. Claude kümmert sich darum.",
-  "an hour before": "eine Stunde davor",
-  before: "davor",
-  afterwards: "danach",
-  "with a click": "mit einem Klick",
-  For: "Wofür",
-  "Which status": "Welcher Status",
-  "Nothing in particular": "Nichts Bestimmtes",
-  "When it is new": "Wenn etwas neu ist",
-  "When it reaches a status": "Wenn es einen Status erreicht",
-  "Also through Claude": "Auch durch Claude",
 } as const satisfies Record<string, string>;

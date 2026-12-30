@@ -1,13 +1,9 @@
 import { FileInputIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRunNotes, useSortIn, useStart } from "@/hooks/use-automations";
+import { useRunNotes, useSortIn } from "@/hooks/use-automations";
 import { onFilesInApp } from "@/lib/app";
-import { templates } from "@/lib/automation-templates";
 import { t } from "@/lib/i18n";
-import { CreateDialog } from "./create-record";
 import { toast } from "./ui/toast";
-
-const template = templates.find(({ data }) => data.recordType === "file");
 
 /**
  * Files for which nobody has said where they belong: dropped anywhere on the page, onto the icon of the app, or shared with
@@ -15,10 +11,7 @@ const template = templates.find(({ data }) => data.recordType === "file");
  */
 export function FileInbox() {
   const [isOver, setIsOver] = useState(false);
-  /** The file that is there already, while somebody makes an automation for it. */
-  const [offered, setOffered] = useState<string>();
-  const start = useStart();
-  const sortIn = useSortIn(setOffered);
+  const sortIn = useSortIn();
   useRunNotes();
 
   // Reading takes a while: what counts is what is there by then.
@@ -83,18 +76,9 @@ export function FileInbox() {
         >
           <span className="flex items-center gap-2 rounded-full bg-popover px-4 py-2 font-medium text-popover-foreground text-sm shadow-lg ring-1 ring-foreground/5">
             <FileInputIcon aria-hidden="true" className="size-4" />
-            {t("Let go to add it to unite")}
+            {t("Release to upload")}
           </span>
         </div>
-      )}
-      {offered && template && (
-        <CreateDialog
-          type="automation"
-          template={template}
-          open
-          onOpenChange={(open) => !open && setOffered(undefined)}
-          onCreated={(id) => void start(id, offered)}
-        />
       )}
     </>
   );

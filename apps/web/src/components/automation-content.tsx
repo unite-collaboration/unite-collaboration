@@ -27,7 +27,7 @@ export function ClaudeMissing() {
     <Alert>
       <PlugIcon />
       <AlertTitle>{t("Your Claude is not connected")}</AlertTitle>
-      <AlertDescription>{t("Until then, nothing of yours starts.")}</AlertDescription>
+      <AlertDescription>{t("Your automations only start once it is connected.")}</AlertDescription>
       <AlertAction>
         <LinkButton size="sm" href="/settings/claude">
           {t("Connect")}
@@ -72,7 +72,7 @@ export function AutomationContent({ automation, draft, onComment }: AutomationCo
         />
       </section>
       {others.length > 0 && (
-        <Section title={t("So far")}>
+        <Section title={t("Previous runs")}>
           <ul className="flex flex-col gap-2">
             {others.slice(0, isAll ? undefined : SHOWN).map((run) => (
               <li key={run.id}>
@@ -103,15 +103,17 @@ function When({ automation }: { automation: Automation }) {
   return (
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-sm">
       <span className="text-foreground">{describeOccasion(data)}</span>
-      {data.occasion === "schedule" && !data.startsItself && <span>{t("Paused")}</span>}
       {next && (
         <span>
-          {t("Next: {day}, {time}", { day: describeDay(dayOf(next), today), time: timeOf(next) })}
+          {t("Next run: {day}, {time}", {
+            day: describeDay(dayOf(next), today),
+            time: timeOf(next),
+          })}
         </span>
       )}
       {belongsToOther(actors, automation as LocalEntity) && (
         <span className="inline-flex items-center gap-1.5">
-          <PersonOf id={createdBy} /> {t("can change it")}
+          <PersonOf id={createdBy} /> {t("is the owner")}
         </span>
       )}
     </p>

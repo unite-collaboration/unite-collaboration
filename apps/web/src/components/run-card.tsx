@@ -133,7 +133,7 @@ function OpenRun({ run, isAtRecord }: RunCardProps) {
         )}
         {!own && <PersonOf id={run.createdBy} />}
         <Ago at={run.createdAt} />
-        {run.data.byItself && <span>{t("by itself")}</span>}
+        {run.data.byItself && <span>{t("automatic")}</span>}
         {about && !isAtRecord && <About entity={about} />}
         {own && ["waiting", "called"].includes(request.state) && <Cancel run={run} />}
       </header>

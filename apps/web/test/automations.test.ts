@@ -9,35 +9,36 @@ import {
   withSubject,
 } from "@unite/contracts";
 import { expect, it } from "vitest";
-import { canStartAlone, templates } from "../src/lib/automation-templates";
 import { fieldsOf } from "../src/lib/fields";
 import { nameOfOption } from "../src/lib/option-names";
-import { describeOccasion } from "../src/lib/schedule";
+import { canStartAlone, describeOccasion } from "../src/lib/schedule";
 
 type Automation = EntityDataByType["automation"];
 const automation = (more: Partial<Automation>) =>
   withSubject({ title: "", ...entityDefinitions.automation.defaults, ...more } as Automation);
 
-it("offers only what can really happen", () => {
-  for (const { data, lines } of templates) {
-    expect(automation(data)).toMatchObject(data);
-    expect(lines.length).toBeGreaterThan(2);
-  }
-});
-
 it("says when each one is for", () => {
-  const told = automationOccasions.map((occasion) => describeOccasion(automation({ occasion })));
-  expect(new Set(told).size).toBe(told.length);
-  expect(describeOccasion(automation({ occasion: "on_status", recordType: "proposal" }))).toBe(
-    "Proposal · Accepted",
+  const told = automationOccasions.map((occasion) =>
+    describeOccasion(automation({ occasion, startsItself: true })),
   );
+  expect(new Set(told).size).toBe(told.length);
   expect(
     describeOccasion(
-      automation({ occasion: "schedule", weekdays: [1, 2, 3, 4, 5], time: "08:30" }),
+      automation({ occasion: "on_status", recordType: "proposal", startsItself: true }),
+    ),
+  ).toBe("Proposal · status: Accepted");
+  expect(
+    describeOccasion(
+      automation({
+        occasion: "schedule",
+        weekdays: [1, 2, 3, 4, 5],
+        time: "08:30",
+        startsItself: true,
+      }),
     ),
   ).toBe("Weekdays at 08:30");
   expect(describeOccasion(automation({ occasion: "schedule", monthDay: 31, time: "18:00" }))).toBe(
-    "On the last day of a month at 18:00",
+    "On the last day of a month at 18:00 · paused",
   );
 });
 

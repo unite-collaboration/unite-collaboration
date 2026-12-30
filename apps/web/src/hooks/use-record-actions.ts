@@ -36,7 +36,6 @@ import {
 import { toast } from "@/components/ui/toast";
 import { useOwnAgent } from "@/lib/agent";
 import { canOpenWindows, isInApp } from "@/lib/app";
-import { canStartAlone } from "@/lib/automation-templates";
 import { belongsToOther, isMine } from "@/lib/automations";
 import { copyTasks } from "@/lib/copy-tasks";
 import { describeDay, type Field, fieldOf, nameOfOption } from "@/lib/fields";
@@ -45,6 +44,7 @@ import { language, t } from "@/lib/i18n";
 import { hrefOf, nameWithin, newNameOf, sectionOf, titleOf } from "@/lib/links";
 import { typeIcons } from "@/lib/navigation";
 import { isPageOf, navigate, openBeside } from "@/lib/route";
+import { canStartAlone } from "@/lib/schedule";
 import { rememberedActor } from "@/lib/session";
 import { useStart } from "./use-automations";
 import { useChange } from "./use-change";

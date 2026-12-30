@@ -50,7 +50,7 @@ export const runLooks: Record<RunState, { name: string; tone: Tone; icon: Lucide
   running: { name: t("Running"), tone: "blue", icon: LoaderCircleIcon },
   asks: { name: t("Waits for you"), tone: "amber", icon: CircleHelpIcon },
   done: { name: t("Finished"), tone: "green", icon: CircleCheckIcon },
-  failed: { name: t("Did not work"), tone: "red", icon: TriangleAlertIcon },
+  failed: { name: t("Failed"), tone: "red", icon: TriangleAlertIcon },
 };
 
 export const byNewest = (a: LocalEntity, b: LocalEntity) => b.createdAt.localeCompare(a.createdAt);
