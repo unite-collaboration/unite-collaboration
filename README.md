@@ -65,7 +65,7 @@ unite is also an answer to a question: how far do you get if you ask before you 
    them alone. The input comes from them, and they tested the whole development.
 3. **Claude wrote all of it.** The entire code, the apps, the docs and the website.
 
-After two rounds with them, repeating tasks, saved lists and emails next to a contact were built, and milestones were not. They also read the website, and
+After two rounds with them, repeating tasks and saved lists were built, and milestones were not. They also read the website, and
 said that it hid what does not work yet, so now that is at its top. Synthetic personas do not replace talking to real people. They make it easy to ask
 before something is built.
 
@@ -122,16 +122,16 @@ One press on a widget, the lock screen or the action button starts it. On a Mac,
 
 ## Everything in it
 
-| Area             | What it does                                                                                          |
-| ---------------- | ----------------------------------------------------------------------------------------------------- |
-| ✅ **Work**      | Tasks with subtasks, dates and rhythms, projects, goals, ideas and feedback                           |
-| 📝 **Knowledge** | Documents inside documents, files, comments, mentions, a history of every version                     |
-| 🎙️ **Meetings**  | Preparation, notes, result and transcript, with voices that are recognised by name                    |
-| 🤝 **Customers** | Companies, contacts, a pipeline, proposals with versions and PDF, emails and appointments from Google |
-| 💶 **Finance**   | Invoices with the electronic one inside (EN 16931), income, expenses and an outlook                   |
-| 💬 **Together**  | Private conversations, an inbox, and live presence down to the single field                           |
-| 🤖 **Agents**    | `@claude` with your own plan, an MCP server for all others, and importing from other tools            |
-| 📱 **Apps**      | iPhone, iPad and Mac: Dynamic Island, widgets, Siri, notifications, dictation                         |
+| Area             | What it does                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------ |
+| ✅ **Work**      | Tasks with subtasks, dates and rhythms, projects, goals, ideas and feedback                |
+| 📝 **Knowledge** | Documents inside documents, files, comments, mentions, a history of every version          |
+| 🎙️ **Meetings**  | Preparation, notes, result and transcript, with voices that are recognised by name         |
+| 🤝 **Customers** | Companies, contacts, a pipeline, proposals with versions and PDF                           |
+| 💶 **Finance**   | Invoices with the electronic one inside (EN 16931), income, expenses and an outlook        |
+| 💬 **Together**  | Private conversations, an inbox, and live presence down to the single field                |
+| 🤖 **Agents**    | `@claude` with your own plan, an MCP server for all others, and importing from other tools |
+| 📱 **Apps**      | iPhone, iPad and Mac: Dynamic Island, widgets, Siri, notifications, dictation              |
 
 ## How it compares
 

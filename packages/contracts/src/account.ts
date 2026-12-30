@@ -15,10 +15,6 @@ export const personNameSchema = z
   .min(1)
   .max(100);
 
-/** What a person can let unite do with their Google account. They can leave out any of it. */
-export const googlePermissions = ["read_mail", "read_calendars", "write_events"] as const;
-export type GooglePermission = (typeof googlePermissions)[number];
-
 /** What unite can be read in. */
 export const languages = ["en", "de"] as const;
 export type Language = (typeof languages)[number];
@@ -29,12 +25,10 @@ export type Photo = z.infer<typeof photoSchema>;
 
 export interface Account {
   email: string;
-  /** What Google may be asked for. Null until they have signed in with Google for the first time. */
-  permissions: GooglePermission[] | null;
+  /** Whether they have signed in with Google yet. */
+  hasGoogle: boolean;
   /** Whether an email follows when something in the inbox stays unopened. */
   emailAlerts: boolean;
-  /** Whether the others see their emails and appointments with customers. Only once they say so themselves. */
-  sharesCorrespondence: boolean;
   /** For emails and push messages. Follows what they chose in the app. */
   language: Language;
   /** Whether they chose their picture themselves. Otherwise it is the one from Google. */
@@ -51,7 +45,6 @@ export interface Joining {
 
 export const accountSettingsSchema = z.strictObject({
   emailAlerts: z.boolean().optional(),
-  sharesCorrespondence: z.boolean().optional(),
   language: z.enum(languages).optional(),
 });
 export type AccountSettings = z.infer<typeof accountSettingsSchema>;

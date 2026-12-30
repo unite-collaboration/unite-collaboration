@@ -633,32 +633,13 @@ export const german = {
     "Schalte in Brave unter brave://settings/privacy „Google-Dienste für Push-Nachrichten verwenden“ ein, starte den Browser neu und schalte das hier einmal aus und wieder ein.",
 
   // Google
-  "Allow the rest": "Den Rest erlauben",
   Allowed: "Erlaubt",
-  "Not allowed": "Nicht erlaubt",
   "Connect Google": "Google verbinden",
-  "Create events, with Google Meet": "Termine anlegen, mit Google Meet",
-  "Read your calendars": "Deine Kalender lesen",
-  "Read your emails": "Deine E-Mails lesen",
-  "Take back at Google": "Bei Google widerrufen",
   "Your Google account": "Dein Google-Konto",
   "From now on, everybody signs in with Google. Connect your account while you are still signed in here.":
     "Ab jetzt melden sich alle mit Google an. Verbinde dein Konto, solange du hier noch angemeldet bist.",
-  "Connected as {email}. Emails and appointments with customers appear on their page. They stay at Google, nothing is stored here.":
-    "Verbunden als {email}. E-Mails und Termine mit Kunden erscheinen auf deren Seite. Sie bleiben bei Google, hier wird nichts gespeichert.",
-  "Share emails and appointments with customers": "E-Mails und Termine mit Kunden teilen",
-  "Everybody here then sees subject, first lines and time at the contact or company. Never what is marked as private.":
-    "Alle hier sehen dann Betreff, Anfang und Zeit beim Kontakt oder bei der Firma. Als privat Markiertes nie.",
-  "Emails and appointments": "E-Mails und Termine",
-  "Yours are shared": "Deine sind geteilt",
-  "Only you see yours": "Deine siehst nur du",
-  "Next appointments": "Nächste Termine",
-  "Past appointments": "Vergangene Termine",
-  "Google did not answer for everybody, so something may be missing.":
-    "Google hat nicht für alle geantwortet. Es kann also etwas fehlen.",
-  "Without a subject": "Ohne Betreff",
-  "Without a title": "Ohne Titel",
-  Emails: "E-Mails",
+  "Connected as {email}. unite uses it only to sign you in.":
+    "Verbunden als {email}. unite nutzt es nur zum Anmelden.",
 
   // Claude
   "Everything works": "Alles funktioniert",
@@ -762,8 +743,6 @@ export const german = {
 
   // Signing in and out
   "Almost there": "Fast geschafft",
-  "Google also asks whether unite may read your emails and calendars and create events. That is up to you.":
-    "Google fragt auch, ob unite deine E-Mails und Kalender lesen und Termine anlegen darf. Das entscheidest du.",
   "Sign in to unite": "Bei unite anmelden",
   "Sign in with Google": "Mit Google anmelden",
   "Sign out": "Abmelden",
@@ -1156,8 +1135,8 @@ export const german = {
   "Delete your account for good?": "Dein Konto endgültig löschen?",
   "Nobody can bring it back. If you sign in again later, you start as somebody new.":
     "Niemand kann es zurückholen. Wenn du dich später wieder anmeldest, fängst du neu an.",
-  "Deletes your address, your picture, what you allowed at Google and the access of all your devices and of your Claude. What you wrote belongs to the workspace and stays there, with your name.":
-    "Löscht deine Adresse, dein Bild, was du bei Google erlaubt hast und den Zugang aller deiner Geräte und deines Claude. Was du geschrieben hast, gehört zum Workspace und bleibt dort, mit deinem Namen.",
+  "Deletes your address, your picture and the access of all your devices and of your Claude. What you wrote belongs to the workspace and stays there, with your name.":
+    "Löscht deine Adresse, dein Bild und den Zugang aller deiner Geräte und deines Claude. Was du geschrieben hast, gehört zum Workspace und bleibt dort, mit deinem Namen.",
   "Open in new window": "In neuem Fenster öffnen",
   "Open in new tab": "In neuem Tab öffnen",
   // Finance: invoices, other income, expenses and how they compare

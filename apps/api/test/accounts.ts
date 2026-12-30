@@ -46,17 +46,13 @@ export class Browser {
   }
 
   /** From a click to the page where somebody ends up. */
-  async signIn(user: GoogleUser, { allow = false, app = false, without = [] as string[] } = {}) {
+  async signIn(user: GoogleUser, { allow = false, app = false } = {}) {
     const asked = new URLSearchParams({
       ...(allow && { allow: "true" }),
       ...(app && { app: "true" }),
     });
-    let address = await this.follow(`session/google?${asked}`);
-    for (let round = 0; address.startsWith("https://accounts.google.com/"); round++) {
-      if (round > 1) throw new Error("Goes round in circles");
-      const back = google.agree(address, user, without);
-      address = await this.follow(app ? await handedOver(back) : back);
-    }
+    const back = google.agree(await this.follow(`session/google?${asked}`), user);
+    const address = await this.follow(app ? await handedOver(back) : back);
     return address.replace("https://unite.example.org/", "");
   }
 

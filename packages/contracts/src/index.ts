@@ -3,7 +3,6 @@ export * from "./agent.js";
 export * from "./automations.js";
 export * from "./changes.js";
 export * from "./closing.js";
-export * from "./correspondence.js";
 export * from "./entities.js";
 export * from "./evolution.js";
 export * from "./invoicing.js";

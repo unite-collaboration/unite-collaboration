@@ -12,7 +12,8 @@ interface SettingsCardProps {
   title: string;
   description?: string | undefined;
   action?: ReactNode;
-  children: ReactNode;
+  /** Left out if the description says it all. */
+  children?: ReactNode;
 }
 
 /** One topic of the settings. */
@@ -25,6 +26,6 @@ export const SettingsCard = ({ title, description, action, children }: SettingsC
       {description && <CardDescription>{description}</CardDescription>}
       {action && <CardAction>{action}</CardAction>}
     </CardHeader>
-    <CardContent className="flex flex-col items-start gap-6">{children}</CardContent>
+    {children && <CardContent className="flex flex-col items-start gap-6">{children}</CardContent>}
   </Card>
 );

@@ -25,11 +25,10 @@ On the server, you can do the rest:
 | `enable "Anna"`                    | Lets Anna in again                                                   |
 
 **When somebody leaves,** use `disable`, or [take them out of `MEMBERS`](/docs/self-hosting/google/#decide-who-can-join) and start unite again. `disable`
-works right away, also for one person of a whole domain. It signs them out everywhere, removes the copies from their devices and gives back
-what they allowed at Google. To close or suspend their Google account is not enough: they could not sign in again, but
+works right away, also for one person of a whole domain. It signs them out everywhere and removes the copies from their devices. To close or suspend their Google account is not enough: they could not sign in again, but
 would stay signed in where they are.
 
-**Anybody can delete their own account** under _Settings_, _Account_. That removes their address, their picture, what they allowed at Google and all access,
+**Anybody can delete their own account** under _Settings_, _Account_. That removes their address, their picture and all access,
 also that of their Claude. What they made stays, with their name. Nobody can bring the account back: whoever signs in again
 starts as somebody new, as long as they are in `MEMBERS`.
 

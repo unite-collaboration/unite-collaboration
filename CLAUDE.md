@@ -61,10 +61,9 @@ marked open there is not decided.
 - People sign in only with Google. Who can join is decided only in `accounts/members.ts` from `MEMBERS`: a company
   counts by what Google says it belongs to, never by the address alone. Whoever it does not name any more is signed out when the server starts (`endFormerMembers`), unless that would be everybody. A person is their Google id, not their address.
   Everything about accounts is in `apps/api/src/accounts`, takes `lockAccounts` first, and needs a test (`accounts`,
-  `sign-in`), with `test/google.ts` in place of Google. Refresh tokens never leave the server.
+  `sign-in`), with `test/google.ts` in place of Google. Google says who somebody is and nothing more: never ask it for another scope, and keep no access.
   Links are built from `PUBLIC_URL`, never from a request.
-- Emails and appointments with customers are read at Google when somebody looks, only in `apps/api/src/correspondence`, and never stored, logged or given to
-  agents. Everybody sees their own, others only if `sharesCorrespondence` is on, and nobody what is between members. A change there needs a test in `correspondence`.
+- unite reads no emails and no calendars. What somebody wants done with them is an automation for their own Claude, which has connectors of its own.
 - Claude comes in through OAuth, only if somebody who is signed in agrees (`agents/grants.service.ts`), and what it gets
   opens only routes with `@ForAgents()`. Which programs may ask is decided only in `agents/clients.ts`. Every change
   needs a test in `grants`.

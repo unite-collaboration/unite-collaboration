@@ -2,13 +2,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:
 import { eq, isNotNull } from "drizzle-orm";
 import { lockAccounts } from "./accounts/accounts.service.js";
 import type { Database, Transaction } from "./database/database.js";
-import {
-  account,
-  agentConnection,
-  pushDevice,
-  pushIdentity,
-  sharedVoice,
-} from "./database/schema.js";
+import { agentConnection, pushDevice, pushIdentity, sharedVoice } from "./database/schema.js";
 
 /** So that a value from before there was a key can be told from an encrypted one. */
 const PREFIX = "enc1:";
@@ -34,7 +28,6 @@ export function encryptionKeys(setting = process.env.ENCRYPTION_KEY): Buffer[] {
 
 /** What a secret is for is part of it: moved to somebody else in the database, it opens nothing. */
 export const secretOf = {
-  google: (actorId: string) => `google:${actorId}`,
   webhook: (agentId: string) => `webhook:${agentId}`,
   push: () => "push",
   voice: (id: string) => `voice:${id}`,
@@ -83,7 +76,6 @@ function open(stored: string, about: string, keys: Buffer[]) {
 
 /** Every secret in the database that has to be sent somewhere, so that a hash is not enough, and the voices of people. */
 async function everySecret(tx: Transaction) {
-  const accounts = await tx.select().from(account).where(isNotNull(account.refreshToken));
   const webhooks = await tx
     .select()
     .from(agentConnection)
@@ -91,17 +83,6 @@ async function everySecret(tx: Transaction) {
   const identities = await tx.select().from(pushIdentity);
   const voices = await tx.select().from(sharedVoice);
   return [
-    ...accounts.map(({ actorId, refreshToken }) => ({
-      stored: refreshToken as string,
-      about: secretOf.google(actorId),
-      save: (value: string) =>
-        tx.update(account).set({ refreshToken: value }).where(eq(account.actorId, actorId)),
-      forget: () =>
-        tx
-          .update(account)
-          .set({ refreshToken: null, permissions: [] })
-          .where(eq(account.actorId, actorId)),
-    })),
     ...webhooks.map(({ agentId, webhookToken }) => ({
       stored: webhookToken as string,
       about: secretOf.webhook(agentId),

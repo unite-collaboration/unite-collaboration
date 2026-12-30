@@ -92,7 +92,7 @@ describe("pictures of people", () => {
 });
 
 describe("signing in with Google", () => {
-  it("asks for what unite needs, and keeps the secrets of the way there in the browser", async () => {
+  it("asks only who somebody is, and keeps the secrets of the way there in the browser", async () => {
     const browser = new Browser();
     const address = new URL(await browser.follow("session/google"));
     expect(address.origin + address.pathname).toBe("https://accounts.google.com/o/oauth2/v2/auth");
@@ -101,17 +101,12 @@ describe("signing in with Google", () => {
       client_id: process.env.GOOGLE_CLIENT_ID,
       redirect_uri: "https://unite.example.org/api/session/google/callback",
       response_type: "code",
-      access_type: "offline",
       code_challenge_method: "S256",
     });
-    expect(asked.scope?.split(" ").sort()).toEqual([
-      "email",
-      "https://www.googleapis.com/auth/calendar.events",
-      "https://www.googleapis.com/auth/calendar.readonly",
-      "https://www.googleapis.com/auth/gmail.readonly",
-      "openid",
-      "profile",
-    ]);
+    // Nothing about emails or calendars, also not what somebody has allowed before.
+    expect(asked.scope).toBe("openid email profile");
+    expect(asked.access_type).toBeUndefined();
+    expect(asked.include_granted_scopes).toBeUndefined();
     // Several can join, so Google must not narrow it down.
     expect(asked.hd).toBeUndefined();
     expect(browser.setCookies[0]).toMatch(
@@ -140,21 +135,14 @@ describe("signing in with Google", () => {
     expect(account.body).toEqual({
       account: {
         email: user.email,
-        permissions: ["read_mail", "read_calendars", "write_events"],
+        hasGoogle: true,
         emailAlerts: true,
-        sharesCorrespondence: false,
         language: "en",
         hasOwnPhoto: false,
         hasGooglePhoto: false,
       },
     });
-    const { rows } = await query("select refresh_token from account where email = $1", [
-      user.email,
-    ]);
     const pulled = await browser.call("GET", "sync/pull?cursor=0");
-    for (const { body } of [account, pulled]) {
-      expect(JSON.stringify(body)).not.toContain(rows[0].refresh_token);
-    }
     expect(JSON.stringify(pulled.body)).not.toContain(user.email);
     const all = await Promise.all(
       ["actor", "account", "session"].map((name) => query(`select * from ${name}`)),
@@ -201,9 +189,8 @@ describe("signing in with Google", () => {
     expect(await app.follow(answer)).toBe("https://unite.example.org/sign-in/expired");
   });
 
-  it("asks again from an app if Google gives no lasting access, and lets people change what they allow", async () => {
+  it("asks again from an app, and takes nobody else", async () => {
     const user = newUser();
-    google.remember(user);
     const app = new Browser();
     expect(await app.signIn(user, { app: true })).toBe("signed-in");
     expect(await app.signIn(user, { app: true, allow: true })).toBe("signed-in");
@@ -393,7 +380,7 @@ describe("the stand-in for Google in development", () => {
     vi.stubEnv("GOOGLE_STAND_IN", server.url);
     try {
       const service = new GoogleService();
-      const { url, question } = service.ask({ insisted: false });
+      const { url, question } = service.ask({});
       expect(await (await fetch(url)).text()).toContain("mira@example.org");
       const choose = (email: string) =>
         fetch(
@@ -412,8 +399,6 @@ describe("the stand-in for Google in development", () => {
         name: "Mira",
         company: "example.org",
       });
-      expect(person.permissions).toHaveLength(3);
-      expect(person.refreshToken).toBeTruthy();
       await expect(
         service.exchange(code, { ...question, verifier: "x".repeat(43) }),
       ).rejects.toThrow("expired");

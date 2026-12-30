@@ -27,7 +27,6 @@ import {
   ListChecksIcon,
   ListTodoIcon,
   LockKeyholeIcon,
-  MailIcon,
   MapPinIcon,
   MessageCircleIcon,
   MessageSquareQuoteIcon,
@@ -50,6 +49,7 @@ import {
   UsersIcon,
   WalletIcon,
   WifiOffIcon,
+  WorkflowIcon,
 } from "lucide-react";
 import type { Tone } from "./features";
 
@@ -109,7 +109,7 @@ const small: Record<Tone, Small[]> = {
     ["Income", WalletIcon],
     ["Outlook", TrendingUpIcon],
     ["Offline", WifiOffIcon],
-    ["Emails", MailIcon],
+    ["Automations", WorkflowIcon],
     ["Import", DownloadIcon],
     ["MCP", PlugIcon],
     ["Your server", ServerIcon],

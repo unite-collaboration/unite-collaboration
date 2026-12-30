@@ -5,15 +5,12 @@ import { WebSocket } from "ws";
 import { AccountsService } from "../src/accounts/accounts.service.js";
 import { members } from "../src/accounts/members.js";
 import { ActorsService } from "../src/actors/actors.service.js";
-import { Browser, cli, google, join, newUser, query, signIn, workspace } from "./accounts.js";
+import { Browser, cli, join, newUser, query, signIn, workspace } from "./accounts.js";
 
 const accountOf = async (browser: Browser) =>
   (await browser.call("GET", "account")).body.account as Account | null;
 const countPeople = async () =>
   (await query("select count(*)::int as n from actor where kind = 'human'")).rows[0].n as number;
-const refreshTokenOf = async (id: string) =>
-  (await query("select refresh_token from account where actor_id = $1", [id])).rows[0]
-    ?.refresh_token as string | null;
 
 describe("joining", () => {
   it("is open to everybody in a company, and to single people", async () => {
@@ -153,11 +150,11 @@ describe("who somebody is", () => {
       }
       const browser = new Browser();
       browser.cookies.set("unite_session", old.token);
-      expect((await accountOf(browser))?.permissions ?? null).toBeNull();
+      expect((await accountOf(browser))?.hasGoogle ?? false).toBe(false);
       const user = newUser();
       expect(await browser.signIn(user, { allow: true })).toBe("signed-in");
       expect((await browser.call("GET", "session")).body.id).toBe(old.actor.id);
-      expect(await accountOf(browser)).toMatchObject({ email: user.email });
+      expect(await accountOf(browser)).toMatchObject({ email: user.email, hasGoogle: true });
       // The access from before is replaced.
       const before = new Browser();
       before.cookies.set("unite_session", old.token);
@@ -166,26 +163,10 @@ describe("who somebody is", () => {
   });
 });
 
-describe("what somebody allows", () => {
-  it("is up to them, and can be changed later", async () => {
-    const user = newUser();
-    const browser = new Browser();
-    expect(await browser.signIn(user, { without: ["gmail.readonly", "calendar.events"] })).toBe(
-      "signed-in",
-    );
-    expect((await accountOf(browser))?.permissions).toEqual(["read_calendars"]);
-    expect(await browser.signIn(user, { allow: true })).toBe("signed-in");
-    expect((await accountOf(browser))?.permissions).toEqual([
-      "read_mail",
-      "read_calendars",
-      "write_events",
-    ]);
-  });
-
+describe("connecting an account", () => {
   it("asks for the same person again, and takes nobody else", async () => {
     const { browser, id, email } = await join();
     const address = new URL(await browser.follow("session/google?allow=true"));
-    expect(address.searchParams.get("prompt")).toBe("consent");
     expect(address.searchParams.get("login_hint")).toBe(email);
     const before = await countPeople();
     const other = await join();
@@ -195,44 +176,20 @@ describe("what somebody allows", () => {
     expect(await countPeople()).toBe(before + 1);
     expect((await browser.call("GET", "session")).body.id).toBe(id);
   });
-
-  it("stays when somebody signs in again, although Google does not repeat it", async () => {
-    const { user, id } = await join();
-    const token = await refreshTokenOf(id);
-    expect(token).toBeTruthy();
-    const { browser } = await signIn(user);
-    expect(await refreshTokenOf(id)).toBe(token);
-    expect((await accountOf(browser))?.permissions).toHaveLength(3);
-  });
-
-  it("is asked for once more if Google gives no lasting access at first", async () => {
-    const user = newUser();
-    google.remember(user);
-    const { page, browser } = await signIn(user);
-    expect(page).toBe("signed-in");
-    expect((await accountOf(browser))?.permissions).toHaveLength(3);
-    expect((await browser.call("GET", "account/sessions")).body).toHaveLength(1);
-  });
 });
 
 describe("on the server", () => {
-  it("takes access away, also at Google, and gives it back", async () => {
+  it("takes access away, and gives it back", async () => {
     const { user, id, browser } = await join();
     const agent = await workspace.app.get(ActorsService).createAgent("Claude", id);
-    const token = await refreshTokenOf(id);
     await cli("disable", id);
     expect((await browser.call("GET", "session")).body.accessEnded).toBe(true);
-    expect(google.revoked).toContain(token);
-    expect(await refreshTokenOf(id)).toBeNull();
     const own = { authorization: `Bearer ${agent.token}` };
     expect((await new Browser().call("GET", "session", undefined, own)).status).toBe(401);
     expect((await signIn(user)).page).toBe("sign-in/disabled");
-    expect(await refreshTokenOf(id)).toBeNull();
     await cli("enable", id);
     expect(await browser.check()).toBe(401);
-    const { page, browser: again } = await signIn(user);
-    expect(page).toBe("signed-in");
-    expect((await accountOf(again))?.permissions).toHaveLength(3);
+    expect((await signIn(user)).page).toBe("signed-in");
   });
 
   it("lets people delete their own account, and keeps what they made", async () => {
@@ -240,7 +197,6 @@ describe("on the server", () => {
     const { browser: other } = await signIn(user);
     const { browser: colleague, id: colleagueId } = await join();
     const agent = await workspace.app.get(ActorsService).createAgent("Claude", id);
-    const token = await refreshTokenOf(id);
     const taskId = randomUUID();
     const task = { op: "create", type: "task", entityId: taskId, data: { title: "Stays" } };
     await browser.call("POST", "sync/push", { mutations: [{ id: randomUUID(), ...task }] });
@@ -251,7 +207,6 @@ describe("on the server", () => {
     }
     const own = { authorization: `Bearer ${agent.token}` };
     expect((await new Browser().call("GET", "session", undefined, own)).status).toBe(401);
-    expect(google.revoked).toContain(token);
     for (const table of ["account", "actor_photo", "agent_code"]) {
       const column = table === "agent_code" ? "owner_id" : "actor_id";
       const { rowCount } = await query(`select from ${table} where ${column} = $1`, [id]);
@@ -269,14 +224,6 @@ describe("on the server", () => {
     const { page, browser: again } = await signIn(user);
     expect(page).toBe("signed-in");
     expect((await again.call("GET", "session")).body.id).not.toBe(id);
-  });
-
-  it("takes access away even if Google cannot be reached", async () => {
-    const { id, browser } = await join();
-    google.fail(true);
-    expect((await cli("disable", id)).failed).toBe(false);
-    expect(await browser.check()).toBe(401);
-    expect(await refreshTokenOf(id)).toBeNull();
   });
 
   it("moves a person to another Google account", async () => {
@@ -311,7 +258,6 @@ describe("on the server", () => {
     await cli("disable", byHandId);
     const agent = await workspace.app.get(ActorsService).createAgent("Claude", otherId);
     const own = { authorization: `Bearer ${agent.token}` };
-    const token = await refreshTokenOf(id);
     // From before unite kept it.
     await query("update account set company = null where actor_id = $1", [otherId]);
 
@@ -330,7 +276,6 @@ describe("on the server", () => {
       await accounts.endFormerMembers();
       expect(await colleague.check()).toBe(200);
       expect((await browser.call("GET", "session")).body.accessEnded).toBe(true);
-      expect(google.revoked).toContain(token);
       expect((await signIn(user)).page).toBe("sign-in/not-a-member");
       // They only have to sign in again, so their device keeps what it has.
       expect(await other.check()).toBe(401);
@@ -391,7 +336,6 @@ describe("who may do what", () => {
   const routes = [
     ["GET", "account"],
     ["PATCH", "account", { emailAlerts: false }],
-    ["GET", `correspondence/${randomUUID()}`],
     ["GET", "account/sessions"],
     ["DELETE", "account/sessions"],
     ["DELETE", `account/sessions/${randomUUID()}`],

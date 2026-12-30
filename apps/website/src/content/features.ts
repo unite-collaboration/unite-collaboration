@@ -202,7 +202,7 @@ export const features: Feature[] = [
       },
       {
         title: "All about one customer",
-        text: "Projects, deals, meetings, open invoices and what they said, on one page. If you allow it, your emails and appointments with them as well, read live and never stored.",
+        text: "Projects, deals, meetings, open invoices and what they said, on one page.",
         sight: { shot: "mac-company", alt: "A company with its projects, deals and invoices" },
         isWide: true,
       },
@@ -221,7 +221,7 @@ export const features: Feature[] = [
     ],
     limits: [
       "No newsletters, no email sequences and no forms for your website.",
-      "Emails and appointments only from Google.",
+      "unite does not read your emails or your calendar. Your Claude can, if you connect them to it.",
     ],
     docs: "using/contacts/",
   },

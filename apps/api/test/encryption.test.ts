@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import type { Database } from "../src/database/database.js";
 import { DATABASE } from "../src/database/database.module.js";
@@ -30,16 +29,16 @@ const useKey = (key: string) => vi.stubEnv("ENCRYPTION_KEY", key);
 
 it("opens only with its key, and only for what it is for", () => {
   useKey(FIRST);
-  const stored = encrypt("secret", secretOf.google("anna"));
+  const stored = encrypt("secret", secretOf.webhook("anna"));
   expect(stored).not.toContain("secret");
-  expect(encrypt("secret", secretOf.google("anna"))).not.toBe(stored);
-  expect(decrypt(stored, secretOf.google("anna"))).toBe("secret");
-  expect(() => decrypt(stored, secretOf.google("ben"))).toThrow("ENCRYPTION_KEY");
-  expect(() => decrypt(`${stored.slice(0, -2)}AA`, secretOf.google("anna"))).toThrow();
+  expect(encrypt("secret", secretOf.webhook("anna"))).not.toBe(stored);
+  expect(decrypt(stored, secretOf.webhook("anna"))).toBe("secret");
+  expect(() => decrypt(stored, secretOf.webhook("ben"))).toThrow("ENCRYPTION_KEY");
+  expect(() => decrypt(`${stored.slice(0, -2)}AA`, secretOf.webhook("anna"))).toThrow();
   useKey(SECOND);
-  expect(() => decrypt(stored, secretOf.google("anna"))).toThrow("ENCRYPTION_KEY");
+  expect(() => decrypt(stored, secretOf.webhook("anna"))).toThrow("ENCRYPTION_KEY");
   useKey(`${SECOND}, ${FIRST}`);
-  expect(decrypt(stored, secretOf.google("anna"))).toBe("secret");
+  expect(decrypt(stored, secretOf.webhook("anna"))).toBe("secret");
   useKey("");
   expect(encrypt("secret", "push")).toBe("secret");
   expect(() => encryptionKeys("too short")).toThrow("openssl");
@@ -56,21 +55,16 @@ it("encrypts what is there, changes the key, and says what to do without it", as
   const connected = await manage("PUT", "agent", { webhookUrl, webhookToken: "token-of-webhook" });
   expect(connected.status).toBe(200);
   await workspace.sql.query(
-    "insert into account (actor_id, email, google_id, refresh_token) values ($1, $2, $3, $4)",
-    [anna.actor.id, "anna@example.org", randomUUID(), "token-of-google"],
-  );
-  await workspace.sql.query(
     "insert into push_identity values ('public', 'private-of-push') on conflict do nothing",
   );
   const stored = async () =>
     JSON.stringify([
-      (await workspace.sql.query("select refresh_token from account")).rows,
       (await workspace.sql.query("select webhook_token from agent_connection")).rows,
       (await workspace.sql.query("select private_key from push_identity")).rows,
     ]);
 
   await encryptSecrets(db);
-  expect(await stored()).toContain("token-of-google");
+  expect(await stored()).toContain("token-of-webhook");
   useKey(FIRST);
   await encryptSecrets(db);
   const encrypted = await stored();
@@ -96,7 +90,7 @@ it("encrypts what is there, changes the key, and says what to do without it", as
     useKey(wrong);
     await expect(encryptSecrets(db)).rejects.toThrow("forget-secrets");
   }
-  expect(await forgetUnreadableSecrets(db)).toBe(3);
+  expect(await forgetUnreadableSecrets(db)).toBe(2);
   await encryptSecrets(db);
   expect(await stored()).not.toContain("enc1:");
 });

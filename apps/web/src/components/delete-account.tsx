@@ -26,7 +26,7 @@ export function DeleteAccount() {
     <SettingsCard
       title={t("Delete account")}
       description={t(
-        "Deletes your address, your picture, what you allowed at Google and the access of all your devices and of your Claude. What you wrote belongs to the workspace and stays there, with your name.",
+        "Deletes your address, your picture and the access of all your devices and of your Claude. What you wrote belongs to the workspace and stays there, with your name.",
       )}
     >
       <AlertDialog>
