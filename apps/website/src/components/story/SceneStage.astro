@@ -1,0 +1,220 @@
+---
+/** The pictures of a scene, in a room of 1280 by 820 points through which `flight.ts` moves. */
+import type { Scene, Who } from "../../content/story";
+import Face from "../Face.astro";
+import LockScreen from "../native/LockScreen.astro";
+import Phone from "../Phone.astro";
+import Shot from "../Shot.astro";
+
+interface Props {
+  scene: Scene;
+}
+const { scene } = Astro.props;
+const { things, stops, words, cards = [], alt } = scene;
+
+const place = (x: number, y: number, w: number, h?: number) =>
+  `left:${(x / 1280) * 100}%;top:${(y / 820) * 100}%;width:${(w / 1280) * 100}%;${h ? `height:${(h / 820) * 100}%` : ""}`;
+/** Only this part of a picture, in a box of its size. */
+const cut = (x: number, y: number, w: number, h: number) =>
+  `width:${(1280 / w) * 100}%;left:${(-x / w) * 100}%;top:${(-y / h) * 100}%`;
+const first = things[0]?.shots?.[0]?.name ?? "";
+/** Where somebody is if nothing moves. */
+const rest = (who: Who) => stops[who].findLast(({ along }) => along === undefined);
+---
+
+<div class="stage wash" data-stage role="img" aria-label={alt}>
+  <div class="room" data-room>
+    {
+      things.map(({ is, shots = [], x, y, w, at }) => (
+        <div class:list={["thing", is]} style={place(x, y, w)} data-from={at}>
+          {is === "lock" ? (
+            <LockScreen title="Next season, first talk" />
+          ) : is === "phone" ? (
+            shots.map(({ name }) => (
+              <Phone>
+                <Shot name={name} alt="" sizes="30rem" />
+              </Phone>
+            ))
+          ) : (
+            shots.map(({ name, at }, index) => (
+              <div class:list={["window", index && "later"]} data-from={index ? at : undefined}>
+                <Shot name={name} alt="" sizes="(width < 48rem) 50rem, 100rem" />
+              </div>
+            ))
+          )}
+        </div>
+      ))
+    }
+    {words?.lines.map(([x, y, w, h]) => <i class="cover" data-line style={place(x, y, w, h)} />)}
+    {
+      cards.length > 0 && (
+        <div class="cards">
+          {cards.map(({ x, y, w, h, tone }) => (
+            <i class:list={["hole", tone]} data-hole style={place(x, y, w, h)} />
+          ))}
+          {cards.map(({ makesRoom }) => {
+            if (!makesRoom) return null;
+            const { x, y, w, h } = makesRoom;
+            return (
+              <div class="column" style={place(x, y, w, h)}>
+                <div class="picture" data-pushed style={`${cut(x, y, w, h)};clip-path:inset(${(y / 820) * 100}% 0 0)`}>
+                  <Shot name={first} alt="" sizes="(width < 48rem) 50rem, 100rem" />
+                </div>
+              </div>
+            );
+          })}
+          {cards.map(({ x, y, w, h }) => (
+            <div class="card" data-card style={place(x, y, w, h)}>
+              <div class="picture" style={cut(x, y, w, h)}>
+                <Shot name={first} alt="" sizes="(width < 48rem) 50rem, 100rem" />
+              </div>
+            </div>
+          ))}
+        </div>
+      )
+    }
+    {
+      (["claude", "you"] as const).map((who) => {
+        const at = rest(who);
+        return (
+          at && (
+            <span class="resting" style={place(at.x, at.y, 0)}>
+              <Face who={who} />
+            </span>
+          )
+        );
+      })
+    }
+  </div>
+</div>
+
+<style>
+  .stage {
+    position: relative;
+    overflow: clip;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    padding: 1.5rem;
+    border-top: 1px solid var(--border);
+  }
+  .room {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1280 / 820;
+  }
+  .thing,
+  .cover,
+  .hole,
+  .card,
+  .resting {
+    position: absolute;
+  }
+  .later {
+    position: absolute;
+    inset: 0;
+    /* One shadow is enough. */
+    box-shadow: none;
+  }
+  .cover,
+  .cards {
+    display: none;
+  }
+  .resting {
+    font-size: 1.4rem;
+    :global(.face) {
+      translate: -50% -50%;
+    }
+  }
+  @media (width >= 40rem) {
+    .resting {
+      font-size: 2.25rem;
+    }
+  }
+
+  :global([data-flies]) {
+    .stage {
+      display: block;
+      padding: 0;
+    }
+    .room {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+    }
+    .resting {
+      display: none;
+    }
+    .cover {
+      display: block;
+      background: var(--background);
+      transform-origin: 100% 50%;
+    }
+    .later {
+      opacity: 0;
+      transition: opacity 0.3s;
+      &[data-now] {
+        opacity: 1;
+      }
+    }
+    .thing[data-from] {
+      opacity: 0;
+      transform: translateY(18%) rotate(5deg) scale(0.92);
+      transition:
+        opacity 0.4s,
+        transform 0.8s cubic-bezier(0.2, 1.25, 0.4, 1);
+      &[data-now] {
+        opacity: 1;
+        transform: none;
+      }
+    }
+    /* Whatever leaves the window on the right is cut off by it, as in the app. */
+    .cards {
+      position: absolute;
+      inset: 0;
+      display: block;
+      overflow: hidden;
+      border-radius: calc(26 / 1280 * 100%) / calc(26 / 820 * 100%);
+    }
+    .card {
+      overflow: hidden;
+      border-radius: 7% / 12%;
+    }
+    .column {
+      position: absolute;
+      overflow: hidden;
+      background: linear-gradient(--alpha(var(--tone-green) / 6%), --alpha(var(--tone-green) / 6%)), var(--background);
+    }
+    .picture {
+      position: absolute;
+      max-width: none;
+    }
+    .hole {
+      visibility: hidden;
+      border-radius: 0.5rem;
+      background: linear-gradient(var(--column), var(--column)), var(--background);
+      outline: 1.5px dashed var(--border);
+      outline-offset: -3px;
+      &[data-now] {
+        visibility: visible;
+      }
+      &.gray {
+        --column: --alpha(var(--tone-gray) / 6%);
+      }
+      &.blue {
+        --column: --alpha(var(--tone-blue) / 6%);
+      }
+    }
+  }
+  @media (width >= 64rem), (width >= 40rem) and (height <= 30rem) {
+    .stage {
+      border-top: 0;
+      border-left: 1px solid var(--border);
+    }
+    :global(.turned) .stage {
+      border-left: 0;
+      border-right: 1px solid var(--border);
+    }
+  }
+</style>

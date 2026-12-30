@@ -40,7 +40,14 @@ function prepare() {
       .find((each) => each.textContent.trim().includes(text))
       ?.click();
   // To record, somebody has to press the button by hand: `PicturesTests.swift` does.
+  const boxes = () => [...document.querySelectorAll('.bn-editor input[type="checkbox"]')];
   const deeds = {
+    // Before anybody has worked through a list, and with one thing less in it.
+    untick: () => {
+      for (const box of boxes()) if (box.checked) box.click();
+    },
+    decide: () => boxes().at(-1)?.click(),
+    pay: () => press("button", "Mark as paid"),
     conversation: () => press("a", "Studio"),
     search: () => {
       globalThis.uniteCommand = "search";
@@ -54,6 +61,10 @@ function prepare() {
     },
   };
   const deed = deeds[new URLSearchParams(location.search).get("do")];
+  // The colleagues in the demo stop while nobody looks: then nothing on the picture depends on how long it took.
+  if (new URLSearchParams(location.search).get("do") === "still") {
+    Object.defineProperty(document, "hidden", { get: () => true });
+  }
   if (deed) setTimeout(deed, 3_500);
 }
 // Nothing that only says where the cursor is.

@@ -65,6 +65,8 @@ export const actors = [robin, mia, jonas, nora, claude];
 /** Records other parts of the demo point to. */
 export interface Landmarks {
   automation: string;
+  /** What Claude wants to know before it goes on with it. */
+  question: string;
   proposal: string;
   discussed: string;
   conversation: string;
@@ -936,6 +938,7 @@ export function makeWorkspace(): {
     texts,
     landmarks: {
       automation: bills,
+      question,
       proposal,
       discussed,
       conversation,

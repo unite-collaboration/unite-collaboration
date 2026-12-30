@@ -71,6 +71,7 @@ On `main`, `.github/workflows/pages.yml` puts it on GitHub Pages. For an address
 - The **pictures** in both are photographs of the real app, with the window of macOS and the tabs of iOS, and the demo in it, always on the same
   invented day. GitHub takes them on a Mac: start the workflow _Pictures_ when the app looks different, and then fetch them with
   `pnpm --filter @unite/website shots`, or with names such as `mac-tasks`. What is on them is in `apps/website/scripts/shots.json`.
+  The story on the start page points to places in these pictures, see `apps/website/src/content/story.ts`: scroll through it when they are new.
   `shots cards` makes the pictures for sharing a page, and `shots readme` those of the README. These two need Playwright and
   `pnpm --filter @unite/website dev`.
 
