@@ -32,8 +32,6 @@ export interface Feature {
   parts: Part[];
   /** Small things worth knowing, in a few words each. */
   also: string[];
-  /** Where it ends, if there is something people have to know before. */
-  limits?: string[];
   /** In the docs, without `/docs/`. */
   docs: string;
 }
@@ -130,11 +128,6 @@ export const features: Feature[] = [
       "Lists with their filters, to keep",
       "⌘Z takes back every change",
     ],
-    limits: [
-      "One level of subtasks. Whatever needs more is a project.",
-      "Fields and states are the same for everybody, and cannot be changed.",
-      "No time tracking and no Gantt chart.",
-    ],
     docs: "using/tasks-and-lists/",
   },
   {
@@ -171,10 +164,6 @@ export const features: Feature[] = [
       "Pictures, PDFs and any other file",
       "Every record has a text like this: tasks, deals, projects",
       "30 days in the trash before anything is gone",
-    ],
-    limits: [
-      "No databases with fields of your own, and no whiteboard.",
-      "No public pages: a document is for those who can sign in.",
     ],
     docs: "using/documents/",
   },
@@ -213,10 +202,6 @@ export const features: Feature[] = [
       "What customers said, linked to the ideas it led to",
       "When you last met somebody, without entering it",
       "Projects that remember the deal they came from",
-    ],
-    limits: [
-      "No newsletters, no email sequences and no forms for your website.",
-      "unite does not read your emails or your calendar. Your Claude can, if you connect them to it.",
     ],
     docs: "using/contacts/",
   },
@@ -264,11 +249,6 @@ export const features: Feature[] = [
       "Without VAT, and nothing counted twice",
       "Expenses that are only a forecast",
     ],
-    limits: [
-      "This is no accounting. Your tax adviser gets the PDFs, and not a balance sheet.",
-      "unite does not send invoices by itself.",
-      "Made with the rules of Austria in mind. Ask your tax adviser about yours.",
-    ],
     docs: "using/money/",
   },
   {
@@ -310,10 +290,6 @@ export const features: Feature[] = [
       "Everything it does can be taken back",
       "Brings your data over from other tools",
       "You allow it in the browser, and end it there",
-    ],
-    limits: [
-      "You need your own plan with Claude, or another agent.",
-      "Everything else in unite works without any AI.",
     ],
     docs: "agents/claude/",
   },
@@ -362,11 +338,6 @@ export const features: Feature[] = [
       "One automation can lead to the next, never in circles",
       "One click stops a run",
     ],
-    limits: [
-      "You need your own plan with Claude.",
-      "There are no ready-made ones: you write your own.",
-      "Only you can change yours, and it always runs as your Claude.",
-    ],
     docs: "using/automations/",
   },
   {
@@ -406,10 +377,6 @@ export const features: Feature[] = [
       "What waits to be sent survives a restart",
       "Changes that cannot be kept are shown, never dropped",
       "Signing out removes the copy",
-    ],
-    limits: [
-      "Files come from the server, except for those you have just added.",
-      "In a browser, it needs HTTPS and one first visit.",
     ],
     docs: "using/offline/",
   },
@@ -461,10 +428,6 @@ export const features: Feature[] = [
       "Shortcuts and Siri",
       "Light and dark, and large text",
       "In English and German",
-    ],
-    limits: [
-      "Not in the App Store yet: you build the app yourself, with Xcode.",
-      "No app for Windows or Android. There, unite runs in the browser and can be installed from it.",
     ],
     docs: "using/apps/",
   },
