@@ -219,7 +219,7 @@ export const scenes: Scene[] = [
     looks: [
       { at: 0, ...ALL },
       { at: 0.2, x: 640, y: 380, w: 860, h: 640 },
-      { at: 0.7, x: 880, y: 400, w: 860, h: 640 },
+      { at: 0.4, x: 880, y: 400, w: 860, h: 640 },
     ],
     stops: {
       you: [
@@ -234,7 +234,7 @@ export const scenes: Scene[] = [
     cards: [
       { x: 280, y: 271, w: 190, h: 59, toX: 941, toY: 338, from: 0.18, to: 0.46, tone: "gray" },
       {
-        ...{ x: 494, y: 518, w: 206, h: 144, toX: 1160, toY: 168, from: 0.54, to: 0.86 },
+        ...{ x: 494, y: 514, w: 206, h: 148, toX: 1160, toY: 164, from: 0.54, to: 0.86 },
         makesRoom: { x: 1160, y: 166, w: 120, h: 636 },
         tone: "blue",
       },

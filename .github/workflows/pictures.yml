@@ -45,6 +45,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @unite/website... run build
+      # The zone of every schedule, or an automation for eight says that it runs at six.
+      - run: sudo systemsetup -settimezone Europe/Vienna
       - name: Start the demo
         run: |
           nohup node apps/website/scripts/app-server.mjs >"$RUNNER_TEMP/server.log" 2>&1 &
