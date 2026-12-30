@@ -29,6 +29,7 @@ import LockScreen from "../components/native/LockScreen.astro";
 import MenuBar from "../components/native/MenuBar.astro";
 import Widget from "../components/native/Widget.astro";
 import Piece from "../components/Piece.astro";
+import Points from "../components/Points.astro";
 import Row from "../components/Row.astro";
 import Shot from "../components/Shot.astro";
 import Story from "../components/story/Story.astro";
@@ -129,8 +130,8 @@ const native = [
         <h1
           class="max-w-4xl text-balance font-display font-semibold text-4xl leading-tight tracking-tight sm:text-7xl sm:leading-[1.1]"
         >
-          One workspace for <span class="whitespace-nowrap"><Face who="you" isSeat class="mr-[0.3em] ml-[0.24em] align-[-0.14em] text-[0.86em]" />people</span> and
-          <span class="whitespace-nowrap"><Face who="claude" isSeat class="mr-[0.3em] ml-[0.24em] align-[-0.14em] text-[0.86em]" />agents</span>
+          One workspace for <span class="whitespace-nowrap"><Face who="you" isSeat class="mr-[0.36em] ml-[0.12em] align-[-0.14em] text-[0.86em]" />people</span> and{" "}
+          <span class="whitespace-nowrap"><Face who="claude" isSeat class="mr-[0.36em] ml-[0.12em] align-[-0.14em] text-[0.86em]" />agents</span>
         </h1>
         <p class="max-w-2xl text-pretty text-lg text-muted-foreground sm:text-xl">
           Tasks, documents, meetings, customers and money in one app, and your Claude does its share in there. Native on Mac,
@@ -145,10 +146,10 @@ const native = [
             Host it yourself
           </a>
         </div>
-        <p class="max-w-xl text-pretty text-sm">
+        <p class="max-w-xl text-balance text-sm">
           The demo is the real app with invented data. No account, no server, only in your browser.
         </p>
-        <p class="max-w-xl text-pretty text-muted-foreground text-sm">
+        <p class="max-w-xl text-balance text-muted-foreground text-sm">
           Close to its first alpha: <a href={waitingList} class="underline underline-offset-4">not hosted for you</a> and not in the App Store yet, sign-in with Google only, and no roles.
           MIT licensed, and your data is yours at any time.
         </p>
@@ -178,10 +179,10 @@ const native = [
   </Row>
   <Story />
   <Row tone="emerald">
-    <div class="wash flex flex-col items-center gap-8 px-5 py-28 text-center sm:py-44">
+    <div class="wash flex flex-col items-center gap-8 px-5 py-24 text-center sm:py-36">
       <p class="max-w-4xl text-balance font-display font-semibold text-4xl leading-tight tracking-tight sm:text-7xl sm:leading-[1.1]">
-        Less typing for <span class="whitespace-nowrap"><Face who="you" isSeat class="mr-[0.3em] ml-[0.24em] align-[-0.14em] text-[0.86em]" />you</span>, more to do for
-        <span class="whitespace-nowrap"><Face who="claude" isSeat class="mr-[0.3em] ml-[0.24em] align-[-0.14em] text-[0.86em]" />Claude</span>
+        Less typing for <span class="whitespace-nowrap"><Face who="you" isSeat class="mr-[0.36em] ml-[0.12em] align-[-0.14em] text-[0.86em]" />you</span>, more to do for{" "}
+        <span class="whitespace-nowrap"><Face who="claude" isSeat class="mr-[0.36em] ml-[0.12em] align-[-0.14em] text-[0.86em]" />Claude</span>
       </p>
       <p class="max-w-xl text-pretty text-lg text-muted-foreground">
         Nobody copied anything from one tool to another. Claude works with your rights and on your own plan, and everything in
@@ -199,23 +200,13 @@ const native = [
 
   <Row id="automations" tone="rose">
     <Grid>
-      <Cell class="lg:col-span-8"><Title label="Automations">Write it down once. Claude does it every time.</Title></Cell>
-      <Cell pattern="arcs" class="lg:col-span-4" />
-      {
-        triggers.map(({ Icon, title, text }) => (
-          <Cell class="lg:col-span-3">
-            <div class="flex h-full flex-col gap-3 p-5 sm:p-6">
-              <Icon aria-hidden="true" className="size-6 text-(--tone)" />
-              <h3 class="font-display font-semibold text-lg tracking-tight">{title}</h3>
-              <p class="text-pretty text-muted-foreground">{text}</p>
-            </div>
-          </Cell>
-        ))
-      }
-      <Cell class="lg:col-span-8">
-        <Piece piece="automation" label="An automation that waits for an answer" class="h-[34rem]" />
+      <Cell class="lg:col-span-9"><Title label="Automations">Write it down once. Claude does it every time.</Title></Cell>
+      <Cell pattern="arcs" class="lg:col-span-3" />
+      <Cell class="lg:col-span-12"><Points points={triggers} /></Cell>
+      <Cell class="lg:col-span-9">
+        <Piece piece="automation" label="An automation that waits for an answer" class="h-[42rem] sm:h-[37rem]" />
       </Cell>
-      <Cell class="flex flex-col justify-center lg:col-span-4">
+      <Cell class="flex flex-col justify-center lg:col-span-3">
         <Note title="In your own words">
           No blocks to connect and no rules to click together. You write as you would write to a colleague.
         </Note>
@@ -246,13 +237,7 @@ const native = [
         <Cell class="lg:col-span-5">
           <Note title="On the lock screen">Start, pause and end a recording without unlocking the iPhone.</Note>
           <div class="wash flex h-[27rem] items-end justify-center overflow-clip border-t">
-            <LockScreen title="Next season, first talk" class="w-72 max-w-[82%] -translate-y-[9%]" />
-          </div>
-        </Cell>
-        <Cell class="lg:col-span-5">
-          <Note title="One press to record">On the home screen, in the control center and on the action button.</Note>
-          <div class="wash flex h-[25rem] items-center justify-center overflow-clip border-t">
-            <Widget class="drifts w-56 shadow-2xl" />
+            <LockScreen title="Next season, first talk" class="w-72 max-w-[82%] -translate-y-[12%]" />
           </div>
         </Cell>
         <Cell class="lg:col-span-7">
@@ -261,17 +246,13 @@ const native = [
           </Note>
           <div data-watch class="wash flex h-[25rem] items-end overflow-clip border-t"><Dictation /></div>
         </Cell>
-        {
-          native.map(({ Icon, title, text }) => (
-            <Cell class="lg:col-span-3">
-              <div class="flex h-full flex-col gap-3 p-5 sm:p-6">
-                <Icon aria-hidden="true" className="size-6 text-(--tone)" />
-                <h3 class="font-display font-semibold text-lg tracking-tight">{title}</h3>
-                <p class="text-pretty text-muted-foreground">{text}</p>
-              </div>
-            </Cell>
-          ))
-        }
+        <Cell class="lg:col-span-5">
+          <Note title="One press to record">On the home screen, in the control center and on the action button.</Note>
+          <div class="wash flex h-[25rem] items-center justify-center overflow-clip border-t">
+            <Widget class="drifts w-56 shadow-2xl" />
+          </div>
+        </Cell>
+        <Cell class="lg:col-span-12"><Points points={native} /></Cell>
         <Cell class="flex flex-wrap items-center justify-between gap-6 p-5 sm:p-8 lg:col-span-12">
           <p class="max-w-xl text-pretty text-muted-foreground">
             Not in the App Store yet: until then, you build the app yourself, with Xcode. On Windows and Android, unite runs in the
@@ -304,13 +285,13 @@ const native = [
           had been agreed.
         </Note>
       </Cell>
-      <Cell class="lg:col-span-6">
+      <Cell class="lg:col-span-7">
         <Note title="Then we put it in one place">
           Tasks, documents, customers and money, and Claude works right in there. A customer, the meeting with them, the project and the
           invoice know about each other.
         </Note>
       </Cell>
-      <Cell class="lg:col-span-6">
+      <Cell class="lg:col-span-5">
         <Note title="For small teams who just want to work">
           Not for companies with ten levels of approval, and not for those who love to build their own tool.
         </Note>
@@ -369,7 +350,7 @@ const native = [
       {
         before.map(({ title, text, page }) => (
           <Cell class="lg:col-span-3">
-            <div class="flex h-full flex-col gap-2 p-5 sm:p-6">
+            <div class="flex h-full flex-col gap-2 p-5 sm:p-8">
               <h3 class="font-display font-semibold text-lg tracking-tight">{title}</h3>
               <p class="text-pretty text-muted-foreground text-sm">{text}</p>
               <a href={`${docs}${page}`} class="mt-auto pt-2 font-medium text-sm underline underline-offset-4">

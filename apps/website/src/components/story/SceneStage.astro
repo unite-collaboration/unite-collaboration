@@ -121,9 +121,14 @@ const rest = (who: Who) => stops[who].findLast(({ along }) => along === undefine
     display: none;
   }
   .resting {
-    font-size: 2.25rem;
+    font-size: 1.4rem;
     :global(.face) {
       translate: -50% -50%;
+    }
+  }
+  @media (width >= 40rem) {
+    .resting {
+      font-size: 2.25rem;
     }
   }
 
