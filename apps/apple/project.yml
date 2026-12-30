@@ -35,6 +35,8 @@ targets:
       - target: UniteWidgets
         # Not `platforms`: this target has none of its own, and the widget would silently be missing.
         destinationFilters: [iOS]
+      - target: UniteShare
+        destinationFilters: [macOS]
     info:
       path: Generated/Info.plist
       properties:
@@ -122,6 +124,39 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(UNITE_ID).widgets
         TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: "YES"
+        APPLICATION_EXTENSION_API_ONLY: "YES"
+  # Unite in the share menu of a Mac. On iOS, the types of documents above are enough for that.
+  UniteShare:
+    type: app-extension
+    platform: macOS
+    sources: [Share]
+    info:
+      path: Generated/Share-Info.plist
+      properties:
+        CFBundleDisplayName: unite
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, de]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareController
+          NSExtensionAttributes:
+            # Files, not texts and links: those have no place of their own in unite.
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsFileWithMaxCount: 50
+              NSExtensionActivationSupportsImageWithMaxCount: 50
+              NSExtensionActivationSupportsMovieWithMaxCount: 50
+              NSExtensionActivationSupportsAttachmentsWithMaxCount: 50
+    entitlements:
+      path: Generated/Share.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.files.user-selected.read-only: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(UNITE_ID).share
+        ENABLE_HARDENED_RUNTIME: "YES"
         SKIP_INSTALL: "YES"
         APPLICATION_EXTENSION_API_ONLY: "YES"
   UniteTests:

@@ -12,6 +12,7 @@ const states: Record<AgentRequest["state"], string> = {
   called: t("Claude is starting"),
   working: t("Claude is working on it"),
   done: "",
+  cancelled: "",
   failed: t("Claude did not answer"),
 };
 
@@ -27,7 +28,7 @@ interface CallStatusProps {
 
 /** How far an agent has got with what it was asked to do. */
 export function CallStatus({ id, request, own, isQueued }: CallStatusProps) {
-  if (request.state === "done") return null;
+  if (request.state === "done" || request.state === "cancelled") return null;
   const hasFailed = request.state === "failed";
   return (
     <div role="status" className="flex flex-wrap items-center gap-2 text-muted-foreground text-xs">

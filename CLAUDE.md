@@ -116,18 +116,19 @@ marked open there is not decided.
 - Anything slow or risky runs in a process of its own (`background/helper.ts`), and everything pending is
   read from the database (`background/loop.ts`), so that a restart loses nothing.
 - Everything has to work without an AI service. Claude acts only when a person writes `@claude`
-  or assigns it a task (`agents/note-request.ts`), never because of another agent. The one exception is an automation that is `afterClaude`, and it follows only the Claude of the same person.
+  or assigns it a task (`agents/note-request.ts`), never because of another agent. The one exception is an automation, and it follows only the Claude of the same person.
   Nobody can call or assign a task to the Claude of somebody else (`canAssignTo`).
 - An `automation` is an instruction for Claude, and each `run` of it one request to the Claude of whoever started it. Who may change or start what is decided only in
   `apps/api/src/sync/automations.ts`: only its owner changes one, and only people start runs or let one start by itself. What is due follows from the database, in
   `apps/api/src/automations/automations.service.ts`, with an id made from its reason, so that nothing happens twice. Which ones are offered where is decided in `automationsFor`
   (`packages/contracts/src/automations.ts`), and what Claude gets in `run-details.service.ts`. The app never offers ready-made ones: people write their own. A change there needs a test in `automations`.
   An automation is for any `recordType`, never for one in particular: no page has a button of its own. `RecordAutomations` shows them below every title.
-  What somebody makes or moves on is noted in the same transaction (`noteCues`) and starts a moment later (`dueByCue`). Only the owner's own deeds count, never imports, question tasks or
+  What somebody makes or moves on is noted in the same transaction (`noteCues`) and starts a moment later (`dueByCue`). Only the deeds of the owner and of their Claude count, never imports, question tasks or
   what somebody else does. What led to a run is in `automation_start.causes`: no automation twice in a chain, and at most `MAX_CHAIN`. The runs of one person go one after the other (`isTurn`), or nobody would know what led to what.
   `test/hundred.ts` has a hundred of them, and `hundred.test.ts` checks that exactly the right ones start: a new occasion needs some there.
-  `asksFirst` is an instruction to Claude, never a lock: do not call it one. What Claude needs from its person is a task (`ask` in `run-details.service.ts`), never a question of another kind.
+  Whether Claude asks first is up to the instructions and to Claude, for each run (`howToAnswer`): never make it a setting. What Claude needs from its person is a task (`ask` in `run-details.service.ts`), never a question of another kind.
   Once it is done, the run goes on (`followQuestion`), and only its person can finish it (`checkQuestion`) and nobody else can write into it (`checkWords`), or somebody else could tell their Claude what to do.
+  Whoever has started a run can stop it (`cancel` in `agents.service.ts`): its session cannot be ended from here, so every tool says so (`stoppedLately`), and its answer is refused. Started once more, Claude is told that it is on purpose (`ONCE_MORE`).
   What Claude is told each time, such as to send nothing outside, is `ALWAYS` in `run-details.service.ts`.
 - The website shows real components of `apps/web`, never copies, and the whole app at `/demo/`. They talk to `DemoServer` in
   `apps/website/src/demo`, with invented data only. Its headline font is for the website and the start
@@ -176,6 +177,8 @@ marked open there is not decided.
   Voices that belong to a member or a contact are shared by everybody (`SharedVoices.swift`, `shared-voices.ts`, `apps/api/src/voices`): on the server only through `encryption.ts`, never for agents, never
   in the feed or the history. A change there needs a test in `SharedVoicesTests` and `voices`. A transcript knows voices (`speaker`), people see persons (`speakers.ts`): who has which is changed only in `use-speakers.ts`, so that what the app has learned goes along. Whoever is refused is never learned, and nobody is recognized in a meeting that is `quiet`.
   FluidVoice is GPL: never look at its code. What the notch of a Mac shows is decided only in `Island.swift`, and how that looks in `IslandView.swift`: look at `50-island.png` after a change.
+- Files from other apps come in through `Files.swift`, whatever the way: the icon in the Dock, the share menu of iOS (`CFBundleDocumentTypes`), or on a Mac the extension in `Share`, which only
+  gives them to the app and never sends or stores anything itself.
 - Google refuses to be shown in an app, so that part happens in the browser of the system. The app needs no client of
   its own: `isFromApp` in `google.service.ts` marks the way, and the cookie with the verifier never leaves the app.
 - The app asks a server with `answer(to:)` in `ServerAddress.swift`, never with `URLSession.data(for:)`: once in a while that ends the whole app.

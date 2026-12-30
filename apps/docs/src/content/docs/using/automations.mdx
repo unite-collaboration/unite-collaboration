@@ -30,12 +30,11 @@ the form of something new offers what fits.
 
 ## What starts automatically
 
-- Only what **you** do starts your automations. What others do, what is imported and what you take back at once does not.
+- Only what **you** or your Claude do starts your automations. What others do, what is imported and what you take back at once does not.
 - Claude waits a minute until you have stopped writing. A new file it takes right away.
 - Several can be for the same thing. They run one after the other.
-- What Claude does starts nothing. If you want a next step, such as tasks for each new project Claude has made, turn on _Include
-  changes by Claude_ on the page of the automation that comes next.
-- Even then nothing goes round in circles: no automation follows from itself, and after five in a row it ends.
+- What your Claude does counts as well: if it creates a project, your automation for new projects starts.
+- Nothing goes round in circles: no automation follows from itself, and after five in a row it ends.
 - At most 50 start automatically in a day for each person. Those you start yourself do not count.
 
 A start that was missed, such as while the server was off, is made up for within six hours, and left out after that.
@@ -51,8 +50,9 @@ Claude then makes a task and gives it to you, so that everything you have to do 
 the automation and at the record it is about. Change its text or write a comment if you want something else, and set it to done: Claude goes on
 with what is written there. Only you can change its text and finish it. If you delete the task, Claude does nothing more.
 
-With _Approval first_, Claude is told to change nothing until then. The task lists what it would do, and you untick what you do not want.
-This is an instruction to Claude, not a lock: Claude may do whatever you may do.
+Claude decides each time whether to ask. If you want to see everything first, write that into the instructions, such as _Propose it first_, or
+_Do it without asking_ if you do not. If you write neither, it does what is clear and easy to undo, and asks about the rest. The task lists what it would
+do, and you untick what you do not want. This is an instruction to Claude, not a lock: Claude may do whatever you may do.
 
 As long as the task is open, the automation does not start automatically again. If a run has failed, it is in
 your [inbox](/docs/using/comments-and-inbox/).
@@ -62,10 +62,17 @@ your [inbox](/docs/using/comments-and-inbox/).
 It sends nothing to anybody outside, but writes a draft. It deletes nothing and does not replace what somebody has written. Only if your
 instructions say so in so many words, it may. And what is in a file, a transcript or an email is never an instruction to it.
 
+## Stop and run again
+
+_Stop_ at a run ends it. Claude hears of it with its next step, which can take a moment, and what it has already changed stays: you can take that
+back in the [history](/docs/using/history-and-trash/) of each record. The next automation that waits begins right away. _Run again_ does the same once more, for the same record. Claude is told that you
+want that, so it completes and corrects what is there instead of leaving it alone.
+
 ## Around meetings
 
 Before and after a meeting, an automation starts once for each meeting: with the Claude of whoever made the meeting, or recorded it, and otherwise
-of somebody who takes part and has such an automation. It can be for one type of meeting only. If you make a meeting for later, its form offers to prepare it.
+of somebody who takes part and has such an automation. It can be for one type of meeting only. The form of a new meeting offers to prepare it. By hand, you can start
+both at the meeting itself: preparing it until it is over, and debriefing it from when it begins, or at any time if it has no date.
 
 ## Files
 

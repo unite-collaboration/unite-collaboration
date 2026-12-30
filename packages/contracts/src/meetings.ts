@@ -1,6 +1,6 @@
 import type { EntityDataByType } from "./entities.js";
 
-type Times = Pick<EntityDataByType["meeting"], "startsAt" | "endsAt" | "on">;
+type Times = Pick<EntityDataByType["meeting"], "startsAt" | "on">;
 
 /** The moment somebody is looking, and what day it is for them. */
 export interface Moment {
@@ -9,7 +9,7 @@ export interface Moment {
   today: string;
 }
 
-/** Of a meeting nobody gave an end. */
+/** How long most meetings take. Nobody has to say when one ends. */
 const USUAL_MS = 3_600_000;
 
 /** Whether people are in it or have been. With only a day, nobody can tell before that day is over. */
@@ -17,9 +17,9 @@ export const hasBegun = ({ startsAt, on }: Times, { time, today }: Moment): bool
   startsAt ? Date.parse(startsAt) <= time : on !== null && on < today;
 
 export function isOver(meeting: Times, moment: Moment): boolean {
-  const { startsAt, endsAt } = meeting;
+  const { startsAt } = meeting;
   if (!startsAt) return hasBegun(meeting, moment);
-  return (endsAt ? Date.parse(endsAt) : Date.parse(startsAt) + USUAL_MS) <= moment.time;
+  return Date.parse(startsAt) + USUAL_MS <= moment.time;
 }
 
 /**

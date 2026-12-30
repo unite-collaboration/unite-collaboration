@@ -139,7 +139,6 @@ describe("every type", () => {
     const meetingId = await make("meeting", {
       title: "Kick-off",
       startsAt: "2026-02-03T10:00:00+01:00",
-      endsAt: "2026-02-03T10:00:00.000Z",
       companyId,
       opportunityId,
       projectId,

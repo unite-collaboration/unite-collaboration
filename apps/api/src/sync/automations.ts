@@ -246,7 +246,7 @@ export async function followQuestion(
     });
   } else {
     // Ticked off by mistake, or back from the trash. What Claude has begun is not taken back by that.
-    if (needsYou || state === "working" || state === "failed") return;
+    if (needsYou || (state !== "waiting" && state !== "called" && state !== "done")) return;
     await change({ state: "done", problem: null, needsYou: true });
   }
   await tx.update(entity).set({ seq: nextSeq }).where(eq(entity.id, entityId));
@@ -313,6 +313,8 @@ export async function noteActivation(
 
 /** What Claude does right after its answer still belongs to that run. */
 const AFTERWARDS_MINUTES = 10;
+/** How long a session may go on that nobody can end from here: as long as an agent may be silent. */
+export const STOPPING_MINUTES = 30;
 
 /** With such a task, the automation goes on that has asked. It is about one right away, and connected a moment later. */
 async function isQuestion(tx: Transaction, id: string, { aboutId }: Task) {
@@ -322,10 +324,19 @@ async function isQuestion(tx: Transaction, id: string, { aboutId }: Task) {
   return about?.type === "automation";
 }
 
-/** The automation an agent is working on, or has just worked on, with those that led to it. There is only one at a time. */
+/**
+ * The automation an agent is working on, or has just worked on, with those that led to it. There is only one at a time, but
+ * the session of one that was stopped may still go on beside it.
+ */
 async function causesOf(tx: Transaction, agentId: string) {
-  const [last] = await tx
-    .select({ automationId: run.automationId, causes: automationStart.causes })
+  const endedWithin = (minutes: number) =>
+    gt(agentRequest.dueAt, sql`now() - make_interval(mins => ${minutes})`);
+  const found = await tx
+    .select({
+      state: agentRequest.state,
+      automationId: run.automationId,
+      causes: automationStart.causes,
+    })
     .from(agentRequest)
     .innerJoin(run, eq(run.id, agentRequest.entityId))
     .leftJoin(automationStart, eq(automationStart.id, run.id))
@@ -334,21 +345,27 @@ async function causesOf(tx: Transaction, agentId: string) {
         eq(agentRequest.agentId, agentId),
         or(
           eq(agentRequest.state, "working"),
-          and(
-            inArray(agentRequest.state, ["done", "failed"]),
-            gt(agentRequest.dueAt, sql`now() - make_interval(mins => ${AFTERWARDS_MINUTES})`),
-          ),
+          and(eq(agentRequest.state, "cancelled"), endedWithin(STOPPING_MINUTES)),
+          and(inArray(agentRequest.state, ["done", "failed"]), endedWithin(AFTERWARDS_MINUTES)),
         ),
       ),
     )
-    .orderBy(desc(sql`${agentRequest.state} = 'working'`), desc(agentRequest.dueAt))
-    .limit(1);
-  return last ? [last.automationId, ...(last.causes ?? [])] : [];
+    .orderBy(desc(sql`${agentRequest.state} = 'working'`), desc(agentRequest.dueAt));
+  const last = found.find(({ state }) => state !== "cancelled");
+  const stopped = found.filter(({ state }) => state === "cancelled");
+  return [
+    ...new Set(
+      [...(last ? [last] : []), ...stopped].flatMap(({ automationId, causes }) => [
+        automationId,
+        ...(causes ?? []),
+      ]),
+    ),
+  ];
 }
 
 /**
  * Somebody has made a record, or moved it on. That sets something off only for them: nobody uses the Claude of somebody else
- * that way. What their own Claude does counts only for an automation that says so, and never for one that has led to it.
+ * that way. What their own Claude does counts as well, but never for an automation that has led to it.
  */
 export async function noteCues(
   tx: Transaction,
@@ -375,7 +392,6 @@ export async function noteCues(
   const fitting = active.filter(
     ({ ownerId, automation }) =>
       ownerId === personId &&
-      (!isClaude || automation.afterClaude) &&
       isFor(automation, { type, data }) &&
       (automation.occasion === "on_create" || automation.reaches === status),
   );

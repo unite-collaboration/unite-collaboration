@@ -11,8 +11,8 @@ export type When =
   | { on: "click"; type: AutomationType }
   | { on: "schedule"; days: Day; time: string }
   | { on: "before_meeting" | "after_meeting"; meeting?: Meeting }
-  | { on: "on_create"; type: AutomationType; afterClaude?: true }
-  | { on: "on_status"; type: AutomationType; to: string; afterClaude?: true };
+  | { on: "on_create"; type: AutomationType }
+  | { on: "on_status"; type: AutomationType; to: string };
 
 export interface Wanted {
   title: string;
@@ -29,8 +29,6 @@ const before = (meeting?: Meeting): When => ({ on: "before_meeting", ...(meeting
 const after = (meeting?: Meeting): When => ({ on: "after_meeting", ...(meeting && { meeting }) });
 const made = (type: AutomationType): When => ({ on: "on_create", type });
 const reached = (type: AutomationType, to: string): When => ({ on: "on_status", type, to });
-/** Also when their Claude did it, as the next step of something. */
-const chained = (when: When): When => ({ ...when, afterClaude: true }) as When;
 
 const [MON, TUE, WED, THU, FRI] = [[1], [2], [3], [4], [5]];
 const WEEKDAYS = [1, 2, 3, 4, 5];
@@ -42,7 +40,7 @@ const anna: Line[] = [
   ["Sort the mails of the weekend", at(MON, "08:00")],
   ["Open points before the week starts", at(MON, "09:00")],
   ["Look up what a contact does", made("contact"), undefined, ["company"]],
-  ["Have we met this company before", chained(made("company"))],
+  ["Have we met this company before", made("company")],
   ["Briefing before external meetings", before("external")],
   ["Make tasks of what was said", after(), "asks", ["task"]],
   ["Does the opportunity move on", after(), "asks"],
@@ -54,7 +52,7 @@ const anna: Line[] = [
   ["Follow up on open proposals", at(TUE, "08:30"), "asks"],
   ["Set up the project", reached("proposal", "accepted"), "asks", ["project"]],
   ["Tell me that it was paid", reached("invoice", "paid")],
-  ["Read the receipt", chained(made("expense"))],
+  ["Read the receipt", made("expense")],
   ["Write down technical decisions", at(WED, "17:00"), "asks", ["document"]],
   ["Who was waiting for this", reached("task", "done")],
   ["Bundle open questions", at(THU, "08:00"), "asks"],
@@ -74,11 +72,11 @@ const anna: Line[] = [
   ["Draft an update for the customer", click("task")],
   ["File the transcript with its customer", after("external"), "asks"],
   ["Who else do we know there", made("contact")],
-  ["First tasks from the template", chained(made("project")), "asks", ["task"]],
+  ["First tasks from the template", made("project"), "asks", ["task"]],
   ["Draft a thank you", reached("invoice", "paid"), undefined, ["document"]],
   ["Tags and a summary", made("document")],
   ["Proposals open for ten days", at(WEEKDAYS, "09:30"), "asks", ["task"]],
-  ["Is the next task due now", chained(reached("task", "done"))],
+  ["Is the next task due now", reached("task", "done")],
   ["Attachments of customers", at(WEEKDAYS, "13:00"), undefined, ["task"]],
   ["Technical sketch", click("idea"), undefined, ["document"]],
   ["Write acceptance criteria", click("task")],
@@ -94,7 +92,7 @@ const anna: Line[] = [
   ["Debrief the daily", after("daily"), "asks", ["task"]],
   ["Record incoming invoices", at(MON, "08:15"), "asks", ["expense", "expense"]],
   ["Draft a proposal", reached("opportunity", "proposal"), undefined, ["proposal"]],
-  ["Read a proposal once more", chained(made("proposal"))],
+  ["Read a proposal once more", made("proposal")],
   ["Prepare every meeting", before()],
 ];
 
@@ -115,7 +113,7 @@ const ben: Line[] = [
   ["Which modules are next", at(TUE, "09:00")],
   ["The story comes first", made("document")],
   ["Draft a post", at(WED, "12:00"), "asks", ["document"]],
-  ["Amount, date and category", chained(made("expense"))],
+  ["Amount, date and category", made("expense")],
   ["Are all hours in the invoice", made("invoice"), "asks"],
   ["Shall we ask for feedback", reached("invoice", "paid"), "asks"],
   ["Move or drop what is left", at(THU, "16:00"), "asks"],

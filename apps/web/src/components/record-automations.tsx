@@ -62,6 +62,9 @@ function Automations({ entity }: { entity: LocalEntity }) {
   );
 }
 
+/** Before what has begun already, nothing starts by itself any more. */
+const isAhead = (startsAt: string | null) => !!startsAt && Date.parse(startsAt) > Date.now();
+
 /** In the form of something new. What starts by itself anyway does not have to be chosen. */
 export function useOffersForNew(type: EntityType, data: EntityData) {
   const actors = useActors();
@@ -71,7 +74,9 @@ export function useOffersForNew(type: EntityType, data: EntityData) {
     automation.data.startsItself &&
     (automation.data.occasion === "on_create" ||
       // Without a time, nobody knows when an hour before is.
-      (automation.data.occasion === "before_meeting" && "startsAt" in data && !!data.startsAt));
+      (automation.data.occasion === "before_meeting" &&
+        "startsAt" in data &&
+        isAhead(data.startsAt)));
   return {
     toChoose: offers.filter(
       (each) =>

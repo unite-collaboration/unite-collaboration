@@ -24,6 +24,7 @@ struct UniteApp: App {
     Studio.shared.currentAccount = { store.current }
     Studio.shared.begin()
     #if os(macOS)
+      AppDelegate.onOpen = { store.open($0) }
       store.connectAll()
     #endif
   }

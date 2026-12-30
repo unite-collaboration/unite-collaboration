@@ -2,9 +2,8 @@ import { hasBegun, isOver, stepOfMeeting } from "@unite/contracts";
 import { expect, it } from "vitest";
 
 const now = { time: Date.parse("2026-03-10T09:00:00Z"), today: "2026-03-10" };
-const at = (startsAt: string | null, endsAt: string | null = null, on: string | null = null) => ({
+const at = (startsAt: string | null, on: string | null = null) => ({
   startsAt,
-  endsAt,
   on,
 });
 
@@ -13,15 +12,14 @@ it("does not take a meeting this afternoon for one that took place", () => {
   expect(hasBegun(at("2026-03-10T08:30:00Z"), now)).toBe(true);
 });
 
-it("is over at its end, or an hour later if nobody said when that is", () => {
+it("is over after an hour", () => {
   expect(isOver(at("2026-03-10T08:30:00Z"), now)).toBe(false);
   expect(isOver(at("2026-03-10T08:00:00Z"), now)).toBe(true);
-  expect(isOver(at("2026-03-10T07:00:00Z", "2026-03-10T10:00:00Z"), now)).toBe(false);
 });
 
 it("waits for the end of the day if only the day is known", () => {
-  expect(isOver(at(null, null, "2026-03-10"), now)).toBe(false);
-  expect(isOver(at(null, null, "2026-03-09"), now)).toBe(true);
+  expect(isOver(at(null, "2026-03-10"), now)).toBe(false);
+  expect(isOver(at(null, "2026-03-09"), now)).toBe(true);
   expect(isOver(at(null), now)).toBe(false);
 });
 

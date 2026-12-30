@@ -84,14 +84,15 @@ async function answerRequests(server: DemoServer) {
 const change = (server: DemoServer, mutation: object) =>
   server.change(claude.id, { id: crypto.randomUUID(), ...mutation } as Mutation);
 
-/** What Claude says to a run. If it is to ask first, it makes a task before it does anything. */
+/** What Claude says to a run. Only a preparation is easy to undo: before anything else, it makes a task to ask. */
 function answerRun(
   server: DemoServer,
   { data: { automationId, aboutId }, request }: Entity<"run">,
 ) {
   const note = "(This answer is prepared: no AI runs on this website.)";
   const automation = server.get<"automation">(automationId);
-  if (request?.taskId || !automation?.data.asksFirst) return { answer: `Done. ${note}` };
+  if (request?.taskId || automation?.data.occasion === "before_meeting" || !automation)
+    return { answer: `Done. ${note}` };
   const taskId = crypto.randomUUID();
   const data = {
     title: `${automation.data.title}: may I do this?`,

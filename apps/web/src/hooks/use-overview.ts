@@ -1,4 +1,4 @@
-import { compareTasks, isOverdue, matchesTask, tasksToShow } from "@unite/contracts";
+import { compareTasks, isOver, isOverdue, matchesTask, tasksToShow } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { useMemo } from "react";
 import { startOfMeeting } from "@/lib/meetings";
@@ -6,12 +6,13 @@ import { rememberedActor } from "@/lib/session";
 import { useChange } from "./use-change";
 import { useClient, useList } from "./use-sync";
 import { useTasks } from "./use-tasks";
-import { dayOf, useToday } from "./use-today";
+import { dayOf, useNow, useToday } from "./use-today";
 
 /** What is left for this person today: what is late, and what is due or takes place today. Nothing else. */
 export function useOverview() {
   const client = useClient();
   const today = useToday();
+  const moment = useNow();
   const me = rememberedActor()?.id ?? null;
   const { tasks } = useTasks({ assigneeId: me }, { keepsDated: true });
   const all = useList("task");
@@ -43,19 +44,18 @@ export function useOverview() {
   );
 
   const upcoming = useMemo(() => {
-    const now = new Date().toISOString();
     const dayBegan = new Date(`${today}T00:00:00`).toISOString();
     return meetings
       .filter(({ data }) => {
         const start = startOfMeeting(data);
         if (!start || dayOf(start) > today) return false;
         // Without a time, it may still be to come until the day is over.
-        return data.startsAt ? (data.endsAt ?? data.startsAt) >= now : start >= dayBegan;
+        return data.startsAt ? !isOver(data, moment) : start >= dayBegan;
       })
       .toSorted((a, b) =>
         (startOfMeeting(a.data) ?? "").localeCompare(startOfMeeting(b.data) ?? ""),
       );
-  }, [meetings, today]);
+  }, [meetings, today, moment]);
 
   return {
     today,

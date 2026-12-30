@@ -3,6 +3,7 @@ import type { LocalEntity } from "@unite/sync";
 import {
   CircleCheckIcon,
   CircleHelpIcon,
+  CircleSlashIcon,
   LoaderCircleIcon,
   type LucideIcon,
   TriangleAlertIcon,
@@ -37,11 +38,11 @@ export const requestOf = ({ request }: Run): AgentRequest =>
     sessionUrl: null,
   };
 
-export type RunState = "running" | "asks" | "done" | "failed";
+export type RunState = "running" | "asks" | "done" | "failed" | "cancelled";
 
 export function stateOfRun(run: Run): RunState {
   const { state, needsYou } = requestOf(run);
-  if (state === "failed") return "failed";
+  if (state === "failed" || state === "cancelled") return state;
   if (state !== "done") return "running";
   return needsYou ? "asks" : "done";
 }
@@ -51,6 +52,7 @@ export const runLooks: Record<RunState, { name: string; tone: Tone; icon: Lucide
   asks: { name: t("Waits for you"), tone: "amber", icon: CircleHelpIcon },
   done: { name: t("Finished"), tone: "green", icon: CircleCheckIcon },
   failed: { name: t("Failed"), tone: "red", icon: TriangleAlertIcon },
+  cancelled: { name: t("Stopped"), tone: "gray", icon: CircleSlashIcon },
 };
 
 export const byNewest = (a: LocalEntity, b: LocalEntity) => b.createdAt.localeCompare(a.createdAt);

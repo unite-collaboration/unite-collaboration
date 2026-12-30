@@ -215,6 +215,9 @@ extension Notifications: UNUserNotificationCenterDelegate {
 #if os(macOS)
   @MainActor
   final class AppDelegate: NSObject, NSApplicationDelegate {
+    static var onOpen: (URL) -> Void = { _ in }
+    /// Of several files at once, `onOpenURL` gets only the first, and the others come here.
+    func application(_: NSApplication, open rest: [URL]) { rest.forEach(Self.onOpen) }
     func applicationWillFinishLaunching(_: Notification) { Notifications.shared.start() }
     /// It stays connected without a window, and says what is new.
     func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool { false }

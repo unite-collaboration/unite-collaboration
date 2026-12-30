@@ -605,14 +605,11 @@ export function makeWorkspace(): {
   const idaThere = add("attendee", { meetingId: kickOff, contactId: ida });
   const talk = entities.find(({ id }) => id === kickOff);
   if (talk) {
-    const startsAt = (talk.data as EntityDataByType["meeting"]).startsAt ?? before(20);
-    const endsAt = new Date(Date.parse(startsAt) + 42 * 60_000).toISOString();
     talk.data = {
       ...talk.data,
       type: "external",
       status: "debriefed",
       location: "Lumen Theatre",
-      endsAt,
       projectId: season,
     } as EntityData;
   }
@@ -854,7 +851,6 @@ export function makeWorkspace(): {
   const debrief = add("automation", {
     title: "Debrief meetings",
     occasion: "after_meeting",
-    asksFirst: true,
   });
   write(
     debrief,
@@ -867,7 +863,6 @@ export function makeWorkspace(): {
     weekdays: [1],
     time: "08:00",
     startsItself: true,
-    asksFirst: true,
   });
   write(
     bills,
