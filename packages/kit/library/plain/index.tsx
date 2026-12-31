@@ -180,8 +180,8 @@ export function Letter({ title, subtitle = "", to, facts = [], mark = "", childr
         <Box style={{ width: mm(70), gap: 3.5, paddingTop: 1 }}>
           {shown.map(([label, value]) => (
             <Row key={label} style={{ justifyContent: "space-between", gap: 10 }}>
-              <Text style={{ fontSize: 8.5, color: GREY, flexShrink: 0 }}>{label}</Text>
-              <Text style={{ textAlign: "right" }}>{value}</Text>
+              <Text style={{ fontSize: 8.5, color: GREY, maxWidth: mm(38) }}>{label}</Text>
+              <Text style={{ textAlign: "right", flex: 1 }}>{value}</Text>
             </Row>
           ))}
         </Box>
@@ -314,7 +314,16 @@ export function Facts({
 }
 
 /** Never alone at the end of a page. */
-export function Heading({ level = 1, children }: { level?: 1 | 2 | 3; children: ReactNode }) {
+export function Heading({
+  level = 1,
+  /** How much of what comes next has to be on the same page. More than usual above a table. */
+  ahead = 46,
+  children,
+}: {
+  level?: 1 | 2 | 3;
+  ahead?: number;
+  children: ReactNode;
+}) {
   const [size, above, below] = { 1: [14, 18, 6], 2: [11.5, 13, 4], 3: [9.5, 9, 2] }[level] as [
     number,
     number,
@@ -322,7 +331,7 @@ export function Heading({ level = 1, children }: { level?: 1 | 2 | 3; children: 
   ];
   return (
     <Text
-      ahead={46}
+      ahead={ahead}
       style={{
         fontSize: size,
         ...strong,
@@ -364,7 +373,7 @@ function Entry({
   inside?: ReactNode;
 }) {
   return (
-    <Row style={{ marginBottom: 3.5 }}>
+    <Row together={!inside} style={{ marginBottom: 3.5 }}>
       <Box style={{ width: 16, flexShrink: 0 }}>{mark}</Box>
       <Box style={{ flex: 1 }}>
         <Text>{children}</Text>
@@ -454,13 +463,14 @@ export function Table({
   rows,
   total,
   size = 9,
-  ahead,
+  foot,
 }: {
   columns: Column[];
   rows: ReactNode[][];
   total?: ReactNode[];
-  size?: number /** Room the last row needs below it, so that a sum is never alone on a page. */;
-  ahead?: number;
+  size?: number;
+  /** Below the last row and on the same page, such as what it adds up to. */
+  foot?: ReactNode;
 }) {
   const cell = (content: ReactNode, index: number, style: Style = {}) => {
     const { width, share = 1, align = "left" } = columns[index] as Column;
@@ -483,14 +493,12 @@ export function Table({
         {columns.map(({ title }, index) => cell(title, index, { fontSize: 7.8, color: GREY }))}
       </Row>
       {rows.map((row, index) => (
-        <Row
-          key={String(index)}
-          together
-          {...(ahead && index === rows.length - 1 && { ahead })}
-          style={{ gap: 10, paddingVertical: 5, borderBottomWidth: 0.6, borderColor: LINE }}
-        >
-          {columns.map((_, at) => cell(row[at] ?? "", at))}
-        </Row>
+        <Box key={String(index)} together>
+          <Row style={{ gap: 10, paddingVertical: 5, borderBottomWidth: 0.6, borderColor: LINE }}>
+            {columns.map((_, at) => cell(row[at] ?? "", at))}
+          </Row>
+          {index === rows.length - 1 && foot}
+        </Box>
       ))}
       {total && (
         <Row together style={{ gap: 10, paddingVertical: 7 }}>
@@ -507,11 +515,14 @@ export function Items({
   hasTax,
   currency,
   start = 0,
+  sums,
 }: {
   items: readonly Item[];
   hasTax: boolean;
   currency: string;
   start?: number;
+  /** What it adds up to. It never stands alone on a page. */
+  sums?: ReactNode;
 }) {
   const { t, money, number, percent } = useAsset();
   const columns: Column[] = [
@@ -544,7 +555,7 @@ export function Items({
     ...(hasTax ? [percent(item.taxRate)] : []),
     money(item.net, currency),
   ]);
-  return <Table columns={columns} rows={rows} ahead={90} />;
+  return <Table columns={columns} rows={rows} foot={sums} />;
 }
 
 /** One line of a sum, on the right side of the page. */
@@ -633,14 +644,18 @@ export function Prices({ proposal }: { proposal: ProposalContent }) {
         count += group.items.length;
         return (
           <Box key={group.rhythm} style={{ marginBottom: 12 }}>
-            {!isPlain && <Heading level={2}>{names[group.rhythm]}</Heading>}
+            {!isPlain && (
+              <Heading level={2} ahead={96}>
+                {names[group.rhythm]}
+              </Heading>
+            )}
             <Items
               items={group.items}
               hasTax={proposal.hasTax}
               currency={proposal.currency}
               start={start}
+              sums={<Sums sums={group} hasTax={proposal.hasTax} currency={proposal.currency} />}
             />
-            <Sums sums={group} hasTax={proposal.hasTax} currency={proposal.currency} />
           </Box>
         );
       })}
@@ -748,7 +763,7 @@ export function Columns({
   shares?: number[];
 }) {
   return (
-    <Row style={{ gap, marginBottom: 6 }}>
+    <Row together style={{ gap, marginBottom: 6 }}>
       {Children.toArray(children).map((child, index) => (
         <Box key={String(index)} style={{ flex: shares?.[index] ?? 1 }}>
           {child}
@@ -1005,9 +1020,12 @@ export function Blank({
 export function Signatures({ people }: { people: readonly { name: string; role?: string }[] }) {
   const { t } = useAsset();
   return (
-    <Row together style={{ flexWrap: "wrap", columnGap: 28, rowGap: 6, marginTop: 18 }}>
+    <Row
+      together
+      style={{ flexWrap: "wrap", justifyContent: "space-between", rowGap: 6, marginTop: 18 }}
+    >
       {people.map(({ name, role = "" }, index) => (
-        <Box key={String(index)} style={{ width: "46%" }}>
+        <Box key={String(index)} style={{ width: "47%" }}>
           <Box style={{ height: 40, borderBottomWidth: 0.7, borderColor: INK }} />
           <Text style={{ fontSize: 7.5, color: GREY, marginTop: 3 }}>
             {t("Ort, Datum, Unterschrift", "Place, date, signature")}

@@ -18,6 +18,7 @@ export default defineTemplate({
   },
   records: ["proposal"],
   needsRecord: true,
+  prints: "proposal",
   config: z.strictObject({
     included: list(
       { en: "Included", de: "Enthalten" },

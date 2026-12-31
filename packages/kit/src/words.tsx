@@ -130,6 +130,11 @@ export interface BlockLooks {
 
 const FILE = /^\/api\/files\/([0-9a-f-]{36})\/content$/;
 
+/** What is deeper inside of something else is not indented any further, or no room would be left for words. */
+const MAX_LEVELS = 7;
+/** With more, a table has no room for words, and each row becomes a paragraph. */
+const MAX_COLUMNS = 9;
+
 /** A text from unite, such as `record.text`. */
 export function Blocks({
   blocks,
@@ -140,14 +145,34 @@ export function Blocks({
   looks: BlockLooks;
   styles?: InlineStyles;
 }): ReactNode {
+  return <Level blocks={blocks} looks={looks} level={0} {...(styles && { styles })} />;
+}
+function Level({
+  blocks,
+  looks,
+  styles,
+  level: depth,
+}: {
+  blocks: readonly Block[];
+  looks: BlockLooks;
+  styles?: InlineStyles;
+  level: number;
+}): ReactNode {
   let count = 0;
+  const isDeepest = depth >= MAX_LEVELS;
   return blocks.map((block) => {
     const { type, props, content, id } = block;
     count = type === "numberedListItem" ? (count ? count + 1 : Number(props.start ?? 1)) : 0;
     const words = <RichWords content={content} {...(styles && { styles })} />;
-    const inside = block.children.length ? (
-      <Blocks blocks={block.children} looks={looks} {...(styles && { styles })} />
+    const below = block.children.length ? (
+      <Level
+        blocks={block.children}
+        looks={looks}
+        level={isDeepest ? depth : depth + 1}
+        {...(styles && { styles })}
+      />
     ) : null;
+    const inside = isDeepest ? null : below;
     const isEmpty = !content || (Array.isArray(content) && !content.length);
     const draw = (): ReactNode => {
       const level = Math.min(3, Math.max(1, Number(props.level ?? 1))) as 1 | 2 | 3;
@@ -186,7 +211,17 @@ export function Blocks({
               <RichWords key={index} content={cell} {...(styles && { styles })} />
             )),
           );
-          return looks.table(rows, table.headerRows ?? 0);
+          if (rows.every((row) => row.length <= MAX_COLUMNS))
+            return looks.table(rows, table.headerRows ?? 0);
+          return rows.map((row, at) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: rows have nothing else
+            <Fragment key={at}>
+              {looks.paragraph(
+                row.flatMap((cell, index) => (index ? [" · ", cell] : [cell])),
+                block,
+              )}
+            </Fragment>
+          ));
         }
         case "image": {
           const file = FILE.exec(String(props.url ?? ""))?.[1];
@@ -197,7 +232,7 @@ export function Blocks({
         case "file":
           return null;
         default:
-          return isEmpty && !inside ? null : (
+          return isEmpty && !below ? null : (
             <>
               {!isEmpty && looks.paragraph(words, block)}
               {inside}
@@ -205,7 +240,12 @@ export function Blocks({
           );
       }
     };
-    return <Fragment key={id}>{draw()}</Fragment>;
+    return (
+      <Fragment key={id}>
+        {draw()}
+        {isDeepest && below}
+      </Fragment>
+    );
   });
 }
 

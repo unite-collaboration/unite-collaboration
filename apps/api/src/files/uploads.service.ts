@@ -5,6 +5,8 @@ import { Injectable, NotFoundException, type OnApplicationShutdown } from "@nest
 import type { Actor, Dates, EntityDataByType, Mutation, Origin } from "@unite/contracts";
 import { newSecret } from "../accounts/secrets.js";
 import { ActorsService } from "../actors/actors.service.js";
+import { RefusedError as CodeError } from "../assets/drawing.service.js";
+import { ReleasesService, readZip } from "../assets/releases.service.js";
 import { ImportFileService, type ImportResult } from "../mcp/import-file.service.js";
 import { publicUrl } from "../public-url.js";
 import { SyncService } from "../sync/sync.service.js";
@@ -24,7 +26,12 @@ export interface PlannedFile {
   dates: Dates;
   origin: Origin;
 }
-type Plan = { actorId: string; end: number } & ({ file: PlannedFile } | { importId: string });
+type Release = Parameters<ReleasesService["publish"]>;
+type Plan = { actorId: string; end: number } & (
+  | { file: PlannedFile }
+  | { importId: string }
+  | { kind: Release[1]; target: Release[3] }
+);
 
 type Progress =
   | { state: "running"; done: number; total: number }
@@ -47,6 +54,7 @@ export class UploadsService implements OnApplicationShutdown {
     private readonly sync: SyncService,
     private readonly actors: ActorsService,
     private readonly importFile: ImportFileService,
+    private readonly releases: ReleasesService,
   ) {}
 
   async onApplicationShutdown() {
@@ -63,6 +71,11 @@ export class UploadsService implements OnApplicationShutdown {
     return { ...this.give({ actorId, importId, end: Date.now() + LIFETIME_MS }), importId };
   }
 
+  /** The code of a template or a design system, as a ZIP. */
+  planRelease(actorId: string, kind: Release[1], target: Release[3]) {
+    return this.give({ actorId, kind, target, end: Date.now() + LIFETIME_MS });
+  }
+
   private give(plan: Plan) {
     const now = Date.now();
     for (const [secret, { end }] of this.planned) if (end < now) this.planned.delete(secret);
@@ -76,7 +89,7 @@ export class UploadsService implements OnApplicationShutdown {
   }
 
   /** Takes the content, and makes of it what it was planned for. */
-  async take(secret: string, content: Readable): Promise<{ id: string; size: number } | Progress> {
+  async take(secret: string, content: Readable): Promise<{ id: string } | Progress> {
     const plan = this.planned.get(secret);
     this.planned.delete(secret);
     const actor = plan && plan.end > Date.now() && (await this.actors.find(plan.actorId));
@@ -88,6 +101,7 @@ export class UploadsService implements OnApplicationShutdown {
         const text = await readText(content);
         return await this.startImport(secret, actor, text, plan.importId);
       }
+      if ("kind" in plan) return await this.publish(actor, plan.kind, content, plan.target);
       const received = await this.files.receive(content);
       return await this.addFile(actor, plan.file, received);
     } catch (error) {
@@ -101,6 +115,15 @@ export class UploadsService implements OnApplicationShutdown {
     const found = this.imports.get(secret);
     if (!found) throw new NotFoundException("There is no import with this address");
     return found.progress;
+  }
+
+  private async publish(actor: Actor, kind: Release[1], content: Readable, target: Release[3]) {
+    try {
+      return await this.releases.publish(actor, kind, await readZip(content), target);
+    } catch (error) {
+      if (error instanceof CodeError) throw new RefusedError(error.message);
+      throw error;
+    }
   }
 
   private async addFile(

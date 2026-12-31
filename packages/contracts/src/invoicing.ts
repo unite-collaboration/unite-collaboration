@@ -124,12 +124,6 @@ export interface Gap {
   message: string;
 }
 
-/** A proposal or an invoice the way the customer gets it: its name as a file, and every page as WebP in Base64. */
-export interface PdfPages {
-  name: string;
-  pages: string[];
-}
-
 /** A version of a proposal the customer has got, and the day it was sent. */
 export interface SentVersion {
   /** Tells them apart: people may give two of them the same version. */

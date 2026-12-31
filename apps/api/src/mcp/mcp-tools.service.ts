@@ -67,6 +67,7 @@ import {
   TEXT_PART_LENGTH,
   withoutText,
 } from "./answers.js";
+import { AssetToolsService } from "./asset-tools.service.js";
 import { ImportToolsService } from "./import-tools.service.js";
 import {
   meetingTextShape,
@@ -88,7 +89,7 @@ In a text, [Title](unite:task/<id>) mentions a record: people see its current ti
 Messages and comments are plain words: there, only [Title](unite:task/<id>) for a record works, and @Name for a person.
 A meeting has three texts: preparation, notes and result. What was said is in its transcript, which only read_transcript shows. Write [16:45] in the result to point to that place in it. Feedback has such places in at and alsoAt, and a reference between a meeting and anything else, such as an idea, has one in at. If there is a second recording of the same meeting, its times go on after the first one: see shift in append_transcript.
 Records point to each other with fields such as projectId. find with linkedTo returns what points to a record. Attendees of a meeting and line items of a proposal or an invoice are records of their own.
-A record has the address ${publicUrl().origin}/<list>/<id>, without a # in it. The list is tasks, projects, documents, meetings, companies, contacts, opportunities, proposals, invoices, income, expenses, goals, ideas, feedback, automations or files. Give people this link when you tell them about a record outside of unite.
+A record has the address ${publicUrl().origin}/<list>/<id>, without a # in it. The list is tasks, projects, documents, meetings, companies, contacts, opportunities, proposals, invoices, income, expenses, goals, ideas, feedback, automations, assets, templates, design-systems or files. Give people this link when you tell them about a record outside of unite.
 Whatever else is about each other is connected by a reference, a record with fromId and toId. A meeting can have any number of them, for example to every project, opportunity and task that was talked about, and each of those shows the meeting too. For what came out of a meeting, such as a task, create a reference from it to the meeting with kind source. References with kind mentioned follow from the text by themselves. Look with find linkedTo before you create one, so that nothing is connected twice. A field such as projectId is for the one thing a record belongs to.
 Documents can be inside other documents, as deep as you like: see parentId, and outline for an overview.
 A task can have subtasks, which are tasks with parentId, one level deep. A project counts only its main tasks. Use subtasks for the steps of one task, and a project for more than that.
@@ -103,6 +104,7 @@ What customers owe is an invoice with line items. An income is for money without
 To compare an export from the bank (CSV, CAMT.053 or MT940) with what is open, read it with read_file. For money that came in, look for the number of the invoice, then for the amount and the name. If it is certain, add it to payments of the invoice and set its status to paid once nothing is open. For money that went out, set paidOn of the expense, or settledUntil if it has a rhythm. Leave alone what is there already with the same day and amount. Whatever is not certain changes nothing: create one task for each, with what you have found, and assign it to the person you work for.
 For the tax adviser, put a month together where you work, as one ZIP: with create_download the PDF of every invoice issued in that month and every bill attached to an expense of that month, and a list as CSV with day, number, name, category, net, VAT, gross and the file it belongs to. Say which expenses have no bill, and leave out forecasts.
 finances shows what came in and went out, what is certain and what is only possible. get shows for a proposal what is paid, planned and not charged yet.
+An asset is something finished to give to people, such as an invitation, a deck, a contract, minutes or a certificate: a template, filled in, mostly about a record. No AI draws it, so the same words always give the same PDF. Take the template that fits (find with type template, or find_in_library for more), create_asset with the record as aboutId, improve its config, and look at it with look_at_asset before you say that it is done. An invoice and a proposal have a PDF of their own already: a template with prints changes how that looks, for all with invoiceTemplateId and proposalTemplateId in the settings, or for one by an asset about it. Templates and design systems are code that you can write: see template_guide.
 Tasks, documents and line items have an order that people choose. Change it with move.
 To tell somebody about something, write @ and their name in a comment. It then appears in their inbox. Answer a comment with parentId. When what a thread is about is done, set resolvedAt of its first comment.
 When someone calls you by writing @ and your name in a message, get_requests returns that message and, in answersTo, the one it replies to. Files sent with a message have it as their targetId. Do not read the rest of the conversation unless the message asks for it: the others there have not called you. All of them read your answer, so repeat nothing from other conversations. Whatever you create outside of the conversation, such as a task, can be seen by everybody in unite, so put only what was asked for into it.
@@ -164,6 +166,7 @@ export class McpToolsService {
     private readonly transcripts: TranscriptToolsService,
     private readonly writer: RecordWriter,
     private readonly runs: RunDetailsService,
+    private readonly assets: AssetToolsService,
   ) {}
 
   async serverFor(actor: Actor): Promise<McpServer> {
@@ -177,7 +180,11 @@ export class McpToolsService {
     if (stopped.length) sayWithEverything(server, wasStopped(stopped));
     this.addReadTools(server, actor);
     this.addPresenceTools(server, actor);
-    for (const type of readableTypes) if (type !== "run") this.addWriteTools(server, actor, type);
+    for (const type of readableTypes) {
+      // Assets are drawn after each change, so they have tools of their own.
+      if (type !== "run" && type !== "asset") this.addWriteTools(server, actor, type);
+    }
+    this.assets.addTools(server, actor);
     this.imports.addTools(server, actor);
     this.transcripts.addTools(server, actor);
     this.addMoveTool(server, actor);
@@ -357,6 +364,7 @@ export class McpToolsService {
           ...text,
           ...(await this.moneyOf(actor, entity)),
           ...(await this.meetingOf(actor, entity)),
+          ...(await this.assets.describe(actor, entity)),
           comments: await this.entities.comments(actor, id),
           files: (await this.entities.find(actor, { type: "file", linkedTo: id })).map(withoutText),
         });
@@ -405,7 +413,9 @@ export class McpToolsService {
   private addWriteTools(server: McpServer, actor: Actor, type: EntityType) {
     const update: z.ZodObject = entityDefinitions[type].update;
     // Creating a file means uploading it, see `addFileTools`.
-    if (type !== "file" && type !== "settings") this.addCreateTool(server, actor, type);
+    // So does publishing a template, see `AssetToolsService`.
+    const isUploaded = ["file", "settings", "template", "design_system"].includes(type);
+    if (!isUploaded) this.addCreateTool(server, actor, type);
     server.registerTool(
       `update_${type}`,
       {
@@ -570,7 +580,7 @@ export class McpToolsService {
       "create_download",
       {
         description:
-          "Get addresses from which you can save originals to where you work, for example with curl -o bill.pdf <url>: files as they were uploaded, and invoices and proposals as PDF. ids are those of files, invoices or proposals, not of the records a file is attached to: find with type file and linkedTo names those. The addresses need no token and work for some minutes, so never write them into a record or a message. If your environment refuses to connect, somebody has to allow the domain in the settings of Claude.",
+          "Get addresses from which you can save originals to where you work, for example with curl -o bill.pdf <url>: files as they were uploaded, and assets, invoices and proposals as PDF. ids are those of files, assets, invoices or proposals, not of the records a file is attached to: find with type file and linkedTo names those. The addresses need no token and work for some minutes, so never write them into a record or a message. If your environment refuses to connect, somebody has to allow the domain in the settings of Claude.",
         inputSchema: { ids: z.array(id).min(1).max(200) },
         annotations: { readOnlyHint: true },
       },
@@ -580,15 +590,32 @@ export class McpToolsService {
       "create_upload",
       {
         description:
-          'Get an address to which you can send a file from where you work, for example with curl -X PUT -H "Content-Type: application/octet-stream" --data-binary @file.pdf <url>. It needs no token, works once and only for some minutes. The file becomes a record as soon as it has arrived, and the answer has its id. With purpose import, it is not kept as a file, but every line of it is a record: JSON in the format of create_many, such as {"type":"task","data":{"title":"Call","externalId":"t1","projectId":"$p1"}}, as many lines as you like. "$" and an externalId works for the whole file, also for what comes further down. What is there already with the same externalId is updated. A transcript is {"type":"transcript","data":{"meetingId":"$m1","externalId":"m1-transcript"},"utterances":[{"at":12,"speaker":"Anna","text":"Hello"}]}, of any length. The answer says how many were created and updated, and which lines were refused and why. If it takes longer, it says "running": then GET the same address until it is done. If your environment refuses to connect, somebody has to allow the domain of the address in the settings of Claude.',
+          'Get an address to which you can send a file from where you work, for example with curl -X PUT -H "Content-Type: application/octet-stream" --data-binary @file.pdf <url>. It needs no token, works once and only for some minutes. The file becomes a record as soon as it has arrived, and the answer has its id. With purpose import, it is not kept as a file, but every line of it is a record: JSON in the format of create_many, such as {"type":"task","data":{"title":"Call","externalId":"t1","projectId":"$p1"}}, as many lines as you like. "$" and an externalId works for the whole file, also for what comes further down. What is there already with the same externalId is updated. A transcript is {"type":"transcript","data":{"meetingId":"$m1","externalId":"m1-transcript"},"utterances":[{"at":12,"speaker":"Anna","text":"Hello"}]}, of any length. The answer says how many were created and updated, and which lines were refused and why. If it takes longer, it says "running": then GET the same address until it is done. With purpose template or design_system, it is a ZIP with the code of one, see template_guide. If your environment refuses to connect, somebody has to allow the domain of the address in the settings of Claude.',
         inputSchema: {
-          purpose: z.enum(["file", "import"]).default("file"),
+          purpose: z.enum(["file", "import", "template", "design_system"]).default("file"),
+          releaseOf: id
+            .optional()
+            .describe("The template or design system the ZIP is a new release of"),
+          designSystemId: id.optional().describe("Of a new template"),
           ...entityDefinitions.file.create.omit({ hash: true, size: true }).partial().shape,
           ...datesSchema.shape,
           ...originSchema.shape,
         },
       },
-      async ({ purpose, name, mimeType, description, targetId, ...rest }) => {
+      async ({
+        purpose,
+        releaseOf,
+        designSystemId,
+        name,
+        mimeType,
+        description,
+        targetId,
+        ...rest
+      }) => {
+        if (purpose === "template" || purpose === "design_system") {
+          const target = { entityId: releaseOf, designSystemId };
+          return json(this.uploads.planRelease(actor.id, purpose, target));
+        }
         if (purpose === "import") {
           const others = { mimeType, description, targetId, ...rest, importId: undefined };
           const [unused] = Object.entries(others).find(([, value]) => value !== undefined) ?? [];

@@ -1,6 +1,7 @@
 import {
   type AnyStatus,
   type AutomationOccasion,
+  assetStatuses,
   companyKinds,
   type EntityData,
   type EntityDataByType,
@@ -53,6 +54,7 @@ export const states: Partial<Record<EntityType, States>> = {
   company: { field: "kind", options: companyKinds, success: "customer" },
   goal: { field: "status", options: goalStatuses, success: "reached" },
   idea: { field: "status", options: ideaStatuses, success: "accepted" },
+  asset: { field: "status", options: assetStatuses, success: "final" },
 };
 export const statusOf = (type: EntityType, data: EntityData): unknown => {
   const field = states[type]?.field;

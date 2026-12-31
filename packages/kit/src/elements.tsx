@@ -78,6 +78,8 @@ interface Paint {
 }
 /** A drawing. Use `Text` next to it for words. */
 export const Svg = (props: {
+  /** Fills its place and is cut off at the edges, instead of fitting into it. */
+  cover?: boolean;
   viewBox: string;
   width?: number | string;
   height?: number | string;

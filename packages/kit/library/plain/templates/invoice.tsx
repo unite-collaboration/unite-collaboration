@@ -9,6 +9,7 @@ export default defineTemplate({
   },
   records: ["invoice"],
   needsRecord: true,
+  prints: "invoice",
   config: z.strictObject({
     closing: text(
       { en: "At the end", de: "Zum Schluss" },
@@ -64,8 +65,12 @@ function Invoice({ closing }: { closing: string }) {
       ]}
     >
       <P>{invoice.text}</P>
-      <Items items={invoice.items} hasTax={hasTax} currency={currency} />
-      <Sums sums={invoice} hasTax={hasTax} currency={currency} />
+      <Items
+        items={invoice.items}
+        hasTax={hasTax}
+        currency={currency}
+        sums={<Sums sums={invoice} hasTax={hasTax} currency={currency} />}
+      />
       {invoice.advances.length > 0 && (
         <Box together>
           {invoice.advances.map((advance) => (

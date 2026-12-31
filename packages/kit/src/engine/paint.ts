@@ -18,6 +18,9 @@ const MAX_NODES = 60_000;
 const MAX_DEPTH = 80;
 const MAX_LETTERS = 2_000_000;
 const MAX_PAGES = 400;
+/** In letters: what is longer is drawn in parts. Some two pages. */
+const LONG = 6_000;
+const PART = 2_000;
 
 export interface Look {
   /** The fonts of the design system, by name. The first one is used where none is named. */
@@ -360,6 +363,8 @@ function hyphenate(language: "de" | "en", isSmall: boolean) {
         .map((string) => ({ string, hyphen: null }));
     // What is large breaks between words. Only what is too long for that is cut.
     if (word.length < (isSmall ? 10 : 13)) return [word];
+    // No word of any language. Looking for syllables in it would take minutes.
+    if (word.length > 80) return word.match(/.{1,12}/gu) ?? [];
     if (!/\p{L}/u.test(word))
       return word.length > 40
         ? (word.match(/.{1,20}/gu) ?? []).map((string) => ({ string, hyphen: null }))
@@ -394,6 +399,7 @@ class Builder {
   readonly single: boolean[] = [];
   readonly problems: Problem[] = [];
   private nodes = 0;
+  private flows = 0;
   private letters = 0;
   private readonly small;
   private readonly large;
@@ -402,6 +408,8 @@ class Builder {
     private readonly fonts: Fonts,
     private readonly assets: ReadonlyMap<string, Uint8Array>,
     language: "de" | "en",
+    /** What may be split over pages although it should not be, by its number. */
+    private readonly loose: ReadonlySet<number>,
   ) {
     this.small = hyphenate(language, true);
     this.large = hyphenate(language, false);
@@ -466,6 +474,7 @@ class Builder {
     const inherited = {
       family: this.fonts.first,
       size: Number(style.fontSize ?? 10),
+      line: Number(style.lineHeight ?? 1.4),
       isRow: style.flexDirection === "row",
     };
     if (Array.isArray(style.fontFamily)) inherited.family = style.fontFamily[0];
@@ -522,11 +531,13 @@ class Builder {
     });
   }
 
-  private flow(props: Record<string, unknown>) {
+  private flow(props: Record<string, unknown>): { wrap?: boolean; flow: number } {
+    const flow = this.flows++;
     return {
+      flow,
       ...(props.fixed === true && { fixed: true }),
       ...(props.break === true && { break: true }),
-      ...(props.together === true && { wrap: false }),
+      ...(props.together === true && !this.loose.has(flow) && { wrap: false }),
       ...(isNumber(props.ahead) && { minPresenceAhead: props.ahead }),
       ...(isNumber(props.orphans) && { orphans: props.orphans }),
       ...(isNumber(props.widows) && { widows: props.widows }),
@@ -552,12 +563,18 @@ class Builder {
         };
         if (Array.isArray(style.fontFamily)) inside.family = style.fontFamily[0];
         if (style.fontSize) inside.size = Number(style.fontSize);
+        if (style.lineHeight) inside.line = Number(style.lineHeight);
+        const flow = this.flow(props);
+        const before = this.letters;
+        const all = this.children(children, inside, depth + 1);
+        // So much never fits on one page, see `tallerThanPage`. This way it need not be tried.
+        if (this.letters - before > LONG) flow.wrap = true;
         return {
           type: "VIEW",
           box: {},
           style: this.shrink(style, inherited),
-          props: this.flow(props),
-          children: this.children(children, inside, depth + 1),
+          props: flow,
+          children: all,
         };
       }
       case "text":
@@ -606,7 +623,10 @@ class Builder {
           type: "SVG",
           box: {},
           style: this.shrink(style, inherited),
-          props: { viewBox },
+          props: {
+            viewBox,
+            ...(props.cover === true && { preserveAspectRatio: "xMidYMid slice" }),
+          },
           children: this.drawing(children, depth + 1),
         };
       }
@@ -658,7 +678,9 @@ class Builder {
       ? (style.fontFamily[0] as string)
       : inherited.family;
     const size = Number(style.fontSize ?? inherited.size);
-    const inside = { family, size, isRow: false };
+    // The library hands on the height of a line in points, and not how many times the size of the words it is.
+    if (!isInside) style.lineHeight ??= inherited.line;
+    const inside = { family, size, line: inherited.line, isRow: false };
     const node: Node = {
       type: "TEXT",
       box: {},
@@ -714,6 +736,16 @@ class Builder {
       if (part) node.children.push(part);
     }
     if (isInside) return node;
+    const [only] = node.children;
+    if (
+      only &&
+      "value" in only &&
+      node.children.length === 1 &&
+      only.value.length > LONG &&
+      props.together !== true &&
+      ![props.style].flat(5).some((each) => (each as Style | undefined)?.maxLines)
+    )
+      return this.inParts(node, only.value, props, inherited);
     const given = Object.assign(
       {},
       ...[props.style].flat(5).filter((each) => each && typeof each === "object"),
@@ -726,10 +758,55 @@ class Builder {
     });
     return node;
   }
+
+  /** With every new page, the library works out all of a text once more. Hundreds of lines would take minutes. */
+  private inParts(
+    { style }: Node,
+    words: string,
+    props: Record<string, unknown>,
+    inherited: Inherited,
+  ): Node {
+    const [ofWords, ofBox]: [Style, Style] = [{}, {}];
+    for (const [name, value] of Object.entries(style))
+      (/^(color|font|letter|line|text)/.test(name) ? ofWords : ofBox)[name] = value;
+    const parts: string[] = [];
+    for (let rest = words; rest; ) {
+      const cut = rest.slice(0, PART);
+      const end =
+        rest.length <= PART
+          ? rest.length
+          : [cut.lastIndexOf("\n") + 1, cut.lastIndexOf(" ") + 1].find((at) => at > PART / 2);
+      parts.push(rest.slice(0, end ?? PART));
+      rest = rest.slice(end ?? PART);
+    }
+    const size = Number(style.fontSize ?? inherited.size);
+    return {
+      type: "VIEW",
+      box: {},
+      style: ofBox,
+      props: this.flow(props),
+      children: parts.map((part) => {
+        const value = part.trimEnd();
+        this.marks.push({ words: value });
+        return {
+          type: "TEXT",
+          box: {},
+          style: { ...ofWords, flexShrink: 0 },
+          props: {
+            ...this.flow({}),
+            mark: this.marks.length - 1,
+            hyphenationCallback: size > 14 ? this.large : this.small,
+          },
+          children: [{ type: "TEXT_INSTANCE" as const, value }],
+        };
+      }),
+    };
+  }
 }
 interface Inherited {
   family: string;
   size: number;
+  line: number;
   isRow: boolean;
 }
 
@@ -996,13 +1073,18 @@ export async function paint(
   config?: unknown,
 ): Promise<Painted> {
   const fonts = new Fonts(look);
-  const builder = new Builder(fonts, look.assets, paper.language);
-  const root = builder.document(tree);
-  const layout = await (layoutDocument as unknown as (root: Node, fonts: object) => Promise<Node>)(
-    root,
-    fonts.store,
-  );
-  const pages = layout.children as Node[];
+  const arrange = async (loose: ReadonlySet<number>) => {
+    const builder = new Builder(fonts, look.assets, paper.language, loose);
+    const layout = await (
+      layoutDocument as unknown as (root: Node, fonts: object) => Promise<Node>
+    )(builder.document(tree), fonts.store);
+    return { builder, layout, pages: layout.children as Node[] };
+  };
+  let arranged = await arrange(new Set());
+  // What should stay together, but is longer than a page, would be cut off at its end.
+  const loose = tallerThanPage(arranged.pages);
+  if (loose.size) arranged = await arrange(loose);
+  const { builder, layout, pages } = arranged;
   if (pages.length > MAX_PAGES) throw new TemplateError(`There are more than ${MAX_PAGES} pages`);
   const { seen, words } = inspect(pages, builder.marks, builder.single);
   const date = new Date(`${paper.date}T12:00:00Z`);
@@ -1039,6 +1121,22 @@ export async function paint(
     missing: [...fonts.unknown].join("").slice(0, 200),
     words,
   };
+}
+
+function tallerThanPage(pages: Node[]) {
+  const found = new Set<number>();
+  for (const { box, children } of pages) {
+    const { paddingTop = 0, paddingBottom = 0 } = box as Record<string, number>;
+    const room = (box.height ?? 0) - paddingTop - paddingBottom;
+    const walk = (node: Node | Words) => {
+      if ("value" in node) return;
+      if (node.props.wrap === false && (node.box?.height ?? 0) > room)
+        found.add(node.props.flow as number);
+      node.children?.forEach(walk);
+    };
+    children.forEach(walk);
+  }
+  return found;
 }
 
 /** Says which field the picture that is not there belongs to. */

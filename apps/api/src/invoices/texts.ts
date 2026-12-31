@@ -1,4 +1,10 @@
-import type { EntityDataByType, IssuedInvoice, TaxCase } from "@unite/contracts";
+import {
+  type EntityDataByType,
+  FIRST_VERSION,
+  type IssuedInvoice,
+  type TaxCase,
+} from "@unite/contracts";
+import type { PrintedProposal } from "../sync/printed-proposal.js";
 
 export type Invoice = EntityDataByType["invoice"];
 /** An invoice with all that it says, whether it is issued or only shown the way it will be. */
@@ -139,6 +145,20 @@ export const titleOf = ({ invoice }: PrintedInvoice): string => {
   return [words[invoice.kind], invoice.number].filter(Boolean).join(" ");
 };
 
+/** Its version only once there is another one, or it would be a riddle. */
+export const titleOfProposal = ({
+  proposal,
+  language,
+}: Pick<PrintedProposal, "proposal" | "language">): string => {
+  const words = wordsIn(language);
+  return [
+    [words.proposal, proposal.number].filter(Boolean).join(" "),
+    proposal.version !== FIRST_VERSION && `${words.version} ${proposal.version}`,
+  ]
+    .filter(Boolean)
+    .join(", ");
+};
+
 const locales = { de: "de-AT", en: "en-GB" };
 export const dayIn = (language: Language, day: string) =>
   new Intl.DateTimeFormat(locales[language], {
@@ -150,7 +170,7 @@ export const moneyIn = (language: Language, cents: number, currency: string) =>
     .format(cents / 100)
     // Fonts often have no narrow space.
     .replace(/\s/g, "\u00a0");
-export const numberIn = (language: Language, value: number) =>
+export const amountIn = (language: Language, cents: number) =>
   new Intl.NumberFormat(language === "de" ? "de-DE" : "en-GB", {
-    maximumFractionDigits: 4,
-  }).format(value);
+    minimumFractionDigits: 2,
+  }).format(cents / 100);

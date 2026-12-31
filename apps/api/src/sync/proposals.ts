@@ -11,12 +11,13 @@ import {
 } from "@unite/contracts";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import type { Transaction } from "../database/database.js";
-import { entity, lineItem, proposalVersion } from "../database/schema.js";
+import { asset, entity, lineItem, proposalVersion } from "../database/schema.js";
 import { type Block, toBlocks } from "../documents/body-editor.js";
-import type { PrintedProposal } from "../invoices/proposal-pdf.js";
+import { lookOf } from "./assets.js";
 import { currentBody } from "./bodies.js";
 import { type EntityRow, readData } from "./entity-tables.js";
 import { dayOf } from "./invoices.js";
+import type { PrintedProposal } from "./printed-proposal.js";
 
 /*
  * Versions of a proposal. What was sent is kept the way the customer got it. The first change after that makes the proposal
@@ -70,6 +71,7 @@ export async function contentOfProposal(
     settings,
     buyer,
   });
+  const look = await lookOf(tx, "proposal", id);
   return {
     proposal: data,
     items,
@@ -81,13 +83,17 @@ export async function contentOfProposal(
     // What has not been sent yet is of today, not of the version before.
     day: (data.status !== "revised" && data.sentOn) || dayOf(new Date()),
     isSmallBusiness: settings.smallBusiness && items.every(({ taxRate }) => !taxRate),
+    brand: { logoId: settings.logoId, color: settings.color },
+    ...(look && { look }),
   };
 }
 
 /** What makes it another offer. A new address of the customer does not, nor an empty line at the end of the text. */
-function essenceOf({ proposal, items, text }: PrintedProposal) {
+function essenceOf({ proposal, items, text, look }: PrintedProposal) {
   const { title, discount, validUntil, companyId, contactId } = proposal;
   const essence = {
+    // Such as what is included. Another design says the same.
+    config: look?.config ?? null,
     ...{ title, discount, validUntil, companyId, contactId },
     items: items.map(({ position: _, ...item }) => item),
     text: text.map(withoutId).filter(({ content, children, type }) => {
@@ -115,8 +121,13 @@ export async function proposalBehind(
   tx: Transaction,
   { type, entityId, ...change }: Mutation,
 ): Promise<ProposalBefore | null> {
-  if (type !== "proposal" && type !== "line_item") return null;
+  if (type !== "proposal" && type !== "line_item" && type !== "asset") return null;
   let id: string | null = entityId;
+  if (type === "asset") {
+    const [found] = await tx.select().from(asset).where(eq(asset.id, entityId));
+    const given = "data" in change ? (change.data as Partial<EntityDataByType["asset"]>) : {};
+    id = found?.aboutId ?? given.aboutId ?? null;
+  }
   if (type === "line_item") {
     const [item] = await tx.select().from(lineItem).where(eq(lineItem.id, entityId));
     const given = "data" in change ? (change.data as Partial<EntityDataByType["line_item"]>) : {};
@@ -124,6 +135,8 @@ export async function proposalBehind(
   }
   if (!id) return null;
   const data = (await load(tx, id))?.data;
+  // Most assets are about something else.
+  if (!data && type === "asset") return null;
   if (!data) return { id, data, isSame: false };
   const content = await contentOfProposal(tx, id, data);
   const [latest] = await sentOf(tx, id);

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { type AssetConfig, cleanJson, MAX_CONFIG_LENGTH } from "./assets.js";
 import { FIRST_POSITION, isPosition } from "./order.js";
 
 /**
@@ -141,6 +142,28 @@ export const automationOccasions = [
 ] as const;
 export type AutomationOccasion = (typeof automationOccasions)[number];
 /** What an automation can be for, and what a run can be about. */
+/** What an asset can be about. */
+export const assetSubjects = [
+  "company",
+  "contact",
+  "opportunity",
+  "project",
+  "task",
+  "document",
+  "meeting",
+  "proposal",
+  "invoice",
+  "income",
+  "expense",
+  "goal",
+  "idea",
+  "feedback",
+] as const;
+export type AssetSubject = (typeof assetSubjects)[number];
+/** A `final` one is kept exactly as it is, until somebody opens it again. */
+export const assetStatuses = ["draft", "final"] as const;
+export type AssetStatus = (typeof assetStatuses)[number];
+
 export const automationTypes = [
   "task",
   "project",
@@ -157,6 +180,7 @@ export const automationTypes = [
   "goal",
   "idea",
   "feedback",
+  "asset",
 ] as const satisfies EntityType[];
 export type AutomationType = (typeof automationTypes)[number];
 
@@ -651,6 +675,70 @@ const settingsFields = z.strictObject({
   ),
   nextInvoiceNumber: z.int().min(1).max(1_000_000_000),
   invoiceFooter: text(1_000).describe("Printed below every invoice, such as thanks"),
+  logoId: id.nullable().describe("Picture with the own logo, for the head of what is printed"),
+  color: z
+    .string()
+    .regex(/^(#[0-9a-f]{6})?$/, "Must be a colour such as #1f6feb")
+    .describe("Own colour, for what is printed. May be empty."),
+  invoiceTemplateId: id
+    .nullable()
+    .describe("Template that prints invoices. Null for the one unite comes with."),
+  proposalTemplateId: id
+    .nullable()
+    .describe("Template that prints proposals. Null for the one unite comes with."),
+});
+
+const release = hashSchema.describe("Name of an upload. It is given by the server when something is published");
+
+/** Ready-made parts and rules, uploaded as code. A template belongs to one of them, and no two are alike. */
+const designSystemFields = z.strictObject({
+  title: line,
+  description: text(2_000).describe("What it is for, in one or two sentences"),
+  release,
+});
+
+/** One component that draws a kind of asset out of a config, uploaded as code. */
+const templateFields = z.strictObject({
+  title: line,
+  description: text(2_000).describe("What it is for, in one or two sentences"),
+  designSystemId: id.nullable().describe("Design system it is made with"),
+  release,
+  recordTypes: z
+    .array(z.enum(assetSubjects))
+    .describe("What its assets can be about. Empty if they stand on their own. Follows from the release."),
+  prints: z
+    .enum(["invoice", "proposal"])
+    .nullable()
+    .describe("Set if it draws the invoice or the proposal itself. Follows from the release."),
+});
+
+/** What a template makes of a config. */
+const assetFields = z.strictObject({
+  title: line.describe("Name of the file, too"),
+  status: z
+    .enum(assetStatuses)
+    .describe("final: the PDF is kept exactly as it is. Going back to draft opens it again."),
+  templateId: id.nullable(),
+  aboutId: id
+    .nullable()
+    .describe("Record it is made from, such as a document or a proposal. Only of a type the template takes."),
+  config: z
+    .custom<AssetConfig>(
+      (value) => typeof value === "object" && value !== null && !Array.isArray(value),
+      "Must be an object",
+    )
+    .overwrite((value) => cleanJson(value, cleanText) as AssetConfig)
+    .refine((value) => value !== undefined, "Must be JSON")
+    .refine(
+      (value) => value === undefined || JSON.stringify(value).length <= MAX_CONFIG_LENGTH,
+      "This is too much for one asset",
+    )
+    .meta({ type: "object", additionalProperties: true })
+    .describe(
+      "What is on it. Which fields there are says the schema of the template, see get_template. A change names only the fields it is about, each as a whole. Null takes one out.",
+    ),
+  templateRelease: release,
+  designRelease: release,
 });
 
 const fileFields = z.strictObject({
@@ -675,6 +763,7 @@ const everyStatus = [
   ...companyKinds,
   ...goalStatuses,
   ...ideaStatuses,
+  ...assetStatuses,
 ] as const;
 export type AnyStatus = (typeof everyStatus)[number];
 /** What the Claude of a person does again and again. The instructions are its text. Only whoever made it can change it. */
@@ -809,6 +898,9 @@ export interface EntityDataByType {
   expense: z.infer<typeof expenseFields>;
   invoice: z.infer<typeof invoiceFields>;
   settings: z.infer<typeof settingsFields>;
+  design_system: z.infer<typeof designSystemFields>;
+  template: z.infer<typeof templateFields>;
+  asset: z.infer<typeof assetFields>;
   /** Belongs to the person who made it. Nobody else sees it. */
   view: z.infer<typeof viewFields>;
   conversation: z.infer<typeof conversationFields>;
@@ -856,6 +948,10 @@ export const settingsDefaults = {
   invoicePrefix: "{year}-",
   nextInvoiceNumber: 1,
   invoiceFooter: "",
+  logoId: null as string | null,
+  color: "",
+  invoiceTemplateId: null as string | null,
+  proposalTemplateId: null as string | null,
 };
 
 /**
@@ -1134,6 +1230,39 @@ export const entityDefinitions = {
       unit: "",
       unitPrice: 0,
       taxRate: 20,
+    },
+  },
+  design_system: {
+    create: designSystemFields.partial({ description: true }),
+    update: designSystemFields.partial(),
+    defaults: { description: "" },
+  },
+  template: {
+    create: templateFields
+      .omit({ recordTypes: true, prints: true })
+      .partial({ description: true, designSystemId: true }),
+    update: templateFields.omit({ recordTypes: true, prints: true }).partial(),
+    defaults: {
+      description: "",
+      designSystemId: null,
+      recordTypes: [] as AssetSubject[],
+      prints: null,
+    },
+  },
+  asset: {
+    // It starts with the latest releases.
+    create: assetFields
+      .omit({ status: true, templateRelease: true, designRelease: true })
+      .partial({ aboutId: true, config: true })
+      .extend({ templateId: id }),
+    // Another template is another asset.
+    update: assetFields.omit({ templateId: true }).partial(),
+    defaults: {
+      status: "draft",
+      aboutId: null,
+      config: {} as AssetConfig,
+      templateRelease: "",
+      designRelease: "",
     },
   },
   settings: {

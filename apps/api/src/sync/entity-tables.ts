@@ -12,6 +12,7 @@ import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { Transaction } from "../database/database.js";
 import {
   agentRequest,
+  asset,
   attendee,
   automation,
   blob,
@@ -19,6 +20,7 @@ import {
   company,
   contact,
   conversation,
+  designSystem,
   document,
   type entity,
   expense,
@@ -41,6 +43,7 @@ import {
   run,
   settings,
   task,
+  template,
   transcript,
   view,
 } from "../database/schema.js";
@@ -70,6 +73,9 @@ const tables = {
   expense,
   invoice,
   line_item: lineItem,
+  design_system: designSystem,
+  template,
+  asset,
   settings,
   view,
   conversation,

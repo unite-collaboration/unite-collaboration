@@ -99,7 +99,8 @@ async function serveWebClient(app: NestFastifyApplication, root: string | undefi
     },
   });
   // Every page of the app is the same file, which reads the address itself.
-  const isPage = (url: string) => !/^\/(api|\.well-known|assets)(\/|$)|\.\w+$/.test(url);
+  // `/assets` is one of them, next to the files in the folder of that name, which all have an ending.
+  const isPage = (url: string) => !/^\/(api|\.well-known)(\/|$)|\.\w+$/.test(url);
   const server = app.getHttpAdapter().getInstance();
   server.get("/*", (request, reply) =>
     isPage(request.url.split("?")[0] ?? "") ? reply.sendFile("index.html") : reply.callNotFound(),

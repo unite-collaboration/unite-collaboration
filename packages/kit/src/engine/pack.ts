@@ -74,3 +74,10 @@ export function pack(files: Files): { zip: Buffer; hash: string } {
   const zip = Buffer.from(zipSync(entries));
   return { zip, hash: createHash("sha256").update(zip).digest("hex") };
 }
+
+/**
+ * The name of a release. A template belongs to one design system, so the same files checked with another release of it are
+ * something else.
+ */
+export const releaseHash = (kind: string, filesHash: string, designHash = "") =>
+  createHash("sha256").update([kind, filesHash, designHash].join(":")).digest("hex");

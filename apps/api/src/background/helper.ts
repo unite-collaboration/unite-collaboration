@@ -49,6 +49,8 @@ export class Helper {
     private readonly env: Record<string, string> = {},
     /** Ends the process after this long without a job, to give its memory back. */
     private readonly idleTimeout?: number,
+    /** Options for Node, such as what the process may do at all. */
+    private readonly options: string[] = [],
   ) {}
 
   call<T>(message: unknown, options: { timeout: number; urgent?: boolean }): Promise<T> {
@@ -98,7 +100,7 @@ export class Helper {
     });
     const child = fork(path, {
       env: { ...Object.fromEntries(inherited), ...this.env },
-      execArgv: [],
+      execArgv: this.options,
       serialization: "advanced",
     });
     child.on("message", (answer) => {

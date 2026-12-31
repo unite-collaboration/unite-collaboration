@@ -1,8 +1,10 @@
 import type { EntityDataByType, EntityType, IssuedInvoice, PdfPages } from "@unite/contracts";
 import { entityDefinitions, invoiceNumber, SETTINGS_ID } from "@unite/contracts";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
+import { AssetsService } from "../src/assets/assets.service.js";
+import { ContextService } from "../src/assets/context.service.js";
+import { LibraryService } from "../src/assets/library.service.js";
 import type { PlainBlock } from "../src/documents/markdown.js";
-import { toProposalPdf } from "../src/invoices/proposal-pdf.js";
 import { toXml } from "../src/invoices/xml.js";
 import { dayOf } from "../src/sync/invoices.js";
 import { SyncService } from "../src/sync/sync.service.js";
@@ -400,7 +402,7 @@ it("makes a PDF that is an electronic invoice as well, and keeps it", async () =
   await a.client.update("invoice", id, { status: "paid", sentOn: today });
   await settle();
   expect((await read()).bytes.equals(issued.bytes)).toBe(true);
-  const { rows } = await workspace.sql.query("select count(*)::int from invoice_pdf");
+  const { rows } = await workspace.sql.query("select count(*)::int from invoice_pdf where content is not null");
   expect(rows).toEqual([{ count: 1 }]);
 
   const invoice = dataOf("invoice", id);
@@ -469,7 +471,7 @@ it("makes a PDF of a text that leaves no room for words", async () => {
     block("table", {
       content: { type: "tableContent", rows: [{ cells: Array(columns).fill(words) }] },
     } as Partial<PlainBlock>);
-  const pdf = await toProposalPdf({
+  const printed = {
     proposal: {
       ...entityDefinitions.proposal.defaults,
       title: "Deep",
@@ -479,9 +481,18 @@ it("makes a PDF of a text that leaves no room for words", async () => {
     seller: { name: "Example Ltd", address: "", country: "AT" } as IssuedInvoice["seller"],
     buyer: { name: "Customer Ltd", address: "", country: "AT" } as IssuedInvoice["buyer"],
     currency: "EUR",
-    language: "en",
+    language: "en" as const,
     day: today,
     isSmallBusiness: false,
-  });
-  expect(Buffer.from(pdf).subarray(0, 5).toString()).toBe("%PDF-");
+  };
+  const id = await a.client.create("proposal", { title: "Deep" });
+  await settle();
+  const { app } = workspace;
+  const context = await app.get(ContextService).ofProposal(anna.actor, id, printed);
+  const look = await app.get(LibraryService).builtIn("plain/proposal");
+  const { content, problems } = await app
+    .get(AssetsService)
+    .drawWith(look, context, "Deep", { date: today });
+  expect(content?.subarray(0, 5).toString()).toBe("%PDF-");
+  expect(problems).toEqual([]);
 });

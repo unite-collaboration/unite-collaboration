@@ -173,7 +173,10 @@ export interface RecordInfo {
   id: string;
   type: RecordType;
   title: string;
-  /** Its own fields, by the names they have in unite. */
+  /**
+   * Its own fields, by the names they have in unite, such as `dueOn` or `status`. Days are written as 2026-01-31, amounts are
+   * in cents, and what is empty is null or "". Links to other records are not in it: see `company`, `people` and so on.
+   */
   fields: Record<string, unknown>;
   /** Its text. For a meeting, that is its result. */
   text: Block[];

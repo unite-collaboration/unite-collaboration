@@ -4,7 +4,7 @@ import * as React from "react";
 import * as jsx from "react/jsx-runtime";
 import * as kit from "../index.js";
 import type { Described, Problem } from "../sandbox.js";
-import type { Kind } from "./compile.js";
+import type { Kind } from "./compiled.js";
 
 /** The template cannot be run. The message is for whoever made it. */
 export class TemplateError extends Error {}

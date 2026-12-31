@@ -310,26 +310,84 @@ const titles: Record<RecordType, [de: string, en: string]> = {
   idea: ["Samstags länger offen", "Open longer on Saturdays"],
   feedback: ["Öffnungszeiten sind unklar", "Opening hours are unclear"],
 };
-const fields: Record<RecordType, Record<string, unknown>> = {
-  company: { website: "hafen.example", kind: "customer" },
-  contact: { role: "Marketing", email: "mira.sommer@hafen.example" },
-  opportunity: { stage: "proposal", value: 720_000 },
-  project: { status: "active", startOn: "2026-03-02", dueOn: "2026-06-30" },
-  task: { status: "doing", dueOn: "2026-04-10" },
-  document: { emoji: "⚓" },
+/** The same names as in the contracts. Dates are days, amounts are in cents, and what is empty is null or "". */
+const fields = (de: boolean): Record<RecordType, Record<string, unknown>> => ({
+  company: {
+    kind: "customer",
+    website: "hafen.example",
+    email: "hallo@hafen.example",
+    phone: "+43 732 12 34 56",
+    industry: de ? "Handel" : "Retail",
+    region: "Linz",
+  },
+  contact: {
+    role: de ? "Leitung Marketing" : "Head of marketing",
+    email: "mira.sommer@hafen.example",
+    phone: "+43 660 123 45 67",
+  },
+  opportunity: {
+    stage: "proposal",
+    amount: 720_000,
+    probability: 60,
+    closesOn: "2026-04-30",
+    summary: de ? "Will nach Ostern beginnen" : "Wants to start after Easter",
+    trigger: de ? "Neuer Standort im Herbst" : "New shop in autumn",
+  },
+  project: { status: "active", startsOn: "2026-03-02", dueOn: "2026-06-30", area: null, icon: "" },
+  task: { status: "next", dueOn: "2026-04-10", waitingFor: "" },
+  document: { icon: "⚓" },
   meeting: {
+    status: "debriefed",
+    type: null,
+    on: null,
     startsAt: "2026-03-02T09:00:00.000Z",
-    endsAt: "2026-03-02T10:30:00.000Z",
     location: "Linz",
   },
-  proposal: { status: "sent", number: 117 },
-  invoice: { status: "sent", number: "2026-0042" },
-  income: { amount: 720_000, receivedOn: "2026-04-10" },
-  expense: { amount: 7_800, paidOn: "2026-03-02", supplier: "Bahn" },
-  goal: { status: "active", target: 30, current: 18, unit: "%", dueOn: "2026-12-31" },
-  idea: { status: "new" },
-  feedback: { sentiment: "negative" },
-};
+  proposal: {
+    status: "sent",
+    number: 117,
+    version: "1.0",
+    sentOn: "2026-02-16",
+    validUntil: "2026-03-16",
+  },
+  invoice: { status: "issued", number: "2026-0042", issuedOn: "2026-03-31", dueOn: "2026-04-14" },
+  income: {
+    amount: 720_000,
+    tax: 120_000,
+    category: "services",
+    dueOn: "2026-04-10",
+    paidOn: null,
+  },
+  expense: {
+    amount: 7_800,
+    tax: 709,
+    category: "travel",
+    dueOn: "2026-03-02",
+    paidOn: "2026-03-02",
+    reference: "R-20311",
+  },
+  goal: {
+    status: "active",
+    measuredBy: de
+      ? "Anteil der Menschen, die binnen drei Monaten wiederkommen"
+      : "Share of people who come back within three months",
+    summary: de ? "Von 18 auf 30 Prozent" : "From 18 to 30 percent",
+    targetOn: "2026-12-31",
+    reviewOn: "2026-07-01",
+  },
+  idea: {
+    status: "open",
+    need: de
+      ? "Wer arbeitet, schafft es unter der Woche nicht"
+      : "People at work cannot come on weekdays",
+    product: de ? "Samstags bis 18 Uhr öffnen" : "Open until 6 pm on Saturdays",
+  },
+  feedback: {
+    source: de ? "Gespräch am Hafen" : "Conversation at the harbour",
+    saidOn: "2026-03-05",
+    important: true,
+  },
+});
 
 export function sampleRecord(type: RecordType, language: Language): RecordInfo {
   const de = language === "de";
@@ -339,7 +397,7 @@ export function sampleRecord(type: RecordType, language: Language): RecordInfo {
     id: id(1),
     type,
     title: titles[type][de ? 0 : 1],
-    fields: fields[type],
+    fields: fields(de)[type],
     text,
     preparation: type === "meeting" ? text.slice(0, 3) : [],
     notes: type === "meeting" ? text.slice(3, 9) : [],
@@ -363,7 +421,7 @@ export function sampleRecord(type: RecordType, language: Language): RecordInfo {
     ).map((title, index) => ({
       title,
       isDone: index < 2,
-      status: index < 2 ? "done" : "todo",
+      status: index < 2 ? "done" : "next",
       dueOn: `2026-0${3 + index}-10`,
       assignee: index % 2 ? "Jonas Falk" : "Aylin Berger",
     })),

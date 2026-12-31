@@ -90,9 +90,13 @@ export class DocumentsService {
   ) {}
 
   /** The text as it is, for a PDF for example. */
-  async blocksOf(type: TypeWithBody, id: string): Promise<Block[]> {
+  async blocksOf(
+    type: TypeWithBody,
+    id: string,
+    parts: readonly TextPartName[] = textPartsOf(type),
+  ): Promise<Block[]> {
     const doc = await this.load(id);
-    return this.refreshTitles(textPartsOf(type).flatMap((part) => toBlocks(doc, part)));
+    return this.refreshTitles(parts.flatMap((part) => toBlocks(doc, part)));
   }
 
   /** The top-level blocks. Nested ones are part of the Markdown of the block they are in. */

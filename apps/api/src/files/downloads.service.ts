@@ -1,8 +1,9 @@
 import type { Readable } from "node:stream";
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable, NotFoundException, UnprocessableEntityException } from "@nestjs/common";
 import type { Actor } from "@unite/contracts";
 import { newSecret } from "../accounts/secrets.js";
 import { ActorsService } from "../actors/actors.service.js";
+import { AssetsService, UnfitError } from "../assets/assets.service.js";
 import { InvoicesService } from "../invoices/invoices.service.js";
 import { ProposalsService } from "../invoices/proposals.service.js";
 import { publicUrl } from "../public-url.js";
@@ -34,9 +35,10 @@ export class DownloadsService {
     private readonly files: FilesService,
     private readonly invoices: InvoicesService,
     private readonly proposals: ProposalsService,
+    private readonly assets: AssetsService,
   ) {}
 
-  /** One for each that is a file, an invoice or a proposal and that this reader can see. */
+  /** One for each that is a file, an asset, an invoice or a proposal and that this reader can see. */
   async plan(reader: Actor, ids: string[]) {
     const now = Date.now();
     for (const [secret, { end }] of this.planned) if (end < now) this.planned.delete(secret);
@@ -44,7 +46,7 @@ export class DownloadsService {
     const missing: string[] = [];
     for (const id of new Set(ids)) {
       const found = await this.entities.get(reader, id);
-      if (!found || !["file", "invoice", "proposal"].includes(found.type)) {
+      if (!found || !["file", "invoice", "proposal", "asset"].includes(found.type)) {
         missing.push(id);
         continue;
       }
@@ -89,7 +91,14 @@ export class DownloadsService {
       const { name, mimeType } = opened.file;
       return { name, mimeType, length: opened.length, content: opened.stream };
     }
-    const pdf = (await this.invoices.pdf(reader, id)) ?? (await this.proposals.pdf(reader, id));
-    return pdf && { ...pdf, mimeType: "application/pdf", length: pdf.content.length };
+    const asset = await this.assets.draw(reader, id);
+    // Something that is not right yet should not get to anybody.
+    if (asset?.problems.length)
+      throw new UnprocessableEntityException(new UnfitError(asset.problems).message);
+    const pdf =
+      asset ?? (await this.invoices.pdf(reader, id)) ?? (await this.proposals.pdf(reader, id));
+    if (!pdf?.content) return undefined;
+    const { name, content } = pdf;
+    return { name, content, mimeType: "application/pdf", length: content.length };
   }
 }

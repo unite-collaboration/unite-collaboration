@@ -1,4 +1,6 @@
+import { wordsOfConfig } from "./assets.js";
 import {
+  assetSubjects,
   automationTypes,
   type Entity,
   type EntityData,
@@ -54,6 +56,7 @@ export const subjects = [
   "idea",
   "feedback",
   "automation",
+  "asset",
 ] as const satisfies EntityType[];
 
 /** The single place that says how entities depend on each other. The database has the same rules. */
@@ -88,6 +91,7 @@ export const relations: Relations = {
       "idea",
       "feedback",
       "automation",
+      "asset",
     ),
   },
   document: {
@@ -150,7 +154,15 @@ export const relations: Relations = {
     cancelsId: link("invoice"),
   },
   line_item: { proposalId: part("proposal"), invoiceId: part("invoice") },
-  settings: {},
+  settings: {
+    logoId: link("file"),
+    invoiceTemplateId: link("template"),
+    proposalTemplateId: link("template"),
+  },
+  design_system: {},
+  // Each asset keeps the releases it was made with, so it can always be drawn again.
+  template: { designSystemId: link("design_system") },
+  asset: { templateId: link("template"), aboutId: link(...assetSubjects) },
   view: {},
   conversation: {},
   participant: { conversationId: part("conversation") },
@@ -197,6 +209,8 @@ export const isSearchable = (type: EntityType) => !HIDDEN.includes(type);
 /** What an entity is called and what it says, for lists and the search. */
 export function describeData(data: EntityData): { title: string; text: string } {
   if ("body" in data) return { title: "", text: data.body };
+  if ("templateRelease" in data)
+    return { title: data.title, text: wordsOfConfig(data.config).join("\n") };
   const title =
     "title" in data
       ? data.title

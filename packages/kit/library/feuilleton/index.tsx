@@ -524,7 +524,11 @@ export function Pattern({
   }));
   return (
     <Box style={{ overflow: "hidden", backgroundColor: soft, ...style }}>
-      <Svg viewBox={`0 0 ${columns * 10} ${rows * 10}`} style={{ width: "100%", height: "100%" }}>
+      <Svg
+        cover
+        viewBox={`0 0 ${columns * 10} ${rows * 10}`}
+        style={{ width: "100%", height: "100%" }}
+      >
         {cells.map(({ x, y, shape, fill }) => {
           const key = `${name}${x}-${y}`;
           if (shape === 0) return <Circle key={key} cx={x + 5} cy={y + 5} r={5} fill={fill} />;
@@ -645,6 +649,10 @@ export function Numbers({
   perRow?: number;
 }) {
   const { accent, ink } = useTone();
+  // All of them alike, and as large as the longest one allows.
+  const longest = Math.max(...items.map(({ value }) => value.length));
+  const room = 12 / Math.max(perRow, 2);
+  const figures = size * Math.min(1, Math.max(0.5, (room * 1.35) / longest));
   const lines: Figure[][] = [];
   for (let at = 0; at < items.length; at += perRow) lines.push(items.slice(at, at + perRow));
   return (
@@ -664,7 +672,7 @@ export function Numbers({
                   style={{
                     fontFamily: DISPLAY,
                     fontWeight: 900,
-                    fontSize: item.value.length > 7 ? size * 0.68 : size,
+                    fontSize: figures,
                     lineHeight: 1.05,
                     letterSpacing: -0.02 * size,
                     color: accent,
@@ -1458,8 +1466,16 @@ export function slidesFrom(
       tone: "red",
     },
   ];
+  const [before] = sections;
+  if (before && !before.title && before.paragraphs.length > 1)
+    made.push({
+      layout: "text",
+      kicker: "",
+      title: "",
+      text: shorten(before.paragraphs.slice(1).join("\n\n"), 900),
+    });
   for (const section of sections) {
-    const heading = shorten(section.title, 90);
+    const heading = shorten(section.title, 70);
     const { points, picture, paragraphs, quotes } = section;
     if (!section.title) continue;
     if (picture)
@@ -1471,16 +1487,6 @@ export function slidesFrom(
         picture,
         side: made.length % 2 ? "right" : "left",
       });
-    else if (points.length)
-      made.push({
-        layout: "points",
-        kicker: "",
-        title: heading,
-        points: points.slice(0, 6).map((entry) => shorten(entry, 170)),
-        numbered: section.blocks.some(({ type }) => type === "numberedListItem")
-          ? "number"
-          : "dash",
-      });
     else if (paragraphs.length)
       made.push({
         layout: "text",
@@ -1488,7 +1494,16 @@ export function slidesFrom(
         title: heading,
         text: shorten(paragraphs.join("\n\n"), 900),
       });
-    else if (!quotes.length)
+    // Long lists take several slides, and what is written above one has its own.
+    for (let at = 0; at < points.length && at < 24; at += 6)
+      made.push({
+        layout: "points",
+        kicker: "",
+        title: heading,
+        points: points.slice(at, at + 6).map((entry) => shorten(entry, 170)),
+        numbered: "dash",
+      });
+    if (!picture && !paragraphs.length && !points.length && !quotes.length)
       made.push({
         layout: "chapter",
         number: String(made.filter(({ layout }) => layout === "chapter").length + 1),
@@ -1571,19 +1586,17 @@ function Listed({
   inside: ReactNode;
 }) {
   const { accent } = useTone();
-  const sign =
-    mark.kind === "number"
-      ? `${mark.number}`
-      : mark.kind === "check"
-        ? mark.checked
-          ? "✓"
-          : "○"
-        : "";
+  const sign = mark.kind === "number" ? `${mark.number}` : "";
   return (
     <Row style={{ gap: 9, marginBottom: 5 }}>
       <Box style={{ width: 13, flexShrink: 0 }}>
         {sign ? (
           <Text style={{ fontFamily: DISPLAY, fontWeight: 900, color: accent }}>{sign}</Text>
+        ) : mark.kind === "check" ? (
+          <Svg viewBox="0 0 20 20" width={10} height={10} style={{ marginTop: 3 }}>
+            <Circle cx={10} cy={10} r={8.5} fill="none" stroke={accent} strokeWidth={2.4} />
+            {mark.checked && <Circle cx={10} cy={10} r={4.6} fill={accent} />}
+          </Svg>
         ) : (
           <Box style={{ width: 9, height: 1.8, backgroundColor: accent, marginTop: 7.5 }} />
         )}

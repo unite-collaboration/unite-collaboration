@@ -35,6 +35,11 @@ export interface Template<Config extends Shape = Shape> {
   records: RecordType[];
   /** It makes no sense without a record. */
   needsRecord?: boolean;
+  /**
+   * It draws the invoice or the proposal itself, and not something else about it such as a reminder. What the law wants on an
+   * invoice then has to be on the page.
+   */
+  prints?: "invoice" | "proposal";
   /** What can be filled in, as `z.strictObject({ … })` with the fields of the kit. Nothing else is taken. */
   config: Config;
   /** A complete one that is drawn when the template is uploaded, and shown to people and agents. */

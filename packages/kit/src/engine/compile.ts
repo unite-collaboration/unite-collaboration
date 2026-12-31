@@ -1,17 +1,7 @@
 import { type BuildFailure, build, type Loader, type Plugin } from "esbuild";
 import sharp from "sharp";
+import type { Asset, Compiled, Kind } from "./compiled.js";
 import { checkFiles, type Files, PackageError } from "./pack.js";
-
-export type Kind = "template" | "design_system";
-export interface Asset {
-  type: "image" | "font";
-  bytes: Uint8Array;
-}
-/** Ready to be run: one file of JavaScript, and the pictures and fonts by the names it uses for them. */
-export interface Compiled {
-  code: string;
-  assets: Record<string, Asset>;
-}
 
 const CODE: Record<string, Loader> = { tsx: "tsx", ts: "ts", jsx: "jsx", js: "js", json: "json" };
 const IMAGES = ["png", "jpg", "jpeg", "webp", "svg"];

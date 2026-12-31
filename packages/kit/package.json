@@ -12,6 +12,14 @@
     "./engine": {
       "types": "./dist/engine/index.d.ts",
       "default": "./dist/engine/index.js"
+    },
+    "./compile": {
+      "types": "./dist/engine/compile.d.ts",
+      "default": "./dist/engine/compile.js"
+    },
+    "./library": {
+      "types": "./dist/library.d.ts",
+      "default": "./dist/library.js"
     }
   },
   "files": [
@@ -19,7 +27,7 @@
     "fonts"
   ],
   "scripts": {
-    "build": "tsc && node scripts/build.mjs",
+    "build": "tsc && node scripts/build.mjs && node scripts/precompile.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p library/plain && tsc --noEmit -p library/feuilleton",
     "test": "vitest run"
   },
@@ -40,6 +48,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@hyzyla/pdfium": "catalog:",
     "@types/fontkit": "2.0.9",
     "@types/node": "catalog:",
     "@types/pdfkit": "^0.17.7",

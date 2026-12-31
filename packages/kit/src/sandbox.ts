@@ -121,7 +121,7 @@ function toProblem(issue: z.core.$ZodIssue): Problem {
 
 type Job =
   | { task: "read" }
-  | { task: "draw"; config: unknown; context: Context }
+  | { task: "draw"; config: object | null; context: Context }
   | { task: "start"; context: Context & { today: string } };
 
 const within = (context: Context, element: ReactNode) =>
@@ -133,7 +133,7 @@ class Wrong extends Error {}
 function readTemplate(template: Template) {
   if (!template || typeof template !== "object" || typeof template.component !== "function")
     throw new Wrong("index.tsx needs a default export made with defineTemplate");
-  const { records, needsRecord = false, config, example } = template;
+  const { records, needsRecord = false, prints, config, example } = template;
   if (!(config instanceof z.ZodObject)) throw new Wrong("config has to be z.strictObject({ … })");
   const schema = z.toJSONSchema(config, { io: "input", unrepresentable: "throw" });
   if (schema.additionalProperties !== false)
@@ -143,11 +143,14 @@ function readTemplate(template: Template) {
   if (!Array.isArray(records) || records.some((type) => !kit.recordTypes.includes(type)))
     throw new Wrong(`records has to be a list of: ${kit.recordTypes.join(", ")}`);
   if (needsRecord && !records.length) throw new Wrong("needsRecord makes no sense without records");
+  if (prints !== undefined && (records.length !== 1 || records[0] !== prints || !needsRecord))
+    throw new Wrong(`What prints the ${prints} needs records: ["${prints}"] and needsRecord: true`);
   return {
     name: label(template.name, "name", 80),
     description: label(template.description, "description", 300),
     records: [...new Set(records)],
     needsRecord,
+    ...(prints && { prints }),
     schema,
     example,
   };
@@ -224,12 +227,18 @@ export function run(
       });
     }
     const template = main as Template;
+    const begin = () =>
+      typeof template.start === "function"
+        ? template.start({ today: "", ...job.context })
+        : template.start;
     if (job.task === "start") {
-      const given =
-        typeof template.start === "function" ? template.start(job.context) : template.start;
-      return JSON.stringify({ value: { ...missingOf(template), ...given } });
+      return JSON.stringify({ value: { ...missingOf(template), ...begin() } });
     }
-    const parsed = template.config.safeParse(job.config);
+    // What a newer release has added is empty until somebody fills it in.
+    const parsed = template.config.safeParse({
+      ...missingOf(template),
+      ...(job.config ?? begin()),
+    });
     if (!parsed.success) {
       const problems = parsed.error.issues.map(toProblem);
       return JSON.stringify({ problems });

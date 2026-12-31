@@ -27,7 +27,7 @@ export function fillUp(schema, share = 1, root = schema, depth = 0) {
     );
   if (schema.type === "array") {
     const least = schema.minItems ?? 0;
-    const count = share ? Math.min(schema.maxItems ?? 8, 60) : least;
+    const count = share ? Math.min(schema.maxItems ?? 8, 24) : least;
     const kinds = schema.items.oneOf ?? schema.items.anyOf;
     return Array.from(
       {

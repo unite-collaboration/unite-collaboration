@@ -1,6 +1,9 @@
 import {
   type AgentProvider,
   type AnyStatus,
+  type AssetConfig,
+  type AssetSubject,
+  assetStatuses,
   type AutomationType,
   automationOccasions,
   closedStates,
@@ -25,6 +28,8 @@ import {
   meetingTypes,
   notificationReasons,
   opportunityStages,
+  type DesignManifest,
+  type TemplateManifest,
   type ProviderKind,
   paymentRhythms,
   projectAreas,
@@ -60,7 +65,8 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { PrintedProposal } from "../invoices/proposal-pdf.js";
+import type { Look } from "../assets/look.js";
+import type { PrintedProposal } from "../sync/printed-proposal.js";
 
 const moment = (column: string) => timestamp(column, { withTimezone: true });
 
@@ -1077,7 +1083,10 @@ export const invoicePdf = pgTable("invoice_pdf", {
   invoiceId: uuid("invoice_id")
     .primaryKey()
     .references(() => invoice.id, cascade),
-  content: bytes().notNull(),
+  /** What it is drawn with, noted when it is issued. Null for the template that unite comes with. */
+  look: jsonb().$type<Look>(),
+  /** Empty until somebody wants to see it for the first time. */
+  content: bytes(),
   createdAt: moment("created_at").notNull().defaultNow(),
 });
 
@@ -1114,6 +1123,102 @@ export const lineItem = pgTable(
   ],
 );
 
+export const releaseKind = pgEnum("release_kind", ["design_system", "template"]);
+/**
+ * One upload of a design system or a template, named by the SHA-256 hash of its files. It never changes and never goes:
+ * whatever was made with it can be drawn again, and an older version of a template can be restored.
+ */
+export const release = pgTable(
+  "release",
+  {
+    hash: text().primaryKey(),
+    kind: releaseKind().notNull(),
+    /** For a template: the release of the design system it was checked with. */
+    designHash: text("design_hash").references((): AnyPgColumn => release.hash),
+    /** The files as they were uploaded. */
+    source: bytes().notNull(),
+    /** What `compile` in the kit made of them. */
+    compiled: bytes().notNull(),
+    manifest: jsonb().$type<TemplateManifest | DesignManifest>().notNull(),
+    /** Its first page with its example, as WebP. */
+    preview: bytes().notNull(),
+    createdBy: uuid("created_by").references(() => actor.id),
+    createdAt: moment("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    check("release_hash", sql`${table.hash} ~ ${sql.raw(HASH)}`),
+    check("release_design", sql`(${table.kind} = 'template') = (${table.designHash} is not null)`),
+  ],
+);
+const releaseOf = (column: string) =>
+  text(column)
+    .notNull()
+    .references(() => release.hash);
+
+export const designSystem = pgTable(
+  "design_system",
+  {
+    id: entityId(),
+    title: text().notNull(),
+    description: text().notNull(),
+    release: releaseOf("release"),
+  },
+  (table) => [
+    isNamed("design_system", table.title),
+    fits("design_system", [[table.description, 2_000]]),
+  ],
+);
+
+export const template = pgTable(
+  "template",
+  {
+    id: entityId(),
+    title: text().notNull(),
+    description: text().notNull(),
+    designSystemId: uuid("design_system_id").references(() => designSystem.id, setNull),
+    release: releaseOf("release"),
+    recordTypes: entityType("record_types").array().$type<AssetSubject[]>().notNull(),
+    prints: text().$type<"invoice" | "proposal">(),
+  },
+  (table) => [
+    isNamed("template", table.title),
+    fits("template", [[table.description, 2_000]]),
+    check("template_prints", sql`${table.prints} in ('invoice', 'proposal')`),
+    index("template_design").on(table.designSystemId),
+  ],
+);
+
+export const assetStatus = pgEnum("asset_status", assetStatuses);
+export const asset = pgTable(
+  "asset",
+  {
+    id: entityId(),
+    title: text().notNull(),
+    status: assetStatus().notNull(),
+    templateId: uuid("template_id").references(() => template.id, setNull),
+    aboutId: uuid("about_id").references(() => entity.id, setNull),
+    config: jsonb().$type<AssetConfig>().notNull(),
+    templateRelease: releaseOf("template_release"),
+    designRelease: releaseOf("design_release"),
+  },
+  (table) => [
+    isNamed("asset", table.title),
+    check("asset_config", sql`jsonb_typeof(${table.config}) = 'object'`),
+    index("asset_template").on(table.templateId),
+    index("asset_about").on(table.aboutId),
+  ],
+);
+
+/** The PDF of a `final` asset. It is drawn before the status changes, and `fingerprint` says of what. */
+export const assetPdf = pgTable("asset_pdf", {
+  assetId: uuid("asset_id")
+    .primaryKey()
+    .references(() => asset.id, cascade),
+  fingerprint: text().notNull(),
+  content: bytes().notNull(),
+  createdAt: moment("created_at").notNull().defaultNow(),
+});
+
 /** Applies everywhere. One row, see `SETTINGS_ID` in the contracts. */
 export const settings = pgTable(
   "settings",
@@ -1139,6 +1244,16 @@ export const settings = pgTable(
     invoicePrefix: text("invoice_prefix").notNull().default("{year}-"),
     nextInvoiceNumber: integer("next_invoice_number").notNull().default(1),
     invoiceFooter: text("invoice_footer").notNull().default(""),
+    logoId: uuid("logo_id").references((): AnyPgColumn => file.id, setNull),
+    color: text().notNull().default(""),
+    invoiceTemplateId: uuid("invoice_template_id").references(
+      (): AnyPgColumn => template.id,
+      setNull,
+    ),
+    proposalTemplateId: uuid("proposal_template_id").references(
+      (): AnyPgColumn => template.id,
+      setNull,
+    ),
   },
   (table) => [
     check("settings_currency", sql`${table.currency} ~ '^[A-Z]{3}$'`),
@@ -1163,6 +1278,7 @@ export const settings = pgTable(
       [table.invoicePrefix, 50],
       [table.invoiceFooter, 1_000],
     ]),
+    check("settings_color", sql`${table.color} ~ '^(#[0-9a-f]{6})?$'`),
     check("settings_single", sql`${table.id} = '${sql.raw(SETTINGS_ID)}'`),
     isPercent("settings", table.taxRate),
   ],

@@ -49,8 +49,10 @@ export class InvoicesController {
     @Param("id", { schema: z.uuid() }) id: string,
     @Query("sent", { schema: sequences }) sent: number | undefined,
   ): Promise<PdfPages> {
-    const { name, content } = await this.read(actor, list, id, sent);
-    return { name, pages: await this.drawing.draw(content) };
+    const { name, content, problems, attempt } = await this.read(actor, list, id, sent);
+    // Whoever has made the template wants to see what is wrong. The file itself is one that works.
+    const pages = await this.drawing.draw(attempt ?? content);
+    return { name, pages, ...(problems.length > 0 && { problems }) };
   }
 
   /** Which versions of a proposal the customer has got. */

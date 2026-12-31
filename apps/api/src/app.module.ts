@@ -14,6 +14,13 @@ import { AgentsController } from "./agents/agents.controller.js";
 import { AgentsService } from "./agents/agents.service.js";
 import { GrantsService } from "./agents/grants.service.js";
 import { MetadataController, OAuthController } from "./agents/oauth.controller.js";
+import { AssetsController } from "./assets/assets.controller.js";
+import { AssetsService } from "./assets/assets.service.js";
+import { ContextService } from "./assets/context.service.js";
+import { DrawingService } from "./assets/drawing.service.js";
+import { LibraryService } from "./assets/library.service.js";
+import { PrintedService } from "./assets/printed.service.js";
+import { ReleasesService } from "./assets/releases.service.js";
 import { AutomationsService } from "./automations/automations.service.js";
 import { RunDetailsService } from "./automations/run-details.service.js";
 import { DatabaseModule } from "./database/database.module.js";
@@ -33,6 +40,7 @@ import { ProposalsService } from "./invoices/proposals.service.js";
 import { LiveGateway } from "./live/live.gateway.js";
 import { PresenceService } from "./live/presence.service.js";
 import { MailService } from "./mail/mail.service.js";
+import { AssetToolsService } from "./mcp/asset-tools.service.js";
 import { ImportFileService } from "./mcp/import-file.service.js";
 import { ImportToolsService } from "./mcp/import-tools.service.js";
 import { McpController } from "./mcp/mcp.controller.js";
@@ -67,6 +75,7 @@ import { VoicesService } from "./voices/voices.service.js";
     SyncController,
     FilesController,
     InvoicesController,
+    AssetsController,
     SearchController,
     AgentsController,
     OAuthController,
@@ -92,6 +101,12 @@ import { VoicesService } from "./voices/voices.service.js";
     FormerNotesService,
     StorageService,
     FilesService,
+    DrawingService,
+    PrintedService,
+    ContextService,
+    ReleasesService,
+    AssetsService,
+    LibraryService,
     InvoicesService,
     ProposalsService,
     PagesService,
@@ -109,6 +124,7 @@ import { VoicesService } from "./voices/voices.service.js";
     ImportToolsService,
     ImportFileService,
     TranscriptToolsService,
+    AssetToolsService,
     McpToolsService,
     LiveGateway,
     { provide: APP_GUARD, useClass: AuthGuard },

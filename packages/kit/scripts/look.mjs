@@ -5,8 +5,8 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import { compile } from "../dist/engine/compile.js";
 import {
-  compile,
   draw,
   drawSpecimen,
   readDesign,
