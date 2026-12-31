@@ -174,10 +174,7 @@ export default defineTemplate({
               </Box>
             ))}
             <Box style={{ flex: 1 }} />
-            <Numbers
-              items={numbers}
-              size={numbers.some(({ value }) => value.length > 5) ? 28 : 56}
-            />
+            <Numbers width={515} items={numbers} size={56} />
           </Canvas>
         )}
         <Canvas tone="ink" padding={40}>

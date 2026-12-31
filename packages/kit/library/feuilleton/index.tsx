@@ -638,27 +638,46 @@ export interface Figure {
   value: string;
   label: string;
 }
-/** Large numbers next to each other, two or more in a line. */
+/** How wide each letter of the heavy serif is, compared with its size. */
+const letterWidths: [letters: string, width: number][] = [
+  [" ", 0.21],
+  [".,:;ijl", 0.36],
+  ["-tfI1/", 0.52],
+  ["rsz×ce7+–vaxyäJ", 0.61],
+  ["3goö5$bqFSdkpZ269uüLhn8E4", 0.71],
+];
+const widthOf = (words: string) =>
+  [...words].reduce(
+    (sum, letter) =>
+      sum +
+      (letterWidths.find(([letters]) => letters.includes(letter))?.[1] ??
+        (/[WMm]/.test(letter) ? 1.13 : 0.91)),
+    0,
+  );
+const GAP = 18;
+/** Large numbers next to each other, as large as `size` or as the widest one has room for. */
 export function Numbers({
   items,
   size = 40,
   perRow = 3,
+  width = 459,
 }: {
   items: readonly Figure[];
   size?: number;
   perRow?: number;
+  /** How much room there is for a whole row, in points. */
+  width?: number;
 }) {
   const { accent, ink } = useTone();
-  // All of them alike, and as large as the longest one allows.
-  const longest = Math.max(...items.map(({ value }) => value.length));
-  const room = 12 / Math.max(perRow, 2);
-  const figures = size * Math.min(1, Math.max(0.5, (room * 1.35) / longest));
+  // All of them alike.
+  const room = (width - GAP * (perRow - 1)) / perRow;
+  const figures = Math.min(size, room / Math.max(...items.map(({ value }) => widthOf(value)), 1));
   const lines: Figure[][] = [];
   for (let at = 0; at < items.length; at += perRow) lines.push(items.slice(at, at + perRow));
   return (
     <Box style={{ gap: size * 0.45 }}>
       {lines.map((line, index) => (
-        <Row key={String(index)} together style={{ gap: 18 }}>
+        <Row key={String(index)} together style={{ gap: GAP }}>
           {Array.from({ length: perRow }, (_, at) => line[at]).map((item, at) => (
             <Box
               key={String(at)}
@@ -674,7 +693,7 @@ export function Numbers({
                     fontWeight: 900,
                     fontSize: figures,
                     lineHeight: 1.05,
-                    letterSpacing: -0.02 * size,
+                    letterSpacing: -0.02 * figures,
                     color: accent,
                   }}
                 >
@@ -1332,13 +1351,8 @@ export function SlidePage({ slide }: { slide: Slide }) {
         <Frame kicker={slide.kicker} title={slide.title}>
           <Numbers
             items={slide.numbers}
-            size={
-              slide.numbers.length > 3
-                ? 52
-                : slide.numbers.some(({ value }) => value.length > 6)
-                  ? 66
-                  : 92
-            }
+            size={slide.numbers.length > 3 ? 52 : 92}
+            width={832}
             perRow={slide.numbers.length === 4 ? 2 : Math.min(3, slide.numbers.length)}
           />
           <Caption size={10} style={{ marginTop: 18 }}>

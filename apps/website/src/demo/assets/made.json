@@ -1,0 +1,157 @@
+[
+  {
+    "name": "programme-deck",
+    "template": "feuilleton/story-deck",
+    "title": "Season programme – Story deck",
+    "config": {
+      "language": "en",
+      "slides": [
+        {
+          "layout": "cover",
+          "kicker": "Lumen Theatre",
+          "title": "Five plays, one door",
+          "lead": "What the programme for the next season looks like, and why.",
+          "picture": "",
+          "tone": "red"
+        },
+        {
+          "layout": "text",
+          "kicker": "The idea",
+          "title": "Every play begins at a door",
+          "text": "The new season is about leaving. So the programme opens like a door: one motif in five colours, one for each play, and people keep it on a shelf next to the ones before."
+        },
+        {
+          "layout": "points",
+          "kicker": "What it is",
+          "title": "Small enough for a coat pocket",
+          "points": [
+            "48 pages with a spine, 16 × 23 cm",
+            "One motif in five colours, one for each play",
+            "An interview with the director in the middle"
+          ],
+          "numbered": "number"
+        },
+        {
+          "layout": "numbers",
+          "kicker": "What it takes",
+          "title": "From here to the printer",
+          "numbers": [
+            {
+              "value": "4,000",
+              "label": "copies on uncoated paper"
+            },
+            {
+              "value": "3",
+              "label": "papers for the first proof"
+            },
+            {
+              "value": "2",
+              "label": "weeks until it goes to the printer"
+            }
+          ],
+          "source": ""
+        },
+        {
+          "layout": "statement",
+          "kicker": "",
+          "words": "I want people to hear the paper.",
+          "tone": "blue"
+        }
+      ]
+    }
+  },
+  {
+    "name": "season-sheet",
+    "template": "feuilleton/one-pager",
+    "title": "The season on one page",
+    "config": {
+      "language": "en",
+      "kicker": "Lumen Theatre",
+      "title": "A season about leaving",
+      "lead": "Five plays that begin with somebody at a door, and one that ends with somebody who stays.",
+      "text": "The programme, the posters and the website share one motif: a door in five colours. Whoever has seen one of them recognises the others from across the street.",
+      "points": [
+        "Programme with 48 pages",
+        "Five posters, one for each play",
+        "Tickets that fit in between the pages"
+      ],
+      "numbers": [
+        {
+          "value": "5",
+          "label": "plays from September to June"
+        },
+        {
+          "value": "48",
+          "label": "pages in the programme"
+        },
+        {
+          "value": "4,000",
+          "label": "copies for the first night"
+        }
+      ],
+      "next": "The first proof is on three papers. The green decides.",
+      "picture": "",
+      "tone": "ochre"
+    }
+  },
+  {
+    "name": "director-guide",
+    "template": "plain/interview-guide",
+    "title": "Interview with the director – Guide",
+    "config": {
+      "language": "en",
+      "title": "What the new season is about",
+      "goal": "A talk that fills four pages in the middle of the programme and sounds like the person who gives it.",
+      "who": "The director of the theatre",
+      "how": "On the empty stage, 45 minutes",
+      "before": ["We record it, and send every quote before it is printed."],
+      "blocks": [
+        {
+          "title": "Warming up",
+          "minutes": 5,
+          "questions": [
+            {
+              "text": "Which theatre did you love first?",
+              "more": []
+            }
+          ],
+          "hint": ""
+        },
+        {
+          "title": "The season",
+          "minutes": 20,
+          "questions": [
+            {
+              "text": "What is the new season about?",
+              "more": ["Why does every play begin at a door?"]
+            },
+            {
+              "text": "Which of the five plays is the riskiest?",
+              "more": ["What if nobody comes?"]
+            },
+            {
+              "text": "And how does it end?",
+              "more": []
+            }
+          ],
+          "hint": ""
+        },
+        {
+          "title": "The programme",
+          "minutes": 15,
+          "questions": [
+            {
+              "text": "Who keeps a programme, and why?",
+              "more": []
+            },
+            {
+              "text": "What should people feel when they take it off the shelf in ten years?",
+              "more": []
+            }
+          ],
+          "hint": ""
+        }
+      ]
+    }
+  }
+]

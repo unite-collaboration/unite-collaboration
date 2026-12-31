@@ -206,11 +206,16 @@ export const isAt = (problem: AssetProblem, path: Path) =>
 /* -------------------------------------------------------------------- addresses */
 
 /** A new address for each version, so that a browser never shows an old one. */
+/** The website has no server, and keeps its pictures elsewhere. */
+let addressOf = (path: string) => `/api/${path}`;
+export function setPictures(address: typeof addressOf) {
+  addressOf = address;
+}
 export const previewOfAsset = ({ id, version }: Asset, about?: LocalEntity) =>
-  `/api/assets/${id}/preview?v=${version}-${about?.version ?? 0}`;
-export const previewOfRelease = (hash: string) => `/api/releases/${hash}/preview`;
+  addressOf(`assets/${id}/preview?v=${version}-${about?.version ?? 0}`);
+export const previewOfRelease = (hash: string) => addressOf(`releases/${hash}/preview`);
 export const previewInLibrary = ({ key }: Pick<LibraryEntry, "key">) =>
-  `/api/library/${key}/preview`;
+  addressOf(`library/${key}/preview`);
 export const pdfOfAsset = (id: string) => `/api/assets/${id}/pdf?download`;
 export const sourceOf = (hash: string) => `/api/releases/${hash}/source`;
 

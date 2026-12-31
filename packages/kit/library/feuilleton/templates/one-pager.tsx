@@ -127,11 +127,7 @@ export default defineTemplate({
             <Brand size={11} />
             <Box style={{ flex: 1, justifyContent: "center", marginVertical: 24 }}>
               {numbers.length ? (
-                <Numbers
-                  items={numbers}
-                  perRow={1}
-                  size={numbers.some(({ value }) => value.length > 5) ? 27 : 46}
-                />
+                <Numbers width={147} items={numbers} perRow={1} size={46} />
               ) : (
                 <Pattern seed={title + kicker} columns={3} rows={13} style={{ flex: 1 }} />
               )}

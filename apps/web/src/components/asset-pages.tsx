@@ -45,7 +45,7 @@ export function AssetPages({ pages, isOld, onChoose, isRow, title }: PagesProps)
                   onClick={() => setOpen(index)}
                   className="lifts block rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
-                  <PagePicture page={page} index={index} className="h-52 w-auto max-w-[80vw]" />
+                  <PagePicture page={page} index={index} className="max-h-52 max-w-[80vw]" />
                 </button>
               </li>
             ))}
@@ -63,7 +63,7 @@ export function AssetPages({ pages, isOld, onChoose, isRow, title }: PagesProps)
       {!isRow && (
         <ol className="flex flex-col gap-5 max-lg:hidden">
           {pages.map((page, index) => (
-            <li key={index}>
+            <li key={index} data-page={index} className="scroll-mt-20 scroll-mb-6">
               {onChoose ? (
                 <button
                   type="button"
@@ -99,6 +99,12 @@ const PagePicture = ({
     className={cn("rounded-lg bg-white shadow-sm ring-1 ring-foreground/10", className)}
   />
 );
+
+/** Brings a page into sight where the pages are beside what is on them. Elsewhere, somebody would lose what they write. */
+export const showPage = (index: number) =>
+  document
+    .querySelector(`[data-page="${index}"]`)
+    ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
 
 /** All of them, as large as there is room, from one of them on. */
 export function PageStack({ pages, start = 0 }: { pages: readonly string[]; start?: number }) {

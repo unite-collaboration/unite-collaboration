@@ -173,7 +173,7 @@ export default defineTemplate({
             ))}
           </Box>
           <Box style={{ flex: 1, justifyContent: "center" }}>
-            <Numbers items={numbers} size={44} />
+            <Numbers width={507} items={numbers} size={44} />
           </Box>
           {quote && (
             <Area

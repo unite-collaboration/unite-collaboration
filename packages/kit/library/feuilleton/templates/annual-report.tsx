@@ -206,11 +206,7 @@ export default defineTemplate({
                 <Headline size="l" style={{ marginBottom: 22 }}>
                   {t("Das Jahr in Zahlen", "The year in numbers")}
                 </Headline>
-                <Numbers
-                  items={numbers}
-                  perRow={2}
-                  size={numbers.some(({ value }) => value.length > 5) ? 38 : 64}
-                />
+                <Numbers items={numbers} perRow={2} size={64} />
                 {money.length > 0 && (
                   <Box together style={{ marginTop: 34 }}>
                     <Headline size="s" style={{ marginBottom: 14 }}>

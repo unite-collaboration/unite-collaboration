@@ -39,6 +39,7 @@ import {
 } from "@/lib/assets";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { showPage } from "./asset-pages";
 import {
   type ConfigFieldProps,
   ConfigInput,
@@ -94,6 +95,10 @@ export function ConfigList({
   const canRemove = items.length > (node.minItems ?? 0);
   // Only where each of them is a page of its own.
   const shown = item.kind === "variants" && pictures.length === items.length ? pictures : [];
+  const isShown = shown.length > 0;
+  useEffect(() => {
+    if (open && isShown) showPage(keys.current.indexOf(open));
+  }, [open, isShown, keys]);
   const nameOf = (index: number) =>
     summaryOf(item, items[index]) || `${nameOfItem(item, items[index]) || label} ${index + 1}`;
   const names = new Map(keys.current.map((key, index) => [key, nameOf(index)]));

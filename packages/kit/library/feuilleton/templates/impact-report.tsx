@@ -180,10 +180,7 @@ export default defineTemplate({
           <Pages running={title}>
             {numbers.length > 0 && (
               <Box style={{ marginBottom: 26 }}>
-                <Numbers
-                  items={numbers}
-                  size={numbers.some(({ value }) => value.length > 4) ? 29 : 56}
-                />
+                <Numbers items={numbers} size={56} />
               </Box>
             )}
             {values.length > 0 && (

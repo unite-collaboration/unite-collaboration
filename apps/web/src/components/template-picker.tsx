@@ -84,7 +84,7 @@ export function TemplatePicker({ about, onlyLibrary, isBusy, onChoose }: Templat
   ].filter(({ offers }) => offers.length > 0);
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 px-6 pb-3">
+      <div className="flex flex-wrap items-center gap-2 px-6 pt-1 pb-3">
         {designs.length > 1 && (
           <Views
             views={[

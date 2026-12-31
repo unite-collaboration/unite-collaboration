@@ -16,6 +16,7 @@ import {
   CircleDotIcon,
   CopyIcon,
   CopyPlusIcon,
+  DownloadIcon,
   FolderInputIcon,
   HistoryIcon,
   LinkIcon,
@@ -36,7 +37,7 @@ import {
 import { toast } from "@/components/ui/toast";
 import { useOwnAgent } from "@/lib/agent";
 import { canOpenWindows, isInApp } from "@/lib/app";
-import { canHaveAssets } from "@/lib/assets";
+import { canHaveAssets, pdfOfAsset } from "@/lib/assets";
 import { belongsToOther, isMine } from "@/lib/automations";
 import { copyTasks } from "@/lib/copy-tasks";
 import { describeDay, type Field, fieldOf, nameOfOption } from "@/lib/fields";
@@ -315,6 +316,16 @@ export function useRecordActions(
             ]
           : []),
       ],
+      type === "asset"
+        ? [
+            {
+              id: "pdf",
+              label: t("Download PDF"),
+              icon: DownloadIcon,
+              run: () => void window.open(pdfOfAsset(entity.id), "_blank", "noopener"),
+            },
+          ]
+        : [],
       // There is only one level of subtasks.
       [
         ...("assigneeId" in entity.data && entity.data.parentId ? [] : (additions[type] ?? [])),

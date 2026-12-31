@@ -1,7 +1,7 @@
 import type { AssetConfig } from "@unite/contracts";
 import { CheckIcon, DownloadIcon, PencilLineIcon, RefreshCwIcon } from "lucide-react";
 import { useId } from "react";
-import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -69,12 +69,18 @@ export function AssetContent({ asset }: { asset: Asset }) {
         <Alert>
           <RefreshCwIcon />
           <AlertTitle>{t("There is a new version of the template")}</AlertTitle>
-          <AlertDescription>{t("Until you update, this stays the way it is.")}</AlertDescription>
-          <AlertAction>
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => void run(update)}>
+          <AlertDescription>
+            <p>{t("Until you update, this stays the way it is.")}</p>
+            <Button
+              size="sm"
+              variant="outline"
+              className="mt-2 text-foreground"
+              disabled={busy}
+              onClick={() => void run(update)}
+            >
               {t("Update")}
             </Button>
-          </AlertAction>
+          </AlertDescription>
         </Alert>
       )}
       {message?.failed && (
@@ -117,14 +123,15 @@ export function AssetActions({ asset }: { asset: Asset }) {
         <LinkButton
           size="sm"
           variant="outline"
-          className="max-sm:size-8 max-sm:p-0!"
+          // On a phone there is room for one of them, and the other one is in the menu.
+          className={isFinal ? "" : "max-sm:hidden"}
           href={pdfOfAsset(asset.id)}
           target="_blank"
           rel="noreferrer"
           aria-label={t("Download PDF")}
         >
-          <DownloadIcon data-icon="inline-start" className="max-sm:mx-0" />
-          <span className="max-sm:hidden">PDF</span>
+          <DownloadIcon data-icon="inline-start" />
+          PDF
         </LinkButton>
       )}
       {canFinish && (
@@ -139,7 +146,7 @@ export function AssetActions({ asset }: { asset: Asset }) {
         </Button>
       )}
       {isFinal && (
-        <Button size="sm" variant="outline" onClick={() => void open()}>
+        <Button size="sm" variant="outline" className="max-sm:hidden" onClick={() => void open()}>
           <PencilLineIcon data-icon="inline-start" />
           {t("Edit")}
         </Button>

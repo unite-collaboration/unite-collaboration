@@ -169,7 +169,7 @@ function Poster({ main, share, chart, numbers, ...props }: z.output<typeof confi
           )}
         </Row>
         <Box style={{ paddingHorizontal: 56, paddingTop: 34, paddingBottom: 34 }}>
-          <Numbers items={numbers} size={62} />
+          <Numbers width={730} items={numbers} size={62} />
           <Row style={{ marginTop: 24, gap: 24, alignItems: "flex-end" }}>
             <Caption size={12} style={{ flex: 1 }}>
               {props.source}

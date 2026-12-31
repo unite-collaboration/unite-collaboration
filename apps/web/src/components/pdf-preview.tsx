@@ -118,7 +118,7 @@ function Preview({ entity }: { entity: Printed }) {
         )}
       </PanelHeader>
       {canChange && (
-        <div className="flex flex-col gap-3 px-6 pb-4">
+        <div className="flex flex-col gap-3 px-6 pt-1 pb-4">
           <LayoutPicker layout={layout} />
           <Problems
             problems={problems}
@@ -157,7 +157,7 @@ function Preview({ entity }: { entity: Printed }) {
 function LayoutPicker({ layout }: { layout: Layout }) {
   const { options, current, choose, isBusy, asset } = layout;
   return (
-    <div className="flex min-w-0 items-center gap-2">
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
       <Select
         items={options}
         value={current}
@@ -167,7 +167,7 @@ function LayoutPicker({ layout }: { layout: Layout }) {
           size="sm"
           aria-label={t("Layout")}
           disabled={isBusy}
-          className="min-w-0 max-w-72 flex-1"
+          className="min-w-0 max-w-72 flex-[1_1_10rem]"
         >
           <SelectValue />
         </SelectTrigger>
