@@ -69,7 +69,7 @@ export function RecordActions({ entity }: { entity: LocalEntity }) {
   if (isInvoice(entity))
     return (
       <>
-        <PdfButton entity={entity} />
+        <PdfButton entity={entity} isBeside={canBePaid(entity as LocalEntity)} />
         <MoneyActions entity={entity as LocalEntity as Movement} />
       </>
     );
@@ -219,7 +219,10 @@ function MoneyActions({ entity }: { entity: Movement }) {
       >
         <CheckIcon data-icon="inline-start" />
         <span className="max-sm:hidden">{paid}</span>
-        <span className="sm:hidden">{isIncome ? t("Received") : t("Paid")}</span>
+        {/* Large text on a small phone leaves no room for a word. */}
+        <span className="@max-[13rem]/header:hidden sm:hidden">
+          {isIncome ? t("Received") : t("Paid")}
+        </span>
       </Button>
     </>
   );

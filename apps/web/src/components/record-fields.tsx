@@ -19,6 +19,7 @@ import { isLocked } from "@/lib/finances";
 import { t } from "@/lib/i18n";
 import { hrefOf, titleOf } from "@/lib/links";
 import { tasksInside } from "@/lib/subtasks";
+import { cn } from "@/lib/utils";
 import { EmojiPicker } from "./emoji-picker";
 import { FieldInput } from "./field-input";
 import { LinkButton } from "./link-button";
@@ -67,13 +68,17 @@ export function RecordFields({ entity, names }: { entity: LocalEntity; names?: s
   );
 }
 
+/** Where it is narrow, or text is large, a value is below its name. */
+const BELOW =
+  "@max-[16rem]/field-group:flex-col @max-[16rem]/field-group:items-stretch @max-[16rem]/field-group:gap-0";
+
 function Property({ entity, field }: { entity: LocalEntity; field: AnyField }) {
   const id = useId();
   const target = useEntity(isSettled(entity, field) ? String(readField(entity, field.name)) : "");
   const isOthers = useIsOthers(entity);
   if (isOthers || isLocked(entity, field.name)) {
     return (
-      <div className="flex min-h-9 items-center gap-3 text-sm">
+      <div className={cn("flex min-h-9 items-center gap-3 text-sm", BELOW)}>
         <span className="w-34 @md:w-44 shrink-0 text-muted-foreground">{field.label}</span>
         <span className="wrap-anywhere min-w-0 px-2">
           <Value entity={entity} field={field} empty="–" />
@@ -83,7 +88,7 @@ function Property({ entity, field }: { entity: LocalEntity; field: AnyField }) {
   }
   if (target) {
     return (
-      <div className="flex min-h-9 items-center gap-3 text-sm">
+      <div className={cn("flex min-h-9 items-center gap-3 text-sm", BELOW)}>
         <span className="w-34 @md:w-44 shrink-0 text-muted-foreground">
           {labelFor(field, entity.data)}
         </span>
@@ -98,10 +103,7 @@ function Property({ entity, field }: { entity: LocalEntity; field: AnyField }) {
     );
   }
   return (
-    <Field
-      orientation="horizontal"
-      className="@max-[16rem]/field-group:flex-col @max-[16rem]/field-group:items-stretch @max-[16rem]/field-group:gap-0 *:data-[slot=field-label]:flex-none"
-    >
+    <Field orientation="horizontal" className={cn(BELOW, "*:data-[slot=field-label]:flex-none")}>
       <FieldLabel htmlFor={id} className="w-34 @md:w-44 font-normal text-muted-foreground">
         {labelFor(field, entity.data)}
       </FieldLabel>

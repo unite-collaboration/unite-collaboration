@@ -4,6 +4,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { BODY_FRAGMENT, comparePositions, type Entity, type EntityVersion } from "@unite/contracts";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import * as Y from "yjs";
+import { dayOf } from "../src/sync/invoices.js";
 import { Device, type Member, startWorkspace } from "./workspace.js";
 
 let workspace: Awaited<ReturnType<typeof startWorkspace>>;
@@ -215,7 +216,7 @@ it("works through the whole chain from a contact to the money", async () => {
   ).toHaveLength(1);
   expect(await call("find", { type: "proposal", status: "nonsense" })).toEqual([]);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = dayOf(new Date());
   const none = { done: 0, fixed: 0, possible: 0 };
   await call("create_income", { title: "Half", amount: 250, dueOn: today });
   expect(await call("finances", { months: 1 })).toMatchObject({

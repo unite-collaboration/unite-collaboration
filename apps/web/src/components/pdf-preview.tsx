@@ -17,13 +17,14 @@ import { shortDay } from "@/lib/fields";
 import { pagesOf, pdfOf } from "@/lib/finances";
 import { t } from "@/lib/i18n";
 import { titleOf } from "@/lib/links";
+import { cn } from "@/lib/utils";
 import { LinkButton } from "./link-button";
 import { Panel, PanelContent, PanelFooter, PanelHeader, PanelTitle } from "./panel";
 
 type Printed = LocalEntity<"proposal" | "invoice">;
 
 /** What the customer gets, to look at and to save. */
-export function PdfButton({ entity }: { entity: Printed }) {
+export function PdfButton({ entity, isBeside }: { entity: Printed; isBeside?: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
   return (
     <>
@@ -31,10 +32,12 @@ export function PdfButton({ entity }: { entity: Printed }) {
         size="sm"
         variant="outline"
         aria-label={t("Show PDF")}
+        // On a phone, only the most important action has a word.
+        className={cn(isBeside && "max-sm:size-8 max-sm:p-0!")}
         onClick={() => setIsOpen(true)}
       >
-        <FileTextIcon data-icon="inline-start" />
-        PDF
+        <FileTextIcon data-icon="inline-start" className={cn(isBeside && "max-sm:mx-0")} />
+        <span className={cn(isBeside && "max-sm:hidden")}>PDF</span>
       </Button>
       <Panel open={isOpen} onOpenChange={setIsOpen}>
         <PanelContent className="data-[side=right]:sm:max-w-3xl" isTall>

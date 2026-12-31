@@ -1,0 +1,33 @@
+name: A server for the tests of the app
+description: Builds unite and starts it on a Mac, with invented people and a database of its own
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .nvmrc
+        cache: pnpm
+    - run: pnpm install --frozen-lockfile
+      shell: bash
+    - run: pnpm --filter @unite/api... --filter @unite/web... run build
+      shell: bash
+    - name: Start Postgres
+      env:
+        HOMEBREW_NO_AUTO_UPDATE: 1
+        HOMEBREW_NO_INSTALL_CLEANUP: 1
+      run: |
+        brew install --quiet xcodegen postgresql@18 pgvector
+        bin="$(brew --prefix postgresql@18)/bin"
+        "$bin/initdb" -D "$RUNNER_TEMP/postgres" -U unite --auth trust >/dev/null
+        "$bin/pg_ctl" -D "$RUNNER_TEMP/postgres" -l "$RUNNER_TEMP/postgres.log" -w start
+        "$bin/createdb" -h 127.0.0.1 -U unite unite
+      shell: bash
+    - name: Start unite
+      run: |
+        nohup apps/apple/scripts/serve.sh >"$RUNNER_TEMP/server.log" 2>&1 &
+        curl --silent --fail --retry 60 --retry-delay 1 --retry-all-errors "$UNITE_SERVER/api/health"
+      shell: bash
+    # The app signs in through it. When it runs for the first time, it takes a while.
+    - run: open -g -a Safari && sleep 15
+      shell: bash

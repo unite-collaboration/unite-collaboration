@@ -11,7 +11,9 @@ marked open there is not decided.
 - `pnpm format` applies formatting and safe lint fixes
 - One package only: `pnpm --filter @unite/api test`
 - `git push && apps/apple/scripts/results.sh` builds and tests the app for iOS and macOS at GitHub and fetches pictures of
-  every step into `apps/apple/build/results`. Works without a Mac, also in a cloud session.
+  every step into `apps/apple/build/results`, if something in `apps/apple` has changed. Works without a Mac, also in a cloud session.
+- `pnpm --filter @unite/website... run build && pnpm --filter @unite/website looks` opens every page in every size of `DESIGN.md`, with the demo: nothing may break or scroll
+  sideways. Pictures are in `apps/website/looks/pictures`. What needs no app is checked there, not in `apps/apple/UITests`: it takes two minutes and no Mac. A new page needs a line in `pages.test.ts`.
 - `swift test --package-path apps/apple/Listening` tests what the app does with a recording. Works on Linux. The models themselves are tested at GitHub
   (`listening.yml`): the lines with `▸` in its log say how well they understood.
 - `pnpm build:site` builds website and docs into `apps/website/dist`
@@ -190,6 +192,8 @@ marked open there is not decided.
   gives them to the app and never sends or stores anything itself.
 - Providers refuse to be shown in an app, so that part happens in the browser of the system. The app needs no client of
   its own: `isFromApp` in `sign-in.service.ts` marks the way, and the cookie with the verifier never leaves the app.
+- The tests of the whole app (`apps/apple/UITests`) are short, and each stands on its own: it starts with `begin()` and makes what it needs. `EssentialTests` is all that every push has to pass
+  (`apps.yml`, the badge), everything else is in `FlowTests` (`apps-full.yml`). Whatever fails is tried once more by `test.sh`, which says so: a test that often needs that is broken.
 - The app asks a server with `answer(to:)` in `ServerAddress.swift`, never with `URLSession.data(for:)`: once in a while that ends the whole app.
 - How everything people see has to look and behave is in `DESIGN.md`, below. It holds for every new screen and every change to one. A decision about
   the design is written there in the same commit.

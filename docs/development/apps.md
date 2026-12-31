@@ -46,15 +46,30 @@ They are converted for Apple devices by FluidInference and come from Hugging Fac
 
 ## Without a Mac
 
-GitHub builds and tests the app with every push that concerns it. A test goes through it like a person, on an iPhone, an
-iPad and a Mac, against a real server with invented people:
+GitHub tests the app against a real server with invented people:
+
+| Workflow        | When                                                       | What                                                                 |
+| --------------- | ---------------------------------------------------------- | -------------------------------------------------------------------- |
+| `apps.yml`      | Every push that concerns the app or its pages              | Builds, unit tests, and signing in, on a Mac and an iPhone           |
+| `apps-full.yml` | Every push that changes `apps/apple`, every night, by hand | Goes through all of it like a person, also on an iPad, with pictures |
+
+The pictures of the second one can be fetched:
 
 ```bash
 git push
 apps/apple/scripts/results.sh   # waits, then puts pictures and logs into apps/apple/build/results
 ```
 
-It needs only git, because the results are on the branch `app-results`. In a fork, turn on GitHub Actions first.
+It needs only git, because the results are on the branch `app-results`. In a fork, turn on GitHub Actions first. If only pages
+have changed, start `apps-full.yml` by hand, or look at them without the app:
+
+```bash
+pnpm --filter @unite/website... run build
+pnpm --filter @unite/website exec playwright install webkit chromium   # once
+pnpm --filter @unite/website looks                                     # pictures in apps/website/looks/pictures
+```
+
+A test that fails is tried once more, and GitHub shows a warning about it. What the first try has seen is in `first-try`.
 
 ## With a Mac
 
@@ -63,7 +78,8 @@ You need Xcode 26 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 ```bash
 pnpm db:up && pnpm build
 apps/apple/scripts/serve.sh                          # in a window of its own
-apps/apple/scripts/test.sh "platform=macOS"
+apps/apple/scripts/test.sh "platform=macOS"          # all of it, or with `mac essentials` behind it only what every push needs
+ONLY=UniteUITests/FlowTests/testRecording apps/apple/scripts/test.sh "platform=macOS"
 xcodegen --spec apps/apple/project.yml && open apps/apple/Unite.xcodeproj
 ```
 

@@ -16,7 +16,8 @@ export const Sideways = ({ ref, fades, children }: SidewaysProps) => (
   <div
     ref={ref}
     className={cn(
-      "no-scrollbar -my-1.5 min-w-0 overflow-x-auto overflow-y-hidden overscroll-x-contain py-1.5",
+      // `relative`, or what is only for screen readers inside would make the whole page wider.
+      "no-scrollbar relative -my-1.5 min-w-0 overflow-x-auto overflow-y-hidden overscroll-x-contain py-1.5",
       fades && "mask-r-from-[calc(100%-0.75rem)]",
     )}
   >
