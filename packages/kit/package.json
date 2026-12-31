@@ -1,0 +1,52 @@
+{
+  "name": "@unite/kit",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./engine": {
+      "types": "./dist/engine/index.d.ts",
+      "default": "./dist/engine/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "fonts"
+  ],
+  "scripts": {
+    "build": "tsc && node scripts/build.mjs",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p library/plain && tsc --noEmit -p library/feuilleton",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@react-pdf/font": "4.2.0",
+    "@react-pdf/layout": "5.2.2",
+    "@react-pdf/render": "4.7.2",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "fontkit": "3.1.1",
+    "hyphen": "^1.14.1",
+    "pdf-lib": "1.17.1",
+    "pdfkit": "0.21.0",
+    "qrcode-generator": "2.0.4",
+    "quickjs-emscripten": "^0.32.0",
+    "react": "catalog:",
+    "sharp": "^0.35.6",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/fontkit": "2.0.9",
+    "@types/node": "catalog:",
+    "@types/pdfkit": "^0.17.7",
+    "@types/react": "catalog:",
+    "@types/react-reconciler": "^0.34.1",
+    "react-reconciler": "^0.34.0",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
