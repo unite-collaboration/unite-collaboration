@@ -1332,6 +1332,8 @@ export const german = {
   "{n} record is in it.": "{n} Eintrag ist darin.",
   "{n} records are in it.": "{n} Einträge sind darin.",
   "More about {title}": "Mehr zu {title}",
+  "{part} of the income": "{part} der Einnahmen",
+  "{part} of the expenses": "{part} der Ausgaben",
   "Merge into another…": "Zusammenführen mit …",
   "Delete…": "Löschen …",
   "Colour: {name}": "Farbe: {name}",

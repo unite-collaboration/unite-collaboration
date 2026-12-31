@@ -125,10 +125,10 @@ export default function OutlookCategories({
         </BarChart>
       </ChartContainer>
       <ul className="flex flex-wrap justify-center gap-x-5 gap-y-1.5 px-2 text-muted-foreground text-xs">
-        {series.map(({ id, name, color }) => (
+        {series.map(({ id, name, color, contains }) => (
           <li key={id} className="flex min-w-0 items-center gap-1.5">
             <CategoryDot color={color} />
-            <span className="wrap-anywhere">{name}</span>
+            <span className="wrap-anywhere">{contains ? `${name}: ${contains}` : name}</span>
           </li>
         ))}
       </ul>

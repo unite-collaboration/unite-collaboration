@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { Finances } from "@/hooks/use-outlook";
 import { useMoney } from "@/hooks/use-settings";
-import { t } from "@/lib/i18n";
+import { locale, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** How sure money is looks the same everywhere: full, half, and striped. */
@@ -44,7 +44,14 @@ export function Coverage({ finances, about }: { finances: Finances; about?: stri
       className="flex flex-col gap-6 rounded-2xl border bg-card p-5 sm:p-6"
     >
       <h2 className="max-w-3xl text-balance font-semibold text-xl tracking-tight sm:text-2xl">
-        {about ?? <Sentence {...{ fixed, expenses, covered, coveredAtMost }} />}
+        {about ? (
+          <>
+            {about}
+            <PartOfAll finances={finances} />
+          </>
+        ) : (
+          <Sentence {...{ fixed, expenses, covered, coveredAtMost }} />
+        )}
       </h2>
       <div className="flex flex-col gap-2">
         {(!about || fixed + income.possible > 0) && (
@@ -161,5 +168,28 @@ function Sentence({
         {t("With the potential, it is {n}%.", { n: coveredAtMost })}
       </span>
     </>
+  );
+}
+
+/** How much of everything it is, so that a part can be judged as well. */
+function PartOfAll({ finances }: { finances: Finances }) {
+  const { in: income, expenses, categories } = finances;
+  const share = (direction: "in" | "out", part: number) => {
+    const all = categories
+      .filter((each) => each.direction === direction)
+      .reduce((sum, { amount }) => sum + amount, 0);
+    return part && all ? (part / all).toLocaleString(locale, { style: "percent" }) : undefined;
+  };
+  const received = share("in", income.done + income.fixed + income.possible);
+  const spent = share("out", expenses);
+  if (!received && !spent) return null;
+  const parts = [
+    received && t("{part} of the income", { part: received }),
+    spent && t("{part} of the expenses", { part: spent }),
+  ];
+  return (
+    <span className="block text-base text-muted-foreground">
+      {parts.filter(Boolean).join(", ")}
+    </span>
   );
 }

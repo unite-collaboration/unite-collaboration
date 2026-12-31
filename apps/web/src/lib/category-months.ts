@@ -17,6 +17,8 @@ export interface CategorySeries {
   id: string;
   name: string;
   color: CategoryColor;
+  /** The names of all that is in it, if it is several. */
+  contains?: string;
 }
 
 export interface CategoryMonth {
@@ -76,6 +78,7 @@ export function categoryMonths(
       id: REST,
       name: rest.length === 1 ? single.name : t("The rest"),
       color: "gray",
+      ...(rest.length > 1 && { contains: rest.map(({ name }) => name).join(", ") }),
     });
   const isInRest = new Set(rest.map(({ id }) => id));
   const rows = months.map(({ from }): CategoryMonth => {

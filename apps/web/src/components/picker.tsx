@@ -249,6 +249,18 @@ function RecordPicker(props: PickerProps) {
   const options = useOptions(props, isOpen);
   const chosen = options.find((option) => option.value === value && value !== "") ?? null;
 
+  const isCategory = field.name === "categoryId";
+  /** Whoever finds nothing sees which ones there are, and makes a new one only on purpose. */
+  const isUnknown =
+    isCategory &&
+    !!query.trim() &&
+    !options.some((option) => option.kind === "record" && contains(option.label, query));
+
+  const others = options.filter((option) => option.value !== "new:category");
+  const made = options.filter((option) => option.value === "new:category");
+  // Without a name, there is nothing to make. With one that is not there yet, it must not be hidden below all others.
+  const items = !query.trim() ? others : isUnknown ? [...made, ...others] : options;
+
   /** All there is to say about it is its name, which somebody has just typed. */
   async function createCategory(kind: CategoryKind) {
     const title = query.trim();
@@ -270,8 +282,7 @@ function RecordPicker(props: PickerProps) {
   return (
     <>
       <Combobox<Option>
-        // Without a name, there is nothing to make.
-        items={query.trim() ? options : options.filter((option) => option.value !== "new:category")}
+        items={items}
         value={chosen}
         onValueChange={choose}
         open={isOpen}
@@ -285,12 +296,14 @@ function RecordPicker(props: PickerProps) {
         isItemEqualToValue={(a, b) => a.value === b.value}
         filter={(option, text) =>
           option.kind === "new" ||
+          (isUnknown && option.kind === "record") ||
           (option.kind === "none"
             ? !text
             : contains(`${option.label} ${option.actor?.name ?? option.typeName ?? ""}`, text))
         }
         limit={LIMIT}
-        autoHighlight
+        // Enter takes what was found, but never makes something new nobody has looked at.
+        autoHighlight={!isUnknown}
       >
         <ComboboxTrigger
           render={
@@ -310,8 +323,15 @@ function RecordPicker(props: PickerProps) {
         <ComboboxContent className="min-w-64">
           <ComboboxInput
             showTrigger={false}
-            placeholder={field.name === "categoryId" ? t("Search or create") : t("Search")}
-            aria-label={field.name === "categoryId" ? t("Search or create") : t("Search")}
+            onKeyDown={(event) => {
+              const isMarked = event.currentTarget.getAttribute("aria-activedescendant");
+              // The list stays open until somebody has chosen something in it.
+              if (event.key !== "Enter" || !isUnknown || isMarked) return;
+              event.preventDefault();
+              event.preventBaseUIHandler();
+            }}
+            placeholder={isCategory ? t("Search or create") : t("Search")}
+            aria-label={isCategory ? t("Search or create") : t("Search")}
           />
           <ComboboxEmpty>{t("Nothing found")}</ComboboxEmpty>
           <ComboboxList>
