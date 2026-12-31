@@ -40,8 +40,8 @@ const microsoftSchema = claimsSchema.extend({
   preferred_username: emailSchema.optional().catch(undefined),
   /** Where they have really signed in, if that is not this tenant. */
   idp: z.string().optional(),
-  /** 1 for a guest, if the registration of the app asks for it. */
-  acct: z.number().optional().catch(undefined),
+  /** 0 for a member of the tenant and 1 for a guest. Only there if the registration of the app asks for it. */
+  acct: z.unknown(),
 });
 
 /** Whose address this is, only the provider can say, and each says it in its own way. */
@@ -57,8 +57,13 @@ const readers: Record<ProviderKind, (claims: unknown) => Person> = {
    */
   microsoft: (claims) => {
     const person = microsoftSchema.parse(claims);
-    const isGuest = person.acct === 1 || (person.idp && !person.idp.includes(person.tid));
-    const email = isGuest ? undefined : (person.email ?? person.preferred_username);
+    if (person.acct === undefined) {
+      throw new Error(
+        "Microsoft does not say who is a guest. Add the optional claim acct to the ID token, see /docs/self-hosting/microsoft/",
+      );
+    }
+    const isMember = person.acct === 0 && (!person.idp || person.idp.includes(person.tid));
+    const email = isMember ? (person.email ?? person.preferred_username) : undefined;
     // `sub` is another one for each registration of an app.
     const id = `${person.tid}.${person.oid}`;
     return { id, email, name: person.name, company: domainOf(email) };

@@ -143,7 +143,6 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
     await this.db.transaction(async (tx) => {
       await lockAccounts(tx);
       const agentId = await this.activate(tx, ownerId, provider);
-      if (!isSame) await endCalls(tx, agentId);
       if (!isSame || !known.webhookUrl) await nameAfter(tx, agentId, provider);
       await tx
         .update(agentConnection)
@@ -154,6 +153,8 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
           ...NEVER_CALLED,
         })
         .where(eq(agentConnection.agentId, agentId));
+      // Whoever changes the key may do so because somebody else has the old one.
+      if (!isSame || input.webhookToken) await endCalls(tx, agentId);
     });
     this.sync.announce();
     return (await this.connection(ownerId)) as AgentConnection;
@@ -225,6 +226,7 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
     if (!known) return;
     await this.actors.disableAgent(known.agentId);
     await this.db.delete(agentConnection).where(eq(agentConnection.agentId, known.agentId));
+    await endCalls(this.db, known.agentId);
     const open = await this.db
       .update(agentRequest)
       .set({ state: "failed", problem: "The agent was disconnected" })
@@ -572,7 +574,7 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
       webhookUrl,
       webhookToken: token,
       text,
-      letIn: () => letInForCall(this.db, agentId, provider),
+      letIn: () => letInForCall(this.db, agentId, provider, webhookToken),
     });
     const problem = outcome.result === "started" ? null : outcome.problem;
     await this.db.update(agentConnection).set({ problem }).where(isThis);

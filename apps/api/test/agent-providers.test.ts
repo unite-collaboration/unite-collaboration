@@ -2,6 +2,9 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { type AgentConnection, type ConnectAgent, callsAgent } from "@unite/contracts";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { letInForCall } from "../src/agents/tokens.js";
+import type { Database } from "../src/database/database.js";
+import { DATABASE } from "../src/database/database.module.js";
 import { Device, type Member, startWorkspace } from "./workspace.js";
 
 interface Sent {
@@ -142,8 +145,16 @@ describe("waking", () => {
     const headers = { authorization: Authorization ?? "" };
     expect((await fetch(`${workspace.url}/api/account`, { headers })).status).toBe(401);
 
-    expect((await manage(member, "DELETE", "/webhook")).status).toBe(204);
+    // Another key ends what the old one has opened.
+    await connect(member, { provider: "gemini", webhookToken: "another key" });
     await expect(comeIn(Authorization)).rejects.toThrow();
+    await write("@gemini once more");
+    await vi.waitFor(() => expect(sent).toHaveLength(2), slow);
+    const [next] = sent[1]?.body.tools ?? [];
+    const { Authorization: later } = (next?.headers ?? {}) as Record<string, string>;
+    await (await comeIn(later)).close();
+    expect((await manage(member, "DELETE", "/webhook")).status).toBe(204);
+    await expect(comeIn(later)).rejects.toThrow();
     device.crash();
   });
 
@@ -196,6 +207,24 @@ describe("waking", () => {
     expect((await connect(member, { provider: "mistral" })).status).toBe(200);
     device.crash();
   });
+});
+
+it("gives no access to a call that is overtaken by the end of the connection", async () => {
+  const { member, device } = await newcomer("Vera");
+  await connect(member, { provider: "gemini", webhookToken: "key" });
+  const { agentId } = await connectionOf(member);
+  const db = workspace.app.get<Database>(DATABASE);
+  const { rows } = await workspace.sql.query(
+    "select webhook_token from agent_connection where agent_id = $1",
+    [agentId],
+  );
+  const used = rows[0].webhook_token;
+  await letInForCall(db, agentId, "gemini", used);
+  await connect(member, { provider: "gemini", webhookToken: "another key" });
+  await expect(letInForCall(db, agentId, "gemini", used)).rejects.toThrow("has changed");
+  await manage(member, "DELETE", "/webhook");
+  await expect(letInForCall(db, agentId, "gemini", used)).rejects.toThrow("has changed");
+  device.crash();
 });
 
 describe("the name", () => {

@@ -16,7 +16,9 @@ This is for companies with Microsoft 365 or Entra ID. Do it in the [Entra admin 
 
 3. **Create a client secret** under _Certificates & secrets_, and copy its value: it is shown only once. It expires, so note
    when you have to make a new one.
-4. **Copy** all three into `deploy/.env`. The first two are on the overview of the app:
+4. **Let Microsoft say who is a guest.** Under _Token configuration_, press _Add optional claim_, choose _ID_ and tick `acct`. Without it, nobody
+   can sign in, because unite could not tell guests from your own people.
+5. **Copy** all three into `deploy/.env`. The first two are on the overview of the app:
 
    ```bash
    MICROSOFT_TENANT_ID=72f988bf-86f1-41af-91ab-2d7cd011db47

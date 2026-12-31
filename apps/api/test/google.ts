@@ -34,6 +34,7 @@ const stands: Record<ProviderKind, Stand> = {
       sub: `of-this-app-${sub}`,
       oid: sub,
       tid: TENANT,
+      acct: 0,
       email,
       name,
     }),

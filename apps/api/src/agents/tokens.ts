@@ -3,7 +3,7 @@ import { type AgentProvider, agentNames } from "@unite/contracts";
 import { and, eq, sql } from "drizzle-orm";
 import { hashSecret, newSecret } from "../accounts/secrets.js";
 import type { Database, Transaction } from "../database/database.js";
-import { agentGrant, agentToken } from "../database/schema.js";
+import { agentConnection, agentGrant, agentToken } from "../database/schema.js";
 
 /** So that nobody takes one for the token of a session or of an agent that has only that. */
 export const PREFIX = "uniteg_";
@@ -14,11 +14,23 @@ const clientOf = (provider: AgentProvider) => `call:${provider}`;
 
 /**
  * Access for an agent that cannot ask its person: they have allowed it by connecting its API key. It is sent along with a
- * call, lasts for two hours and cannot be renewed.
+ * call, lasts for two hours and cannot be renewed. `webhookToken` is the key as it is stored, which this call is made with: if it has
+ * been changed or removed meanwhile, there is no access. Whoever does that waits for the row, and ends the calls afterwards.
  */
-export async function letInForCall(db: Database, agentId: string, provider: AgentProvider) {
+export async function letInForCall(
+  db: Database,
+  agentId: string,
+  provider: AgentProvider,
+  webhookToken: string,
+) {
   const token = newSecret(PREFIX);
   await db.transaction(async (tx) => {
+    const [connection] = await tx
+      .select({ webhookToken: agentConnection.webhookToken })
+      .from(agentConnection)
+      .where(eq(agentConnection.agentId, agentId))
+      .for("update");
+    if (connection?.webhookToken !== webhookToken) throw new Error("The connection has changed");
     const clientId = clientOf(provider);
     const isThis = and(eq(agentGrant.agentId, agentId), eq(agentGrant.clientId, clientId));
     const [known] = await tx.select().from(agentGrant).where(isThis);

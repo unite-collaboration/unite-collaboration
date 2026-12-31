@@ -465,12 +465,21 @@ describe("signing in elsewhere", () => {
     expect(await new Browser().signIn(unconfirmed, { at: "oidc" })).toBe(
       "sign-in/unconfirmed-email",
     );
-    for (const guest of [{ idp: "https://sts.windows.net/another-tenant/" }, { acct: 1 }]) {
+    for (const guest of [
+      { idp: "https://sts.windows.net/another-tenant/" },
+      { acct: 1 },
+      { acct: "no" },
+    ]) {
       google.forgeNext(guest);
       expect(await new Browser().signIn(newUser(), { at: "microsoft" })).toBe(
         "sign-in/unconfirmed-email",
       );
     }
+    // Whoever runs unite has forgotten to ask for it.
+    google.forgeNext({ acct: undefined });
+    expect(await quietly(() => new Browser().signIn(newUser(), { at: "microsoft" }))).toBe(
+      "sign-in/unavailable",
+    );
     google.forgeNext({ idp: `https://sts.windows.net/${TENANT}/`, acct: 0 });
     expect(await new Browser().signIn(newUser(), { at: "microsoft" })).toBe("signed-in");
     google.forgeNext({ tid: "00000000-0000-4000-8000-000000000000", iss: "https://evil.example" });
