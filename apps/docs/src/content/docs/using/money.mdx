@@ -49,8 +49,8 @@ import Shot from "../../../components/Shot.astro";
 - **What is charged every month,** quarter or year has a total of its own, below what is charged once. The two are never added up,
   because nobody knows for how long it goes on.
 - **As a PDF:** _PDF_ at the top of a proposal shows what the customer gets, and saves it: the text, the line items, and a total for what is charged once
-  and for each rhythm. It is in German for customers in Austria, Germany, Switzerland and Liechtenstein, otherwise in English. Pictures and files in the text
-  are left out.
+  and for each rhythm. It is in German for customers in Austria, Germany, Switzerland and Liechtenstein, otherwise in English. How it looks is
+  [up to you](/docs/using/assets/#proposals-and-invoices).
 - **At most** is for what is charged by what is really used: 50 € per interview, 60 expected, at most 100. The total
   counts what is expected. You find it behind the pencil at the end of a line item, with everything else about it.
 
@@ -82,6 +82,17 @@ _Expenses_, _Forecast_. It counts in the overview, striped, until its bill is th
 
 What you expect to come in needs none of that: open opportunities and proposals count as potential by themselves.
 
+## Categories
+
+Income and expenses each have categories of their own. unite starts with a few, and you can change all of them.
+
+- **To add one,** type its name into the field _Category_ of any income or expense and choose _New category_, or go to _Settings_, _Categories_.
+- **In the settings** you rename them, choose their colour and put them in order. This is the same for everybody.
+- **To merge two,** choose _Merge into another…_ in the menu of one of them. If you delete one that is in use, unite asks where to put what is in it. Both can be undone.
+- **From one to the next:** a proposal takes over the category of its opportunity, and planned income and the invoice that of the proposal. A bill takes over that of
+  its forecast. You can choose another one at any time, also for an invoice that has been issued.
+- **Only passed on** is for money that is not yours, such as the VAT you pay to the tax office. It counts in no sum.
+
 ## Invoices
 
 An invoice starts as a draft: from a proposal, from a planned income, or empty. As long as something is missing that has to be on it, its page
@@ -95,7 +106,7 @@ says what, and you can fill it in right there. unite looks for what Austrian law
 it is from. Numbers have no gaps, because only the server gives them. If something was wrong, _Cancel invoice_ in the menu makes a second one that takes it back.
 
 - **The PDF** is behind _PDF_ at the top, also as a preview before you issue it. It can be read by people and programs: the electronic invoice (EN 16931, known as ZUGFeRD or Factur-X) is inside the file. You send it
-  yourself and mark it as sent.
+  yourself and mark it as sent. How it looks is [up to you](/docs/using/assets/#proposals-and-invoices).
 - **In advance:** charge 30 or 50 % of a proposal before you begin. The final invoice deducts it, with its tax.
 - **In parts:** enter each payment as it arrives. When all of it is there, the invoice is paid.
 - **Overdue** invoices are at the top of the list, and offer to write a reminder.
@@ -124,7 +135,9 @@ Bills that arrive by email work the same way: connect your mailbox to Claude or 
 ## Is it enough?
 
 The _Overview_ compares income and expenses of this year, the next twelve months, or last year. All of it is without VAT, because that is not yours
-to keep.
+to keep. The same is true for the lists of income and expenses, for opportunities and for proposals. Only an invoice, a proposal or a bill itself shows its VAT. What you
+pay to the tax office as VAT is in the list, but not in the sums. If you cannot deduct VAT, leave _VAT in it_ at 0:
+then the whole amount counts as an expense.
 
 | Word          | What it is                                                                                                     |
 | ------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -140,5 +153,8 @@ to keep.
 - **What has no day yet** counts in the sums but in no month, and the page says how much that is.
 - **What was won or accepted** counts as fixed at once, until its invoice or planned income takes its place. The page names what has neither,
   and _Plan the income_ on the page of the opportunity makes one.
+
+- **By category:** _Where it comes from_ and _What it costs_ show how much of it is in each category. Click on one or several, or use the filter at the
+  top, to see only them on the whole page. _Categories_ above the chart shows what each month is made of.
 
 There is no bank balance to keep up to date. All amounts have one currency, which is in the settings.

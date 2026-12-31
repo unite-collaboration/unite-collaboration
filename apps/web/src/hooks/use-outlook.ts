@@ -1,11 +1,15 @@
 import {
+  byCategory,
+  type CategorySum,
   type Certainty,
   type OutlookEntry,
   type OutlookMonth,
   outlook,
+  passedOnIn,
   type Sums,
 } from "@unite/contracts";
 import { useMemo } from "react";
+import { WITHOUT } from "@/lib/categories";
 import { t } from "@/lib/i18n";
 import { useList } from "./use-sync";
 import { useToday } from "./use-today";
@@ -38,14 +42,18 @@ export interface Finances {
   undated: number;
   chances: OutlookPart[];
   open: OutlookPart[];
-  categories: { category: string | null; amount: number }[];
+  /** How much of it is in each category, whatever it is narrowed down to. */
+  categories: CategorySum[];
+  entries: OutlookEntry[];
   isEmpty: boolean;
 }
 
 export const add = ({ done, fixed, possible }: Sums) => done + fixed + possible;
 
-/** What is sure and what may come, next to what it costs. Without VAT, which is nobody's to keep. */
-export function useOutlook(span: string): Finances {
+const NOTHING: readonly string[] = [];
+
+/** What is sure and what may come, next to what it costs. Without VAT, which is nobody's to keep. With `only`, just what is in one of these categories. */
+export function useOutlook(span: string, only: readonly string[] = NOTHING): Finances {
   const today = useToday();
   const income = useList("income");
   const expense = useList("expense");
@@ -54,21 +62,28 @@ export function useOutlook(span: string): Finances {
   const proposal = useList("proposal");
   const opportunity = useList("opportunity");
   const reference = useList("reference");
+  const category = useList("category");
   return useMemo(() => {
     const year = Number(today.slice(0, 4)) - (span === "last" ? 1 : 0);
     const from = span === "next" ? `${today.slice(0, 7)}-01` : `${year}-01-01`;
-    const data = { income, expense, invoice, line_item, proposal, opportunity, reference };
-    const result = outlook(data, from, 12, today);
+    const data = {
+      income,
+      expense,
+      invoice,
+      line_item,
+      proposal,
+      opportunity,
+      reference,
+      category,
+    };
+    const everything = outlook(data, from, 12, today);
+    const chosen = only.map((id) => (id === WITHOUT ? null : id));
+    const result = only.length ? outlook(data, from, 12, today, chosen) : everything;
     const expenses = add(result.out);
     const fixed = result.in.done + result.in.fixed;
     const partOf = (amount: number) => (expenses ? Math.round((amount * 100) / expenses) : 0);
     const coming = result.entries.filter(({ direction }) => direction === "in");
     const chances = combine(coming, "possible").sort((a, b) => b.amount - a.amount);
-    const byCategory = new Map<string | null, number>();
-    for (const { direction, category, amount } of result.entries) {
-      if (direction === "in") continue;
-      byCategory.set(category, (byCategory.get(category) ?? 0) + amount);
-    }
     return {
       ...result,
       fixed,
@@ -79,12 +94,22 @@ export function useOutlook(span: string): Finances {
       undated: chances.reduce((sum, { on, amount }) => sum + (on === null ? amount : 0), 0),
       chances,
       open: combine(coming, "fixed"),
-      categories: [...byCategory]
-        .map(([category, amount]) => ({ category, amount }))
-        .sort((a, b) => b.amount - a.amount),
-      isEmpty: !result.entries.length,
+      categories: byCategory(everything.entries),
+      isEmpty: !everything.entries.length,
     };
-  }, [income, expense, invoice, line_item, proposal, opportunity, reference, span, today]);
+  }, [
+    income,
+    expense,
+    invoice,
+    line_item,
+    proposal,
+    opportunity,
+    reference,
+    category,
+    span,
+    only,
+    today,
+  ]);
 }
 
 /** What comes every month is one thing to look at, and not twelve. The entries are in the order of their days. */
@@ -109,10 +134,11 @@ const MONTHS = { monthly: 1, quarterly: 3, yearly: 12 } as const;
 /** What has to be paid every month, whatever happens. What comes once a year counts with its twelfth part. */
 export function useMonthlyCosts() {
   const today = useToday();
+  const passedOn = passedOnIn(useList("category"));
   return useList("expense")
     .map(({ data }) => data)
-    .filter(({ rhythm, endsOn, category }) => {
-      return rhythm && category !== "vat" && (!endsOn || endsOn >= today);
+    .filter(({ rhythm, endsOn, categoryId }) => {
+      return rhythm && !passedOn.has(categoryId) && (!endsOn || endsOn >= today);
     })
     .reduce(
       (sum, { amount, tax, rhythm }) => sum + (rhythm ? (amount - tax) / MONTHS[rhythm] : 0),

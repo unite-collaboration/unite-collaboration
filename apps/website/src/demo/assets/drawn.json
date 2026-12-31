@@ -1,0 +1,1567 @@
+{
+  "designs": [
+    {
+      "key": "plain",
+      "hash": "8b79447d6116c7fb3d00714c6a559df939ac2e5a0ec166950ea1e5fbd4ffe086",
+      "name": "Plain",
+      "description": "Calm paper for everyday business: one font, much white, thin lines, and the colour and logo of the company."
+    },
+    {
+      "key": "feuilleton",
+      "hash": "dc5522024e9109644a0679a4b7cd99f049b81766b5bcbe7ba25b7494b850e7b3",
+      "name": "Feuilleton",
+      "description": "The look of a magazine: a heavy serif, whole pages of colour, large numbers and pictures. For slides, posters, cards and things to read."
+    }
+  ],
+  "templates": [
+    {
+      "key": "plain/consent-form",
+      "hash": "0345b98323b35fb0b08aa5642f02203c0ca2b2ad1b6a8396b16816993acc1ad3",
+      "design": "plain",
+      "designHash": "8b79447d6116c7fb3d00714c6a559df939ac2e5a0ec166950ea1e5fbd4ffe086",
+      "title": "Consent to a recording",
+      "description": "Somebody agrees that an interview is recorded, and decides what may happen with it.",
+      "records": ["contact", "meeting"],
+      "prints": null
+    },
+    {
+      "key": "plain/handbook",
+      "hash": "947c4461b9f404b860701fd37a44b599e93e6aa75c61a13ad543d8a26dd3c5a3",
+      "design": "plain",
+      "designHash": "8b79447d6116c7fb3d00714c6a559df939ac2e5a0ec166950ea1e5fbd4ffe086",
+      "title": "Handbook",
+      "description": "The whole text of a document as a small book: title page, contents, and numbered chapters.",
+      "records": ["document"],
+      "prints": null
+    },
+    {
+      "key": "plain/interview-guide",
+      "hash": "2b376e8b335a3d147b214424181dfa5f5fafa36e34009421777c638705ed9e06",
+      "design": "plain",
+      "designHash": "8b79447d6116c7fb3d00714c6a559df939ac2e5a0ec166950ea1e5fbd4ffe086",
+      "title": "Interview guide",
+      "description": "The questions for a conversation, in blocks with minutes and follow-ups, with what has to be said before.",
+      "records": ["document", "project"],
+      "prints": null
+    },
+    {
+      "key": "plain/invoice",
+      "hash": "d9bde033bdedef0b2d2d0fd3704cd3d4b3fc0ac3ef787dfd0df8792763368bba",
+      "design": "plain",
+      "designHash": "8b79447d6116c7fb3d00714c6a559df939ac2e5a0ec166950ea1e5fbd4ffe086",
+      "title": "Invoice",
+      "description": "An invoice with all that the law wants on it. Almost everything comes from the invoice itself.",
+      "records": ["invoice"],
+      "prints": "invoice"
+    },
+    {
+      "key": "plain/letter",
+      "hash": "99fa00ef07f632f09080e485f049584a2ccb09c5f563f4e093219b1d83cfc05b",
+      "design": "plain",
+      "designHash": "8b79447d6116c7fb3d00714c6a559df939ac2e5a0ec166950ea1e5fbd4ffe086",
+      "title": "Letter",
+      "description": "A business letter for an envelope with a window, addressed to a contact or a company.",
+      "records": ["contact", "company"],
+      "prints": null
+    },
+    {
+      "key": "plain/meeting-minutes",
+      "hash": "7a076166b5f74cee57025fd1b47623688d74fcc9745d32861654007f4bea1355",
+      "design": "plain",
+      "designHash": "8b79447d6116c7fb3d00714c6a559df939ac2e5a0ec166950ea1e5fbd4ffe086",
+      "title": "Meeting minutes",
+      "description": "Who was there, what was decided, and who does what until when. The text and the tasks come from the meeting.",
+      "records": ["meeting"],
+      "prints": null
+    },
+    {
+      "key": "plain/project-status",
+      "hash": "05aa18dcf6faec19d5d6313b5193f57db007b4942886ef80ee9999ce9c27ce29",
+      "design": "plain",
+      "designHash": "8b79447d6116c7fb3d00714c6a559df939ac2e5a0ec166950ea1e5fbd4ffe086",
+      "title": "Project status",
+      "description": "Where a project stands: traffic lights, progress, open tasks, risks and what comes next.",
+      "records": ["project"],
+      "prints": null
+    },
+    {
+      "key": "plain/proposal",
+      "hash": "39e1cac833840b2576d0e87f4a5d2322b519bb598bc4d8dabc83d3c5f5594d36",
+      "design": "plain",
+      "designHash": "8b79447d6116c7fb3d00714c6a559df939ac2e5a0ec166950ea1e5fbd4ffe086",
+      "title": "Proposal",
+      "description": "A proposal with its text, all prices and room for a signature.",
+      "records": ["proposal"],
+      "prints": "proposal"
+    },
+    {
+      "key": "plain/workshop-agenda",
+      "hash": "54f1d28065df3aed5f49fa84205a3bfb39a53d13020d926b0dec949f38b8bcd5",
+      "design": "plain",
+      "designHash": "8b79447d6116c7fb3d00714c6a559df939ac2e5a0ec166950ea1e5fbd4ffe086",
+      "title": "Workshop schedule",
+      "description": "A workshop minute by minute: goals, parts with method and material, and a list of what has to be there.",
+      "records": ["meeting", "document"],
+      "prints": null
+    },
+    {
+      "key": "feuilleton/case-study",
+      "hash": "a83a064655d72ac9a19baba5a09b27d2cb991586b4b204dd2b97f840f49b7f65",
+      "design": "feuilleton",
+      "designHash": "dc5522024e9109644a0679a4b7cd99f049b81766b5bcbe7ba25b7494b850e7b3",
+      "title": "Case study",
+      "description": "Two pages about finished work: what was wrong, what you did and what has changed since.",
+      "records": ["project", "document"],
+      "prints": null
+    },
+    {
+      "key": "feuilleton/invoice",
+      "hash": "bed1d0eee8c786377da2ae008af3a3cb5d87c40155ea1c60355991e4f1fce749",
+      "design": "feuilleton",
+      "designHash": "dc5522024e9109644a0679a4b7cd99f049b81766b5bcbe7ba25b7494b850e7b3",
+      "title": "Invoice",
+      "description": "A loud invoice with all that the law wants on it. Almost everything comes from the invoice itself.",
+      "records": ["invoice"],
+      "prints": "invoice"
+    },
+    {
+      "key": "feuilleton/one-pager",
+      "hash": "a282f3447d984638d7eace585b913faf8060b7bb1bb3930e3cfa826781013fe7",
+      "design": "feuilleton",
+      "designHash": "dc5522024e9109644a0679a4b7cd99f049b81766b5bcbe7ba25b7494b850e7b3",
+      "title": "One-pager",
+      "description": "An idea, a project or a company on a single page: what it is, why it matters and what comes next.",
+      "records": ["document", "project", "idea", "company"],
+      "prints": null
+    },
+    {
+      "key": "feuilleton/proposal",
+      "hash": "2f11e56173fce74cb1fee188f6e97369134814c53fa1a01cbe58ef34c6e97378",
+      "design": "feuilleton",
+      "designHash": "dc5522024e9109644a0679a4b7cd99f049b81766b5bcbe7ba25b7494b850e7b3",
+      "title": "Proposal",
+      "description": "A proposal with a cover in colour, its text, all prices and room for a signature.",
+      "records": ["proposal"],
+      "prints": "proposal"
+    },
+    {
+      "key": "feuilleton/story-deck",
+      "hash": "55fec96c5f74d20b4b55018b36289e7ebcafe63abae48bc10b13b5404061de8a",
+      "design": "feuilleton",
+      "designHash": "dc5522024e9109644a0679a4b7cd99f049b81766b5bcbe7ba25b7494b850e7b3",
+      "title": "Story deck",
+      "description": "Slides that tell what a document or a meeting is about, one thought on each.",
+      "records": ["document", "meeting", "project"],
+      "prints": null
+    }
+  ],
+  "made": [
+    {
+      "name": "programme-deck",
+      "template": "feuilleton/story-deck",
+      "title": "Season programme – Story deck",
+      "config": {
+        "language": "en",
+        "slides": [
+          {
+            "layout": "cover",
+            "kicker": "Lumen Theatre",
+            "title": "Five plays, one door",
+            "lead": "What the programme for the next season looks like, and why.",
+            "picture": "",
+            "tone": "red"
+          },
+          {
+            "layout": "text",
+            "kicker": "The idea",
+            "title": "Every play begins at a door",
+            "text": "The new season is about leaving. So the programme opens like a door: one motif in five colours, one for each play, and people keep it on a shelf next to the ones before."
+          },
+          {
+            "layout": "points",
+            "kicker": "What it is",
+            "title": "Small enough for a coat pocket",
+            "points": [
+              "48 pages with a spine, 16 × 23 cm",
+              "One motif in five colours, one for each play",
+              "An interview with the director in the middle"
+            ],
+            "numbered": "number"
+          },
+          {
+            "layout": "numbers",
+            "kicker": "What it takes",
+            "title": "From here to the printer",
+            "numbers": [
+              { "value": "4,000", "label": "copies on uncoated paper" },
+              { "value": "3", "label": "papers for the first proof" },
+              { "value": "2", "label": "weeks until it goes to the printer" }
+            ],
+            "source": ""
+          },
+          {
+            "layout": "statement",
+            "kicker": "",
+            "words": "I want people to hear the paper.",
+            "tone": "blue"
+          }
+        ]
+      },
+      "pages": 5
+    },
+    {
+      "name": "season-sheet",
+      "template": "feuilleton/one-pager",
+      "title": "The season on one page",
+      "config": {
+        "kicker": "Lumen Theatre",
+        "title": "A season about leaving",
+        "lead": "Five plays that begin with somebody at a door, and one that ends with somebody who stays.",
+        "text": "The programme, the posters and the website share one motif: a door in five colours. Whoever has seen one of them recognises the others from across the street.",
+        "points": [
+          "Programme with 48 pages",
+          "Five posters, one for each play",
+          "Tickets that fit in between the pages"
+        ],
+        "numbers": [
+          { "value": "5", "label": "plays from September to June" },
+          { "value": "48", "label": "pages in the programme" },
+          { "value": "4,000", "label": "copies for the first night" }
+        ],
+        "next": "The first proof is on three papers. The green decides.",
+        "picture": "",
+        "language": "en",
+        "tone": "ochre"
+      },
+      "pages": 1
+    },
+    {
+      "name": "director-guide",
+      "template": "plain/interview-guide",
+      "title": "Interview with the director – Guide",
+      "config": {
+        "title": "What the new season is about",
+        "goal": "A talk that fills four pages in the middle of the programme and sounds like the person who gives it.",
+        "who": "The director of the theatre",
+        "how": "On the empty stage, 45 minutes",
+        "before": ["We record it, and send every quote before it is printed."],
+        "blocks": [
+          {
+            "title": "Warming up",
+            "minutes": 5,
+            "questions": [{ "text": "Which theatre did you love first?", "more": [] }],
+            "hint": ""
+          },
+          {
+            "title": "The season",
+            "minutes": 20,
+            "questions": [
+              {
+                "text": "What is the new season about?",
+                "more": ["Why does every play begin at a door?"]
+              },
+              {
+                "text": "Which of the five plays is the riskiest?",
+                "more": ["What if nobody comes?"]
+              },
+              { "text": "And how does it end?", "more": [] }
+            ],
+            "hint": ""
+          },
+          {
+            "title": "The programme",
+            "minutes": 15,
+            "questions": [
+              { "text": "Who keeps a programme, and why?", "more": [] },
+              {
+                "text": "What should people feel when they take it off the shelf in ten years?",
+                "more": []
+              }
+            ],
+            "hint": ""
+          }
+        ],
+        "end": [],
+        "room": true,
+        "language": "en"
+      },
+      "pages": 2
+    }
+  ],
+  "manifests": {
+    "55fec96c5f74d20b4b55018b36289e7ebcafe63abae48bc10b13b5404061de8a": {
+      "name": { "en": "Story deck", "de": "Story-Deck" },
+      "description": {
+        "en": "Slides that tell what a document or a meeting is about, one thought on each.",
+        "de": "Folien, die erzählen, worum es in einem Dokument oder Meeting geht, mit einem Gedanken pro Folie."
+      },
+      "records": ["document", "meeting", "project"],
+      "needsRecord": false,
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": ["de", "en"],
+            "kind": "choice",
+            "title": "Language",
+            "titleDe": "Sprache",
+            "options": {
+              "de": { "en": "German", "de": "Deutsch" },
+              "en": { "en": "English", "de": "Englisch" }
+            }
+          },
+          "slides": {
+            "minItems": 1,
+            "maxItems": 60,
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "layout": { "type": "string", "const": "cover" },
+                    "kicker": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 50,
+                      "pattern": "^[^\\r\\n]*$",
+                      "kind": "line",
+                      "title": "Above the title",
+                      "titleDe": "Über dem Titel"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 80,
+                      "pattern": "^[^\\r\\n]*$",
+                      "kind": "line",
+                      "title": "Title",
+                      "titleDe": "Titel"
+                    },
+                    "lead": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 160,
+                      "kind": "text",
+                      "title": "Below it",
+                      "titleDe": "Darunter"
+                    },
+                    "picture": {
+                      "type": "string",
+                      "pattern": "^([0-9a-f-]{36})?$",
+                      "kind": "image",
+                      "title": "Picture",
+                      "titleDe": "Bild"
+                    },
+                    "tone": {
+                      "type": "string",
+                      "enum": ["paper", "white", "ink", "red", "ochre", "blue", "green"],
+                      "kind": "choice",
+                      "title": "Colour",
+                      "titleDe": "Farbe",
+                      "options": {
+                        "paper": { "en": "Paper", "de": "Papier" },
+                        "white": { "en": "White", "de": "Weiß" },
+                        "ink": { "en": "Black", "de": "Schwarz" },
+                        "red": { "en": "Red", "de": "Rot" },
+                        "ochre": { "en": "Ochre", "de": "Ocker" },
+                        "blue": { "en": "Blue", "de": "Blau" },
+                        "green": { "en": "Green", "de": "Grün" }
+                      }
+                    }
+                  },
+                  "required": ["layout", "kicker", "title", "lead", "picture", "tone"],
+                  "additionalProperties": false,
+                  "kind": "variant",
+                  "title": "Cover",
+                  "titleDe": "Titelseite"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "layout": { "type": "string", "const": "chapter" },
+                    "number": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 4,
+                      "pattern": "^[^\\r\\n]*$",
+                      "kind": "line",
+                      "title": "Number",
+                      "titleDe": "Nummer"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 70,
+                      "pattern": "^[^\\r\\n]*$",
+                      "kind": "line",
+                      "title": "Title",
+                      "titleDe": "Titel"
+                    },
+                    "tone": {
+                      "type": "string",
+                      "enum": ["paper", "white", "ink", "red", "ochre", "blue", "green"],
+                      "kind": "choice",
+                      "title": "Colour",
+                      "titleDe": "Farbe",
+                      "options": {
+                        "paper": { "en": "Paper", "de": "Papier" },
+                        "white": { "en": "White", "de": "Weiß" },
+                        "ink": { "en": "Black", "de": "Schwarz" },
+                        "red": { "en": "Red", "de": "Rot" },
+                        "ochre": { "en": "Ochre", "de": "Ocker" },
+                        "blue": { "en": "Blue", "de": "Blau" },
+                        "green": { "en": "Green", "de": "Grün" }
+                      }
+                    }
+                  },
+                  "required": ["layout", "number", "title", "tone"],
+                  "additionalProperties": false,
+                  "kind": "variant",
+                  "title": "Chapter",
+                  "titleDe": "Kapitel"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "layout": { "type": "string", "const": "statement" },
+                    "kicker": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 50,
+                      "pattern": "^[^\\r\\n]*$",
+                      "kind": "line",
+                      "title": "Above the title",
+                      "titleDe": "Über dem Titel"
+                    },
+                    "words": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 170,
+                      "kind": "text",
+                      "title": "Sentence",
+                      "titleDe": "Satz"
+                    },
+                    "tone": {
+                      "type": "string",
+                      "enum": ["paper", "white", "ink", "red", "ochre", "blue", "green"],
+                      "kind": "choice",
+                      "title": "Colour",
+                      "titleDe": "Farbe",
+                      "options": {
+                        "paper": { "en": "Paper", "de": "Papier" },
+                        "white": { "en": "White", "de": "Weiß" },
+                        "ink": { "en": "Black", "de": "Schwarz" },
+                        "red": { "en": "Red", "de": "Rot" },
+                        "ochre": { "en": "Ochre", "de": "Ocker" },
+                        "blue": { "en": "Blue", "de": "Blau" },
+                        "green": { "en": "Green", "de": "Grün" }
+                      }
+                    }
+                  },
+                  "required": ["layout", "kicker", "words", "tone"],
+                  "additionalProperties": false,
+                  "kind": "variant",
+                  "title": "One sentence",
+                  "titleDe": "Ein Satz"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "layout": { "type": "string", "const": "text" },
+                    "kicker": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 50,
+                      "pattern": "^[^\\r\\n]*$",
+                      "kind": "line",
+                      "title": "Above the title",
+                      "titleDe": "Über dem Titel"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 70,
+                      "pattern": "^[^\\r\\n]*$",
+                      "kind": "line",
+                      "title": "Title",
+                      "titleDe": "Titel"
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 900,
+                      "kind": "text",
+                      "title": "Text",
+                      "titleDe": "Text"
+                    }
+                  },
+                  "required": ["layout", "kicker", "title", "text"],
+                  "additionalProperties": false,
+                  "kind": "variant",
+                  "title": "Text",
+                  "titleDe": "Text"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "layout": { "type": "string", "const": "points" },
+                    "kicker": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 50,
+                      "pattern": "^[^\\r\\n]*$",
+                      "kind": "line",
+                      "title": "Above the title",
+                      "titleDe": "Über dem Titel"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 70,
+                      "pattern": "^[^\\r\\n]*$",
+                      "kind": "line",
+                      "title": "Title",
+                      "titleDe": "Titel"
+                    },
+                    "points": {
+                      "minItems": 0,
+                      "maxItems": 6,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 170,
+                        "kind": "text",
+                        "title": "Entry",
+                        "titleDe": "Punkt"
+                      },
+                      "kind": "list",
+                      "title": "Points",
+                      "titleDe": "Punkte"
+                    },
+                    "numbered": {
+                      "type": "string",
+                      "enum": ["dash", "number"],
+                      "kind": "choice",
+                      "title": "In front",
+                      "titleDe": "Davor",
+                      "options": {
+                        "dash": { "en": "A dash", "de": "Ein Strich" },
+                        "number": { "en": "A number", "de": "Eine Zahl" }
+                      }
+                    }
+                  },
+                  "required": ["layout", "kicker", "title", "points", "numbered"],
+                  "additionalProperties": false,
+                  "kind": "variant",
+                  "title": "Points",
+                  "titleDe": "Punkte"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "layout": { "type": "string", "const": "columns" },
+                    "kicker": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 50,
+                      "pattern": "^[^\\r\\n]*$",
+                      "kind": "line",
+                      "title": "Above the title",
+                      "titleDe": "Über dem Titel"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 70,
+                      "pattern": "^[^\\r\\n]*$",
+                      "kind": "line",
+                      "title": "Title",
+                      "titleDe": "Titel"
+                    },
+                    "columns": {
+                      "minItems": 1,
+                      "maxItems": 4,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string",
+                            "minLength": 0,
+                            "maxLength": 40,
+                            "pattern": "^[^\\r\\n]*$",
+                            "kind": "line",
+                            "title": "Title",
+                            "titleDe": "Titel"
+                          },
+                          "text": {
+                            "type": "string",
+                            "minLength": 0,
+                            "maxLength": 260,
+                            "kind": "text",
+                            "title": "Text",
+                            "titleDe": "Text"
+                          }
+                        },
+                        "required": ["title", "text"],
+                        "additionalProperties": false,
+                        "kind": "group",
+                        "title": "Column",
+                        "titleDe": "Spalte"
+                      },
+                      "kind": "list",
+                      "title": "Columns",
+                      "titleDe": "Spalten"
+                    }
+                  },
+                  "required": ["layout", "kicker", "title", "columns"],
+                  "additionalProperties": false,
+                  "kind": "variant",
+                  "title": "Columns",
+                  "titleDe": "Spalten"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "layout": { "type": "string", "const": "picture" },
+                    "kicker": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 50,
+                      "pattern": "^[^\\r\\n]*$",
+                      "kind": "line",
+                      "title": "Above the title",
+                      "titleDe": "Über dem Titel"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 70,
+                      "pattern": "^[^\\r\\n]*$",
+                      "kind": "line",
+                      "title": "Title",
+                      "titleDe": "Titel"
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 480,
+                      "kind": "text",
+                      "title": "Text",
+                      "titleDe": "Text"
+                    },
+                    "picture": {
+                      "type": "string",
+                      "pattern": "^([0-9a-f-]{36})?$",
+                      "kind": "image",
+                      "title": "Picture",
+                      "titleDe": "Bild"
+                    },
+                    "side": {
+                      "type": "string",
+                      "enum": ["right", "left"],
+                      "kind": "choice",
+                      "title": "Picture",
+                      "titleDe": "Bild",
+                      "options": {
+                        "right": { "en": "On the right", "de": "Rechts" },
+                        "left": { "en": "On the left", "de": "Links" }
+                      }
+                    }
+                  },
+                  "required": ["layout", "kicker", "title", "text", "picture", "side"],
+                  "additionalProperties": false,
+                  "kind": "variant",
+                  "title": "Text and picture",
+                  "titleDe": "Text und Bild"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "layout": { "type": "string", "const": "full" },
+                    "picture": {
+                      "type": "string",
+                      "pattern": "^([0-9a-f-]{36})?$",
+                      "kind": "image",
+                      "title": "Picture",
+                      "titleDe": "Bild"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 70,
+                      "pattern": "^[^\\r\\n]*$",
+                      "kind": "line",
+                      "title": "On it",
+                      "titleDe": "Darauf"
+                    },
+                    "tone": {
+                      "type": "string",
+                      "enum": ["paper", "white", "ink", "red", "ochre", "blue", "green"],
+                      "kind": "choice",
+                      "title": "Colour",
+                      "titleDe": "Farbe",
+                      "options": {
+                        "paper": { "en": "Paper", "de": "Papier" },
+                        "white": { "en": "White", "de": "Weiß" },
+                        "ink": { "en": "Black", "de": "Schwarz" },
+                        "red": { "en": "Red", "de": "Rot" },
+                        "ochre": { "en": "Ochre", "de": "Ocker" },
+                        "blue": { "en": "Blue", "de": "Blau" },
+                        "green": { "en": "Green", "de": "Grün" }
+                      }
+                    }
+                  },
+                  "required": ["layout", "picture", "title", "tone"],
+                  "additionalProperties": false,
+                  "kind": "variant",
+                  "title": "Large picture",
+                  "titleDe": "Großes Bild"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "layout": { "type": "string", "const": "numbers" },
+                    "kicker": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 50,
+                      "pattern": "^[^\\r\\n]*$",
+                      "kind": "line",
+                      "title": "Above the title",
+                      "titleDe": "Über dem Titel"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 70,
+                      "pattern": "^[^\\r\\n]*$",
+                      "kind": "line",
+                      "title": "Title",
+                      "titleDe": "Titel"
+                    },
+                    "numbers": {
+                      "minItems": 1,
+                      "maxItems": 6,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "minLength": 0,
+                            "maxLength": 10,
+                            "pattern": "^[^\\r\\n]*$",
+                            "kind": "line",
+                            "title": "Number",
+                            "titleDe": "Zahl"
+                          },
+                          "label": {
+                            "type": "string",
+                            "minLength": 0,
+                            "maxLength": 70,
+                            "pattern": "^[^\\r\\n]*$",
+                            "kind": "line",
+                            "title": "What it is",
+                            "titleDe": "Was sie sagt"
+                          }
+                        },
+                        "required": ["value", "label"],
+                        "additionalProperties": false,
+                        "kind": "group",
+                        "title": "Number",
+                        "titleDe": "Zahl"
+                      },
+                      "kind": "list",
+                      "title": "Numbers",
+                      "titleDe": "Zahlen"
+                    },
+                    "source": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 120,
+                      "pattern": "^[^\\r\\n]*$",
+                      "kind": "line",
+                      "title": "Source",
+                      "titleDe": "Quelle"
+                    }
+                  },
+                  "required": ["layout", "kicker", "title", "numbers", "source"],
+                  "additionalProperties": false,
+                  "kind": "variant",
+                  "title": "Numbers",
+                  "titleDe": "Zahlen"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "layout": { "type": "string", "const": "chart" },
+                    "kicker": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 50,
+                      "pattern": "^[^\\r\\n]*$",
+                      "kind": "line",
+                      "title": "Above the title",
+                      "titleDe": "Über dem Titel"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 70,
+                      "pattern": "^[^\\r\\n]*$",
+                      "kind": "line",
+                      "title": "Title",
+                      "titleDe": "Titel"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["bars", "curve"],
+                      "kind": "choice",
+                      "title": "As",
+                      "titleDe": "Als",
+                      "options": {
+                        "bars": { "en": "Bars", "de": "Balken" },
+                        "curve": { "en": "A line over time", "de": "Linie über die Zeit" }
+                      }
+                    },
+                    "unit": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 6,
+                      "pattern": "^[^\\r\\n]*$",
+                      "kind": "line",
+                      "title": "Unit",
+                      "titleDe": "Einheit"
+                    },
+                    "values": {
+                      "minItems": 1,
+                      "maxItems": 12,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string",
+                            "minLength": 0,
+                            "maxLength": 28,
+                            "pattern": "^[^\\r\\n]*$",
+                            "kind": "line",
+                            "title": "Name",
+                            "titleDe": "Name"
+                          },
+                          "value": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1000000000000,
+                            "kind": "number",
+                            "title": "Value",
+                            "titleDe": "Wert"
+                          }
+                        },
+                        "required": ["label", "value"],
+                        "additionalProperties": false,
+                        "kind": "group",
+                        "title": "Value",
+                        "titleDe": "Wert"
+                      },
+                      "kind": "list",
+                      "title": "Values",
+                      "titleDe": "Werte"
+                    },
+                    "source": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 120,
+                      "pattern": "^[^\\r\\n]*$",
+                      "kind": "line",
+                      "title": "Source",
+                      "titleDe": "Quelle"
+                    }
+                  },
+                  "required": ["layout", "kicker", "title", "kind", "unit", "values", "source"],
+                  "additionalProperties": false,
+                  "kind": "variant",
+                  "title": "Chart",
+                  "titleDe": "Diagramm"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "layout": { "type": "string", "const": "quote" },
+                    "words": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 260,
+                      "kind": "text",
+                      "title": "Words",
+                      "titleDe": "Worte"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 80,
+                      "pattern": "^[^\\r\\n]*$",
+                      "kind": "line",
+                      "title": "Who",
+                      "titleDe": "Wer"
+                    },
+                    "picture": {
+                      "type": "string",
+                      "pattern": "^([0-9a-f-]{36})?$",
+                      "kind": "image",
+                      "title": "Face",
+                      "titleDe": "Gesicht"
+                    },
+                    "tone": {
+                      "type": "string",
+                      "enum": ["paper", "white", "ink", "red", "ochre", "blue", "green"],
+                      "kind": "choice",
+                      "title": "Colour",
+                      "titleDe": "Farbe",
+                      "options": {
+                        "paper": { "en": "Paper", "de": "Papier" },
+                        "white": { "en": "White", "de": "Weiß" },
+                        "ink": { "en": "Black", "de": "Schwarz" },
+                        "red": { "en": "Red", "de": "Rot" },
+                        "ochre": { "en": "Ochre", "de": "Ocker" },
+                        "blue": { "en": "Blue", "de": "Blau" },
+                        "green": { "en": "Green", "de": "Grün" }
+                      }
+                    }
+                  },
+                  "required": ["layout", "words", "name", "picture", "tone"],
+                  "additionalProperties": false,
+                  "kind": "variant",
+                  "title": "Quote",
+                  "titleDe": "Zitat"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "layout": { "type": "string", "const": "people" },
+                    "kicker": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 50,
+                      "pattern": "^[^\\r\\n]*$",
+                      "kind": "line",
+                      "title": "Above the title",
+                      "titleDe": "Über dem Titel"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 70,
+                      "pattern": "^[^\\r\\n]*$",
+                      "kind": "line",
+                      "title": "Title",
+                      "titleDe": "Titel"
+                    },
+                    "people": {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 0,
+                            "maxLength": 32,
+                            "pattern": "^[^\\r\\n]*$",
+                            "kind": "line",
+                            "title": "Name",
+                            "titleDe": "Name"
+                          },
+                          "role": {
+                            "type": "string",
+                            "minLength": 0,
+                            "maxLength": 40,
+                            "pattern": "^[^\\r\\n]*$",
+                            "kind": "line",
+                            "title": "Role",
+                            "titleDe": "Rolle"
+                          },
+                          "picture": {
+                            "type": "string",
+                            "pattern": "^([0-9a-f-]{36})?$",
+                            "kind": "image",
+                            "title": "Face",
+                            "titleDe": "Gesicht"
+                          }
+                        },
+                        "required": ["name", "role", "picture"],
+                        "additionalProperties": false,
+                        "kind": "group",
+                        "title": "Person",
+                        "titleDe": "Person"
+                      },
+                      "kind": "list",
+                      "title": "People",
+                      "titleDe": "Menschen"
+                    }
+                  },
+                  "required": ["layout", "kicker", "title", "people"],
+                  "additionalProperties": false,
+                  "kind": "variant",
+                  "title": "People",
+                  "titleDe": "Menschen"
+                }
+              ],
+              "kind": "variants",
+              "title": "Slide",
+              "titleDe": "Folie"
+            },
+            "kind": "list",
+            "title": "Slides",
+            "titleDe": "Folien"
+          }
+        },
+        "required": ["language", "slides"],
+        "additionalProperties": false
+      },
+      "example": {
+        "language": "de",
+        "slides": [
+          {
+            "layout": "cover",
+            "kicker": "Befragung 2026",
+            "title": "Was Menschen am Hafen suchen",
+            "lead": "24 Gespräche in vier Wochen, und was wir daraus machen.",
+            "picture": "",
+            "tone": "red"
+          },
+          { "layout": "chapter", "number": "1", "title": "Was wir gehört haben", "tone": "blue" },
+          {
+            "layout": "statement",
+            "kicker": "Der wichtigste Satz",
+            "words": "Sie kommen wegen der Menschen, nicht wegen der Preise.",
+            "tone": "ochre"
+          },
+          {
+            "layout": "numbers",
+            "kicker": "In Zahlen",
+            "title": "Der Laden zieht, die Website nicht",
+            "numbers": [
+              { "value": "71 %", "label": "kommen direkt in den Laden" },
+              { "value": "3×", "label": "so oft wieder nach einer Beratung" },
+              { "value": "9 %", "label": "rufen vorher an" }
+            ],
+            "source": "24 Interviews, März 2026"
+          },
+          {
+            "layout": "chart",
+            "kicker": "Besuche",
+            "title": "Woher die Leute kommen",
+            "kind": "bars",
+            "unit": "%",
+            "values": [
+              { "label": "Laden", "value": 71 },
+              { "label": "Website", "value": 20 },
+              { "label": "Telefon", "value": 9 }
+            ],
+            "source": "Eigene Zählung"
+          },
+          {
+            "layout": "chart",
+            "kicker": "Entwicklung",
+            "title": "Samstage sind im Kommen",
+            "kind": "curve",
+            "unit": "",
+            "values": [
+              { "label": "Okt", "value": 120 },
+              { "label": "Nov", "value": 180 },
+              { "label": "Dez", "value": 260 },
+              { "label": "Jän", "value": 210 },
+              { "label": "Feb", "value": 290 },
+              { "label": "Mär", "value": 340 }
+            ],
+            "source": "Besuche an Samstagen"
+          },
+          {
+            "layout": "quote",
+            "words": "Ich komme, weil man mich hier kennt.",
+            "name": "Kundin, 58",
+            "picture": "",
+            "tone": "green"
+          },
+          {
+            "layout": "points",
+            "kicker": "Was daraus folgt",
+            "title": "Drei Dinge ändern wir",
+            "points": [
+              "Öffnungszeiten überall gleich anschreiben",
+              "Beratung sichtbar machen, im Laden und im Netz",
+              "Nach drei Monaten noch einmal fragen"
+            ],
+            "numbered": "number"
+          },
+          {
+            "layout": "columns",
+            "kicker": "",
+            "title": "Wer was übernimmt",
+            "columns": [
+              { "title": "Laden", "text": "Neue Tafel am Eingang und ein Platz für Beratung." },
+              { "title": "Website", "text": "Öffnungszeiten ganz oben, Termine mit zwei Klicks." },
+              { "title": "Team", "text": "Jede Woche fünf Fragen an fünf Menschen." }
+            ]
+          },
+          {
+            "layout": "picture",
+            "kicker": "Ein Beispiel",
+            "title": "Der Tisch am Fenster",
+            "text": "Hier setzen sich Menschen hin, die noch nicht wissen, was sie suchen. Wir stellen zwei Stühle dazu und jemanden, der zuhört.",
+            "picture": "",
+            "side": "right"
+          },
+          {
+            "layout": "text",
+            "kicker": "Im Detail",
+            "title": "Wie wir gefragt haben",
+            "text": "Wir haben vor Ort gefragt, an verschiedenen Tagen und Uhrzeiten. Jedes Gespräch hat etwa zwanzig Minuten gedauert.\n\nWir haben **nicht** gefragt, was gekauft wurde, sondern warum jemand gekommen ist."
+          },
+          {
+            "layout": "people",
+            "kicker": "Das Team",
+            "title": "Wer dabei war",
+            "people": [
+              { "name": "Mira Sommer", "role": "Leitung", "picture": "" },
+              { "name": "Jonas Falk", "role": "Interviews", "picture": "" },
+              { "name": "Aylin Berger", "role": "Auswertung", "picture": "" }
+            ]
+          },
+          { "layout": "full", "picture": "", "title": "Und jetzt an die Arbeit", "tone": "ink" },
+          { "layout": "statement", "kicker": "", "words": "Danke.", "tone": "red" }
+        ]
+      }
+    },
+    "a282f3447d984638d7eace585b913faf8060b7bb1bb3930e3cfa826781013fe7": {
+      "name": { "en": "One-pager", "de": "One-Pager" },
+      "description": {
+        "en": "An idea, a project or a company on a single page: what it is, why it matters and what comes next.",
+        "de": "Eine Idee, ein Projekt oder ein Unternehmen auf einer Seite: was es ist, warum es zählt und was als Nächstes kommt."
+      },
+      "records": ["document", "project", "idea", "company"],
+      "needsRecord": false,
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": ["de", "en"],
+            "kind": "choice",
+            "title": "Language",
+            "titleDe": "Sprache",
+            "options": {
+              "de": { "en": "German", "de": "Deutsch" },
+              "en": { "en": "English", "de": "Englisch" }
+            }
+          },
+          "kicker": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 40,
+            "pattern": "^[^\\r\\n]*$",
+            "kind": "line",
+            "title": "Above the title",
+            "titleDe": "Über dem Titel"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 60,
+            "pattern": "^[^\\r\\n]*$",
+            "kind": "line",
+            "title": "Title",
+            "titleDe": "Titel"
+          },
+          "lead": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 150,
+            "kind": "text",
+            "title": "In one sentence",
+            "titleDe": "In einem Satz"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 520,
+            "kind": "text",
+            "title": "Text",
+            "titleDe": "Text"
+          },
+          "points": {
+            "minItems": 0,
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 90,
+              "pattern": "^[^\\r\\n]*$",
+              "kind": "line",
+              "title": "Entry",
+              "titleDe": "Punkt"
+            },
+            "kind": "list",
+            "title": "Points",
+            "titleDe": "Punkte"
+          },
+          "numbers": {
+            "minItems": 0,
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 8,
+                  "pattern": "^[^\\r\\n]*$",
+                  "kind": "line",
+                  "title": "Number",
+                  "titleDe": "Zahl"
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 60,
+                  "pattern": "^[^\\r\\n]*$",
+                  "kind": "line",
+                  "title": "What it is",
+                  "titleDe": "Was sie sagt"
+                }
+              },
+              "required": ["value", "label"],
+              "additionalProperties": false,
+              "kind": "group",
+              "title": "Number",
+              "titleDe": "Zahl"
+            },
+            "kind": "list",
+            "title": "Numbers",
+            "titleDe": "Zahlen"
+          },
+          "next": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 140,
+            "kind": "text",
+            "title": "What comes next",
+            "titleDe": "Wie es weitergeht"
+          },
+          "picture": {
+            "type": "string",
+            "pattern": "^([0-9a-f-]{36})?$",
+            "kind": "image",
+            "title": "Picture",
+            "titleDe": "Bild"
+          },
+          "tone": {
+            "type": "string",
+            "enum": ["paper", "white", "ink", "red", "ochre", "blue", "green"],
+            "kind": "choice",
+            "title": "Colour",
+            "titleDe": "Farbe",
+            "options": {
+              "paper": { "en": "Paper", "de": "Papier" },
+              "white": { "en": "White", "de": "Weiß" },
+              "ink": { "en": "Black", "de": "Schwarz" },
+              "red": { "en": "Red", "de": "Rot" },
+              "ochre": { "en": "Ochre", "de": "Ocker" },
+              "blue": { "en": "Blue", "de": "Blau" },
+              "green": { "en": "Green", "de": "Grün" }
+            }
+          }
+        },
+        "required": [
+          "language",
+          "kicker",
+          "title",
+          "lead",
+          "text",
+          "points",
+          "numbers",
+          "next",
+          "picture",
+          "tone"
+        ],
+        "additionalProperties": false
+      },
+      "example": {
+        "language": "de",
+        "kicker": "Bonfrage",
+        "title": "Eine Frage auf jedem Kassenbon",
+        "lead": "Kleine Läden erfahren jede Woche, was ihre Kundschaft wirklich denkt.",
+        "text": "Unten auf dem Bon steht eine Frage. Wer mag, hält das Handy auf den Code und antwortet mit einem Tippen. Am Montag liegt ein Blatt im Laden, auf dem steht, was gesagt wurde und was sich daraus machen lässt.",
+        "points": [
+          "Läuft mit jeder Kasse, die einen Bon druckt",
+          "200 geprüfte Fragen, oder eine eigene",
+          "Keine App, keine Namen, keine Adressen"
+        ],
+        "numbers": [
+          { "value": "12", "label": "Läden in Wien und Linz testen seit Oktober" },
+          { "value": "1.240", "label": "Antworten in einer Woche" },
+          { "value": "19 €", "label": "pro Laden und Monat" }
+        ],
+        "next": "Wir suchen zwanzig Läden für den Sommer. Einrichten dauert zehn Minuten.",
+        "picture": "",
+        "tone": "ochre"
+      }
+    },
+    "2b376e8b335a3d147b214424181dfa5f5fafa36e34009421777c638705ed9e06": {
+      "name": { "en": "Interview guide", "de": "Interviewleitfaden" },
+      "description": {
+        "en": "The questions for a conversation, in blocks with minutes and follow-ups, with what has to be said before.",
+        "de": "Die Fragen für ein Gespräch, in Blöcken mit Minuten und Nachfragen, und was vorher zu sagen ist."
+      },
+      "records": ["document", "project"],
+      "needsRecord": false,
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": ["de", "en"],
+            "kind": "choice",
+            "title": "Language",
+            "titleDe": "Sprache",
+            "options": {
+              "de": { "en": "German", "de": "Deutsch" },
+              "en": { "en": "English", "de": "Englisch" }
+            }
+          },
+          "title": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 90,
+            "pattern": "^[^\\r\\n]*$",
+            "kind": "line",
+            "title": "Title",
+            "titleDe": "Titel"
+          },
+          "goal": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 500,
+            "kind": "text",
+            "title": "What we want to find out",
+            "titleDe": "Was wir herausfinden wollen"
+          },
+          "who": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 90,
+            "pattern": "^[^\\r\\n]*$",
+            "kind": "line",
+            "title": "Whom we talk to",
+            "titleDe": "Mit wem wir sprechen"
+          },
+          "how": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 60,
+            "pattern": "^[^\\r\\n]*$",
+            "kind": "line",
+            "title": "Where and how",
+            "titleDe": "Wo und wie"
+          },
+          "before": {
+            "minItems": 0,
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 200,
+              "kind": "text",
+              "title": "Entry",
+              "titleDe": "Punkt"
+            },
+            "kind": "list",
+            "title": "To say at the beginning",
+            "titleDe": "Zu Beginn sagen"
+          },
+          "blocks": {
+            "minItems": 0,
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 80,
+                  "pattern": "^[^\\r\\n]*$",
+                  "kind": "line",
+                  "title": "Title",
+                  "titleDe": "Titel"
+                },
+                "minutes": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 240,
+                  "kind": "number",
+                  "title": "Minutes",
+                  "titleDe": "Minuten"
+                },
+                "hint": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 160,
+                  "pattern": "^[^\\r\\n]*$",
+                  "kind": "line",
+                  "title": "Hint for whoever asks",
+                  "titleDe": "Hinweis für die, die fragen"
+                },
+                "questions": {
+                  "minItems": 0,
+                  "maxItems": 8,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 200,
+                        "kind": "text",
+                        "title": "Question",
+                        "titleDe": "Frage"
+                      },
+                      "more": {
+                        "minItems": 0,
+                        "maxItems": 4,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 0,
+                          "maxLength": 110,
+                          "pattern": "^[^\\r\\n]*$",
+                          "kind": "line",
+                          "title": "Follow-up",
+                          "titleDe": "Nachfrage"
+                        },
+                        "kind": "list",
+                        "title": "Follow-ups",
+                        "titleDe": "Nachfragen"
+                      }
+                    },
+                    "required": ["text", "more"],
+                    "additionalProperties": false,
+                    "kind": "group",
+                    "title": "Question",
+                    "titleDe": "Frage"
+                  },
+                  "kind": "list",
+                  "title": "Questions",
+                  "titleDe": "Fragen"
+                }
+              },
+              "required": ["title", "minutes", "hint", "questions"],
+              "additionalProperties": false,
+              "kind": "group",
+              "title": "Block",
+              "titleDe": "Block"
+            },
+            "kind": "list",
+            "title": "Blocks",
+            "titleDe": "Blöcke"
+          },
+          "end": {
+            "minItems": 0,
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 200,
+              "kind": "text",
+              "title": "Entry",
+              "titleDe": "Punkt"
+            },
+            "kind": "list",
+            "title": "At the end",
+            "titleDe": "Zum Schluss"
+          },
+          "room": {
+            "type": "boolean",
+            "kind": "flag",
+            "title": "Room for notes",
+            "titleDe": "Platz für Notizen",
+            "description": "Lines below each question, to print it",
+            "descriptionDe": "Linien unter jeder Frage, zum Ausdrucken"
+          }
+        },
+        "required": ["language", "title", "goal", "who", "how", "before", "blocks", "end", "room"],
+        "additionalProperties": false
+      },
+      "example": {
+        "language": "de",
+        "title": "Warum Menschen am Hafen einkaufen",
+        "goal": "Wir wollen verstehen, was jemanden **ein zweites Mal** kommen lässt. Wir fragen nach dem letzten Mal, nicht nach dem, was sein könnte.",
+        "who": "Menschen, die in den letzten drei Monaten hier waren",
+        "how": "Vor Ort, zu zweit",
+        "before": [
+          "Danke, dass Sie sich Zeit nehmen. Es gibt keine falschen Antworten.",
+          "Wir nehmen das Gespräch auf, um nichts zu vergessen. Ist das in Ordnung?",
+          "Sie können jederzeit aufhören oder eine Frage auslassen."
+        ],
+        "blocks": [
+          {
+            "title": "Zum Warmwerden",
+            "minutes": 3,
+            "hint": "Kurz halten. Es geht nur darum, ins Reden zu kommen.",
+            "questions": [{ "text": "Was hat Sie heute hierhergeführt?", "more": [] }]
+          },
+          {
+            "title": "Der letzte Besuch",
+            "minutes": 8,
+            "hint": "",
+            "questions": [
+              {
+                "text": "Erzählen Sie von Ihrem letzten Besuch bei uns. Wie ist er abgelaufen?",
+                "more": ["Was war davor?", "Mit wem haben Sie gesprochen?"]
+              },
+              {
+                "text": "Gab es einen Moment, in dem Sie fast wieder gegangen wären?",
+                "more": ["Was hat Sie gehalten?"]
+              }
+            ]
+          },
+          {
+            "title": "Wiederkommen",
+            "minutes": 7,
+            "hint": "Pausen aushalten. Das Wichtigste kommt oft nach der ersten Antwort.",
+            "questions": [
+              {
+                "text": "Wann haben Sie beschlossen, noch einmal zu kommen?",
+                "more": ["Woran haben Sie das gemerkt?", "Was wäre die Alternative gewesen?"]
+              },
+              {
+                "text": "Woher wussten Sie, wann offen ist?",
+                "more": ["Wo haben Sie nachgesehen?"]
+              }
+            ]
+          }
+        ],
+        "end": [
+          "Was habe ich nicht gefragt, was wichtig gewesen wäre?",
+          "Wen sollten wir noch fragen?",
+          "Bedanken und das kleine Geschenk nicht vergessen."
+        ],
+        "room": false
+      }
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import { isAsset, mergeConfig } from "./assets.js";
 import { withClosing } from "./closing.js";
 import type { EntityData, EntityType } from "./entities.js";
 
@@ -12,6 +13,8 @@ export function combine<T extends EntityData>(
   now: string,
 ): T {
   const data = withClosing(type, { ...before, ...change }, now);
+  if (isAsset(data) && isAsset(before) && data.config !== before.config)
+    return { ...data, config: mergeConfig(before.config, data.config) };
   // Another device may have been further already.
   if (
     "readAt" in before &&

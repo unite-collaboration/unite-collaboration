@@ -28,13 +28,14 @@ export const fieldBetween = (type: EntityType, whole: EntityType) =>
       relation.kind !== "part" &&
       relation.to.includes(whole) &&
       // Only together with a date, or with an invoice of a certain kind.
-      !["recurringId", "previousId", "finalId", "cancelsId"].includes(relation.field),
+      !["recurringId", "previousId", "finalId", "cancelsId", "layoutId"].includes(relation.field),
   )?.field;
 
 export const canBeLinked = (type: EntityType) => (subjects as readonly EntityType[]).includes(type);
 
 /** What is on the page of a record already, in a list of its own. */
 const ownLists = new Set([
+  ...subjects.map((type) => `asset:aboutId:${type}`),
   "task:projectId:project",
   "task:parentId:task",
   "document:parentId:document",

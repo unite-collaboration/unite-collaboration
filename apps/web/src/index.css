@@ -18,6 +18,14 @@
   --color-tone-amber: var(--tone-amber);
   --color-tone-green: var(--tone-green);
   --color-tone-red: var(--tone-red);
+  --color-category-blue: var(--category-blue);
+  --color-category-teal: var(--category-teal);
+  --color-category-yellow: var(--category-yellow);
+  --color-category-pink: var(--category-pink);
+  --color-category-green: var(--category-green);
+  --color-category-violet: var(--category-violet);
+  --color-category-red: var(--category-red);
+  --color-category-gray: var(--category-gray);
   --color-marker: var(--marker);
   --color-news: var(--news);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -93,6 +101,15 @@
   --tone-amber: oklch(0.52 0.12 65);
   --tone-green: oklch(0.49 0.12 152);
   --tone-red: oklch(0.53 0.2 25);
+  /* What people sort money by. In this order, neighbours can be told apart, also by the colour-blind. Never orange. */
+  --category-blue: #257de0;
+  --category-teal: #00b894;
+  --category-yellow: #f2a600;
+  --category-pink: #ee7fac;
+  --category-green: #008a17;
+  --category-violet: #6a4ce2;
+  --category-red: #ec4647;
+  --category-gray: oklch(0.7 0 0);
   --marker: oklch(0.87 0.16 92);
   /* Behind the number of what is new, in white. The same in the dark, so that it stands out there too. */
   --news: oklch(0.577 0.245 27.325);
@@ -137,6 +154,14 @@
   --tone-amber: oklch(0.81 0.13 78);
   --tone-green: oklch(0.78 0.14 155);
   --tone-red: oklch(0.74 0.15 22);
+  --category-blue: #338ced;
+  --category-teal: #00a888;
+  --category-yellow: #d28e05;
+  --category-pink: #e24d8b;
+  --category-green: #0aac23;
+  --category-violet: #9887ef;
+  --category-red: #eb6263;
+  --category-gray: oklch(0.6 0 0);
   --marker: oklch(0.72 0.14 88);
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);

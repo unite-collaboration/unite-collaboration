@@ -6,6 +6,7 @@ import { t } from "@/lib/i18n";
 import { titleOf, typeNames } from "@/lib/links";
 import { typeIcons } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
+import { CategoryDot } from "./category-dot";
 
 interface RecordProps {
   entity: LocalEntity;
@@ -14,6 +15,7 @@ interface RecordProps {
 
 /** What a record is, by the icon of its list, and how far it is, by the colour of its status. */
 export function RecordIcon({ entity, className }: RecordProps) {
+  if ("isPassedOn" in entity.data) return <CategoryDot color={entity.data.color} />;
   const Icon = typeIcons[entity.type];
   const state = stateOf(entity);
   return Icon ? (

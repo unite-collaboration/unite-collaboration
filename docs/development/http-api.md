@@ -75,6 +75,8 @@ cursor. Send back the `epoch` as well: if `reset` is true, drop what you have, b
 | `GET /api/files/:id/content` | The content of a file. Parts of it with `Range`                                              |
 | `GET /api/files/:id/preview` | A small picture of it                                                                        |
 | `GET /api/invoices/:id/pdf`  | An invoice as a PDF, with the electronic one inside. `?download` saves it                    |
+| `GET /api/assets/:id/pdf`    | An asset as a PDF, or `422` with what is wrong with it. `/pages` has pictures of its pages   |
+| `POST /api/releases`         | Takes the ZIP of a template or a design system: `?kind=template&designSystemId=…`            |
 | `GET /api/actors/:id/photo`  | The face of a member, if `photo` of the actor is not `null`                                  |
 
 Upload the content first, then create a record of the type `file` with its `hash` and `size`.

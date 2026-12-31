@@ -1,19 +1,23 @@
 import {
   type AgentProvider,
   type AnyStatus,
+  type AssetConfig,
+  type AssetSubject,
   type AutomationType,
+  assetStatuses,
   automationOccasions,
+  categoryColors,
+  categoryKinds,
   closedStates,
   companyKinds,
   contactRoles,
+  type DesignManifest,
   type EntityData,
   type EntityVersion,
   entityTypes,
-  expenseCategories,
   goalStatuses,
   type IssuedInvoice,
   ideaStatuses,
-  incomeCategories,
   invoiceKinds,
   invoiceLanguages,
   invoiceStatuses,
@@ -32,6 +36,7 @@ import {
   proposalStatuses,
   referenceKinds,
   SETTINGS_ID,
+  type TemplateManifest,
   taskRhythms,
   taskStatuses,
   taxCases,
@@ -49,6 +54,7 @@ import {
   halfvec,
   index,
   integer,
+  json,
   jsonb,
   pgEnum,
   pgSequence,
@@ -60,7 +66,8 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { PrintedProposal } from "../invoices/proposal-pdf.js";
+import type { Look } from "../assets/look.js";
+import type { PrintedProposal } from "../sync/printed-proposal.js";
 
 const moment = (column: string) => timestamp(column, { withTimezone: true });
 
@@ -472,6 +479,7 @@ export const contact = pgTable(
 const contactId = () => uuid("contact_id").references(() => contact.id, setNull);
 
 export const opportunityStage = pgEnum("opportunity_stage", opportunityStages);
+const categoryId = () => uuid("category_id").references((): AnyPgColumn => category.id, setNull);
 export const opportunity = pgTable(
   "opportunity",
   {
@@ -484,6 +492,7 @@ export const opportunity = pgTable(
     amount: cents("amount"),
     probability: integer(),
     closesOn: day("closes_on"),
+    categoryId: categoryId(),
     summary: text().notNull().default(""),
     trigger: text().notNull().default(""),
     lostReason: text("lost_reason").notNull().default(""),
@@ -502,6 +511,7 @@ export const opportunity = pgTable(
     isPercent("opportunity", table.probability),
     index("opportunity_company").on(table.companyId),
     index("opportunity_by_contact").on(table.contactId),
+    index("opportunity_category").on(table.categoryId),
   ],
 );
 
@@ -885,6 +895,9 @@ export const reference = pgTable(
 );
 
 export const proposalStatus = pgEnum("proposal_status", proposalStatuses);
+/** The asset that is the PDF of it. */
+const layoutId = () => uuid("layout_id").references((): AnyPgColumn => asset.id, setNull);
+
 export const proposal = pgTable(
   "proposal",
   {
@@ -900,6 +913,8 @@ export const proposal = pgTable(
     sentOn: day("sent_on"),
     validUntil: day("valid_until"),
     discount: doublePrecision().notNull().default(0),
+    categoryId: categoryId(),
+    layoutId: layoutId(),
     closedAt: closedAt(),
   },
   (table) => [
@@ -913,6 +928,8 @@ export const proposal = pgTable(
     index("proposal_company").on(table.companyId),
     index("proposal_contact").on(table.contactId),
     index("proposal_project").on(table.projectId),
+    index("proposal_layout").on(table.layoutId),
+    index("proposal_category").on(table.categoryId),
   ],
 );
 
@@ -928,6 +945,21 @@ export const proposalVersion = pgTable(
     content: jsonb().$type<PrintedProposal>().notNull(),
   },
   (table) => [primaryKey({ columns: [table.proposalId, table.sequence] })],
+);
+
+export const categoryKind = pgEnum("category_kind", categoryKinds);
+export const categoryColor = pgEnum("category_color", categoryColors);
+export const category = pgTable(
+  "category",
+  {
+    id: entityId(),
+    title: text().notNull(),
+    kind: categoryKind().notNull(),
+    color: categoryColor().notNull(),
+    isPassedOn: boolean("is_passed_on").notNull(),
+    position: position().notNull(),
+  },
+  (table) => [isNamed("category", table.title), isPlaced("category", table.position)],
 );
 
 export const paymentRhythm = pgEnum("payment_rhythm", paymentRhythms);
@@ -949,6 +981,7 @@ const movement = () => ({
   companyId: companyId(),
   contactId: contactId(),
   projectId: projectId(),
+  categoryId: categoryId(),
 });
 type Movement = Record<
   Exclude<keyof ReturnType<typeof movement>, "id"> | "recurringId",
@@ -970,26 +1003,23 @@ const isMovement = (name: string, table: Movement) => [
   index(`${name}_company`).on(table.companyId),
   index(`${name}_contact`).on(table.contactId),
   index(`${name}_project`).on(table.projectId),
+  index(`${name}_category`).on(table.categoryId),
 ];
 
-export const incomeCategory = pgEnum("income_category", incomeCategories);
 export const income = pgTable(
   "income",
   {
     ...movement(),
-    category: incomeCategory(),
     recurringId: uuid("recurring_id").references((): AnyPgColumn => income.id, setNull),
     proposalId: proposalId(),
   },
   (table) => [...isMovement("income", table), index("income_proposal").on(table.proposalId)],
 );
 
-export const expenseCategory = pgEnum("expense_category", expenseCategories);
 export const expense = pgTable(
   "expense",
   {
     ...movement(),
-    category: expenseCategory(),
     recurringId: uuid("recurring_id").references((): AnyPgColumn => expense.id, setNull),
     isForecast: boolean("is_forecast").notNull().default(false),
     billedOn: day("billed_on"),
@@ -1020,6 +1050,7 @@ export const invoice = pgTable(
     proposalId: proposalId(),
     incomeId: uuid("income_id").references(() => income.id, setNull),
     incomeOn: day("income_on"),
+    categoryId: categoryId(),
     finalId: uuid("final_id").references((): AnyPgColumn => invoice.id, setNull),
     cancelsId: uuid("cancels_id").references((): AnyPgColumn => invoice.id, setNull),
     servedFrom: day("served_from"),
@@ -1030,6 +1061,7 @@ export const invoice = pgTable(
     reference: text().notNull(),
     language: invoiceLanguage().notNull(),
     text: text().notNull(),
+    layoutId: layoutId(),
     issuedOn: day("issued_on"),
     dueOn: day("due_on"),
     sentOn: day("sent_on"),
@@ -1066,6 +1098,8 @@ export const invoice = pgTable(
     index("invoice_income").on(table.incomeId),
     index("invoice_final").on(table.finalId),
     index("invoice_cancels").on(table.cancelsId),
+    index("invoice_layout").on(table.layoutId),
+    index("invoice_category").on(table.categoryId),
   ],
 );
 
@@ -1077,7 +1111,10 @@ export const invoicePdf = pgTable("invoice_pdf", {
   invoiceId: uuid("invoice_id")
     .primaryKey()
     .references(() => invoice.id, cascade),
-  content: bytes().notNull(),
+  /** What it is drawn with, noted when it is issued. Null for the template that unite comes with. */
+  look: jsonb().$type<Look>(),
+  /** Empty until somebody wants to see it for the first time. */
+  content: bytes(),
   createdAt: moment("created_at").notNull().defaultNow(),
 });
 
@@ -1114,6 +1151,106 @@ export const lineItem = pgTable(
   ],
 );
 
+export const releaseKind = pgEnum("release_kind", ["design_system", "template"]);
+/**
+ * One upload of a design system or a template, named by the SHA-256 hash of its files. It never changes and never goes:
+ * whatever was made with it can be drawn again, and an older version of a template can be restored.
+ */
+export const release = pgTable(
+  "release",
+  {
+    hash: text().primaryKey(),
+    kind: releaseKind().notNull(),
+    /** For a template: the release of the design system it was checked with. */
+    designHash: text("design_hash").references((): AnyPgColumn => release.hash),
+    /** The files as they were uploaded. */
+    source: bytes().notNull(),
+    /** What `compile` in the kit made of them. */
+    compiled: bytes().notNull(),
+    /** Not as `jsonb`, which forgets the order of the fields. */
+    manifest: json().$type<TemplateManifest | DesignManifest>().notNull(),
+    /** Its first page with its example, as WebP. */
+    preview: bytes().notNull(),
+    createdBy: uuid("created_by").references(() => actor.id),
+    createdAt: moment("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    check("release_hash", sql`${table.hash} ~ ${sql.raw(HASH)}`),
+    check("release_design", sql`(${table.kind} = 'template') = (${table.designHash} is not null)`),
+  ],
+);
+const releaseOf = (column: string) =>
+  text(column)
+    .notNull()
+    .references(() => release.hash);
+
+export const designSystem = pgTable(
+  "design_system",
+  {
+    id: entityId(),
+    title: text().notNull(),
+    description: text().notNull(),
+    release: releaseOf("release"),
+  },
+  (table) => [
+    isNamed("design_system", table.title),
+    fits("design_system", [[table.description, 2_000]]),
+  ],
+);
+
+export const template = pgTable(
+  "template",
+  {
+    id: entityId(),
+    title: text().notNull(),
+    description: text().notNull(),
+    designSystemId: uuid("design_system_id").references(() => designSystem.id, setNull),
+    release: releaseOf("release"),
+    recordTypes: entityType("record_types").array().$type<AssetSubject[]>().notNull(),
+    prints: text().$type<"invoice" | "proposal">(),
+  },
+  (table) => [
+    isNamed("template", table.title),
+    fits("template", [[table.description, 2_000]]),
+    check("template_prints", sql`${table.prints} in ('invoice', 'proposal')`),
+    index("template_design").on(table.designSystemId),
+  ],
+);
+
+export const assetStatus = pgEnum("asset_status", assetStatuses);
+export const asset = pgTable(
+  "asset",
+  {
+    id: entityId(),
+    title: text().notNull(),
+    status: assetStatus().notNull(),
+    finalOn: day("final_on"),
+    templateId: uuid("template_id").references(() => template.id, setNull),
+    aboutId: uuid("about_id").references(() => entity.id, setNull),
+    config: jsonb().$type<AssetConfig>().notNull(),
+    templateRelease: releaseOf("template_release"),
+    designRelease: releaseOf("design_release"),
+  },
+  (table) => [
+    isNamed("asset", table.title),
+    areDays("asset", [table.finalOn]),
+    check("asset_final", sql`(${table.status} = 'final') = (${table.finalOn} is not null)`),
+    check("asset_config", sql`jsonb_typeof(${table.config}) = 'object'`),
+    index("asset_template").on(table.templateId),
+    index("asset_about").on(table.aboutId),
+  ],
+);
+
+/** The PDF of a `final` asset. It is drawn before the status changes, and `fingerprint` says of what. */
+export const assetPdf = pgTable("asset_pdf", {
+  assetId: uuid("asset_id")
+    .primaryKey()
+    .references(() => asset.id, cascade),
+  fingerprint: text().notNull(),
+  content: bytes().notNull(),
+  createdAt: moment("created_at").notNull().defaultNow(),
+});
+
 /** Applies everywhere. One row, see `SETTINGS_ID` in the contracts. */
 export const settings = pgTable(
   "settings",
@@ -1139,6 +1276,16 @@ export const settings = pgTable(
     invoicePrefix: text("invoice_prefix").notNull().default("{year}-"),
     nextInvoiceNumber: integer("next_invoice_number").notNull().default(1),
     invoiceFooter: text("invoice_footer").notNull().default(""),
+    logoId: uuid("logo_id").references((): AnyPgColumn => file.id, setNull),
+    color: text().notNull().default(""),
+    invoiceTemplateId: uuid("invoice_template_id").references(
+      (): AnyPgColumn => template.id,
+      setNull,
+    ),
+    proposalTemplateId: uuid("proposal_template_id").references(
+      (): AnyPgColumn => template.id,
+      setNull,
+    ),
   },
   (table) => [
     check("settings_currency", sql`${table.currency} ~ '^[A-Z]{3}$'`),
@@ -1163,6 +1310,7 @@ export const settings = pgTable(
       [table.invoicePrefix, 50],
       [table.invoiceFooter, 1_000],
     ]),
+    check("settings_color", sql`${table.color} ~ '^(#[0-9a-f]{6})?$'`),
     check("settings_single", sql`${table.id} = '${sql.raw(SETTINGS_ID)}'`),
     isPercent("settings", table.taxRate),
   ],

@@ -37,11 +37,13 @@ actor            Mensch oder Agent
 entity           id, Typ, Version, Feed-Nummer, wer und wann, gelöscht, Publikum
  ├─ task, project, document, meeting + attendee, file, comment, notification
  ├─ automation + run     Anweisung an Claude, und jedes Mal, dass er sie ausgeführt hat
+ ├─ design_system, template, asset   woraus PDFs entstehen, siehe [Assets](05-assets.md)
  ├─ reference            verbindet zwei beliebige Einträge
  ├─ conversation + participant + message
  ├─ company, contact, opportunity, proposal + line_item
  └─ invoice (+ line_item), income, expense, settings
 invoice_pdf      gestellte Rechnung als Datei, so wie sie verschickt wurde
+release          Dateien einer Vorlage oder eines Design Systems, benannt nach ihrem Inhalt, unveränderlich
 erased           Nummern endgültig gelöschter Einträge, damit alle Geräte sie entfernen
 withdrawn        wer welche Unterhaltung verlassen hat, damit sie von seinen Geräten verschwindet
 entity_version   Verlauf: ein Eintrag je Arbeitssitzung, mit allen Beteiligten
@@ -136,7 +138,9 @@ Verlauf, Dateien, Anwesenheit, Benachrichtigungen und Agents fragen alle dort na
   Löschen, sieben Jahre aufbewahrt (§ 132 BAO). E-Rechnung nach EN 16931 im PDF/A-3 (Factur-X, auch ZUGFeRD). Verpflichtend ist sie derzeit nur gegenüber
   dem Bund, innerhalb der EU ab Juli 2030 (ViDA). Verschickt wird selbst, nicht aus unite. Eine Registrierkasse gehört
   nicht dazu. Die Unterlagen für die Steuerberatung stellt Claude über MCP zusammen, eine eigene Funktion gibt es dafür nicht.
-- **Kategorien:** fest wie alle Felder, dürfen leer sein.
+- **Kategorien:** eigene Einträge statt fester Werte, je eine Liste für Einnahmen und Ausgaben, eine Ebene, dürfen leer sein. Alle können sie anlegen, umbenennen,
+  färben, ordnen, zusammenführen und löschen. Was am Anfang da ist, bleibt englisch gespeichert und wird übersetzt gezeigt, bis jemand es umbenennt. Eine Kategorie gilt für eine
+  ganze Rechnung, nicht je Position, und geht vom Deal über das Angebot bis zur Rechnung mit. Was nur durchläuft, wie die USt., zählt in keiner Summe.
 - **IDs** sind UUIDs. Geräte vergeben sie offline selbst, die Datenbank speichert 16 Byte.
 - **Proposals:** Fortlaufende Nummer vom Server, Lücken werden nie gefüllt. Rabatt in Prozent auf alle
   Positionen, vor der Steuer.
@@ -153,7 +157,7 @@ Verlauf, Dateien, Anwesenheit, Benachrichtigungen und Agents fragen alle dort na
 - **Wiederkehrende Tasks** (`rhythm`): Der nächste entsteht am Server, sobald der letzte erledigt ist, mit Text und Unteraufgaben. Es gibt also nie
   zwei davon, und niemand wird benachrichtigt. Wird der erledigte wieder geöffnet, geht der nächste wieder weg, solange ihn niemand
   angefasst hat. `previousId` verbindet die beiden.
-- **Vorlagen gibt es nicht.** Jedes Projekt ist eine: Seine Tasks lassen sich in ein anderes kopieren.
+- **Vorlagen für Projekte gibt es nicht.** Jedes Projekt ist eine: Seine Tasks lassen sich in ein anderes kopieren. Vorlagen für PDFs schon, siehe [Assets](05-assets.md).
 - **Gespeicherte Ansichten** (`view`) sind eine Adresse mit Namen und gehören einer Person. Geteilt wird ein Link.
 
 ## Anmeldung

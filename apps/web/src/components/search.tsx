@@ -15,7 +15,7 @@ import { useKeyboardHeight } from "@/hooks/use-keyboard";
 import { useSearch } from "@/hooks/use-search";
 import { useClient } from "@/hooks/use-sync";
 import { t } from "@/lib/i18n";
-import { hrefOfPlace, newNameOf, sections, titleOf, typeNames } from "@/lib/links";
+import { hrefOfPlace, newNameOf, newNames, sections, titleOf, typeNames } from "@/lib/links";
 import { onlyOnPhones, type PlaceName, places, typeIcons } from "@/lib/navigation";
 import { navigate } from "@/lib/route";
 import { CreateDialog, openInvoice } from "./create-record";
@@ -59,8 +59,8 @@ export function Search({ open, words = "", onOpenChange }: SearchProps) {
 const pages = (Object.entries(places) as [PlaceName, (typeof places)[PlaceName]][]).filter(
   ([name]) => !onlyOnPhones.includes(name),
 );
-/** Files are added, not written. */
-const creatable = Object.values(sections).filter((type) => type !== "file");
+/** Files are added, not written, and so is what assets are made with. */
+const creatable = Object.values(sections).filter((type) => type in newNames);
 
 /** Next to each other, so that everything there is fits without scrolling. */
 const tiles =

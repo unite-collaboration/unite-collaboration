@@ -15,6 +15,7 @@ import {
   FileSignatureIcon,
   HandshakeIcon,
   InboxIcon,
+  LockIcon,
   type LucideIcon,
   MegaphoneIcon,
   NotebookPenIcon,
@@ -68,6 +69,8 @@ const looks: Record<string, Record<string, Look>> = {
     revised: { tone: "amber", icon: FilePenLineIcon },
     accepted: { tone: "green", icon: CircleCheckIcon },
     declined: { tone: "red", icon: CircleXIcon },
+    // Assets
+    final: { tone: "green", icon: LockIcon },
     // Invoices
     issued: { tone: "blue", icon: SendIcon },
     paid: { tone: "green", icon: CircleCheckIcon },

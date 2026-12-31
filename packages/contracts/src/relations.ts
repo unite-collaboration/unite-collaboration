@@ -1,4 +1,6 @@
+import { wordsOfConfig } from "./assets.js";
 import {
+  assetSubjects,
   automationTypes,
   type Entity,
   type EntityData,
@@ -54,13 +56,18 @@ export const subjects = [
   "idea",
   "feedback",
   "automation",
+  "asset",
 ] as const satisfies EntityType[];
 
 /** The single place that says how entities depend on each other. The database has the same rules. */
 export const relations: Relations = {
   company: {},
   contact: { companyId: link("company") },
-  opportunity: { companyId: link("company"), contactId: link("contact") },
+  opportunity: {
+    companyId: link("company"),
+    contactId: link("contact"),
+    categoryId: link("category"),
+  },
   opportunity_contact: { opportunityId: part("opportunity"), contactId: part("contact") },
   goal: {},
   project: {
@@ -88,6 +95,7 @@ export const relations: Relations = {
       "idea",
       "feedback",
       "automation",
+      "asset",
     ),
   },
   document: {
@@ -124,6 +132,8 @@ export const relations: Relations = {
     companyId: link("company"),
     contactId: link("contact"),
     projectId: link("project"),
+    categoryId: link("category"),
+    layoutId: link("asset"),
   },
   // What was really paid stays true without the plan.
   income: {
@@ -132,12 +142,14 @@ export const relations: Relations = {
     contactId: link("contact"),
     projectId: link("project"),
     proposalId: link("proposal"),
+    categoryId: link("category"),
   },
   expense: {
     recurringId: link("expense"),
     companyId: link("company"),
     contactId: link("contact"),
     projectId: link("project"),
+    categoryId: link("category"),
   },
   // What is on an issued invoice stays there, whatever is deleted. Only a draft can be deleted itself.
   invoice: {
@@ -146,11 +158,23 @@ export const relations: Relations = {
     projectId: link("project"),
     proposalId: link("proposal"),
     incomeId: link("income"),
+    categoryId: link("category"),
     finalId: link("invoice"),
     cancelsId: link("invoice"),
+    layoutId: link("asset"),
   },
   line_item: { proposalId: part("proposal"), invoiceId: part("invoice") },
-  settings: {},
+  settings: {
+    logoId: link("file"),
+    invoiceTemplateId: link("template"),
+    proposalTemplateId: link("template"),
+  },
+  // What was in it stands without one, unless somebody has moved it into another.
+  category: {},
+  design_system: {},
+  // Each asset keeps the releases it was made with, so it can always be drawn again.
+  template: { designSystemId: link("design_system") },
+  asset: { templateId: link("template"), aboutId: link(...assetSubjects) },
   view: {},
   conversation: {},
   participant: { conversationId: part("conversation") },
@@ -190,6 +214,7 @@ const HIDDEN: readonly EntityType[] = [
   "participant",
   "notification",
   "settings",
+  "category",
   "view",
 ];
 export const isSearchable = (type: EntityType) => !HIDDEN.includes(type);
@@ -197,6 +222,8 @@ export const isSearchable = (type: EntityType) => !HIDDEN.includes(type);
 /** What an entity is called and what it says, for lists and the search. */
 export function describeData(data: EntityData): { title: string; text: string } {
   if ("body" in data) return { title: "", text: data.body };
+  if ("templateRelease" in data)
+    return { title: data.title, text: wordsOfConfig(data.config).join("\n") };
   const title =
     "title" in data
       ? data.title

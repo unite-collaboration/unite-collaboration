@@ -18,14 +18,14 @@ interface SingleDateDialogProps {
 /** One date of what comes again and again turns out differently, or the bill for a forecast is here. */
 export function SingleDateDialog({ entity, on, ...dialog }: SingleDateDialogProps) {
   const { id, type, data } = entity;
-  const { title, category, companyId, contactId, projectId } = data;
+  const { title, categoryId, companyId, contactId, projectId } = data;
   const isBill = isForecast(data);
   return (
     <CreateDialog
       type={type}
       preset={{
         title,
-        category,
+        categoryId,
         companyId,
         contactId,
         projectId,

@@ -120,6 +120,8 @@ function Property({ entity, field }: { entity: LocalEntity; field: AnyField }) {
 /** Leads to where a value points: another record, a website, an address to write to or call. */
 function Follow({ field, value }: { field: AnyField; value: unknown }) {
   const target = useEntity(field.kind === "link" ? String(value ?? "") : undefined);
+  // A category has no page of its own.
+  if (target?.type === "category") return null;
   const href = target ? hrefOf(target) : addressOf(field, value);
   if (!href) return null;
   const isOutside = field.name === "website";

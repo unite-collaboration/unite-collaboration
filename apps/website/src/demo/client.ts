@@ -15,7 +15,7 @@ const elsewhere = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
   const { origin, pathname } = new URL(input instanceof Request ? input.url : input, location.href);
   if (origin !== location.origin || !pathname.startsWith("/api/")) return elsewhere(input, init);
-  const answer = server.answer(init?.method ?? "GET", pathname);
+  const answer = await server.answer(init?.method ?? "GET", pathname);
   if (answer !== undefined) return Response.json(answer);
   return Response.json({ message: "This needs a server, and here is none." }, { status: 404 });
 };

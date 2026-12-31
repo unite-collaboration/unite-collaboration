@@ -1,4 +1,4 @@
-import type { OutlookMonth } from "@unite/contracts";
+import type { OutlookEntry, OutlookMonth } from "@unite/contracts";
 import { lazy, Suspense, useState } from "react";
 import {
   Card,
@@ -26,19 +26,23 @@ import { Views } from "./toolbar";
 /** Drawing charts takes a lot of code, so it only comes with this page. */
 const OutlookChart = lazy(() => import("./outlook-chart"));
 const OutlookBars = lazy(() => import("./outlook-bars"));
+const OutlookCategories = lazy(() => import("./outlook-categories"));
 
 const views = [
   { id: "", title: t("Added up") },
   { id: "months", title: t("Per month") },
+  { id: "categories", title: t("Categories") },
   { id: "table", title: t("Table") },
 ];
 
 /** When it comes and goes, as a picture or in numbers. */
 export function OutlookMonths({
   months,
+  entries,
   undated,
 }: {
   months: readonly OutlookMonth[];
+  entries: readonly OutlookEntry[];
   undated: number;
 }) {
   const money = useMoney();
@@ -65,7 +69,13 @@ export function OutlookMonths({
           <MonthTable months={months} />
         ) : (
           <Suspense fallback={<Skeleton className="h-64 rounded-xl" />}>
-            {view === "months" ? <OutlookBars months={months} /> : <OutlookChart months={months} />}
+            {view === "categories" ? (
+              <OutlookCategories months={months} entries={entries} />
+            ) : view === "months" ? (
+              <OutlookBars months={months} />
+            ) : (
+              <OutlookChart months={months} />
+            )}
           </Suspense>
         )}
       </CardContent>

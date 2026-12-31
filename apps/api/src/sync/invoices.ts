@@ -25,9 +25,11 @@ import {
   entity,
   income,
   invoice,
+  invoicePdf,
   lineItem,
   settings,
 } from "../database/schema.js";
+import { lookOf } from "./assets.js";
 import { nextSeq } from "./feed.js";
 import { insertEntity } from "./insert.js";
 import { Rejection } from "./rejection.js";
@@ -174,6 +176,8 @@ async function issue(tx: Transaction, id: string, data: Invoice): Promise<Invoic
     const list = gaps.map(({ message }) => message).join(". ");
     throw new Rejection(`The invoice is not complete: ${list}`);
   }
+  // However templates change from now on, this one looks the way it was issued.
+  await tx.insert(invoicePdf).values({ invoiceId: id, look: await lookOf(tx, "invoice", id) });
   return {
     ...data,
     number: await nextNumber(tx, own, today),
@@ -247,7 +251,8 @@ async function cancel(tx: Transaction, author: Actor, id: string, data: Invoice)
   const { number, issuedOn, issued } = data;
   if (!number || !issuedOn || !issued) throw new Error(`Invoice ${id} was issued without a number`);
   const today = dayOf(new Date());
-  await insertEntity(tx, author.id, "invoice", randomUUID(), {
+  const cancellationId = randomUUID();
+  await insertEntity(tx, author.id, "invoice", cancellationId, {
     ...data,
     kind: "cancellation",
     status: "issued",
@@ -261,8 +266,13 @@ async function cancel(tx: Transaction, author: Actor, id: string, data: Invoice)
     finalId: null,
     cancelsId: id,
     text: "",
+    layoutId: null,
     issued: cancellationOf(issued, number, issuedOn),
   } satisfies Invoice);
+  const [printed] = await tx.select().from(invoicePdf).where(eq(invoicePdf.invoiceId, id));
+  // The same paper, but not what somebody wrote for the other one.
+  const look = printed?.look && { ...printed.look, config: null };
+  await tx.insert(invoicePdf).values({ invoiceId: cancellationId, look });
 }
 
 type Settings = typeof settings.$inferSelect;

@@ -1,0 +1,7 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "paths": { "@unite/kit": ["../../src/index.ts"], "@unite/design": ["./index.tsx"] }
+  },
+  "include": [".", "../assets.d.ts"]
+}

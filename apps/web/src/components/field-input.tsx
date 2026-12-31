@@ -1,13 +1,17 @@
 import { type EntityType, entityDefinitions } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
+import { XIcon } from "lucide-react";
 import type { ComponentProps, CSSProperties } from "react";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useField } from "@/hooks/use-field";
 import { type Field, fittingField } from "@/lib/fields";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Picker } from "./picker";
+import { PictureInput } from "./picture-input";
 import { MonthDayInput, WeekdaysInput } from "./schedule-inputs";
 
 interface FieldInputProps {
@@ -89,6 +93,17 @@ export function AnyInput({
   placeholder,
   ...props
 }: AnyInputProps) {
+  if (field.name === "logoId") {
+    return (
+      <PictureInput
+        id={props.id}
+        value={props.value}
+        label={field.label}
+        onChange={(value) => props.onChange({ target: { value } })}
+      />
+    );
+  }
+  if (field.name === "color") return <ColorInput label={field.label} {...props} />;
   switch (field.kind) {
     case "choice":
     case "choices":
@@ -97,6 +112,7 @@ export function AnyInput({
       return (
         <Picker
           field={field}
+          type={type}
           exceptId={exceptId}
           {...props}
           {...(quiet && { quiet })}
@@ -163,6 +179,48 @@ export function AnyInput({
     default:
       return <Input type={inputTypes[field.kind]} {...props} />;
   }
+}
+
+/** Any colour, or none. Saved once it is one. */
+function ColorInput({
+  label,
+  id,
+  value,
+  onChange,
+  onFocus,
+  onBlur,
+}: Pick<AnyInputProps, "id" | "value" | "onChange" | "onFocus" | "onBlur"> & { label: string }) {
+  return (
+    <span className="flex h-9 items-center gap-2 px-2">
+      <input
+        type="color"
+        id={id}
+        value={value || "#1f6feb"}
+        onChange={onChange}
+        onFocus={onFocus}
+        onBlur={onBlur}
+        className={cn(
+          "h-7 w-12 cursor-pointer rounded-md border bg-transparent outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:h-11",
+          !value && "opacity-30",
+        )}
+      />
+      {value ? (
+        <>
+          <span className="text-muted-foreground text-sm tabular-nums">{value}</span>
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label={t("Remove {name}", { name: label })}
+            onClick={() => onChange({ target: { value: "" } })}
+          >
+            <XIcon />
+          </Button>
+        </>
+      ) : (
+        <span className="text-muted-foreground text-sm">{t("None")}</span>
+      )}
+    </span>
+  );
 }
 
 export function maxLengthOf(type: EntityType, { name }: Field): number {

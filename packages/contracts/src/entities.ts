@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { type AssetConfig, cleanJson, MAX_CONFIG_LENGTH } from "./assets.js";
 import { FIRST_POSITION, isPosition } from "./order.js";
 
 /**
@@ -79,22 +80,21 @@ export const opportunityStages = [
 export const proposalStatuses = ["draft", "sent", "revised", "accepted", "declined"] as const;
 /** How far people are with it, not whether it has taken place. */
 export const meetingStatuses = ["created", "prepared", "debriefed"] as const;
-/** Where money comes from. What is `vat` only passes through and counts neither as income nor as an expense. */
-export const incomeCategories = ["services", "products", "funding", "vat", "other"] as const;
-/** What money is spent on. */
-export const expenseCategories = [
-  "personnel",
-  "contractors",
-  "rent",
-  "software",
-  "equipment",
-  "marketing",
-  "travel",
-  "insurance",
-  "taxes",
-  "vat",
-  "other",
+/** Where money comes from and what it is spent on have a list of their own. */
+export const categoryKinds = ["income", "expense"] as const;
+export type CategoryKind = (typeof categoryKinds)[number];
+/** In an order in which neighbours can be told apart in a chart, also by the colour-blind. Orange is for agents. */
+export const categoryColors = [
+  "blue",
+  "teal",
+  "yellow",
+  "pink",
+  "green",
+  "violet",
+  "red",
+  "gray",
 ] as const;
+export type CategoryColor = (typeof categoryColors)[number];
 export const invoiceStatuses = ["draft", "issued", "paid", "cancelled"] as const;
 /** An `advance` is paid before all is done, and deducted in the final invoice. */
 export const invoiceKinds = ["invoice", "advance", "cancellation"] as const;
@@ -141,6 +141,28 @@ export const automationOccasions = [
 ] as const;
 export type AutomationOccasion = (typeof automationOccasions)[number];
 /** What an automation can be for, and what a run can be about. */
+/** What an asset can be about. */
+export const assetSubjects = [
+  "company",
+  "contact",
+  "opportunity",
+  "project",
+  "task",
+  "document",
+  "meeting",
+  "proposal",
+  "invoice",
+  "income",
+  "expense",
+  "goal",
+  "idea",
+  "feedback",
+] as const;
+export type AssetSubject = (typeof assetSubjects)[number];
+/** What is `final` is kept exactly as it is. Whoever changes something makes another one. */
+export const assetStatuses = ["draft", "final"] as const;
+export type AssetStatus = (typeof assetStatuses)[number];
+
 export const automationTypes = [
   "task",
   "project",
@@ -157,6 +179,7 @@ export const automationTypes = [
   "goal",
   "idea",
   "feedback",
+  "asset",
 ] as const satisfies EntityType[];
 export type AutomationType = (typeof automationTypes)[number];
 
@@ -197,15 +220,23 @@ const closedAt = moment
   .nullable()
   .describe("When it was finished, won, lost or answered. Follows the status by itself.");
 
+const categoryId = (kind: CategoryKind) =>
+  id
+    .nullable()
+    .describe(
+      `A category of the kind ${kind}, see find with type category. Left out, it is that of what this comes from.`,
+    );
+
 const opportunityFields = z.strictObject({
   name: line,
   stage: z.enum(opportunityStages),
   companyId: id.nullable(),
   contactId: id.nullable(),
   ownerId: id.nullable().describe("Actor responsible for it"),
-  amount: amount.nullable(),
+  amount: amount.nullable().describe("What it is worth, without VAT, in cents"),
   probability: percent.nullable().describe("Chance of winning it, in percent"),
   closesOn: day.nullable().describe("When a decision is expected"),
+  categoryId: categoryId("income"),
   summary: text(5_000).describe(
     "Where it stands, in two or three sentences, with what is in the way. Overwritten each time: the history keeps what it said before.",
   ),
@@ -400,6 +431,12 @@ const proposalFields = z.strictObject({
   sentOn: day.nullable(),
   validUntil: day.nullable(),
   discount: rate.describe("Taken off all line items, in percent"),
+  categoryId: categoryId("income"),
+  layoutId: id
+    .nullable()
+    .describe(
+      "The asset about it that is its PDF, made with a template that prints it. Null for the template of the settings. Any number of others can be about it as well.",
+    ),
   closedAt,
 });
 
@@ -464,10 +501,25 @@ const movement = {
   probability: percent,
 };
 
+/** What income or expenses are sorted by. People make, name and merge them as they like. */
+const categoryFields = z.strictObject({
+  title: line,
+  kind: z
+    .enum(categoryKinds)
+    .describe("income also for invoices, proposals and opportunities. Never changes."),
+  color: z.enum(categoryColors).describe("Left out, one that is not used yet"),
+  isPassedOn: z
+    .boolean()
+    .describe(
+      "What is in it only passes through, such as VAT for the tax office. It counts neither as income nor as an expense.",
+    ),
+  position,
+});
+
 /** Money that comes in without an invoice from here, such as a grant, or before there is one. */
 const incomeFields = z.strictObject({
   title: line,
-  category: z.enum(incomeCategories).nullable(),
+  categoryId: categoryId("income"),
   ...movement,
   companyId: id.nullable(),
   contactId: id.nullable(),
@@ -478,7 +530,7 @@ const incomeFields = z.strictObject({
 /** Money that goes out. The bill is a file that is attached to it. */
 const expenseFields = z.strictObject({
   title: line,
-  category: z.enum(expenseCategories).nullable(),
+  categoryId: categoryId("expense"),
   ...movement,
   isForecast: z
     .boolean()
@@ -580,6 +632,7 @@ const invoiceFields = z.strictObject({
   proposalId: id.nullable().describe("The proposal that is charged with it"),
   incomeId: id.nullable().describe("The planned income that it takes the place of"),
   incomeOn: day.nullable().describe("Which date of it, if that one has a rhythm"),
+  categoryId: categoryId("income"),
   finalId: id.nullable().describe("Of an advance: the invoice in which it is deducted"),
   cancelsId: id.nullable(),
   servedFrom: day.nullable().describe("Day on which it was done or delivered, or the first one"),
@@ -590,6 +643,11 @@ const invoiceFields = z.strictObject({
   reference: shortText.describe("Order number or reference of the customer"),
   language: z.enum(invoiceLanguages),
   text: text(5_000).describe("Printed above the line items"),
+  layoutId: id
+    .nullable()
+    .describe(
+      "The asset about it that is its PDF, made with a template that prints it. Null for the template of the settings. Any number of others can be about it as well.",
+    ),
   issuedOn: day.nullable(),
   dueOn: day.nullable(),
   sentOn: day.nullable().describe("When it went to the customer"),
@@ -651,6 +709,81 @@ const settingsFields = z.strictObject({
   ),
   nextInvoiceNumber: z.int().min(1).max(1_000_000_000),
   invoiceFooter: text(1_000).describe("Printed below every invoice, such as thanks"),
+  logoId: id.nullable().describe("Picture with the own logo, for the head of what is printed"),
+  color: z
+    .string()
+    .regex(/^(#[0-9a-f]{6})?$/, "Must be a colour such as #1f6feb")
+    .describe("Own colour, for what is printed. May be empty."),
+  invoiceTemplateId: id
+    .nullable()
+    .describe("Template that prints invoices. Null for the one unite comes with."),
+  proposalTemplateId: id
+    .nullable()
+    .describe("Template that prints proposals. Null for the one unite comes with."),
+});
+
+const release = hashSchema.describe(
+  "Name of an upload. It is given by the server when something is published",
+);
+
+/** Ready-made parts and rules, uploaded as code. A template belongs to one of them, and no two are alike. */
+const designSystemFields = z.strictObject({
+  title: line,
+  description: text(2_000).describe("What it is for, in one or two sentences"),
+  release,
+});
+
+/** One component that draws a kind of asset out of a config, uploaded as code. */
+const templateFields = z.strictObject({
+  title: line,
+  description: text(2_000).describe("What it is for, in one or two sentences"),
+  designSystemId: id.nullable().describe("Design system it is made with"),
+  release,
+  recordTypes: z
+    .array(z.enum(assetSubjects))
+    .describe(
+      "What its assets can be about. Empty if they stand on their own. Follows from the release.",
+    ),
+  prints: z
+    .enum(["invoice", "proposal"])
+    .nullable()
+    .describe("Set if it draws the invoice or the proposal itself. Follows from the release."),
+});
+
+/** What a template makes of a config. */
+const assetFields = z.strictObject({
+  title: line.describe("Name of the file, too"),
+  status: z
+    .enum(assetStatuses)
+    .describe(
+      "final: its PDF is kept exactly as it is, mostly because somebody passes it on. Any number about the same record can be final. draft again only if that was a mistake.",
+    ),
+  finalOn: day
+    .nullable()
+    .describe("Since when it is final. Today, unless somebody says otherwise."),
+  templateId: id.nullable(),
+  aboutId: id
+    .nullable()
+    .describe(
+      "Record it is made from, such as a document or a proposal. Only of a type the template takes.",
+    ),
+  config: z
+    .custom<AssetConfig>(
+      (value) => typeof value === "object" && value !== null && !Array.isArray(value),
+      "Must be an object",
+    )
+    .overwrite((value) => cleanJson(value, cleanText) as AssetConfig)
+    .refine((value) => value !== undefined, "Must be JSON")
+    .refine(
+      (value) => value === undefined || JSON.stringify(value).length <= MAX_CONFIG_LENGTH,
+      "This is too much for one asset",
+    )
+    .meta({ type: "object", additionalProperties: true })
+    .describe(
+      "What is on it. Which fields there are says the schema of the template, see get_template. A change names only the fields it is about, each as a whole. Null takes one out.",
+    ),
+  templateRelease: release,
+  designRelease: release,
 });
 
 const fileFields = z.strictObject({
@@ -675,6 +808,7 @@ const everyStatus = [
   ...companyKinds,
   ...goalStatuses,
   ...ideaStatuses,
+  ...assetStatuses,
 ] as const;
 export type AnyStatus = (typeof everyStatus)[number];
 /** What the Claude of a person does again and again. The instructions are its text. Only whoever made it can change it. */
@@ -808,7 +942,11 @@ export interface EntityDataByType {
   income: z.infer<typeof incomeFields>;
   expense: z.infer<typeof expenseFields>;
   invoice: z.infer<typeof invoiceFields>;
+  category: z.infer<typeof categoryFields>;
   settings: z.infer<typeof settingsFields>;
+  design_system: z.infer<typeof designSystemFields>;
+  template: z.infer<typeof templateFields>;
+  asset: z.infer<typeof assetFields>;
   /** Belongs to the person who made it. Nobody else sees it. */
   view: z.infer<typeof viewFields>;
   conversation: z.infer<typeof conversationFields>;
@@ -820,7 +958,7 @@ export interface EntityDataByType {
 }
 
 const movementDefaults = {
-  category: null,
+  categoryId: null,
   tax: 0,
   paidOn: null,
   rhythm: null,
@@ -856,6 +994,10 @@ export const settingsDefaults = {
   invoicePrefix: "{year}-",
   nextInvoiceNumber: 1,
   invoiceFooter: "",
+  logoId: null as string | null,
+  color: "",
+  invoiceTemplateId: null as string | null,
+  proposalTemplateId: null as string | null,
 };
 
 /**
@@ -904,6 +1046,7 @@ export const entityDefinitions = {
       amount: null,
       probability: null,
       closesOn: null,
+      categoryId: null,
       summary: "",
       trigger: "",
       lostReason: "",
@@ -1068,6 +1211,8 @@ export const entityDefinitions = {
       projectId: null,
       sentOn: null,
       validUntil: null,
+      categoryId: null,
+      layoutId: null,
     },
   },
   income: {
@@ -1098,6 +1243,7 @@ export const entityDefinitions = {
       proposalId: null,
       incomeId: null,
       incomeOn: null,
+      categoryId: null,
       finalId: null,
       cancelsId: null,
       servedFrom: null,
@@ -1108,6 +1254,7 @@ export const entityDefinitions = {
       reference: "",
       language: "de",
       text: "",
+      layoutId: null,
       issuedOn: null,
       dueOn: null,
       sentOn: null,
@@ -1134,6 +1281,46 @@ export const entityDefinitions = {
       unit: "",
       unitPrice: 0,
       taxRate: 20,
+    },
+  },
+  category: {
+    create: categoryFields.partial({ color: true, isPassedOn: true, position: true }),
+    // What is in it would be of the wrong kind.
+    update: categoryFields.omit({ kind: true }).partial(),
+    defaults: { color: "gray", isPassedOn: false, position: FIRST_POSITION },
+  },
+  design_system: {
+    create: designSystemFields.partial({ description: true }),
+    update: designSystemFields.partial(),
+    defaults: { description: "" },
+  },
+  template: {
+    create: templateFields
+      .omit({ recordTypes: true, prints: true })
+      .partial({ description: true, designSystemId: true }),
+    update: templateFields.omit({ recordTypes: true, prints: true }).partial(),
+    defaults: {
+      description: "",
+      designSystemId: null,
+      recordTypes: [] as AssetSubject[],
+      prints: null,
+    },
+  },
+  asset: {
+    // It starts with the latest releases.
+    create: assetFields
+      .omit({ status: true, finalOn: true, templateRelease: true, designRelease: true })
+      .partial({ aboutId: true, config: true })
+      .extend({ templateId: id }),
+    // Another template is another asset.
+    update: assetFields.omit({ templateId: true }).partial(),
+    defaults: {
+      status: "draft",
+      finalOn: null,
+      aboutId: null,
+      config: {} as AssetConfig,
+      templateRelease: "",
+      designRelease: "",
     },
   },
   settings: {

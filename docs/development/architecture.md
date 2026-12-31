@@ -39,6 +39,7 @@ unite is one server process, a Postgres database and an S3 bucket. There is no q
 | `documents`                     | Texts as blocks, for agents                                           |
 | `files`                         | Content in S3, and reading what is in it                              |
 | `search`                        | The index of words, and the language model                            |
+| `assets`                        | Templates, design systems, and drawing PDFs with them                 |
 | `live`                          | The WebSocket, and who is where                                       |
 | `notifications`, `push`, `mail` | What goes to people, and how                                          |
 | `background`                    | Work that takes longer                                                |
@@ -50,6 +51,22 @@ history and the protection against doubles in one place.
 
 Reading a PDF or running the language model happens in a process of its own, so that a crash there does not take the
 server along. What has to be done is always read from the database. A restart therefore loses nothing.
+
+### Code from strangers
+
+A template is React code that a member has uploaded, and it runs on the server. Three walls are around it:
+
+1. **Preparing** (`assets/prepare.ts`): esbuild puts the files together, with a file system that contains only the uploaded ones. Pictures are drawn anew. Nothing is run.
+2. **The machine** (`packages/kit/src/engine/machine.ts`): QuickJS as WebAssembly, with a limit for time and memory. It has the kit, the design system and
+   the template, and gets one JSON text. It answers with one JSON text: the tree of what is on the pages.
+3. **The painter** (`paint.ts`): believes nothing of that tree. It takes only the elements and styles it knows, counts them, and gives them to react-pdf. All of it runs in a
+   process without secrets, which may only read the program itself (`node --permission`) and is ended when it takes too long.
+
+A **release** is a set of files that never changes, named by its hash, together with the release of its design system. An asset keeps the hash it was made with. That is why
+the same config gives the same file years later.
+
+The templates that come with unite are in `packages/kit/library`, and are made ready by `pnpm --filter @unite/kit build`. To see one:
+`node packages/kit/scripts/look.mjs plain/invoice --out <folder>`. The tests draw each of them empty, with its example, in both languages and as full as possible.
 
 ## The app
 

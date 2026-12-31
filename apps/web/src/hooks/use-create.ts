@@ -64,7 +64,10 @@ export function useCreate(type: EntityType, sourceId?: string) {
     create: async (data: Record<string, unknown>, files: DraftFile[], tells: boolean) => {
       setIsBusy(true);
       try {
-        const known = Object.entries(data).filter(([, value]) => value !== null && value !== "");
+        // Whoever leaves out a category means it: otherwise it would be that of what this comes from.
+        const known = Object.entries(data).filter(
+          ([name, value]) => name === "categoryId" || (value !== null && value !== ""),
+        );
         const id = await client.create(type, Object.fromEntries(known) as CreateData<EntityType>);
         const added = new Map<string, string>();
         const problem = await addFiles(

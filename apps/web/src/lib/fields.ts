@@ -60,6 +60,7 @@ const labels: Record<string, string> = {
   closesOn: "Closes",
   paidOn: "Paid",
   sentOn: "Sent",
+  finalOn: "Final",
   startsOn: "Starts",
   startsAt: "Starts",
   endsOn: "Ends",
@@ -74,6 +75,7 @@ const labels: Record<string, string> = {
   paymentDays: "Days to pay",
   finalId: "Deducted in",
   cancelsId: "Cancels",
+  layoutId: "Layout",
   incomeId: "Planned as",
   companyAddress: "Address",
   companyCountry: "Country",
@@ -112,6 +114,11 @@ const labels: Record<string, string> = {
   weekdays: "Days of the week",
   time: "Time",
   meetingType: "Meeting type",
+  recordTypes: "Made from",
+  logoId: "Logo",
+  color: "Colour",
+  invoiceTemplateId: "Layout of invoices",
+  proposalTemplateId: "Layout of proposals",
 };
 
 /** Where one type has a better name for it. */
@@ -119,6 +126,7 @@ const labelsOfType: Record<string, string> = {
   "task.parentId": "Main task",
   "project.goalId": "Contributes to",
   "idea.goalId": "Contributes to",
+  "opportunity.amount": "Amount without VAT",
   "income.amount": "Amount with VAT",
   "expense.amount": "Amount with VAT",
   "expense.reference": "Number of the bill",
@@ -135,6 +143,13 @@ const noneOf: Record<string, string> = {
   "line_item.rhythm": "Once",
   "income.rhythm": "Once",
   "expense.rhythm": "Once",
+  "settings.invoiceTemplateId": "Standard",
+  "settings.proposalTemplateId": "Standard",
+  "opportunity.categoryId": "Without category",
+  "proposal.categoryId": "Without category",
+  "invoice.categoryId": "Without category",
+  "income.categoryId": "Without category",
+  "expense.categoryId": "Without category",
   "automation.monthDay": "Weekly",
   "automation.recordType": "Independent of records",
   "automation.meetingType": "All types",
@@ -299,8 +314,17 @@ export const needsLabel = (field: Field, data: EntityData) =>
 /** Follow from what people do elsewhere: they drag something, or write a name. */
 const internal = ["position", "mentions", "icon"];
 /** Changed only by what people do with an invoice, see `InvoiceStep`. */
-const ofInvoice = "kind number status incomeId incomeOn finalId cancelsId issuedOn issued payments";
-const internalOf: Partial<Record<EntityType, string[]>> = { invoice: ofInvoice.split(" ") };
+const ofInvoice =
+  "kind number status incomeId incomeOn finalId cancelsId issuedOn issued payments layoutId";
+const internalOf: Partial<Record<EntityType, string[]>> = {
+  invoice: ofInvoice.split(" "),
+  // Chosen where its PDF is shown.
+  proposal: ["layoutId"],
+  // Follow from what somebody does on their pages.
+  asset: ["status", "finalOn", "config", "templateRelease", "designRelease"],
+  template: ["release", "designSystemId", "recordTypes", "prints"],
+  design_system: ["release"],
+};
 const known = new Map<EntityType, Field[]>();
 
 /** The fields of a type that can be edited, in the order of the contracts. */

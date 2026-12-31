@@ -23,6 +23,8 @@ import {
   type VersionChanges,
 } from "@unite/contracts";
 
+import { manifestOf, pagesOf } from "./assets";
+
 interface Saved {
   /** Place in the feed. Whatever changed last comes last. */
   number: number;
@@ -207,6 +209,9 @@ export class DemoServer {
     }
     if (section === "account") return id ? [] : { account: null };
     if (section === "agent") return { connection: null };
+    if (section === "library") return [];
+    if (section === "releases" && id && !part) return manifestOf(id);
+    if (section === "assets" && id && part === "pages") return pagesOf(this.get<"asset">(id));
     return undefined;
   }
 

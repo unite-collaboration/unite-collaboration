@@ -12,6 +12,7 @@ import { t } from "@/lib/i18n";
 import { hrefOf } from "@/lib/links";
 import { invoiceForIncome } from "@/lib/proposals";
 import { navigate } from "@/lib/route";
+import { AssetActions, AssetContent } from "./asset-content";
 import { AutomationContent } from "./automation-content";
 import { BillOfForecast } from "./bill-of-forecast";
 import { Bills } from "./bills";
@@ -36,6 +37,7 @@ import { ProposalStep } from "./proposal-step";
 import { RecordAutomations } from "./record-automations";
 import { LongField, TitleField } from "./record-fields";
 import { RecurringDates } from "./recurring-dates";
+import { DesignContent, TemplateContent, UseTemplate } from "./release-parts";
 import { StartButton } from "./start-button";
 import { WhatTheySaid } from "./statements";
 import { Subtasks } from "./subtasks";
@@ -64,6 +66,9 @@ export function RecordContent({ entity, draft, onComment }: RecordContentProps) 
 
 /** What can be done with some types only. */
 export function RecordActions({ entity }: { entity: LocalEntity }) {
+  if (entity.type === "asset") return <AssetActions asset={entity as LocalEntity<"asset">} />;
+  if (entity.type === "template")
+    return <UseTemplate template={entity as LocalEntity<"template">} />;
   if (entity.type === "file") return <FileActions file={entity as LocalEntity<"file">} />;
   if (entity.type === "proposal") return <PdfButton entity={entity as LocalEntity<"proposal">} />;
   if (isInvoice(entity))
@@ -97,6 +102,10 @@ function Content({ entity, draft, onComment }: RecordContentProps) {
       </>
     );
   }
+  if (type === "asset") return <AssetContent asset={entity as LocalEntity<"asset">} />;
+  if (type === "template") return <TemplateContent template={entity as LocalEntity<"template">} />;
+  if (type === "design_system")
+    return <DesignContent design={entity as LocalEntity<"design_system">} />;
   if (type === "automation") {
     const automation = entity as LocalEntity<"automation">;
     return <AutomationContent automation={automation} draft={draft} onComment={onComment} />;

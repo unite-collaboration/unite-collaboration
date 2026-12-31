@@ -1,6 +1,7 @@
 import {
   type AutomationOccasion,
   canStartItself,
+  categorySources,
   type EntityData,
   type EntityDataByType,
   type EntityType,
@@ -36,8 +37,10 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { useStart } from "@/hooks/use-automations";
 import { type DraftFile, useCreate } from "@/hooks/use-create";
+import { useClient } from "@/hooks/use-sync";
 import { useUrlsIn } from "@/hooks/use-text-files";
 import { today } from "@/hooks/use-today";
+import { suggestedCategory } from "@/lib/categories";
 import {
   type Field as AnyField,
   fieldOf,
@@ -67,6 +70,7 @@ import {
   PanelTitle,
 } from "./panel";
 import { OffersForNew, useOffersForNew } from "./record-automations";
+import { NewAsset } from "./template-picker";
 
 /** The editor is large, so it only comes when somebody makes something. */
 const DraftEditor = lazy(() => import("./draft-editor"));
@@ -78,8 +82,8 @@ const first: Partial<Record<EntityType, string[]>> = {
   project: ["status", "ownerId", "area"],
   idea: ["need"],
   feedback: ["companyId", "contactId", "meetingId", "at", "alsoAt"],
-  invoice: ["companyId", "contactId", "servedFrom", "servedUntil", "projectId"],
-  income: ["amount", "tax", "dueOn", "rhythm", "endsOn", "category", "probability", "paidOn"],
+  invoice: ["companyId", "contactId", "servedFrom", "servedUntil", "projectId", "categoryId"],
+  income: ["amount", "tax", "dueOn", "rhythm", "endsOn", "categoryId", "probability", "paidOn"],
   expense: [
     "amount",
     "tax",
@@ -87,7 +91,7 @@ const first: Partial<Record<EntityType, string[]>> = {
     "dueOn",
     "rhythm",
     "endsOn",
-    "category",
+    "categoryId",
     "paidOn",
     "companyId",
   ],
@@ -145,7 +149,15 @@ export interface CreateDialogProps {
  * The one way to make something new. It comes from the right, over the page somebody is on, so that they
  * can say everything at once and are still where they were afterwards.
  */
-export function CreateDialog({
+export function CreateDialog(props: CreateDialogProps) {
+  const { type, preset, open, onOpenChange } = props;
+  // It begins with a template, and not with its fields.
+  if (type === "asset")
+    return <NewAsset aboutId={preset?.aboutId as string} open={open} onOpenChange={onOpenChange} />;
+  return <CreatePanel {...props} />;
+}
+
+function CreatePanel({
   type,
   open,
   onOpenChange,
@@ -253,7 +265,14 @@ function followingFromWhen(values: Record<string, string>, changed: string) {
 type Automation = EntityDataByType["automation"];
 
 function CreateForm(props: CreateFormProps) {
-  const { type, preset = {}, sourceId, suggest, start, onCreated, onDone, onChange } = props;
+  const { type, sourceId, suggest, start, onCreated, onDone, onChange } = props;
+  const client = useClient();
+  const [preset] = useState(() => ({
+    ...(categorySources[type] && {
+      categoryId: suggestedCategory(client, type, props.preset ?? {}),
+    }),
+    ...props.preset,
+  }));
   const [values, setValues] = useState(() => startValues({ type, preset, suggest }));
   const [files, setFiles] = useState<DraftFile[]>([]);
   const [isChecked, setIsChecked] = useState(false);
@@ -286,6 +305,11 @@ function CreateForm(props: CreateFormProps) {
       [name]: value,
       ...(type === "automation" && followingFromWhen({ ...current, [name]: value }, name)),
       ...(follows && { tax: ((amount * taxShare) / 100).toFixed(2) }),
+      // As long as nobody has said otherwise, it is that of what it comes from.
+      ...(categorySources[type]?.includes(name) &&
+        !current.categoryId && {
+          categoryId: suggestedCategory(client, type, { [name]: value }) ?? "",
+        }),
     }));
   };
   const read = (field: AnyField) => fromInput(field, values[field.name] ?? "");

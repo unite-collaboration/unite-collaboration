@@ -16,14 +16,18 @@ import {
   HouseIcon,
   InboxIcon,
   LayoutGridIcon,
+  LayoutTemplateIcon,
   LightbulbIcon,
   type LucideIcon,
   MessageCircleIcon,
   MessageSquareIcon,
   MessageSquareQuoteIcon,
+  PaletteIcon,
   PaperclipIcon,
   ReceiptTextIcon,
   SettingsIcon,
+  ShapesIcon,
+  TagIcon,
   TargetIcon,
   Trash2Icon,
   UserRoundIcon,
@@ -51,6 +55,10 @@ export const places = {
   automations: { title: t("Automations"), icon: ZapIcon },
   documents: { title: t("Documents"), icon: FileTextIcon },
   files: { title: t("Files"), icon: PaperclipIcon },
+  assets: { title: t("Assets"), icon: ShapesIcon },
+  /** Shown on the page of the assets, not in the sidebar. */
+  templates: { title: t("Templates"), icon: LayoutTemplateIcon },
+  designs: { title: t("Design systems"), icon: PaletteIcon },
   companies: { title: t("Companies"), icon: BuildingIcon },
   contacts: { title: t("Contacts"), icon: ContactIcon },
   opportunities: { title: t("Opportunities"), icon: TargetIcon },
@@ -77,14 +85,20 @@ export const personal: PlaceName[] = ["today", "inbox", "messages"];
 /** The content, in the sidebar with its names. */
 export const navigation: { label: string; places: PlaceName[] }[] = [
   { label: t("Work"), places: ["tasks", "projects", "goals", "meetings", "automations"] },
-  { label: t("Knowledge"), places: ["documents", "files", "ideas", "feedback"] },
+  { label: t("Knowledge"), places: ["documents", "assets", "files", "ideas", "feedback"] },
   { label: t("Customers"), places: ["companies", "contacts", "opportunities", "proposals"] },
   { label: t("Finance"), places: ["finances", "income", "expenses"] },
 ];
 
+const within: Record<string, PlaceName> = {
+  invoices: "income",
+  templates: "assets",
+  designs: "assets",
+};
+
 /** The place in the sidebar that a page belongs to. */
 export function placeOf(section: string): PlaceName | undefined {
-  const name = section === "invoices" ? "income" : section;
+  const name = within[section] ?? section;
   return name in places ? (name as PlaceName) : undefined;
 }
 
@@ -132,11 +146,15 @@ export const typeIcons: Partial<Record<EntityType, LucideIcon>> = {
   automation: ZapIcon,
   document: FileTextIcon,
   file: PaperclipIcon,
+  asset: ShapesIcon,
+  template: LayoutTemplateIcon,
+  design_system: PaletteIcon,
   company: BuildingIcon,
   contact: ContactIcon,
   opportunity: TargetIcon,
   proposal: FileSignatureIcon,
   invoice: ReceiptTextIcon,
+  category: TagIcon,
   income: BanknoteArrowDownIcon,
   expense: BanknoteArrowUpIcon,
   view: BookmarkIcon,

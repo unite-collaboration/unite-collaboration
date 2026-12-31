@@ -16,10 +16,12 @@ import {
   CircleDotIcon,
   CopyIcon,
   CopyPlusIcon,
+  DownloadIcon,
   FolderInputIcon,
   HistoryIcon,
   LinkIcon,
   ListPlusIcon,
+  LockIcon,
   type LucideIcon,
   PanelRightOpenIcon,
   PanelTopOpenIcon,
@@ -31,11 +33,14 @@ import {
   StarIcon,
   StarOffIcon,
   Trash2Icon,
+  Undo2Icon,
   UserIcon,
 } from "lucide-react";
 import { toast } from "@/components/ui/toast";
 import { useOwnAgent } from "@/lib/agent";
 import { canOpenWindows, isInApp } from "@/lib/app";
+import { canBeFinal, duplicateAsset, finalize, markAsDraft, savePdf } from "@/lib/asset-deeds";
+import { type Asset, canHaveAssets } from "@/lib/assets";
 import { belongsToOther, isMine } from "@/lib/automations";
 import { copyTasks } from "@/lib/copy-tasks";
 import { describeDay, type Field, fieldOf, nameOfOption } from "@/lib/fields";
@@ -314,19 +319,41 @@ export function useRecordActions(
             ]
           : []),
       ],
+      type === "asset"
+        ? [
+            {
+              id: "pdf",
+              label: t("Download PDF"),
+              icon: DownloadIcon,
+              run: () => savePdf(client, entity as Asset),
+            },
+            ...(canBeFinal(client, entity as Asset)
+              ? [
+                  {
+                    id: "final",
+                    label: t("Finalize"),
+                    icon: LockIcon,
+                    run: () => void finalize(client, entity as Asset),
+                  },
+                ]
+              : []),
+          ]
+        : [],
       // There is only one level of subtasks.
-      ("assigneeId" in entity.data && entity.data.parentId ? [] : (additions[type] ?? [])).map(
-        (addition) => ({
-          id: `new-${addition.type}`,
-          label: type === "task" ? t("New subtask") : newNameOf(addition.type),
-          icon: typeIcons[addition.type] ?? PlusIcon,
-          run: () =>
-            onNew({
-              type: addition.type,
-              ...(addition.field ? { preset: { [addition.field]: id } } : { sourceId: id }),
-            }),
-        }),
-      ),
+      [
+        ...("assigneeId" in entity.data && entity.data.parentId ? [] : (additions[type] ?? [])),
+        ...(canHaveAssets(type) ? [{ type: "asset", field: "aboutId" } as const] : []),
+      ].map((addition: { type: EntityType; field?: string }) => ({
+        id: `new-${addition.type}`,
+        label:
+          addition.type === "task" && type === "task" ? t("New subtask") : newNameOf(addition.type),
+        icon: typeIcons[addition.type] ?? PlusIcon,
+        run: () =>
+          onNew({
+            type: addition.type,
+            ...(addition.field ? { preset: { [addition.field]: id } } : { sourceId: id }),
+          }),
+      })),
       [
         ...(canHave
           ? [
@@ -375,6 +402,26 @@ export function useRecordActions(
                 label: t("Duplicate"),
                 icon: CopyPlusIcon,
                 run: () => duplicate(entity),
+              },
+            ]
+          : []),
+        ...(type === "asset" && (entity as Asset).data.templateId
+          ? [
+              {
+                id: "duplicate",
+                label: t("Duplicate"),
+                icon: CopyPlusIcon,
+                run: () => void duplicateAsset(client, entity as Asset),
+              },
+            ]
+          : []),
+        ...(type === "asset" && (entity as Asset).data.status === "final"
+          ? [
+              {
+                id: "draft",
+                label: t("Back to draft"),
+                icon: Undo2Icon,
+                run: () => markAsDraft(client, entity as Asset),
               },
             ]
           : []),

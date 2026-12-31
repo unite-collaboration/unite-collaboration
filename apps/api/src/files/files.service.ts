@@ -127,6 +127,12 @@ export class FilesService implements OnApplicationBootstrap, OnApplicationShutdo
     return (await this.settled(hash))?.size;
   }
 
+  /** All of it at once, for something small such as a picture. */
+  async contentOf(hash: string): Promise<Buffer | undefined> {
+    const found = await this.storage.get(contentKey(hash));
+    return found && Buffer.concat(await found.stream.toArray());
+  }
+
   async previewOf(hash: string): Promise<Buffer | undefined> {
     const found = await this.storage.get(previewKey(hash));
     return found && Buffer.concat(await found.stream.toArray());

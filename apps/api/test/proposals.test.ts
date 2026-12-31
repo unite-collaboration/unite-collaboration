@@ -167,3 +167,53 @@ it("has to be sent again under another version, until that is taken back", async
   await a.client.update("proposal", id, { version: "1.0" });
   expect(await stateOf(id)).toMatchObject({ status: "sent", version: "1.0" });
 });
+
+it("keeps for each version which asset was its PDF, however many others there are", async () => {
+  const { id } = await offer();
+  await settle();
+  const post = async (path: string, body?: object) => {
+    const answer = await fetch(`${workspace.url}/api/${path}`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${anna.token}`, "content-type": "application/json" },
+      body: JSON.stringify(body ?? {}),
+    });
+    return answer.json();
+  };
+  const { id: templateId } = await post("library/feuilleton/proposal");
+  await a.client.requestSync();
+  const make = async (title: string) => {
+    const config = await post(`templates/${templateId}/start`, { aboutId: id });
+    return a.client.create("asset", { title, templateId, aboutId: id, config });
+  };
+  const pdf = async (query = "") =>
+    Buffer.from(await (await read(`${id}/pdf${query}`)).arrayBuffer());
+  const usual = await pdf();
+  const layoutId = await make("Magazine");
+  await make("Another one");
+  await settle();
+  expect(usual.equals(await pdf())).toBe(true);
+
+  await a.client.update("proposal", id, { layoutId });
+  await settle();
+  const magazine = await pdf();
+  expect(usual.equals(magazine)).toBe(false);
+  await send(id);
+  await settle();
+  await a.client.delete("asset", layoutId);
+  await settle();
+  expect((await pdf("?sent=1")).equals(magazine)).toBe(true);
+  await a.client.restore("asset", layoutId, 1);
+  await settle();
+  expect(a.client.get(id)?.data).toMatchObject({ layoutId });
+
+  // Both point to each other, and still each can go.
+  await a.client.delete("asset", layoutId);
+  await a.client.erase("asset", layoutId);
+  await settle();
+  expect(a.client.get(id)?.data).toMatchObject({ layoutId: null });
+  await a.client.delete("proposal", id);
+  await a.client.erase("proposal", id);
+  await settle();
+  expect(a.client.get(id)).toBeUndefined();
+  expect(a.client.rejected).toEqual([]);
+}, 30_000);

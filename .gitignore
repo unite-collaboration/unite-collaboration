@@ -14,3 +14,6 @@ xcuserdata/
 DerivedData/
 .build/
 .models/
+
+# Pictures of templates to look at, see packages/kit/scripts/look.mjs
+packages/kit/look*/

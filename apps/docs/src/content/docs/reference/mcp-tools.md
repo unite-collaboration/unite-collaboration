@@ -23,19 +23,19 @@ the tools.
 
 ## Write
 
-| Tool              | Input                                                   | What it does                                                                                   |
-| ----------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `create_<type>`   | the fields, `markdown`                                  | Creates a record. Most types can come with their text                                          |
-| `update_<type>`   | `id`, the fields                                        | Changes fields. Those left out stay as they are                                                |
-| `create_many`     | `records`, `onConflict`                                 | Up to 50 records of any type. They can point to each other with `ref` and `"$ref"`             |
-| `update_many`     | `records`                                               | Changes up to 50 records, each by its `id` or `externalId`                                     |
-| `create_member`   | `email`, `name`                                         | Adds somebody who has not signed in yet. Gives no access                                       |
-| `remove_import`   | `importId`                                              | Puts everything that came in with one import into the trash                                    |
-| `create_file`     | `name`, `mimeType`, and one of `text`, `base64`, `hash` | Adds a file                                                                                    |
-| `create_download` | `ids` of files or invoices                              | Addresses to save originals from, without a token, for 15 minutes. An invoice comes as its PDF |
-| `create_upload`   | `name`, `mimeType`, `targetId`, `purpose`               | An address to send one larger file to, without a token. Also a whole import                    |
-| `edit_text`       | `id`, `changes`, `updatedAt`                            | Up to 50 changes to a text, in order                                                           |
-| `move`            | `type`, `id`, `afterId`                                 | Puts a task, document or line item after another one, or at the top with `null`                |
+| Tool              | Input                                                   | What it does                                                                                                        |
+| ----------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `create_<type>`   | the fields, `markdown`                                  | Creates a record. Most types can come with their text                                                               |
+| `update_<type>`   | `id`, the fields                                        | Changes fields. Those left out stay as they are                                                                     |
+| `create_many`     | `records`, `onConflict`                                 | Up to 50 records of any type. They can point to each other with `ref` and `"$ref"`                                  |
+| `update_many`     | `records`                                               | Changes up to 50 records, each by its `id` or `externalId`                                                          |
+| `create_member`   | `email`, `name`                                         | Adds somebody who has not signed in yet. Gives no access                                                            |
+| `remove_import`   | `importId`                                              | Puts everything that came in with one import into the trash                                                         |
+| `create_file`     | `name`, `mimeType`, and one of `text`, `base64`, `hash` | Adds a file                                                                                                         |
+| `create_download` | `ids` of files, invoices, proposals or assets           | Addresses to save originals from, without a token, for 15 minutes. Invoices, proposals and assets come as their PDF |
+| `create_upload`   | `name`, `mimeType`, `targetId`, `purpose`               | An address to send one larger file to, without a token. Also a whole import                                         |
+| `edit_text`       | `id`, `changes`, `updatedAt`                            | Up to 50 changes to a text, in order                                                                                |
+| `move`            | `type`, `id`, `afterId`                                 | Puts a task, document or line item after another one, or at the top with `null`                                     |
 
 Both `create_…` and `update_…` take `createdAt` and `updatedAt` for what is older than its entry in unite, and `externalId`
 and `sourceUrl` for where it comes from. More about that is in [Move in from another tool](/docs/agents/import/).
@@ -86,6 +86,25 @@ the first one it began. Then `[1:11:23]` means only one place. `correct_transcri
 there already.
 
 Feedback has its place in `at`, and further ones in `alsoAt`. A `reference` between a meeting and anything else, such as an idea, can have one in `at`.
+
+## Assets
+
+| Tool                    | Input                                      | What it does                                                                                |
+| ----------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `get_template`          | `id`, `source`                             | What a template takes, as a JSON schema, with an example and the rules of its design system |
+| `find_in_library`       |                                            | The templates that come with unite                                                          |
+| `add_from_library`      | `key`                                      | Adds one of them                                                                            |
+| `create_asset`          | `templateId`, `aboutId`, `title`, `config` | Starts with what the record says. `config` needs only what should be different              |
+| `update_asset`          | `id`, `config`, `title`, `status`          | Changes the fields it names, each as a whole. `problems` says what does not fit yet         |
+| `look_at_asset`         | `id`, `page`                               | Its pages as pictures, six at a time                                                        |
+| `finalize_asset`        | `id`                                       | Keeps the PDF as it is, for good, with the day.   `create_download` gives it                |
+| `refresh_asset`         | `id`                                       | Takes over the latest version of the template                                               |
+| `template_guide`        |                                            | How to make templates and design systems, with all types                                    |
+| `get_design_system`     | `id`, `source`                             | Its rules and its components                                                                |
+| `publish_template`      | `files`, `id`, `designSystemId`            | A new template, or with `id` a new version. Larger ones go through `create_upload`          |
+| `publish_design_system` | `files`, `id`                              | The same for a design system                                                                |
+
+How to make a template is in [Templates and design systems](/docs/agents/templates/).
 
 ## History and trash
 

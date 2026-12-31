@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Item, ItemActions, ItemContent, ItemTitle } from "@/components/ui/item";
 import { useDates } from "@/hooks/use-dates";
-import { useAmountOf, useMoney } from "@/hooks/use-settings";
+import { useAmountOf } from "@/hooks/use-settings";
 import { useClient } from "@/hooks/use-sync";
 import type { Movement } from "@/lib/finances";
 import { t } from "@/lib/i18n";
@@ -21,7 +21,6 @@ export function RecurringDates({ entity }: { entity: Movement }) {
   const { data } = entity;
   const isGuess = isForecast(data);
   const client = useClient();
-  const money = useMoney();
   const amountOf = useAmountOf();
   const { open, settle } = useDates(entity);
   const [changing, setChanging] = useState<string>();
@@ -47,7 +46,7 @@ export function RecurringDates({ entity }: { entity: Movement }) {
               <ItemActions className="flex-wrap tabular-nums">
                 {single ? (
                   <a href={hrefOf(single)} className="hover:underline">
-                    {single.data.amount ? money(single.data.amount) : t("Skipped")}
+                    {single.data.amount ? amountOf(single.data) : t("Skipped")}
                   </a>
                 ) : (
                   amountOf(data)

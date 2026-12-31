@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import type { EntityData } from "@unite/contracts";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { SyncClient } from "./client.js";
+import { type LocalEntity, SyncClient } from "./client.js";
 import { Store } from "./store.js";
 import { UndoSteps, valuesToSet } from "./undo.js";
 
@@ -175,6 +175,31 @@ it("takes back several steps, but nothing that somebody else has changed since",
     await client.undo();
     await client.undo();
     expect(project()).toBeUndefined();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("takes back one field of an asset, and leaves what somebody else wrote in the others", async () => {
+  const id = await client.create("asset", {
+    title: "Deck",
+    templateId: crypto.randomUUID(),
+    config: { title: "One", slides: ["a"] },
+  });
+  const config = () => (client.get(id) as LocalEntity<"asset"> | undefined)?.data.config;
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.advanceTimersByTime(10_000);
+    await client.update("asset", id, { config: { title: "Two" } });
+    vi.advanceTimersByTime(10_000);
+    await client.update("asset", id, { config: { slides: ["a", "b"], tone: "red" } });
+    await client.undo();
+    expect(config()).toEqual({ title: "Two", slides: ["a"] });
+    await client.undo();
+    expect(config()).toEqual({ title: "One", slides: ["a"] });
+    await client.redo();
+    await client.redo();
+    expect(config()).toEqual({ title: "Two", slides: ["a", "b"], tone: "red" });
   } finally {
     vi.useRealTimers();
   }

@@ -8,6 +8,7 @@ import {
 } from "@unite/contracts";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { SyncService } from "../src/sync/sync.service.js";
+import { publishForAll } from "./template-files.js";
 import { Device, haveSettled, type Member, startWorkspace } from "./workspace.js";
 
 /*
@@ -26,6 +27,10 @@ beforeAll(async () => {
   anna = await workspace.addMember("human", "Anna");
   a = await Device.start(workspace.url, anna);
   b = await Device.start(workspace.url, anna);
+  const { designSystem, template, templateId } = await publishForAll(workspace, anna.actor);
+  minimal.design_system = designSystem;
+  minimal.template = template;
+  minimal.asset = { title: "Asset", templateId };
 });
 
 afterAll(async () => {
@@ -121,7 +126,12 @@ const minimal: { [T in EntityType]?: object } = {
   idea: { title: "Idea" },
   feedback: { statement: "Feedback" },
   automation: { title: "Automation" },
+  category: { title: "Category", kind: "income" },
   transcript: {},
+  // The rest of them is there once somebody has published something, see `beforeAll`.
+  design_system: {},
+  template: {},
+  asset: { title: "Asset" },
 };
 
 /** Belong to two others at once. */
@@ -135,7 +145,11 @@ const pairs = allRelations
   )
   .filter(({ type, field }) => type !== "comment" || field === "targetId")
   // Only the server makes an invoice that cancels another one.
-  .filter(({ field }) => field !== "cancelsId" && field !== "previousId");
+  .filter(({ field }) => field !== "cancelsId" && field !== "previousId")
+  // An asset has to be about its proposal already, see `proposals.test.ts`.
+  .filter(({ field }) => field !== "layoutId")
+  // Expenses have categories of their own.
+  .filter(({ type, field }) => type !== "expense" || field !== "categoryId");
 
 /**
  * They all follow one of three rules, so some of each are enough every day. `entities.test.ts` has a short
@@ -175,7 +189,7 @@ it.each(groups)(
 
     const scenarios = relations.flatMap(({ type, field, kind, wholeType }) => {
       // Parts stay where they are, and so does everything whose link cannot be changed.
-      const canMove = kind !== "part";
+      const canMove = kind !== "part" && field !== "templateId";
       const possible = steps.filter((step) => canMove || !step.startsWith("move"));
       return waysTo(kind, possible).flatMap(({ state, way }) =>
         possible.map((last) => {

@@ -9,11 +9,13 @@ import {
   MonitorIcon,
   MonitorSmartphoneIcon,
   SunMoonIcon,
+  TagIcon,
   UserIcon,
   UsersIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { AgentSettings } from "@/components/agent-settings";
+import { CategorySettings } from "@/components/category-settings";
 import { DeleteAccount } from "@/components/delete-account";
 import { Message } from "@/components/form";
 import { MenuEntry, MenuList } from "@/components/menu-list";
@@ -111,6 +113,7 @@ const groups: { title: string; note: string; sections: SettingsSection[] }[] = [
         icon: CoinsIcon,
         content: WorkspaceSection,
       },
+      { id: "categories", title: t("Categories"), icon: TagIcon, content: CategorySettings },
     ],
   },
 ];
@@ -452,6 +455,7 @@ const companyFields =
   "companyName companyAddress companyCountry vatId taxNumber registerNumber registerCourt invoiceEmail phone website";
 const invoiceFields =
   "iban bic paymentDays invoicePrefix nextInvoiceNumber invoiceFooter smallBusiness";
+const lookFields = "logoId color invoiceTemplateId proposalTemplateId";
 const otherFields = "currency taxRate nextProposalNumber";
 
 function WorkspaceSection() {
@@ -469,6 +473,11 @@ function WorkspaceSection() {
         year: "{year}",
       }),
       names: invoiceFields,
+    },
+    {
+      title: t("Look of PDFs"),
+      description: t("On proposals, invoices and assets that show it."),
+      names: lookFields,
     },
     {
       title: t("Finance"),

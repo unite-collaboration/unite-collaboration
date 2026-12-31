@@ -42,6 +42,8 @@ interface SortableRowsProps {
   hasLevels?: boolean;
   onDrag?: (drop: Drop | undefined) => void;
   onDrop: (drop: Drop) => unknown;
+  /** What each is called, if they are no records. */
+  names?: ReadonlyMap<string, string>;
   /** The table with a `SortableRow` for each of the ids. */
   children: ReactNode;
 }
@@ -52,6 +54,7 @@ export function SortableRows({
   hasLevels = false,
   onDrag,
   onDrop,
+  names,
   children,
 }: SortableRowsProps) {
   const letClicksGo = useRef<() => void>(undefined);
@@ -74,7 +77,7 @@ export function SortableRows({
     <DndContext
       sensors={useDragSensors(hasLevels ? withLevels : sortableKeyboardCoordinates)}
       collisionDetection={closestCenter}
-      accessibility={useAnnouncements()}
+      accessibility={useAnnouncements(names)}
       onDragStart={({ active, activatorEvent }) => {
         // Where all of a row moves it, letting go would open it. Not with the keyboard, which sends no click.
         if (!(activatorEvent instanceof KeyboardEvent)) letClicksGo.current = holdClicks();

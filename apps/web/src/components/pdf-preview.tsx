@@ -1,8 +1,9 @@
-import type { PdfPages, SentVersion } from "@unite/contracts";
+import type { SentVersion } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
-import { DownloadIcon, FileTextIcon } from "lucide-react";
+import { DownloadIcon, FileTextIcon, PencilLineIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -11,13 +12,18 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
+import { useDrawnPages, useManifest, useVersionOf } from "@/hooks/use-assets";
+import { type Layout, useLayout } from "@/hooks/use-layout";
 import { useSaving } from "@/hooks/use-saving";
 import { request } from "@/lib/api";
+import type { ConfigNode } from "@/lib/assets";
 import { shortDay } from "@/lib/fields";
 import { pagesOf, pdfOf } from "@/lib/finances";
 import { t } from "@/lib/i18n";
-import { titleOf } from "@/lib/links";
+import { hrefOf, titleOf } from "@/lib/links";
 import { cn } from "@/lib/utils";
+import { PageStack, Problems } from "./asset-pages";
 import { LinkButton } from "./link-button";
 import { Panel, PanelContent, PanelFooter, PanelHeader, PanelTitle } from "./panel";
 
@@ -84,31 +90,22 @@ function Preview({ entity }: { entity: Printed }) {
       label: t("Version {n}, sent {day}", { n: each.version, day: shortDay(each.on) }),
     })),
   ];
-  const isWaiting = useSaving().pendingCount > 0;
-  const [shown, setShown] = useState<PdfPages>();
-  const [problem, setProblem] = useState("");
-  // The server draws it, so it has to know first what was written here.
-  useEffect(() => {
-    if (isWaiting) return;
-    let isGone = false;
-    setShown(undefined);
-    request<PdfPages>("GET", pagesOf({ type, id }, chosen)).then(
-      (pages) => {
-        if (isGone) return;
-        setShown(pages);
-        setProblem("");
-      },
-      (error: Error) => !isGone && setProblem(error.message),
-    );
-    return () => {
-      isGone = true;
-    };
-  }, [type, id, chosen, isWaiting]);
+  const isNow = !chosen;
+  const layout = useLayout(entity);
+  const version = useVersionOf(entity as LocalEntity, entity as LocalEntity);
+  const { pages, failure, isOld } = useDrawnPages(
+    pagesOf({ type, id }, chosen),
+    `${version},${layout.version}`,
+  );
+  const schema = useManifest(layout.asset?.data.templateRelease);
+  // What the customer has is the way it was. Until then, everybody can still change how it looks.
+  const canChange = isNow && (type === "proposal" ? isOpen : data.status === "draft");
+  const problems = (canChange && pages?.problems) || [];
   return (
     <>
       <PanelHeader>
         <PanelTitle className="truncate pr-10">
-          {shown?.name ?? titleOf(entity as LocalEntity)}
+          {pages?.name ?? titleOf(entity as LocalEntity)}
         </PanelTitle>
         {versions.length > 1 && (
           <Select items={versions} value={chosen} onValueChange={(value) => setChosen(value ?? "")}>
@@ -125,22 +122,32 @@ function Preview({ entity }: { entity: Printed }) {
           </Select>
         )}
       </PanelHeader>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-muted/60 p-4 sm:p-6">
-        {shown?.pages.map((page, index) => (
-          <img
-            key={page}
-            src={`data:image/webp;base64,${page}`}
-            alt={t("Page {n}", { n: index + 1 })}
-            className="w-full rounded-lg shadow-sm ring-1 ring-foreground/10"
+      {canChange && (
+        <div className="flex flex-col gap-3 px-6 pt-1 pb-4">
+          <LayoutPicker layout={layout} />
+          <Problems
+            problems={problems}
+            schema={typeof schema === "object" ? (schema.schema as ConfigNode) : undefined}
+            config={layout.asset?.data.config}
           />
-        ))}
-        {!shown && !problem && <Skeleton className="aspect-[210/297] w-full" />}
-        {problem && (
-          <p role="alert" className="py-8 text-center text-muted-foreground text-sm">
-            {problem}
-          </p>
-        )}
-      </div>
+          {layout.problem && <FieldError>{layout.problem}</FieldError>}
+        </div>
+      )}
+      {pages ? (
+        <div className={cn("contents transition-opacity", isOld && "*:opacity-60")}>
+          <PageStack pages={pages.pages} />
+        </div>
+      ) : (
+        <div className="flex-1 bg-muted/60 p-4 sm:p-6">
+          {failure ? (
+            <p role="alert" className="py-8 text-center text-muted-foreground text-sm">
+              {failure}
+            </p>
+          ) : (
+            <Skeleton className="aspect-[210/297] w-full" />
+          )}
+        </div>
+      )}
       <PanelFooter>
         <LinkButton href={pdfOf({ type, id }, chosen)} target="_blank" rel="noreferrer">
           <DownloadIcon data-icon="inline-start" />
@@ -148,5 +155,42 @@ function Preview({ entity }: { entity: Printed }) {
         </LinkButton>
       </PanelFooter>
     </>
+  );
+}
+
+/** How it looks: the way the settings say, or something else for just this one, which can then say more. */
+function LayoutPicker({ layout }: { layout: Layout }) {
+  const { options, current, choose, isBusy, asset } = layout;
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <Select
+        items={options}
+        value={current}
+        onValueChange={(value) => value !== null && void choose(value)}
+      >
+        <SelectTrigger
+          size="sm"
+          aria-label={t("Layout")}
+          disabled={isBusy}
+          className="min-w-0 max-w-72 flex-[1_1_10rem]"
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent align="start" alignItemWithTrigger={false}>
+          {options.map(({ value, label }) => (
+            <SelectItem key={value} value={value}>
+              {label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {isBusy && <Spinner />}
+      {asset && !isBusy && (
+        <LinkButton size="sm" variant="outline" href={hrefOf(asset)}>
+          <PencilLineIcon data-icon="inline-start" />
+          {t("Edit")}
+        </LinkButton>
+      )}
+    </div>
   );
 }

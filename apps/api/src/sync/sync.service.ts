@@ -74,6 +74,7 @@ import {
   toBlocks,
 } from "../documents/body-editor.js";
 import { notify } from "../notifications/notify.js";
+import { checkTemplates, settleAsset } from "./assets.js";
 import {
   checkAutomation,
   checkFile,
@@ -96,7 +97,7 @@ import {
   toEdits,
   updatesAfter,
 } from "./bodies.js";
-import { complete, keepProject, tidy, whyNotInside } from "./completion.js";
+import { checkCategory, complete, keepProject, tidy, whyNotInside } from "./completion.js";
 import * as conversations from "./conversations.js";
 import { datesAfter, datesOfNew, type Moments } from "./dates.js";
 import {
@@ -583,7 +584,10 @@ export class SyncService {
         change.data,
       );
     }
+    data = await settleAsset(tx, change.type, current.id, data, before);
+    if (change.type === "settings") await checkTemplates(tx, data as EntityDataByType["settings"]);
     await checkLineItem(tx, change.type, data);
+    await checkCategory(tx, change.type, data);
     const missing = missingFor(change.type, data, before);
     if (missing) throw new Rejection(missing.message);
     if (!(await isAccepted(tx, current.id, change.type, data, before))) {
@@ -738,7 +742,8 @@ export class SyncService {
     }
     if (current.type === "task") old = await keepAssignee(tx, author, old, before);
     const then = await checkLinks(tx, author, current.type, old);
-    const data = await tidy(tx, withClosing(current.type, then, isoNow()), before);
+    const tidied = await tidy(tx, withClosing(current.type, then, isoNow()), before);
+    const data = await settleAsset(tx, current.type, current.id, tidied, before, true);
     await this.checkAudience(tx, author, current, data);
     await checkAutomation(tx, author, current, before, data);
     if (current.type === "file") await checkFile(tx, author, before, data);
@@ -749,6 +754,7 @@ export class SyncService {
       await checkQuestion(tx, author, current.id, data as Task, before as Task);
     }
     await checkLineItem(tx, current.type, data);
+    await checkCategory(tx, current.type, data);
     const fields = changedFields(before, data);
     if (current.type === "message" && fields.length) {
       await conversations.checkAuthor(tx, actorId, current);
@@ -823,12 +829,13 @@ export class SyncService {
     if (type === "task") await checkAssignee(tx, author, tidied);
     if (type === "participant" && !(await conversations.mayJoin(tx, id, tidied as Participation)))
       return;
-    const data = await complete(tx, type, change.data, tidied);
+    const data = await settleAsset(tx, type, id, await complete(tx, type, change.data, tidied));
     const { origin } = change;
     // What comes from elsewhere is not news: an import must not fill every inbox or wake every agent.
     const isNews = !change.dates?.createdAt && !origin?.createdById && !origin?.importId;
     const isOld = !isNews && type === "task" && "closedAt" in data && data.closedAt !== null;
     await checkLineItem(tx, type, data);
+    await checkCategory(tx, type, data);
     const missing = isOld ? undefined : missingFor(type, data);
     if (missing) throw new Rejection(missing.message);
     if (isNews && !(await isAccepted(tx, id, type, data))) {

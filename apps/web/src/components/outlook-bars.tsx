@@ -4,8 +4,9 @@ import { Bar, BarChart, CartesianGrid, ReferenceLine, XAxis, YAxis } from "recha
 import { type ChartConfig, ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { useMoney } from "@/hooks/use-settings";
 import { useToday } from "@/hooks/use-today";
+import { shortMoney, ticksFor } from "@/lib/chart";
 import { nameOfMonth as nameOf } from "@/lib/fields";
-import { locale, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { certaintyFills, expenseFills } from "./coverage";
 
@@ -144,14 +145,3 @@ export default function OutlookBars({ months }: { months: readonly OutlookMonth[
     </div>
   );
 }
-
-/** Round numbers in even steps, from nothing up to a little more than there is. */
-function ticksFor(most: number) {
-  const size = 10 ** Math.floor(Math.log10(Math.max(most, 100) / 4));
-  const step = size * ([1, 2, 2.5, 5].find((each) => each * size * 4 >= most) ?? 10);
-  return [0, 1, 2, 3, 4].map((each) => each * step);
-}
-
-/** "12k" is enough beside a chart. */
-const shortMoney = (cents: number) =>
-  (cents / 100).toLocaleString(locale, { notation: "compact", maximumFractionDigits: 1 });

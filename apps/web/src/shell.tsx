@@ -23,6 +23,7 @@ import { useUndoKeys } from "@/hooks/use-undo";
 import { sections } from "@/lib/links";
 import { useAddress, useRoute } from "@/lib/route";
 import { onSearchWanted } from "@/lib/search";
+import { AssetsPage } from "@/pages/assets";
 import { ContentPage } from "@/pages/content";
 import { FilesPage } from "@/pages/files";
 import { FinancesPage } from "@/pages/finances";
@@ -132,6 +133,8 @@ function CurrentPage() {
   if (id) return <RecordPage key={id} id={id} type={type} />;
   if (type === "task") return <TasksPage />;
   if (type === "file") return <FilesPage />;
+  if (type === "asset" || type === "template" || type === "design_system")
+    return <AssetsPage key={type} type={type} />;
   if (type === "income" || type === "invoice") return <IncomePage />;
   if (type === "expense") return <ExpensesPage />;
   return <RecordsPage key={type} type={type} />;

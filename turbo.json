@@ -22,6 +22,10 @@
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**"], "env": ["SITE_URL", "SITE_BASE"] },
     "typecheck": { "dependsOn": ["^build"] },
     "test": { "dependsOn": ["^build"], "env": ["DATABASE_URL", "S3_*", "CHAOS_SEEDS"] },
+    "@unite/api#test": {
+      "dependsOn": ["^build", "@unite/kit#test"],
+      "env": ["DATABASE_URL", "S3_*", "CHAOS_SEEDS"]
+    },
     "dev": { "dependsOn": ["^build"], "cache": false, "persistent": true },
     "@unite/api#dev": {
       "dependsOn": ["^build"],

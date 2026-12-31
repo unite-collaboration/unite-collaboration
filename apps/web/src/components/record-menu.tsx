@@ -222,7 +222,8 @@ export function RecordMenuArea({ className, children }: MenuAreaProps) {
     const target = event.target as Element;
     const id = target.closest<HTMLElement>("[data-record]")?.dataset.record;
     const found = id && event.currentTarget.contains(target) ? client.get(id) : undefined;
-    if (found && !isText(target)) {
+    // A category is only a name: all there is to do with it is next to it.
+    if (found && found.type !== "category" && !isText(target)) {
       setEntity(found);
       pressed.current = target.closest<HTMLElement>("[data-record]");
     } else event.preventBaseUIHandler();

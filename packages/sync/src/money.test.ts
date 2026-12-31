@@ -1,6 +1,7 @@
 import {
   addMonths,
   billingOf,
+  byCategory,
   contentOfInvoice,
   type EntityDataByType,
   type EntityType,
@@ -31,6 +32,7 @@ const none: OutlookData = {
   proposal: [],
   opportunity: [],
   reference: [],
+  category: [],
 };
 /** Rows with ids such as "income 0", made of what is said here and the defaults for everything else. */
 const rows = <T extends EntityType>(type: T, ...all: Partial<EntityDataByType[T]>[]) =>
@@ -54,17 +56,56 @@ const look = (data: Partial<OutlookData>, from = "2026-01-01", months = 3) =>
   outlook({ ...none, ...data }, from, months, today);
 
 describe("outlook", () => {
+  it("says what is in each category, and can be narrowed down to some of them", () => {
+    const data = {
+      ...income({ categoryId: "category 0" }, { categoryId: "category 0", probability: 50 }, {}),
+      ...expense({ categoryId: "category 1" }, { categoryId: "gone" }),
+      category: rows("category", { kind: "income" }, { kind: "expense" }),
+    };
+    const { entries } = look(data);
+    expect(byCategory(entries).map(({ sums: _, ...each }) => each)).toEqual([
+      { categoryId: "category 0", direction: "in", amount: 1_500 },
+      { categoryId: "category 1", direction: "out", amount: 1_000 },
+      { categoryId: null, direction: "in", amount: 1_000 },
+      // It was deleted.
+      { categoryId: null, direction: "out", amount: 1_000 },
+    ]);
+    const only = (...ids: (string | null)[]) => {
+      const result = outlook({ ...none, ...data }, "2026-01-01", 3, today, ids);
+      return [result.in, result.out].map(({ done, fixed, possible }) => done + fixed + possible);
+    };
+    expect(only("category 0")).toEqual([1_500, 0]);
+    expect(only("category 0", "category 1")).toEqual([1_500, 1_000]);
+    expect(only(null)).toEqual([1_000, 1_000]);
+  });
+
+  it("takes the category of an opportunity from what was offered for it", () => {
+    const category = rows("category", { kind: "income" }, { kind: "income" });
+    const opportunity = rows("opportunity", { amount: 100, categoryId: "category 0" });
+    const categoriesOf = (data: Partial<OutlookData>) =>
+      look({ category, opportunity, ...data }).entries.map(({ categoryId }) => categoryId);
+    expect(categoriesOf({})).toEqual(["category 0"]);
+    const proposal = rows("proposal", {
+      status: "sent",
+      opportunityId: "opportunity 0",
+      categoryId: "category 1",
+    });
+    const line_item = rows("line_item", { proposalId: "proposal 0", unitPrice: 100 });
+    expect(categoriesOf({ proposal, line_item })).toEqual(["category 1"]);
+  });
+
   it("tells apart what is done, what is certain and what is only possible, without tax", () => {
-    const { months, in: sums } = look(
-      income(
+    const { months, in: sums } = look({
+      category: rows("category", { kind: "income", isPassedOn: true }),
+      ...income(
         { paidOn: "2026-01-03" },
         { dueOn: "2026-02-10" },
         { dueOn: "2026-03-01", probability: 50 },
         { dueOn: "2026-04-01" },
         // Only passes through.
-        { category: "vat" },
+        { categoryId: "category 0" },
       ),
-    );
+    });
     expect(sums).toEqual({ done: 1_000, fixed: 1_000, possible: 500 });
     expect(months.map((month) => month.in)).toEqual([
       { done: 1_000, fixed: 0, possible: 0 },

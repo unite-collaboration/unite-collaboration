@@ -12,6 +12,7 @@ export interface OutlookData {
   proposal: readonly Row<"proposal">[];
   opportunity: readonly Row<"opportunity">[];
   reference: readonly Row<"reference">[];
+  category: readonly Row<"category">[];
 }
 
 /**
@@ -42,7 +43,8 @@ export interface OutlookEntry {
   isRecurring: boolean;
   /** Nobody has sent a bill for it yet. */
   isForecast: boolean;
-  category: string | null;
+  /** Null for what has none, or one that is in the trash. */
+  categoryId: string | null;
   companyId: string | null;
 }
 
@@ -68,8 +70,9 @@ export const usualChance = { lead: 10, qualified: 25, proposal: 50, negotiation:
 /** Of a proposal that belongs to no opportunity. */
 const CHANCE_OF_PROPOSAL = 50;
 
-/** What only passes through is neither income nor an expense. */
-const passesThrough = (category: string | null) => category === "vat";
+/** Categories of what only passes through, which is neither income nor an expense. */
+export const passedOnIn = (categories: readonly Row<"category">[]): ReadonlySet<string | null> =>
+  new Set(categories.filter(({ data }) => data.isPassedOn).map(({ id }) => id));
 
 export const chanceOf = ({
   stage,
@@ -90,13 +93,20 @@ export function outlook(
   from: string,
   months: number,
   today: string,
+  /** Only what is in one of these categories. Null is what has none. */
+  categoryIds?: readonly (string | null)[],
 ): Outlook {
   const end = addDays(addMonths(from, months), -1);
+  const passedOn = passedOnIn(data.category);
+  const known = new Set(data.category.map(({ id }) => id));
   const all = [
     ...entriesOfInvoices(data, today),
     ...entriesOfMovements(data, end, today),
     ...entriesOfChances(data, end, today),
-  ];
+  ]
+    .filter(({ categoryId }) => !passedOn.has(categoryId))
+    .map((entry) => (known.has(entry.categoryId ?? "") ? entry : { ...entry, categoryId: null }))
+    .filter(({ categoryId }) => !categoryIds || categoryIds.includes(categoryId));
   const result: OutlookMonth[] = Array.from({ length: months }, (_, index) => ({
     from: addMonths(from, index),
     in: noSums(),
@@ -121,6 +131,33 @@ export function outlook(
   }
   entries.sort((a, b) => (a.on ?? "9999").localeCompare(b.on ?? "9999"));
   return { months: result, in: sumsIn, out: sumsOut, entries };
+}
+
+export interface CategorySum {
+  /** Null for what has none. */
+  categoryId: string | null;
+  direction: OutlookEntry["direction"];
+  sums: Sums;
+  /** All of them together. */
+  amount: number;
+}
+
+/** How much of it is in each category, the most first, and what has none at the end. */
+export function byCategory(entries: readonly OutlookEntry[]): CategorySum[] {
+  const all = new Map<string, CategorySum>();
+  for (const { categoryId, direction, certainty, amount } of entries) {
+    const key = `${direction} ${categoryId}`;
+    const found = all.get(key) ?? { categoryId, direction, sums: noSums(), amount: 0 };
+    found.sums[certainty] += amount;
+    found.amount += amount;
+    all.set(key, found);
+  }
+  return [...all.values()]
+    .filter(({ amount }) => amount)
+    .sort(
+      (a, b) =>
+        Number(a.categoryId === null) - Number(b.categoryId === null) || b.amount - a.amount,
+    );
 }
 
 /** What is late can only come from now on. */
@@ -160,9 +197,9 @@ function entriesOfInvoices(all: OutlookData, today: string): OutlookEntry[] {
   return invoice.flatMap(({ id, data }): OutlookEntry[] => {
     // What was paid for an invoice that is cancelled belongs to the next one, or has to go back.
     if (data.kind === "cancellation" || data.status === "cancelled") return [];
-    const { net, payable, gross } = amountsOfInvoice({ id, data }, invoice, line_item);
-    // Of what is still to be paid, the same part is tax as of all of it.
-    const withoutTax = (amount: number) => (payable ? Math.round((amount * net) / payable) : 0);
+    const amounts = amountsOfInvoice({ id, data }, invoice, line_item);
+    const { payable, gross } = amounts;
+    const withoutTax = (amount: number) => withoutTaxOf(amounts, amount);
     const common = {
       id,
       type: "invoice" as const,
@@ -171,7 +208,7 @@ function entriesOfInvoices(all: OutlookData, today: string): OutlookEntry[] {
       probability: 100,
       isRecurring: false,
       isForecast: false,
-      category: null,
+      categoryId: data.categoryId,
       companyId: data.companyId,
     };
     const paid = data.payments.map(({ on, amount }): OutlookEntry => {
@@ -205,6 +242,12 @@ export function amountsOfInvoice(
   );
   return { net: net - netOf(advances), gross, payable };
 }
+
+/** Of what was paid of an invoice, or is still to be paid, the same part is tax as of all of it. */
+export const withoutTaxOf = (
+  { net, payable }: { net: number; payable: number },
+  amount: number,
+): number => (payable ? Math.round((amount * net) / payable) : 0);
 
 const netOf = (advances: readonly Pick<Advance, "net">[]) =>
   advances.reduce((sum, { net }) => sum + net, 0);
@@ -256,7 +299,6 @@ function entriesOfMovements(data: OutlookData, end: string, today: string): Outl
       ),
     ]);
     return rows.flatMap(({ id, data }): OutlookEntry[] => {
-      if (passesThrough(data.category)) return [];
       const full = data.amount - data.tax;
       const { probability, rhythm, settledUntil } = data;
       const isGuess = isForecast(data);
@@ -273,7 +315,7 @@ function entriesOfMovements(data: OutlookData, end: string, today: string): Outl
         isOverdue: !isPaid && !isGuess && on < today,
         isRecurring: rhythm !== null || data.recurringId !== null,
         isForecast: !isPaid && isGuess,
-        category: data.category,
+        categoryId: data.categoryId,
         companyId: data.companyId,
       });
       if (!rhythm) {
@@ -374,6 +416,8 @@ function entriesOfChances(data: OutlookData, end: string, today: string): Outloo
       type: "opportunity",
       title: opportunity.name,
       companyId: opportunity.companyId,
+      categoryId:
+        offered.find(({ data }) => data.categoryId)?.data.categoryId ?? opportunity.categoryId,
       probability: isAgreed ? 100 : chanceOf(opportunity),
       certainty: isAgreed ? "fixed" : "possible",
       once: { on: isAgreed ? fromNowOn(closesOn, today) : closesOn, net: left },
@@ -382,7 +426,7 @@ function entriesOfChances(data: OutlookData, end: string, today: string): Outloo
   });
   const opportunities = new Set(data.opportunity.map(({ id }) => id));
   const ofProposals = data.proposal.flatMap((proposal): OutlookEntry[] => {
-    const { status, opportunityId, title, companyId, validUntil } = proposal.data;
+    const { status, opportunityId, title, companyId, categoryId, validUntil } = proposal.data;
     const isAgreed = status === "accepted";
     if (!isAgreed && status !== "sent" && status !== "revised") return [];
     if (opportunityId && opportunities.has(opportunityId)) return [];
@@ -392,6 +436,7 @@ function entriesOfChances(data: OutlookData, end: string, today: string): Outloo
       type: "proposal",
       title,
       companyId,
+      categoryId,
       probability: isAgreed ? 100 : CHANCE_OF_PROPOSAL,
       certainty: isAgreed ? "fixed" : "possible",
       once: {
@@ -408,7 +453,10 @@ function entriesOfChances(data: OutlookData, end: string, today: string): Outloo
 const fromNowOn = (day: string | null, today: string) => (day && day > today ? day : today);
 
 interface Chance
-  extends Pick<OutlookEntry, "id" | "type" | "title" | "companyId" | "probability" | "certainty"> {
+  extends Pick<
+    OutlookEntry,
+    "id" | "type" | "title" | "companyId" | "categoryId" | "probability" | "certainty"
+  > {
   once: { on: string | null; net: number };
   times: { on: string; net: number }[];
 }
@@ -424,7 +472,6 @@ const chancesOf = ({ once, times, ...chance }: Chance): OutlookEntry[] =>
       isOverdue: false,
       isRecurring,
       isForecast: false,
-      category: null,
     }),
   );
 

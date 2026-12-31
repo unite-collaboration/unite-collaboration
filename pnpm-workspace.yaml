@@ -4,6 +4,7 @@ packages:
 
 # Versions shared by more than one package.
 catalog:
+  "@hyzyla/pdfium": ^3.0.1
   "@blocknote/core": ^0.58.0
   "@blocknote/react": ^0.58.0
   "@blocknote/server-util": ^0.58.0

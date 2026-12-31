@@ -54,7 +54,7 @@ unter den Knöpfen des Fensters, als Liste mit Namen, als Kacheln oder mit einem
 | -------------- | --------------------------------------------- | ------------------------------------ |
 | (oben)         | Today, Inbox, Messages                        | Was betrifft mich?                   |
 | **Work**       | Tasks, Projects, Goals, Meetings, Automations | Woran arbeiten wir?                  |
-| **Knowledge**  | Documents, Files, Ideas, Feedback             | Was wissen wir?                      |
+| **Knowledge**  | Documents, Assets, Files, Ideas, Feedback     | Was wissen wir?                      |
 | **Customers**  | Companies, Contacts, Opportunities, Proposals | Für wen, und was kommt als Nächstes? |
 | **Finance**    | Overview, Income, Expenses                    | Reicht, was hereinkommt?             |
 | (eigenes Menü) | Settings, Trash                               | Selten gebraucht                     |
@@ -110,6 +110,9 @@ Im eigenen Menü sind das Konto, die Settings, der Trash und das Abmelden.
   sonst nichts, auch kein Gesicht und kein Griff. Die ganze Zeile lässt sich ziehen. Am Telefon ist sie anfangs zugeklappt. Darüber stehen kleine Karten mit den Favoriten (Stern im Menü, für jede
   Person eigene, auf allen ihren Geräten) und dem, was sie auf diesem Gerät zuletzt geöffnet hat. Beides steht überall in einer Zeile, auf großen Geräten mit dem Anfang des Textes. Unterwegs wird nachgelesen, nicht umgebaut: Verschieben und
   Neues darin sind im Menü der Zeile. Was in einem Dokument liegt, zeigt seine Seite über dem Text, mit derselben Gliederung. Worin es liegt, steht nur über dem Titel.
+- **Assets** hat drei Reiter: Assets, Templates, Design systems, in dieser Reihenfolge, weil die meisten nur den ersten brauchen. Jedes steht als Karte mit seiner ersten
+  Seite. Begonnen wird meistens am Eintrag, nicht hier: _Asset_ oben im Dokument oder Meeting. Beim Bearbeiten stehen die Seiten in der Mitte und die Felder rechts, am Telefon die Seiten klein über den
+  Feldern. Was zu lang ist, steht am Feld. Mehr in [Assets](05-assets.md).
 - **Opportunities**, auf Deutsch _Deals_, zeigen in Liste und Board den nächsten Schritt: die früheste offene Aufgabe dazu. Fehlt er, fällt das auf.
 - **Ideas** stehen nach der Zahl der verschiedenen Unternehmen, die dahinterstehen.
 - **Income und Expenses:** je eine Liste nach Fälligkeit, Überfälliges zuerst, jede Gruppe mit Summe. Einmaliges und Regelmäßiges unterscheidet ein Reiter, kein
@@ -119,9 +122,9 @@ Im eigenen Menü sind das Konto, die Settings, der Trash und das Abmelden.
   dort hinter einem Knopf.
 - **Overview (Finance):** zuerst ein Satz, der die Frage beantwortet („Fixe Einnahmen decken 73 % der Ausgaben“), darunter Einnahmen als Balken in drei
   Stufen (erhalten, fix, Potenzial schraffiert) über den Ausgaben. Und was übrig bleibt. Mehr steht dort nicht: Vier Kacheln mit denselben Zahlen haben wir ausprobiert und verworfen. Dann der Verlauf als drei Flächen mit Verlauf wie im Dashboard von shadcn (Ausgaben, fixe Einnahmen, mit Potenzial gestrichelt), immer summiert. Pro Monat sind es Balken, weil Linien zwischen einzelnen Monaten nur springen. Dazu eine Tabelle, und woraus die Summen bestehen: Potenzial, Fixes, das noch
-  nicht da ist, und Ausgaben nach Kategorie. Ein Entwurf ist nur fix, wenn er zu etwas Vereinbartem gehört. Alles ohne Umsatzsteuer. Gewonnenes und Angenommenes ist sofort fix, bis Rechnung oder geplanter Eingang an seine Stelle treten: Ein gewonnener Deal darf die Summe nie senken. Was noch keins von beidem hat, wird genannt.
-- **PDF:** Angebot und Rechnung haben oben den Knopf _PDF_. Er zeigt die Seiten in einer Schublade, mit einem Knopf zum Herunterladen. Im Angebot stehen der Text, die Positionen und je Rhythmus eine eigene Summe; Bilder aus dem Text fehlen dort. Wird ein Angebot nach dem Versenden geändert, ist es von selbst _Überarbeitet_ und wird von Version 1.0 zu 1.1. Dabei bleibt es, bis es erneut verschickt ist. Die Version lässt sich jederzeit von Hand setzen, etwa auf 2.0. Jede verschickte Version bleibt als PDF.
-- **Settings:** eine eigene Leiste mit zwei Gruppen: _Personal_ (nur für mich) und _Workspace_ (für alle).
+  nicht da ist, und Einnahmen wie Ausgaben nach Kategorie. Ein Klick auf eine oder mehrere davon grenzt die ganze Seite darauf ein, wie der Filter oben. Dann steht dort nur, wie viel es ist, und nicht, ob es reicht: Von einem Teil lässt sich das nicht sagen. Die Monate gibt es auch in den Farben der Kategorien, Einnahmen oder Ausgaben. Ein Entwurf ist nur fix, wenn er zu etwas Vereinbartem gehört. Alles ohne Umsatzsteuer. Gewonnenes und Angenommenes ist sofort fix, bis Rechnung oder geplanter Eingang an seine Stelle treten: Ein gewonnener Deal darf die Summe nie senken. Was noch keins von beidem hat, wird genannt.
+- **PDF:** Angebot und Rechnung haben oben den Knopf _PDF_. Er zeigt die Seiten in einer Schublade, mit einem Knopf zum Herunterladen und der Wahl des Layouts. Im Angebot stehen der Text, die Positionen und je Rhythmus eine eigene Summe. Wird ein Angebot nach dem Versenden geändert, ist es von selbst _Überarbeitet_ und wird von Version 1.0 zu 1.1. Dabei bleibt es, bis es erneut verschickt ist. Die Version lässt sich jederzeit von Hand setzen, etwa auf 2.0. Jede verschickte Version bleibt als PDF.
+- **Settings:** eine eigene Leiste mit zwei Gruppen: _Personal_ (nur für mich) und _Workspace_ (für alle). Dort sind auch die Kategorien. Eine neue entsteht genauso im Auswahlfeld, indem jemand ihren Namen tippt.
 - **Trash:** eine Tabelle mit Typ, wer gelöscht hat und wie lange noch Zeit ist.
 
 ## Seite eines Eintrags
@@ -151,7 +154,7 @@ Teilnehmende eines Meetings, nächste Termine einer regelmäßigen Ausgabe) und 
 Entscheidungen haben keine eigene Art: Sie stehen im Ergebnis des Meetings. Als eigene Einträge haben wir sie ausprobiert und
 verworfen.
 
-Rechts, hinter einer Linie von ganz oben bis ganz unten, was jeder Eintrag hat, immer gleich, in vier Reitern:
+Rechts, hinter einer Linie von ganz oben bis ganz unten, was jeder Eintrag hat, immer gleich, in Reitern (dazu kommt _Assets_ überall, wo es Vorlagen geben kann: beliebig viele, mit _Neues Asset_):
 
 - **Details:** die eigenen Felder, auch wozu der Eintrag gehört.
 - **Links:** alles andere rundherum, ohne zu wiederholen, was in den Details steht, von beiden Seiten: was dazugehört, worum es geht und wo es vorkommt. Eine Suche über alle
