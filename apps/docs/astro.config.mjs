@@ -72,6 +72,7 @@ export default defineConfig({
             "using/automations",
             "using/contacts",
             "using/documents",
+            "using/assets",
             "using/goals-and-ideas",
             "using/comments-and-inbox",
             "using/conversations",
@@ -84,7 +85,13 @@ export default defineConfig({
         },
         {
           label: "Agents",
-          items: ["agents/claude", "agents/other-providers", "agents/connect", "agents/import"],
+          items: [
+            "agents/claude",
+            "agents/other-providers",
+            "agents/connect",
+            "agents/import",
+            "agents/templates",
+          ],
         },
         {
           label: "Self-hosting",

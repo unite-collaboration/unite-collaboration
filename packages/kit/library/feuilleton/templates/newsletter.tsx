@@ -153,11 +153,11 @@ export default defineTemplate({
               seed={title}
               columns={6}
               rows={6}
-              style={{ height: 211, width: 211 }}
+              style={{ height: 205, width: 211 }}
             />
           </Box>
         </Row>
-        <Split words={config.text} size={config.text.length > 420 ? 10.5 : 13} />
+        <Split words={config.text} size={config.text.length > 380 ? 10.5 : 12.5} />
         <Box style={{ flex: 1 }} />
         {news.length > 0 && (
           <Row style={{ gap: 18 }}>
@@ -179,7 +179,7 @@ export default defineTemplate({
               marginHorizontal: -36,
               marginTop: 22,
               paddingHorizontal: 36,
-              paddingVertical: 20,
+              paddingVertical: 17,
             }}
           >
             <Kicker>{t("Termine", "Dates")}</Kicker>

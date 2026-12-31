@@ -94,6 +94,12 @@ Apple Developer account that has signed the app.
 | -------------- | ------- | ---------------------------------------------------------------------------------- |
 | `SEARCH_MODEL` | `on`    | `off` saves about 1 GB of memory. The search then finds words, but nothing similar |
 
+## Assets
+
+| Variable  | Default | Meaning                                                                                                |
+| --------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `LIBRARY` | `on`    | `off` adds no templates to a new workspace by itself. Everybody can still choose them from the library |
+
 ## Without Docker Compose
 
 The image already sets these. They matter only if you run the server in another way.

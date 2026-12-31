@@ -37,11 +37,13 @@ actor            Mensch oder Agent
 entity           id, Typ, Version, Feed-Nummer, wer und wann, gelöscht, Publikum
  ├─ task, project, document, meeting + attendee, file, comment, notification
  ├─ automation + run     Anweisung an Claude, und jedes Mal, dass er sie ausgeführt hat
+ ├─ design_system, template, asset   woraus PDFs entstehen, siehe [Assets](05-assets.md)
  ├─ reference            verbindet zwei beliebige Einträge
  ├─ conversation + participant + message
  ├─ company, contact, opportunity, proposal + line_item
  └─ invoice (+ line_item), income, expense, settings
 invoice_pdf      gestellte Rechnung als Datei, so wie sie verschickt wurde
+release          Dateien einer Vorlage oder eines Design Systems, benannt nach ihrem Inhalt, unveränderlich
 erased           Nummern endgültig gelöschter Einträge, damit alle Geräte sie entfernen
 withdrawn        wer welche Unterhaltung verlassen hat, damit sie von seinen Geräten verschwindet
 entity_version   Verlauf: ein Eintrag je Arbeitssitzung, mit allen Beteiligten
@@ -153,7 +155,7 @@ Verlauf, Dateien, Anwesenheit, Benachrichtigungen und Agents fragen alle dort na
 - **Wiederkehrende Tasks** (`rhythm`): Der nächste entsteht am Server, sobald der letzte erledigt ist, mit Text und Unteraufgaben. Es gibt also nie
   zwei davon, und niemand wird benachrichtigt. Wird der erledigte wieder geöffnet, geht der nächste wieder weg, solange ihn niemand
   angefasst hat. `previousId` verbindet die beiden.
-- **Vorlagen gibt es nicht.** Jedes Projekt ist eine: Seine Tasks lassen sich in ein anderes kopieren.
+- **Vorlagen für Projekte gibt es nicht.** Jedes Projekt ist eine: Seine Tasks lassen sich in ein anderes kopieren. Vorlagen für PDFs schon, siehe [Assets](05-assets.md).
 - **Gespeicherte Ansichten** (`view`) sind eine Adresse mit Namen und gehören einer Person. Geteilt wird ein Link.
 
 ## Anmeldung

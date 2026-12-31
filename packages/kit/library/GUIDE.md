@@ -54,6 +54,7 @@ its `rules` and `components`, and the source of a template that is made with it.
 - The code runs in a sandbox without network, files, clock and random numbers, and for a few seconds at most. `today` is known only in `start`.
 - Draw with `Page`, `Box`, `Text`, `Image`, `Link` and the drawings of the kit. HTML elements do not exist. Styles are flexbox, as in React Native.
 - State and effects do not make sense: it is drawn once.
+- `break` starts a new page only for what lies directly in a `Page`.
 - Up to 10 MB as a ZIP, 300 files.
 
 ## What makes a good one

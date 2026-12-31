@@ -654,6 +654,9 @@ const widthOf = (words: string) =>
         (/[WMm]/.test(letter) ? 1.13 : 0.91)),
     0,
   );
+/** The size for loud figures that have to fit into a line of so many points. */
+export const figureFor = (words: string, largest: number, width: number) =>
+  Math.min(largest, width / Math.max(widthOf(words), 0.5));
 const GAP = 18;
 /** Large numbers next to each other, as large as `size` or as the widest one has room for. */
 export function Numbers({
@@ -671,7 +674,7 @@ export function Numbers({
   const { accent, ink } = useTone();
   // All of them alike.
   const room = (width - GAP * (perRow - 1)) / perRow;
-  const figures = Math.min(size, room / Math.max(...items.map(({ value }) => widthOf(value)), 1));
+  const figures = Math.min(...items.map(({ value }) => figureFor(value, size, room)));
   const lines: Figure[][] = [];
   for (let at = 0; at < items.length; at += perRow) lines.push(items.slice(at, at + perRow));
   return (
@@ -736,6 +739,9 @@ export function Bars({
   const { accent, soft } = useTone();
   const { number: write } = useAsset();
   const most = Math.max(...items.map(({ value }) => Math.abs(value)), 0) || 1;
+  const ends = items.map(({ value }) => [write(value), unit].filter(Boolean).join("\u00a0"));
+  // As wide as the longest number.
+  const end = Math.max(5, ...ends.map((words) => words.length * 0.66)) * size;
   return (
     <Box style={{ gap: size * 0.75 }}>
       {items.map(({ label, value }, index) => (
@@ -762,7 +768,7 @@ export function Bars({
           </Box>
           <Text
             style={{
-              width: size * 5,
+              width: end,
               flexShrink: 0,
               textAlign: "right",
               fontFamily: LABEL,
@@ -771,7 +777,7 @@ export function Bars({
               lineHeight: 1.25,
             }}
           >
-            {[write(value), unit].filter(Boolean).join("\u00a0")}
+            {ends[index]}
           </Text>
         </Row>
       ))}
@@ -1778,7 +1784,7 @@ export default defineDesignSystem({
     "Seven tones: paper, white, ink, red, ochre, blue and green. A page has one, chosen with tone, and everything on it takes its colours from useTone. Never set a colour of your own.",
     "Use Canvas for one page of any size, Pages for something to read, and slides with Deck for slides. Do not build slides by hand.",
     "One loud thing per page: a headline, a number or a picture. Everything else stays small.",
-    "Headlines get their size from sizeFor, so that long ones still fit. Text that people read is at least 10 points, on slides 14.",
+    "Headlines get their size from sizeFor, so that long ones still fit, and large figures from figureFor. Text that people read is at least 10 points, on slides 14.",
     "Where a picture can be, use Photo with a seed: without a picture it draws shapes, so that nothing looks unfinished.",
   ],
   fonts: {

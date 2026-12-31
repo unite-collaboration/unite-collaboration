@@ -107,7 +107,7 @@ export interface Sums {
   gross: number;
 }
 
-/** What an invoice says. All of it has to be on the page, see `factsOf`. */
+/** What an invoice says. All of it has to be on the page, see `missingOn`. */
 export interface InvoiceContent extends Sums {
   kind: "invoice" | "advance" | "cancellation";
   /** Empty for a draft. */

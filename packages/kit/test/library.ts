@@ -95,6 +95,9 @@ export function drawAll(part: number) {
     it("draws every field as full as it may be", async () => {
       await look(fillUp(manifest.schema, 1), manifest.records[0] ?? null, "de");
     });
+    it("has room for large amounts wherever something short goes", async () => {
+      await look(fillUp(manifest.schema, "amounts"), manifest.records[0] ?? null, "de");
+    });
     it("draws as little as it may have", async () => {
       await look(fillUp(manifest.schema, 0), manifest.records[0] ?? null, "en");
       if (!manifest.needsRecord) await look(fillUp(manifest.schema, 0), null, "de");

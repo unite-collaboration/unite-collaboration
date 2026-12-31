@@ -42,7 +42,7 @@ export default defineTemplate({
     kicker: line({ en: "Above the title", de: "Über dem Titel" }, { max: 40 }),
     title: line({ en: "Title", de: "Titel" }, { max: 60 }),
     lead: text({ en: "In one sentence", de: "In einem Satz" }, { max: 150 }),
-    text: text({ en: "Text", de: "Text" }, { max: 480 }),
+    text: text({ en: "Text", de: "Text" }, { max: 420 }),
     people: line({ en: "Who does it", de: "Wer daran arbeitet" }, { max: 110 }),
     steps: list(
       { en: "Milestones", de: "Etappen" },
@@ -83,7 +83,7 @@ export default defineTemplate({
       kicker: shorten(record?.company?.name ?? "", 40),
       title: shorten(record?.title ?? "", 60),
       lead: shorten(lead, 150),
-      text: shorten(rest.join(" "), 480),
+      text: shorten(rest.join(" "), 420),
       people: shorten(
         [...new Set(tasks.map(({ assignee }) => assignee))].filter(Boolean).join(", "),
         110,
@@ -117,10 +117,10 @@ export default defineTemplate({
             <Brand size={11} />
             <Box style={{ flex: 1, justifyContent: "center" }}>
               <Kicker>{kicker}</Kicker>
-              <Headline size={sizeFor(title, 54, 28)}>{title}</Headline>
-              <Lead size={15}>{config.lead}</Lead>
+              <Headline size={sizeFor(title, 54, 26)}>{title}</Headline>
+              <Lead size={config.lead.length > 110 ? 13 : 15}>{config.lead}</Lead>
               <Box style={{ marginTop: 14 }}>
-                <Body size={11}>{config.text}</Body>
+                <Body size={config.text.length > 360 ? 10 : 11}>{config.text}</Body>
               </Box>
             </Box>
             <Caption size={8.5}>

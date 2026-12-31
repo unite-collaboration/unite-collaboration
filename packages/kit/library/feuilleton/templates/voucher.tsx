@@ -4,6 +4,7 @@ import {
   Canvas,
   Caption,
   DISPLAY,
+  figureFor,
   Headline,
   Kicker,
   LABEL,
@@ -77,7 +78,7 @@ function Voucher(props: z.output<typeof config>) {
               style={{
                 fontFamily: DISPLAY,
                 fontWeight: 900,
-                fontSize: value.length > 6 ? 46 : value.length > 4 ? 62 : 84,
+                fontSize: figureFor(value, 84, 198),
                 lineHeight: 1,
                 letterSpacing: -1.5,
               }}
