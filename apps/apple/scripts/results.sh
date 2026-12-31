@@ -17,5 +17,5 @@ for ((round = 0; round < minutes * 3; round++)); do
   }
   sleep 20
 done
-echo "No results of $commit after $minutes minutes. Has it been pushed, and has something changed that concerns the app?" >&2
+echo "No results of $commit after $minutes minutes. Has it been pushed, and has something in apps/apple changed? If not, start apps-full.yml by hand." >&2
 exit 1

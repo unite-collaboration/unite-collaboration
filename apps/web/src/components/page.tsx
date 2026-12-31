@@ -108,7 +108,7 @@ export function Page(props: PageProps) {
         <header
           data-beside={bar && ""}
           data-scrolled={isBelowHeader ? "" : undefined}
-          className="app-drag sticky top-0 z-10 flex h-[calc(var(--header)+var(--top))] shrink-0 items-center gap-2 px-4 pt-(--top) md:bg-background"
+          className="app-drag @container/header sticky top-0 z-10 flex h-[calc(var(--header)+var(--top))] shrink-0 items-center gap-2 px-4 pt-(--top) md:bg-background"
         >
           <div className={cn("hidden items-center gap-2", !bar && "md:flex")}>
             <FoldSidebar />

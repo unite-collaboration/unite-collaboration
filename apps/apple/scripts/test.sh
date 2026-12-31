@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Builds and tests the app: scripts/test.sh "platform=macOS" mac. Needs a Mac with xcodegen, and a server from
-# `scripts/serve.sh` at UNITE_SERVER. Pictures and logs end up in `build/results/mac`.
+# `scripts/serve.sh` at UNITE_SERVER. Pictures and logs end up in `build/results/mac`. With `essentials` as the third word, only what
+# every push has to pass. One test alone: ONLY=UniteUITests/FlowTests/testRecording.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 destination="${1:-platform=macOS}"
 results="$PWD/build/results/${2:-mac}"
-rm -rf "$results" build/tests.xcresult
+rm -rf "$results" build/tests.xcresult build/first.xcresult
 mkdir -p "$results"
 xcodegen --quiet || exit 1
 export TEST_RUNNER_UNITE_SERVER="${UNITE_SERVER:-http://localhost:3000}"
@@ -19,26 +20,40 @@ if [ "$destination" != platform=macOS ]; then
       OR (process IN {"chronod", "liveactivitiesd", "SpringBoard"} AND eventMessage CONTAINS "unite-collaboration" AND messageType IN {"error", "fault"})' >build/app.log 2>&1 &
   listener=$!
 fi
-how=(-retry-tests-on-failure -test-iterations 2)
-[ -n "${REPEAT:-}" ] && how=(-only-testing:UniteTests)
-run_tests() {
-  rm -rf build/tests.xcresult
-  xcodebuild test -project Unite.xcodeproj -scheme Unite -destination "$destination" "${how[@]}" \
-    -derivedDataPath build/derived -resultBundlePath build/tests.xcresult >build/xcodebuild.log 2>&1
+# Those only take pictures for the website.
+which=(-skip-testing:UniteUITests/PicturesTests)
+[ "${3:-}" = essentials ] && which=(-only-testing:UniteTests -only-testing:UniteUITests/EssentialTests)
+[ -n "${ONLY:-}" ] && which=("-only-testing:$ONLY")
+[ -n "${REPEAT:-}" ] && which=(-only-testing:UniteTests)
+run() {
+  xcodebuild "$1" -project Unite.xcodeproj -scheme Unite -destination "$destination" -derivedDataPath build/derived "${@:2}"
 }
-run_tests
+run_tests() {
+  rm -rf "$1"
+  run test-without-building -resultBundlePath "$1" "${@:2}" >>build/xcodebuild.log 2>&1
+}
+run build-for-testing >build/xcodebuild.log 2>&1
 status=$?
-# With REPEAT=20, only the tests without the page, again and again with a new app: for what goes wrong only at times.
-for ((i = 1; i < ${REPEAT:-1} && status == 0; i++)); do
-  [ -n "${device:-}" ] && xcrun simctl uninstall "$device" com.unite-collaboration.app
-  run_tests
+if [ $status -eq 0 ]; then
+  run_tests build/tests.xcresult "${which[@]}"
   status=$?
-  echo "Run $((i + 1)): $status"
-done
-# At times a simulator at GitHub is not ready, and no test has begun. That says nothing about the app.
-if [ $status -ne 0 ] && grep -q "test runner failed to initialize for UI testing" build/xcodebuild.log; then
-  run_tests
-  status=$?
+  # With REPEAT=20, only the tests without the page, again and again with a new app: for what goes wrong only at times.
+  for ((i = 1; i < ${REPEAT:-1} && status == 0; i++)); do
+    [ -n "${device:-}" ] && xcrun simctl uninstall "$device" com.unite-collaboration.app
+    run_tests build/tests.xcresult "${which[@]}"
+    status=$?
+    echo "Run $((i + 1)): $status"
+  done
+  # Whatever has failed gets a second chance, in a program of its own: at times a simulator at GitHub loses a tap, or is not even
+  # ready. Xcode could do that as well, but not once the program with the tests has ended. What needed it is said.
+  if [ $status -ne 0 ] && [ -z "${REPEAT:-}" ]; then
+    again=()
+    while read -r test; do again+=("-only-testing:$test"); done < <(python3 scripts/failed.py build/tests.xcresult)
+    echo "::warning title=${2:-mac}::A second try for ${again[*]:-everything}" | tee -a build/xcodebuild.log
+    mv build/tests.xcresult build/first.xcresult 2>/dev/null
+    run_tests build/tests.xcresult "${again[@]:-${which[@]}}"
+    status=$?
+  fi
 fi
 if [ -n "${listener:-}" ]; then
   kill "$listener" 2>/dev/null || true
@@ -61,7 +76,7 @@ if [ -n "${listener:-}" ]; then
 fi
 {
   grep -a "^On the screen:" build/xcodebuild.log | tail -n 2
-  grep -aE "\.swift:[0-9]+.*(error|warning):|^xcodebuild: error|^✔|^✘|^Test Case|\*\* " build/xcodebuild.log
+  grep -aE "\.swift:[0-9]+.*(error|warning):|^xcodebuild: error|^✔|^✘|^Test Case|\*\* |^::warning" build/xcodebuild.log
   echo "--- the end of the log"
   tail -n 60 build/xcodebuild.log
 } >"$results/log.txt"
@@ -76,19 +91,24 @@ if [ $status -ne 0 ]; then
   grep -aE "^ +t = |^Pressed|^It is still|^On the screen|Test Case" build/xcodebuild.log |
     grep -vE "Checking|Capturing|Requesting" >"$results/steps.txt"
 fi
-if [ -d build/tests.xcresult ]; then
-  xcrun xcresulttool export attachments --path build/tests.xcresult --output-path build/attachments >/dev/null
-  python3 - build/attachments "$results" <<'PYTHON'
+# What the first try has seen is in a folder of its own.
+pictures() {
+  [ -d "$1" ] || return 0
+  mkdir -p "$2"
+  xcrun xcresulttool export attachments --path "$1" --output-path build/attachments >/dev/null
+  python3 - build/attachments "$2" <<'PYTHON'
 import json, pathlib, re, shutil, sys
 source, target = map(pathlib.Path, sys.argv[1:])
 for test in json.loads((source / "manifest.json").read_text()):
     for each in test["attachments"]:
         name = each["suggestedHumanReadableName"]
-        # "01 start_0_<UUID>.png"
+        # "recording 01 start_0_<UUID>.png"
         name = re.sub(r"_\d+_[0-9A-F-]{36}", "", name).replace(" ", "-")
-        if re.match(r"\d\d-", name):
+        if re.match(r"([a-z]+-)?\d\d-", name):
             shutil.copy(source / each["exportedFileName"], target / name)
 PYTHON
-fi
-rm -rf build/attachments
+  rm -rf build/attachments
+}
+pictures build/first.xcresult "$results/first-try"
+pictures build/tests.xcresult "$results"
 exit $status

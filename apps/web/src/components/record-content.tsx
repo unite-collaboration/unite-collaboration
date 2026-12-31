@@ -74,7 +74,7 @@ export function RecordActions({ entity }: { entity: LocalEntity }) {
   if (isInvoice(entity))
     return (
       <>
-        <PdfButton entity={entity} />
+        <PdfButton entity={entity} isBeside={canBePaid(entity as LocalEntity)} />
         <MoneyActions entity={entity as LocalEntity as Movement} />
       </>
     );
@@ -213,12 +213,12 @@ function MoneyActions({ entity }: { entity: Movement }) {
         <Button
           size="sm"
           variant="outline"
-          className="max-sm:size-8 max-sm:p-0!"
+          className="@max-[38rem]/header:size-8 @max-[38rem]/header:p-0!"
           aria-label={t("Write invoice")}
           onClick={() => void write()}
         >
-          <ReceiptTextIcon data-icon="inline-start" className="max-sm:mx-0" />
-          <span className="max-sm:hidden">{t("Write invoice")}</span>
+          <ReceiptTextIcon data-icon="inline-start" className="@max-[38rem]/header:mx-0" />
+          <span className="@max-[38rem]/header:hidden">{t("Write invoice")}</span>
         </Button>
       )}
       <Button
@@ -228,7 +228,10 @@ function MoneyActions({ entity }: { entity: Movement }) {
       >
         <CheckIcon data-icon="inline-start" />
         <span className="max-sm:hidden">{paid}</span>
-        <span className="sm:hidden">{isIncome ? t("Received") : t("Paid")}</span>
+        {/* Large text on a small phone leaves no room for a word. */}
+        <span className="@max-[13rem]/header:hidden sm:hidden">
+          {isIncome ? t("Received") : t("Paid")}
+        </span>
       </Button>
     </>
   );

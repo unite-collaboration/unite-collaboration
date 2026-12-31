@@ -31,7 +31,7 @@ struct ServerTests {
       ]
       let stopper = Stopper()
       let session = URLSession(configuration: .ephemeral, delegate: stopper, delegateQueue: nil)
-      _ = try? await session.data(from: parts.url!)
+      _ = await session.answer(to: URLRequest(url: parts.url!))
       return stopper.end
     }
   }
@@ -70,8 +70,8 @@ struct ServerTests {
     // Neither on the device nor on the server.
     var request = URLRequest(url: server.page("/api/session"))
     request.allHTTPHeaderFields = HTTPCookie.requestHeaderFields(with: old)
-    let (_, response) = try await URLSession(configuration: .ephemeral).data(for: request)
-    #expect((response as? HTTPURLResponse)?.statusCode == 401)
+    let (_, response) = try #require(await URLSession(configuration: .ephemeral).answer(to: request))
+    #expect(response.statusCode == 401)
     let left = await WKWebsiteDataStore(forIdentifier: jonas.id).httpCookieStore.allCookies()
     #expect(left.isEmpty)
     await store.remove(mira)

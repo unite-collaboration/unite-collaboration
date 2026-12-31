@@ -171,6 +171,8 @@ Look at it in the running app, with invented data, in light and dark:
 | Tablet, across  | 1210 × 834 |
 | Mac             | 1280 × 820 |
 
+`pnpm --filter @unite/website looks` takes these pictures by itself, and fails if a page scrolls sideways.
+
 - Nothing scrolls sideways except boards and tables, and nothing is hidden behind the tabs, the header or the keyboard.
 - Once with large text: set `--system-text` on `<html>` to `30px`, on a device with a finger.
 - Once with the keyboard only, and once with less motion.

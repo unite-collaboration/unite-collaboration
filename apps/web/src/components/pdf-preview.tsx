@@ -30,7 +30,7 @@ import { Panel, PanelContent, PanelFooter, PanelHeader, PanelTitle } from "./pan
 type Printed = LocalEntity<"proposal" | "invoice">;
 
 /** What the customer gets, to look at and to save. */
-export function PdfButton({ entity }: { entity: Printed }) {
+export function PdfButton({ entity, isBeside }: { entity: Printed; isBeside?: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
   return (
     <>
@@ -38,10 +38,15 @@ export function PdfButton({ entity }: { entity: Printed }) {
         size="sm"
         variant="outline"
         aria-label={t("Show PDF")}
+        // Where there is little room, only the most important action has a word: on a phone, and beside the details on a tablet.
+        className={cn(isBeside && "@max-[38rem]/header:size-8 @max-[38rem]/header:p-0!")}
         onClick={() => setIsOpen(true)}
       >
-        <FileTextIcon data-icon="inline-start" />
-        PDF
+        <FileTextIcon
+          data-icon="inline-start"
+          className={cn(isBeside && "@max-[38rem]/header:mx-0")}
+        />
+        <span className={cn(isBeside && "@max-[38rem]/header:hidden")}>PDF</span>
       </Button>
       <Panel open={isOpen} onOpenChange={setIsOpen}>
         <PanelContent className="data-[side=right]:sm:max-w-3xl" isTall>

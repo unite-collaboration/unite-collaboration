@@ -7,6 +7,7 @@
   "scripts": {
     "build": "astro build",
     "dev": "astro dev",
+    "looks": "playwright test",
     "shots": "node scripts/shots.mjs",
     "typecheck": "astro check"
   },
@@ -28,6 +29,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "catalog:",
+    "@playwright/test": "1.66.0",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",

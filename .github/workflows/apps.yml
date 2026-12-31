@@ -1,133 +1,52 @@
-# Builds the app for iOS and macOS, goes through it like a person, and puts pictures of every step onto the branch
-# `app-results`. From there, `apps/apple/scripts/results.sh` fetches them, also where there is no Mac.
+# What the app has to pass with every push: it builds, its unit tests pass, it starts and somebody can sign in. Everything else is in
+# `apps-full.yml`.
 name: Apps
 
 on:
   workflow_dispatch:
-    inputs:
-      only:
-        description: One device alone
-        type: choice
-        options: [all, mac, iphone, ipad]
-        default: all
-      repeat:
-        description: How often the unit tests run, and nothing else, to find what fails only at times
-        type: string
-        default: ""
   push:
     branches-ignore: [app-results]
-    paths:
+    paths: &paths
+      - .github/actions/app-server/**
       - .github/workflows/apps.yml
       - apps/apple/**
       - apps/web/**
       - apps/api/src/accounts/**
       - packages/**
   pull_request:
-    paths:
-      - .github/workflows/apps.yml
-      - apps/apple/**
+    paths: *paths
 
 permissions:
   contents: read
 
 concurrency:
   group: apps-${{ github.ref }}
-  cancel-in-progress: true
+  # What is on `main` is always tested to the end.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   test:
     name: test
-    # Free for public repositories. All devices on one, because at times there are not enough of them for more.
+    # Free for public repositories. Both on one, because at times there are not enough of them for more.
     runs-on: macos-26
-    timeout-minutes: 75
+    timeout-minutes: 45
     env:
       DATABASE_URL: postgresql://unite:unite@127.0.0.1:5432/unite
       UNITE_SERVER: http://localhost:3000
-      REPEAT: ${{ inputs.repeat }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @unite/api... --filter @unite/web... run build
-      - name: Start Postgres
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: 1
-          HOMEBREW_NO_INSTALL_CLEANUP: 1
-        run: |
-          brew install --quiet xcodegen postgresql@18 pgvector
-          bin="$(brew --prefix postgresql@18)/bin"
-          "$bin/initdb" -D "$RUNNER_TEMP/postgres" -U unite --auth trust >/dev/null
-          "$bin/pg_ctl" -D "$RUNNER_TEMP/postgres" -l "$RUNNER_TEMP/postgres.log" -w start
-          "$bin/createdb" -h 127.0.0.1 -U unite unite
-      - name: Start unite
-        run: |
-          nohup apps/apple/scripts/serve.sh >"$RUNNER_TEMP/server.log" 2>&1 &
-          curl --silent --fail --retry 60 --retry-delay 1 --retry-all-errors "$UNITE_SERVER/api/health"
-      # The app signs in through it. When it runs for the first time, it takes a while.
-      - id: ready
-        run: open -g -a Safari && sleep 15
+      - uses: ./.github/actions/app-server
+        id: ready
       - name: Test on a Mac
-        if: ${{ !contains(fromJSON('["iphone", "ipad"]'), inputs.only) }}
-        run: apps/apple/scripts/test.sh "platform=macOS" mac
+        run: apps/apple/scripts/test.sh "platform=macOS" mac essentials
       - name: Test on an iPhone
-        if: ${{ !cancelled() && steps.ready.conclusion == 'success' && !contains(fromJSON('["mac", "ipad"]'), inputs.only) }}
-        run: apps/apple/scripts/test.sh "platform=iOS Simulator,name=iPhone 17 Pro" iphone
-      - name: Test on an iPad
-        if: ${{ !cancelled() && steps.ready.conclusion == 'success' && !contains(fromJSON('["mac", "iphone"]'), inputs.only) }}
-        run: apps/apple/scripts/test.sh "platform=iOS Simulator,name=iPad Air 11-inch (M4)" ipad
-      - name: Keep the log of the server
-        if: always()
-        run: |
-          mkdir -p apps/apple/build/results
-          tail -n 100 "$RUNNER_TEMP/server.log" >apps/apple/build/results/server.txt || true
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: apps/apple/scripts/test.sh "platform=iOS Simulator,name=iPhone 17 Pro" iphone essentials
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: results
           path: apps/apple/build/results
           retention-days: 7
-
-  publish:
-    needs: test
-    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    # Only this job may write, and it runs nothing from the repository.
-    permissions:
-      contents: write
-    concurrency:
-      group: app-results
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: results
-          path: results
-      - name: Publish
-        env:
-          TOKEN: ${{ github.token }}
-          OUTCOME: ${{ needs.test.result == 'success' && 'passed' || 'failed' }}
-          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          mkdir -p results && cd results
-          {
-            echo "# The app at ${GITHUB_SHA:0:7}: $OUTCOME"
-            echo
-            echo "Made by [this run]($RUN), and replaced by the next one."
-            for place in */; do
-              printf '\n## %s\n\n' "${place%/}"
-              for picture in "$place"*.png; do
-                [ -e "$picture" ] && printf '<img src="%s" alt="%s" width="320">\n' "$picture" "$picture"
-              done
-            done
-          } >README.md
-          git init --quiet --initial-branch app-results
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add . && git commit --quiet --message "Results of $GITHUB_SHA"
-          git push --quiet --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" app-results
