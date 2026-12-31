@@ -1,5 +1,5 @@
 import type { AssetConfig } from "@unite/contracts";
-import { CopyPlusIcon, DownloadIcon, LockIcon, RefreshCwIcon } from "lucide-react";
+import { CopyPlusIcon, DownloadIcon, LockIcon, RefreshCwIcon, Undo2Icon } from "lucide-react";
 import { useId } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,13 @@ import { useDrawnAsset, useManifest, useUpdateRelease } from "@/hooks/use-assets
 import { useClient, useEntity } from "@/hooks/use-sync";
 import { offerUndo } from "@/hooks/use-undo";
 import { request } from "@/lib/api";
-import { askWhetherFinal, canBeFinal, duplicateAsset, finalize } from "@/lib/asset-deeds";
+import {
+  askWhetherFinal,
+  canBeFinal,
+  duplicateAsset,
+  finalize,
+  markAsDraft,
+} from "@/lib/asset-deeds";
 import {
   type Asset,
   type ConfigNode,
@@ -203,13 +209,24 @@ export function AssetForm({ asset }: { asset: Asset }) {
       </div>
       {data.status === "final" ? (
         <div className="flex flex-col items-start gap-3 text-muted-foreground text-sm">
-          <p>{t("The PDF stays exactly as it is. To change something, duplicate it.")}</p>
-          {data.templateId && (
-            <Button size="sm" variant="outline" onClick={() => void duplicateAsset(client, asset)}>
-              <CopyPlusIcon data-icon="inline-start" />
-              {t("Duplicate")}
+          <p>{t("The PDF stays exactly as it is.")}</p>
+          <div className="flex flex-wrap gap-2">
+            {/* A typo is no reason for a second one. */}
+            <Button size="sm" variant="outline" onClick={() => markAsDraft(client, asset)}>
+              <Undo2Icon data-icon="inline-start" />
+              {t("Back to draft")}
             </Button>
-          )}
+            {data.templateId && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void duplicateAsset(client, asset)}
+              >
+                <CopyPlusIcon data-icon="inline-start" />
+                {t("Duplicate")}
+              </Button>
+            )}
+          </div>
         </div>
       ) : schema ? (
         <ConfigForm

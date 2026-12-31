@@ -1554,8 +1554,7 @@ export const german = {
     "Dateien mit React-Komponenten. Wie man sie macht, steht in der Doku.",
   "Fill in from it again": "Neu daraus ausfüllen",
   "Filled in again": "Neu ausgefüllt",
-  "The PDF stays exactly as it is. To change something, duplicate it.":
-    "Das PDF bleibt genau so, wie es ist. Zum Ändern dupliziere es.",
+  "The PDF stays exactly as it is.": "Das PDF bleibt genau so, wie es ist.",
   "“{title}” is final": "„{title}“ ist final",
   "Are you passing it on?": "Gibst du es weiter?",
   Finalize: "Finalisieren",
