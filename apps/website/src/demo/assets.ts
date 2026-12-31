@@ -59,6 +59,7 @@ export function addAssets(
     } as unknown as CreateData<"asset">);
     names.set(id, name);
   }
+  return [...names.keys()][0] ?? "";
 }
 
 export const manifestOf = (hash: string) =>

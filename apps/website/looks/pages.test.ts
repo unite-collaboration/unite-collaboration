@@ -14,6 +14,9 @@ const pages = {
   transcript: "show=meeting&part=transcript",
   automations: "at=/automations",
   documents: "at=/documents",
+  assets: "at=/assets",
+  templates: "at=/templates",
+  asset: "show=asset",
   document: "show=document",
   companies: "at=/companies",
   contact: "show=contact",
@@ -23,6 +26,7 @@ const pages = {
   invoice: "show=invoice",
   finances: "at=/finances",
   income: "at=/income",
+  expenses: "at=/expenses",
   idea: "show=idea",
 };
 
@@ -51,7 +55,7 @@ for (const [name, address] of Object.entries(pages)) {
 
 test("large text", async ({ page }, { project }) => {
   test.skip(!project.use.hasTouch, "Only a device with a finger says how large text should be");
-  for (const name of ["today", "tasks", "meeting", "invoice"] as const) {
+  for (const name of ["today", "tasks", "meeting", "invoice", "assets", "asset"] as const) {
     await open(page, pages[name]);
     await page.evaluate(() => document.documentElement.style.setProperty("--system-text", "30px"));
     await page.screenshot({ path: `looks/pictures/${project.name}/large-${name}.png` });

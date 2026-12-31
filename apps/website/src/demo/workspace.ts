@@ -83,6 +83,7 @@ export interface Landmarks {
   opportunity: string;
   invoice: string;
   idea: string;
+  asset: string;
   /** Tasks that Mia and Claude work on while somebody looks. */
   miaAt: string;
   claudeAt: string;
@@ -901,7 +902,7 @@ export function makeWorkspace(): {
   );
   const split = add("automation", { title: "Break into steps", recordType: "task" }, { by: mia });
   write(split, text("Make a subtask of each step, in the order in which they have to be done."));
-  addAssets(add, { programme, interview, season, finalOn: day(-2) });
+  const deck = addAssets(add, { programme, interview, season, finalOn: day(-2) });
   /** What Claude did, the way the server would have noted it. */
   const ran = (
     automationId: string,
@@ -953,6 +954,7 @@ export function makeWorkspace(): {
     entities,
     texts,
     landmarks: {
+      asset: deck,
       automation: bills,
       question,
       proposal,
