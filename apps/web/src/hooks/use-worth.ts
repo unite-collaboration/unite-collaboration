@@ -14,19 +14,19 @@ import { useList } from "./use-sync";
 /** In cents. What comes again and again is never added to what comes once. */
 export type Worth = Partial<Record<"once" | (typeof paymentRhythms)[number], number>>;
 
-/** What is on an invoice, an income or an expense, with tax. */
+/** What an invoice, an income or an expense comes to, without VAT. */
 export function useAmountOf(): (entity: LocalEntity) => number {
   const invoices = useList("invoice");
   const items = useList("line_item");
   return (entity) =>
     isInvoice(entity)
-      ? amountsOfInvoice(entity, invoices, items).payable
+      ? amountsOfInvoice(entity, invoices, items).net
       : isMovement(entity)
-        ? entity.data.amount
+        ? entity.data.amount - entity.data.tax
         : 0;
 }
 
-/** What a record is worth: what is expected of an opportunity, and what a proposal offers. */
+/** What a record is worth: what is expected of an opportunity, and what a proposal offers, without VAT. */
 export function useWorth(type: EntityType): (entity: LocalEntity) => Worth {
   const items = useList("line_item");
   return ({ id, data }) => {
@@ -35,10 +35,10 @@ export function useWorth(type: EntityType): (entity: LocalEntity) => Worth {
     }
     if (type !== "proposal") return {};
     const offered = items.filter((item) => item.data.proposalId === id).map((item) => item.data);
-    const { gross, recurring } = totalOf(offered, (data as EntityDataByType["proposal"]).discount);
+    const { net, recurring } = totalOf(offered, (data as EntityDataByType["proposal"]).discount);
     return {
-      once: gross,
-      ...Object.fromEntries(recurring.map((each) => [each.rhythm, each.gross])),
+      once: net,
+      ...Object.fromEntries(recurring.map((each) => [each.rhythm, each.net])),
     };
   };
 }

@@ -11,9 +11,11 @@ export function useMoney() {
   return (cents: number, digits?: number) => formatMoney(client, cents, digits);
 }
 
-/** What something comes to. Of a forecast, nobody knows it exactly. */
+const netOf = ({ amount, tax }: Movement["data"]) => amount - tax;
+
+/** What something comes to, without VAT. Of a forecast, nobody knows it exactly. */
 export function useAmountOf() {
   const money = useMoney();
   return (data: Movement["data"]) =>
-    isForecast(data) ? t("about {amount}", { amount: money(data.amount) }) : money(data.amount);
+    isForecast(data) ? t("about {amount}", { amount: money(netOf(data)) }) : money(netOf(data));
 }

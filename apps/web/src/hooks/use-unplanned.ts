@@ -6,7 +6,7 @@ import type { Worth } from "./use-worth";
 
 export interface Unplanned {
   entity: LocalEntity;
-  /** With VAT. */
+  /** Without VAT. */
   worth: Worth;
 }
 
@@ -22,7 +22,7 @@ export function useUnplanned(): Unplanned[] {
     const accepted = proposals.filter(({ data }) => data.status === "accepted");
     const ofProposals = accepted.flatMap((entity): Unplanned[] => {
       const items = line_item.filter(({ data }) => data.proposalId === entity.id);
-      const { gross, recurring } = totalOf(
+      const { net, gross, recurring } = totalOf(
         items.map(({ data }) => data),
         entity.data.discount,
       );
@@ -30,8 +30,9 @@ export function useUnplanned(): Unplanned[] {
       const isPlanned = income.some(({ data }) => data.proposalId === entity.id && data.rhythm);
       const again = isPlanned ? [] : recurring;
       const worth: Worth = {
-        once: Math.max(0, unplanned),
-        ...Object.fromEntries(again.map(({ rhythm, gross }) => [rhythm, gross])),
+        // The same part of it is tax as of all of it.
+        once: gross ? Math.round((Math.max(0, unplanned) * net) / gross) : 0,
+        ...Object.fromEntries(again.map(({ rhythm, net }) => [rhythm, net])),
       };
       return Object.values(worth).some(Boolean) ? [{ entity: entity as LocalEntity, worth }] : [];
     });

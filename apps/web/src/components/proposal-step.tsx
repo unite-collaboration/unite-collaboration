@@ -125,8 +125,8 @@ function Accepted({ proposal }: ProposalProps) {
   const isWon = !opportunity || !isOpen(opportunity);
   const isDone = isWon && project && unplanned <= 0 && !open.length;
   const expected = opportunity?.data.amount;
-  /** With or without tax, both are right. What comes again and again is not in it. */
-  const isOutdated = opportunity && gross > 0 && expected !== gross && expected !== net;
+  /** Without VAT. What comes again and again is not in it. */
+  const isOutdated = opportunity && net > 0 && expected !== net;
   const round = (cents: number) => money(cents, cents % 100 ? 2 : 0);
 
   return (
@@ -148,9 +148,9 @@ function Accepted({ proposal }: ProposalProps) {
             <Button
               size="sm"
               variant="outline"
-              onClick={() => void client.update("opportunity", opportunity.id, { amount: gross })}
+              onClick={() => void client.update("opportunity", opportunity.id, { amount: net })}
             >
-              {t("Set the opportunity to {amount}", { amount: round(gross) })}
+              {t("Set the opportunity to {amount}", { amount: round(net) })}
             </Button>
           )}
           {open.map(({ rhythm, gross, tax }) => (

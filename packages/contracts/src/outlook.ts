@@ -69,7 +69,7 @@ export const usualChance = { lead: 10, qualified: 25, proposal: 50, negotiation:
 const CHANCE_OF_PROPOSAL = 50;
 
 /** What only passes through is neither income nor an expense. */
-const passesThrough = (category: string | null) => category === "vat";
+export const passesThrough = (category: string | null) => category === "vat";
 
 export const chanceOf = ({
   stage,
@@ -160,9 +160,9 @@ function entriesOfInvoices(all: OutlookData, today: string): OutlookEntry[] {
   return invoice.flatMap(({ id, data }): OutlookEntry[] => {
     // What was paid for an invoice that is cancelled belongs to the next one, or has to go back.
     if (data.kind === "cancellation" || data.status === "cancelled") return [];
-    const { net, payable, gross } = amountsOfInvoice({ id, data }, invoice, line_item);
-    // Of what is still to be paid, the same part is tax as of all of it.
-    const withoutTax = (amount: number) => (payable ? Math.round((amount * net) / payable) : 0);
+    const amounts = amountsOfInvoice({ id, data }, invoice, line_item);
+    const { payable, gross } = amounts;
+    const withoutTax = (amount: number) => withoutTaxOf(amounts, amount);
     const common = {
       id,
       type: "invoice" as const,
@@ -205,6 +205,12 @@ export function amountsOfInvoice(
   );
   return { net: net - netOf(advances), gross, payable };
 }
+
+/** Of what was paid of an invoice, or is still to be paid, the same part is tax as of all of it. */
+export const withoutTaxOf = (
+  { net, payable }: { net: number; payable: number },
+  amount: number,
+): number => (payable ? Math.round((amount * net) / payable) : 0);
 
 const netOf = (advances: readonly Pick<Advance, "net">[]) =>
   advances.reduce((sum, { net }) => sum + net, 0);

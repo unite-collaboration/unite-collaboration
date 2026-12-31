@@ -4,6 +4,7 @@ import { CheckIcon, ReceiptTextIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
+  isPassedOn,
   type MoneyGroup,
   type MoneyRow,
   type MoneyView,
@@ -37,11 +38,14 @@ import { TableFrame } from "./table-frame";
 /** Invoices and other money in one list, by when it is due or came. Each part says what it adds up to. */
 export function MoneyList({ groups, view }: { groups: readonly MoneyGroup[]; view: MoneyView }) {
   return (
-    <TableFrame className="@container text-sm">
-      {groups.map((group) => (
-        <Group key={group.id} group={group} view={view} />
-      ))}
-    </TableFrame>
+    <div className="flex flex-col gap-2">
+      <TableFrame className="@container text-sm">
+        {groups.map((group) => (
+          <Group key={group.id} group={group} view={view} />
+        ))}
+      </TableFrame>
+      <p className="px-1 text-muted-foreground text-xs">{t("Without VAT")}</p>
+    </div>
   );
 }
 
@@ -122,7 +126,13 @@ function Row({ row: { entity, amount, day }, view }: { row: MoneyRow; view: Mone
         </span>
         <Standing entity={entity} day={day} view={view} today={today} />
       </span>
-      <span className="shrink-0 @max-3xs:grow self-start text-right font-medium tabular-nums @2xl:w-28 @2xl:self-center">
+      <span
+        className={cn(
+          "shrink-0 @max-3xs:grow self-start text-right font-medium tabular-nums @2xl:w-28 @2xl:self-center",
+          isPassedOn(entity) && "font-normal text-muted-foreground",
+        )}
+        title={isPassedOn(entity) ? t("Not in the sum") : undefined}
+      >
         {isGuess ? t("about {amount}", { amount: money(amount) }) : money(amount)}
       </span>
       {view === "forecast" && isMovement(entity) ? (
