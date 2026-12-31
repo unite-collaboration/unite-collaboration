@@ -18,7 +18,6 @@ export const useAssetsOf = (id: string): Asset[] =>
 /** Beside a record: everything made from it, as many as people like, and a way to make one more. */
 export function RecordAssets({ entity, assets }: { entity: LocalEntity; assets: Asset[] }) {
   const [isOpen, setIsOpen] = useState(false);
-  const layoutId = "layoutId" in entity.data ? entity.data.layoutId : null;
   const add = (
     <Button variant="outline" onClick={() => setIsOpen(true)}>
       <PlusIcon data-icon="inline-start" />
@@ -32,7 +31,7 @@ export function RecordAssets({ entity, assets }: { entity: LocalEntity; assets: 
           <ul className="grid w-full grid-cols-2 gap-x-4 gap-y-5">
             {assets.map((asset) => (
               <li key={asset.id} className="min-w-0">
-                <AssetCard asset={asset} isAtRecord isMain={asset.id === layoutId} />
+                <AssetCard asset={asset} isAtRecord />
               </li>
             ))}
           </ul>

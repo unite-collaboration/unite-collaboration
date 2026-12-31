@@ -79,25 +79,21 @@ export const AssetCard = memo(function AssetCard({
   asset,
   search,
   isAtRecord,
-  isMain,
 }: {
   asset: Asset;
   search?: string;
   isAtRecord?: boolean;
-  /** Whether it is the PDF of the invoice or the proposal. */
-  isMain?: boolean;
 }) {
   const about = useEntity(asset.data.aboutId);
+  // The PDF of an invoice or a proposal is as far as that is.
+  const isMain = !!about && "layoutId" in about.data && about.data.layoutId === asset.id;
   // The server has to know it before it can draw it.
   const src = asset.pending ? undefined : previewOfAsset(asset, about);
   return (
     <Card entity={asset} src={src} {...(search && { search })}>
       <span className="flex flex-wrap items-center gap-x-1.5 text-muted-foreground text-xs">
-        {isMain ? (
-          <span className="font-medium text-foreground">PDF</span>
-        ) : (
-          <StateName entity={asset} />
-        )}
+        {isMain && <span className="font-medium text-foreground">PDF</span>}
+        <StateName entity={isMain ? about : asset} />
         {asset.data.finalOn ? shortDay(asset.data.finalOn) : <Ago at={asset.updatedAt} />}
       </span>
       {about && !isAtRecord && (
