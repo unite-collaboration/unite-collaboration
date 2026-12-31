@@ -1,6 +1,7 @@
 import type { PushStatus } from "@unite/contracts";
 import { request } from "./api";
 import { isInApp, notifications } from "./app";
+import { hasFinger } from "./finger";
 import { t } from "./i18n";
 import { navigate } from "./route";
 
@@ -56,6 +57,16 @@ async function turnAppOn(): Promise<PushState> {
   }
   localStorage.setItem(OPEN_KEY, "true");
   return "open";
+}
+
+/**
+ * On an iPhone or iPad, the app asks by itself, once somebody is signed in and knows what for. The system shows its question only
+ * once, so whoever has answered is never asked again: from then on, there is the switch in the settings.
+ */
+export async function askForPush() {
+  if (!isInApp() || !hasFinger) return;
+  const { permission } = await notifications({ do: "state" });
+  if (permission === "undecided") await turnAppOn();
 }
 
 /** Brave turns off the service of Google that delivers messages, until somebody allows it. */

@@ -7,6 +7,7 @@ import { Section } from "@/components/section";
 import { Toolbar, Views } from "@/components/toolbar";
 import { Button } from "@/components/ui/button";
 import { useInbox } from "@/hooks/use-inbox";
+import { useEntity } from "@/hooks/use-sync";
 import { dayOf, useToday } from "@/hooks/use-today";
 import { t } from "@/lib/i18n";
 import { navigate, useAddress } from "@/lib/route";
@@ -67,14 +68,18 @@ export function InboxPage() {
   );
 }
 
-/** Where a notification or an email leads: to what it is about. Until that has arrived, the inbox is here. */
+/**
+ * Where a notification or an email leads: to what it is about. For a message, `id` is how this person takes part in the
+ * conversation. Until that has arrived, the inbox is here.
+ */
 export function OpenNews({ id }: { id: string }) {
   const { items, finished, read } = useInbox();
   const item = [...items, ...finished].find((each) => each.id === id);
-  const href = item?.href;
+  const own = useEntity(id, "participant");
+  const href = own ? `/messages/${own.data.conversationId}` : item?.href;
   useEffect(() => {
-    if (!item || !href) return;
-    read(item);
+    if (!href) return;
+    if (item) read(item);
     navigate(href, { replace: true });
   }, [href]);
   return <InboxPage />;

@@ -7,14 +7,14 @@ import { readData } from "../sync/entity-tables.js";
 import { nextSeq } from "../sync/feed.js";
 import { insertEntity } from "../sync/insert.js";
 import { viewersOf } from "../sync/visibility.js";
-import { noteAlert } from "./note-alert.js";
+import { noteAlert, noteMessage } from "./note-alert.js";
 
 type News = Omit<EntityDataByType["notification"], "recipientId" | "byId" | "readAt" | "done">;
 
 /**
  * Tells people about a change that concerns them, in the same transaction as the change. Nobody hears
  * about what they did themselves, but they do hear about what their agent did. Of a conversation, only
- * mentions are news for the inbox: what else is unread follows from `readAt`.
+ * mentions are news for the inbox. Every other message goes to the devices and nowhere else: what is unread follows from `readAt`.
  */
 export async function notify(
   tx: Transaction,
@@ -33,7 +33,9 @@ export async function notify(
     const mentioned = data.mentions.map((mention) => mention.actorId);
     const added = mentioned.filter((person) => !old.some((each) => each.actorId === person));
     await tell(added, { reason: "mentioned", aboutId, commentId: id });
-    if (before || type !== "comment") return;
+    if (before) return;
+    if (type === "message") return noteMessage(tx, actorId, aboutId, mentioned);
+    if (type !== "comment") return;
     const others = (await involvedIn(tx, aboutId)).filter((person) => !mentioned.includes(person));
     await tell(others, { reason: "commented", aboutId, commentId: id });
     return;

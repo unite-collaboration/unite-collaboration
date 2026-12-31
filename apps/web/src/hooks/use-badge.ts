@@ -1,9 +1,10 @@
 import { useEffect } from "react";
 import { showBadge } from "@/lib/push";
-import { useInbox } from "./use-inbox";
+import { useNews } from "./use-news";
 
-/** How much is open in the inbox, on the icon of the app. */
+/** How much is open in the inbox and unread in messages, on the icon of the app. */
 export function useBadge() {
-  const { length } = useInbox().items;
-  useEffect(() => showBadge(length), [length]);
+  const { inbox = 0, messages = 0 } = useNews();
+  const count = inbox + messages;
+  useEffect(() => showBadge(count), [count]);
 }

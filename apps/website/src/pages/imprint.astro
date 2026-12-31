@@ -1,0 +1,42 @@
+---
+import Hero from "../components/Hero.astro";
+import Row from "../components/Row.astro";
+import { company } from "../content/company";
+import Layout from "../layouts/Layout.astro";
+
+const facts = [
+  { name: "Company", lines: [company.name] },
+  { name: "Address", lines: company.address },
+  { name: "Email", lines: [company.email], href: `mailto:${company.email}` },
+  { name: "Company register number (Firmenbuchnummer)", lines: [company.register] },
+  { name: "VAT number (UID-Nr.)", lines: [company.vat] },
+];
+---
+
+<Layout
+  title="Imprint – unite"
+  description={`Who is responsible for this website: ${company.name}, ${company.address.join(", ")}.`}
+  trail={[{ title: "unite", path: "/" }]}
+>
+  <Row tone="violet">
+    <Hero label="Imprint · Impressum" title="Who is behind this website" description="Responsible for its content." />
+    <dl class="grid gap-px border-t bg-border">
+      {
+        facts.map(({ name, lines, href }) => (
+          <div class="grid gap-1 bg-background p-5 sm:grid-cols-2 sm:gap-8 sm:p-8">
+            <dt class="text-muted-foreground">{name}</dt>
+            <dd>
+              {href ? (
+                <a href={href} class="underline underline-offset-4">
+                  {lines[0]}
+                </a>
+              ) : (
+                lines.map((line) => <span class="block">{line}</span>)
+              )}
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+  </Row>
+</Layout>

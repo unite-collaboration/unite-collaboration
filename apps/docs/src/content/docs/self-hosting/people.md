@@ -40,8 +40,8 @@ For that, unite has to know where requests come from. It believes one proxy in f
 
 ## Notifications
 
-What is new in the inbox appears on the devices of a person, if they turn that on in their settings. What
-they do not open within an hour, they get as an email, one for everything. There is nothing to set up. On
+What is new in the inbox and in messages appears on the devices of a person, if they turn that on in their settings. What
+is in the inbox and they do not open within an hour, they get as an email, one for everything. There is nothing to set up. On
 iPhones and iPads, unite has to be on the home screen first.
 
 The messages go through the push service of the browser, such as Google, Mozilla or Apple. They are
@@ -49,7 +49,7 @@ encrypted, so the service cannot read them. Emails contain the title of a record
 
 **The app for iPhone, iPad and Mac** shows what is new as long as it is running. To reach it when it is closed, the server needs
 [a key from Apple](/docs/reference/configuration/#notifications-in-the-app), which belongs to whoever has signed the app. Apple can
-read these messages, so they only say who did what, such as "Anna assigned you", and never what it is about.
+read these messages, so they only say who did what, such as "Anna assigned you" or "Anna wrote to you", and never what it is about.
 
 ## Name, picture and language
 

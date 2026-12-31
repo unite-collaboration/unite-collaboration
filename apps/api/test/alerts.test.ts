@@ -9,7 +9,7 @@ import {
 import { createServer, type Server } from "node:http";
 import { createServer as createHttp2Server } from "node:http2";
 import type { AddressInfo } from "node:net";
-import { isNewsUnread, type PushMessage } from "@unite/contracts";
+import { isNewsUnread, isUnread, type PushMessage } from "@unite/contracts";
 import { decrypt } from "http_ece";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { AccountsService } from "../src/accounts/accounts.service.js";
@@ -151,6 +151,7 @@ beforeEach(async () => {
   status = 201;
   await query("delete from push_device");
   await query("update alert set push_at = null, email_at = null");
+  await query("update message_alert set push_at = null");
   received = [];
   atApple = [];
   appleAnswer = { status: 200, reason: "" };
@@ -487,6 +488,129 @@ it("says nothing about a conversation to somebody who has left it", async () => 
   expect(mailbox.mails).toEqual([]);
 });
 
+/** Between Anna and Ben, or in a group with a name. */
+async function talkTo(name = "") {
+  const conversationId = await a.client.create("conversation", { name });
+  await a.client.create("participant", { conversationId, actorId: ben.actor.id });
+  const own = () =>
+    b.client
+      .list("participant")
+      .find(({ data }) => data.conversationId === conversationId && data.actorId === ben.actor.id);
+  await eventually(() => expect(own()).toBeDefined());
+  const say = (body: string, mentions: { actorId: string; name: string }[] = []) =>
+    a.client.create("message", { conversationId, body, mentions });
+  return { conversationId, own, say };
+}
+
+it("tells of every message, once for several in a row, and never by email or in the inbox", async () => {
+  const [phone, sender] = [await subscribe(ben), await subscribe(anna)];
+  const { own, say } = await talkTo();
+  await say("Are you there?");
+  await say("Look at [the plan](unite:task/00000000-0000-4000-8000-000000000001)");
+  await eventually(() => expect(phone.messages).toHaveLength(1));
+  expect(phone.messages[0]).toMatchObject({
+    id: own()?.id,
+    title: "Anna wrote to you",
+    text: "Look at the plan",
+  });
+  const news = b.client.list("notification").map(({ data }) => data.aboutId);
+  expect(news).not.toContain(own()?.data.conversationId);
+  const { badge = 0 } = phone.messages[0] ?? {};
+  await say("Hello?");
+  await eventually(() => expect(phone.messages).toHaveLength(2));
+  expect(phone.messages[1]).toMatchObject({ id: own()?.id, text: "Hello?", badge: badge + 1 });
+  await letTimePass();
+  await quiet();
+  expect(mailbox.mails).toEqual([]);
+  expect(sender.messages).toEqual([]);
+});
+
+it("does not tell of a message that was read, deleted or left meanwhile", async () => {
+  const phone = await subscribe(ben);
+  const wasSent = async (participantId = "") => {
+    const { rows } = await query(
+      "select from message_alert where participant_id = $1 and push_at is null",
+      [participantId],
+    );
+    expect(rows).toHaveLength(1);
+  };
+  const read = await talkTo();
+  const seen = await read.say("Seen at once");
+  await eventually(() => expect(b.client.get(seen)).toBeDefined());
+  await b.client.update("participant", read.own()?.id ?? "", {
+    readAt: b.client.get(seen)?.createdAt ?? null,
+  });
+  await eventually(() => wasSent(read.own()?.id));
+
+  const deleted = await talkTo();
+  await a.client.delete("message", await deleted.say("A mistake"));
+  await eventually(() => wasSent(deleted.own()?.id));
+
+  const left = await talkTo();
+  const participantId = left.own()?.id ?? "";
+  await left.say("Come back");
+  await eventually(() => expect(a.client.pendingCount).toBe(0));
+  await b.client.delete("participant", participantId);
+  await eventually(() => wasSent(participantId));
+  expect(phone.messages).toEqual([]);
+});
+
+it("tells whoever is named in a message once, and Apple not what the group is called", async () => {
+  const phone = await subscribe(ben);
+  const { own, say } = await talkTo("Surprise");
+  await say("@Ben look", [{ actorId: ben.actor.id, name: "Ben" }]);
+  await eventually(() => expect(phone.messages).toHaveLength(1));
+  expect(phone.messages[0]?.title).toBe("Anna mentioned you");
+  await say("The cake is here");
+  await eventually(() => expect(phone.messages).toHaveLength(2));
+  expect(phone.messages[1]).toMatchObject({
+    title: "Anna wrote to a group",
+    text: "Surprise: The cake is here",
+  });
+  await call(ben, "PUT", "push", phoneOf(randomUUID()));
+  await say("Hurry");
+  await eventually(() => expect(atApple).toHaveLength(1));
+  expect(atApple[0]?.body).toMatchObject({ id: own()?.id });
+  expect(JSON.stringify(atApple[0])).not.toMatch(/Surprise|Hurry/);
+});
+
+it("tries again to tell of a message, and stops when it is read", async () => {
+  const phone = await subscribe(ben);
+  const { own, say } = await talkTo();
+  status = 503;
+  await say("Once more");
+  await eventually(() => expect(received).toHaveLength(1));
+  await quiet();
+  status = 201;
+  await query("update message_alert set push_at = now() where push_at is not null");
+  wake();
+  await eventually(() => expect(phone.messages).toHaveLength(2));
+  await quiet();
+  const { rows } = await query("select from message_alert where push_at is not null");
+  expect(rows).toHaveLength(0);
+  expect((await call(ben, "POST", `inbox/${own()?.id}/done`)).status).toBe(204);
+});
+
+it("lets people answer a message from the notification, and nobody else", async () => {
+  const { conversationId, own, say } = await talkTo();
+  const said = await say("Coffee?");
+  await eventually(() => expect(b.client.get(said)).toBeDefined());
+  const id = own()?.id;
+  expect((await call(anna, "POST", `inbox/${id}/reply`, { text: "Not mine" })).status).toBe(404);
+  expect((await call(ben, "POST", `inbox/${id}/reply`, { text: "Yes!" })).status).toBe(204);
+  await eventually(() => {
+    const all = a.client
+      .list("message")
+      .filter(({ data }) => data.conversationId === conversationId);
+    expect(all.map(({ createdBy, data }) => [createdBy, data.body])).toContainEqual([
+      ben.actor.id,
+      "Yes!",
+    ]);
+  });
+  const asked = b.client.get(said)?.createdAt ?? "";
+  await eventually(() => expect((own()?.data.readAt ?? "") >= asked).toBe(true));
+});
+
 it("keeps what still has to be sent over a restart, and never sends what is old", async () => {
   await assign("Before the restart");
   await eventually(() => expect(a.client.pendingCount).toBe(0));
@@ -525,7 +649,19 @@ it("lets people deal with something from the notification, and nobody else", asy
   const [{ id, badge } = { id: "", badge: 0 }] = phone.messages;
   const entry = () => b.client.list("notification").find((each) => each.id === id);
   await eventually(() => expect(entry()).toBeDefined());
-  const open = () => b.client.list("notification").filter(({ data }) => !data.done).length;
+  // The same as `useBadge` in the app.
+  const unread = () =>
+    b.client
+      .list("participant")
+      .filter(({ data }) => data.actorId === ben.actor.id)
+      .flatMap((own) =>
+        b.client
+          .list("message")
+          .filter(({ data }) => data.conversationId === own.data.conversationId)
+          .filter((message) => isUnread(message, own.data)),
+      ).length;
+  const open = () =>
+    b.client.list("notification").filter(({ data }) => !data.done).length + unread();
   expect(badge).toBe(open());
 
   expect((await call(anna, "POST", `inbox/${id}/done`)).status).toBe(404);

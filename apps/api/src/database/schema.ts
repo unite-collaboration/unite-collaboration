@@ -1346,6 +1346,25 @@ export const alert = pgTable(
   ],
 );
 
+/** Unread messages of a conversation that still have to be pushed to one person who takes part. Never an entry in an inbox. */
+export const messageAlert = pgTable(
+  "message_alert",
+  {
+    participantId: uuid("participant_id")
+      .primaryKey()
+      .references(() => entity.id, cascade),
+    /** Null when there is nothing more to push. */
+    pushAt: moment("push_at"),
+    attempts: integer().notNull().default(0),
+    /** Devices that have it already, if it has to be tried again for others. */
+    reached: uuid().array().notNull().default(sql`'{}'::uuid[]`),
+  },
+  (table) => [
+    check("message_alert_attempts", sql`${table.attempts} >= 0`),
+    index("message_alert_push").on(table.pushAt),
+  ],
+);
+
 /**
  * The text of an entity: the Yjs updates that make it up. They are merged into one row now and then.
  * A merged row takes the newest `seq`, so that every client gets it and nobody misses anything.

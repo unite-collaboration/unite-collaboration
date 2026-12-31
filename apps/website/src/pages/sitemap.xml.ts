@@ -9,6 +9,7 @@ export const pages = [
   "/features/",
   ...features.map(({ slug }) => `/features/${slug}/`),
   "/compare/",
+  "/imprint/",
   ...tools.map(({ slug }) => `/compare/${slug}/`),
 ];
 

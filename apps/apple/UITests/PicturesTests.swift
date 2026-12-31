@@ -48,6 +48,10 @@ final class PicturesTests: XCTestCase {
     wait(15)
 
     #if os(iOS)
+      // Or the question about notifications would be on every picture.
+      let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons
+        .matching(NSPredicate(format: "label IN %@", ["Allow", "Erlauben"])).firstMatch
+      if allow.waitForExistence(timeout: 30) { allow.tap() }
       for shot in shots {
         let link = server.replacing("http:", with: "unite:") + "/demo/?" + shot.page
         XCUIDevice.shared.system.open(URL(string: link)!)

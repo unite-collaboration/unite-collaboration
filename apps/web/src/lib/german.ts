@@ -475,6 +475,8 @@ export const german = {
   "People and records to mention": "Personen und Einträge zum Erwähnen",
   "Reply to": "Antwort auf",
   "Sent a file": "Hat eine Datei gesendet",
+  "{name} wrote to you": "{name} hat dir geschrieben",
+  "{name} wrote to a group": "{name} hat in eine Gruppe geschrieben",
   "Taking part": "Beteiligt",
   "What it is about (optional)": "Worum es geht (optional)",
   "Whoever you add can read everything that was said before.":

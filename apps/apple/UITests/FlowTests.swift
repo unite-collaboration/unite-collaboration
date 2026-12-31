@@ -34,7 +34,7 @@ final class FlowTests: XCTestCase {
     picture("wrong address")
 
     enter(server!)
-    signIn(as: "Mira Example")
+    signIn(as: "Mira Example", isFirst: true)
     picture("first account")
 
     openAccounts(of: "Mira")
@@ -146,10 +146,7 @@ final class FlowTests: XCTestCase {
     XCTAssert(toggle.waitForExistence(timeout: 60))
     picture("settings")
     #if os(iOS)
-      press(toggle)
-      let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons
-        .matching(labels(["Allow", "Erlauben"])).firstMatch
-      if allow.waitForExistence(timeout: 60) { allow.tap() }
+      // Turned on by the answer after signing in.
       let explained = NSPredicate(format: "label CONTAINS 'As long as the app is running'")
       XCTAssert(app.webViews.staticTexts.matching(explained).firstMatch.waitForExistence(timeout: 60))
       picture("notifications on")
@@ -406,7 +403,7 @@ final class FlowTests: XCTestCase {
     XCTAssert(problem.exists || !button.exists, "Nothing happened after entering \(text)")
   }
 
-  private func signIn(as name: String) {
+  private func signIn(as name: String, isFirst: Bool = false) {
     let button = app.webViews.links["Sign in with Google"]
     XCTAssert(button.waitForExistence(timeout: 60))
     picture("sign in")
@@ -428,6 +425,16 @@ final class FlowTests: XCTestCase {
     #if os(iOS)
       // Right after it has opened, the page may miss that.
       for _ in 1...2 where !link.waitForNonExistence(timeout: 20) { press(link) }
+    #endif
+    #if os(iOS)
+      // The system asks only once for the whole app, in front of everything else.
+      if isFirst {
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons
+          .matching(labels(["Allow", "Erlauben"])).firstMatch
+        XCTAssert(allow.waitForExistence(timeout: 90), "Nobody asks about notifications")
+        picture("asked about notifications")
+        allow.tap()
+      }
     #endif
     let first = String(name.prefix { $0 != " " })
     waitForPage(of: first)

@@ -190,8 +190,8 @@ export const features: Feature[] = [
         sight: { piece: "comments", label: "Comments on a task", height: "h-[30rem]" },
       },
       {
-        title: "Your name gets your attention",
-        text: "Whoever mentions you is in your inbox and, if you want, on your phone. All other messages wait quietly, with a number next to them.",
+        title: "You hear of it, wherever you are",
+        text: "A new message appears on your phone and your Mac, and you answer it right there. If you are reading along already, nothing rings. What mentions you is also in your inbox, until you have dealt with it.",
         sight: { shot: "mac-inbox", alt: "The inbox with a comment and an assignment" },
       },
     ],

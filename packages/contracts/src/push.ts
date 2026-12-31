@@ -38,11 +38,11 @@ export interface PushStatus {
 
 /** What a device gets. For browsers it is encrypted, so that the push service cannot read it. Apple gets only the title. */
 export interface PushMessage {
-  /** The entry in the inbox. A newer message about it replaces the older one. */
+  /** The entry in the inbox, or for messages how somebody takes part in the conversation. A newer one about it replaces the older one. */
   id: string;
   title: string;
   text: string;
-  /** How many entries of the inbox are open, for the icon of the app. */
+  /** How many entries of the inbox are open and messages unread, for the icon of the app. */
   badge: number;
   language: Language;
 }

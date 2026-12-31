@@ -15,7 +15,7 @@ import { useChecking } from "@/hooks/use-checking";
 import { useKeepLanguage } from "@/hooks/use-keep-language";
 import { useLoading } from "@/hooks/use-loading";
 import { useWhereabouts } from "@/hooks/use-presence";
-import { useKeepPush, useNotifyWhileOpen } from "@/hooks/use-push";
+import { useAskForPush, useKeepPush, useNotifyWhileOpen } from "@/hooks/use-push";
 import { useTakeRecordings } from "@/hooks/use-recording";
 import { useShareVoices } from "@/hooks/use-shared-voices";
 import { useSync } from "@/hooks/use-sync";
@@ -60,6 +60,7 @@ function Frame() {
     (words = "") => flushSync(() => setSearch({ open: true, words })),
     [],
   );
+  useAskForPush();
   useNotifyWhileOpen();
   useBadge();
   useUndoKeys();

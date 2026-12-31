@@ -67,7 +67,8 @@ marked open there is not decided.
 - Claude comes in through OAuth, only if somebody who is signed in agrees (`agents/grants.service.ts`), and what it gets
   opens only routes with `@ForAgents()`. Which programs may ask is decided only in `agents/clients.ts`. Every change
   needs a test in `grants`.
-- What goes into an inbox is sent by `notifications/alerts.service.ts`. Emails contain titles, never what somebody
+- What goes into an inbox is sent by `notifications/alerts.service.ts`, and so is every message, only to devices (`message_alert`): never by email, and not to whoever reads it within `READING_MS`.
+  Its notification has the id of the `participant`, which `api/inbox` and `/inbox/<id>` understand as well. Emails contain titles, never what somebody
   wrote. A new kind of device is a `Channel` in `apps/api/src/push`. Apple can read what it
   delivers, so it gets only who did what.
 - Invoices are kept correct only in `apps/api/src/sync/invoices.ts`: numbers without gaps, given by the server when an invoice is issued, and nothing that changes after
