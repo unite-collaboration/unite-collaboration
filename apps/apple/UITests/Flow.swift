@@ -157,6 +157,9 @@ class Flow: XCTestCase {
       let end = Date.now.addingTimeInterval(20)
       while Date.now < end, button.exists, !problem.exists { RunLoop.current.run(until: .now + 0.5) }
     }
+    // While the app asks the server, the button is gone for a moment, and back a little before the answer.
+    let end = Date.now.addingTimeInterval(20)
+    while Date.now < end, button.exists, !problem.exists { RunLoop.current.run(until: .now + 0.2) }
     XCTAssert(problem.exists || !button.exists, "Nothing happened after entering \(text)")
   }
 
