@@ -2,7 +2,6 @@
 import { ArrowRightIcon, GlobeIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import About from "../components/About.astro";
-import AppWindow from "../components/AppWindow.astro";
 import Beams from "../components/Beams.astro";
 import Cell from "../components/Cell.astro";
 import Devices from "../components/Devices.astro";
@@ -16,6 +15,7 @@ import Dictation from "../components/native/Dictation.astro";
 import LockScreen from "../components/native/LockScreen.astro";
 import MenuBar from "../components/native/MenuBar.astro";
 import Widget from "../components/native/Widget.astro";
+import Providers from "../components/Providers.astro";
 import Row from "../components/Row.astro";
 import Shot from "../components/Shot.astro";
 import Story from "../components/story/Story.astro";
@@ -38,7 +38,7 @@ docker compose -f deploy/compose.yaml up -d --build --wait`;
   <div class="relative">
     <Beams />
     <div class="relative mx-auto max-w-7xl border-x">
-      <div class="flex flex-col items-center gap-6 px-5 pt-20 pb-14 text-center sm:pt-28 sm:pb-16">
+      <div class="flex flex-col items-center gap-6 px-5 pt-20 pb-20 text-center sm:pt-32 sm:pb-28">
         <h1
           class="max-w-4xl text-balance font-display font-semibold text-4xl leading-tight tracking-tight sm:text-7xl sm:leading-[1.1]"
         >
@@ -57,25 +57,13 @@ docker compose -f deploy/compose.yaml up -d --build --wait`;
             Host it yourself
           </a>
         </div>
-        <p class="max-w-xl text-balance text-muted-foreground text-sm">
-          Close to its first alpha: <a href={waitingList} class="underline underline-offset-4">not hosted for you</a> and not in the App
-          Store yet.
-        </p>
       </div>
-      <div class="relative px-2 pb-6 sm:px-8">
-        <div aria-hidden="true" class="glow absolute inset-x-10 top-0 h-40 sm:inset-x-20"></div>
-        <AppWindow />
-      </div>
-      <p class="px-5 pt-2 pb-12 text-center text-muted-foreground text-sm">
-        <span class="max-md:hidden">This is the real app, with invented data. Go ahead and click.</span>
-        <span class="md:hidden">Tap it to open the demo.</span>
-      </p>
     </div>
   </div>
 
   <Row id="story" tone="violet">
-    <div class="wash flex flex-col items-center gap-6 px-5 py-24 text-center sm:py-36">
-      <h2 class="max-w-4xl text-balance font-display font-semibold text-4xl tracking-tight sm:text-7xl">
+    <div class="wash flex flex-col items-center gap-4 px-5 py-14 text-center sm:py-20">
+      <h2 class="max-w-4xl text-balance font-display font-semibold text-3xl tracking-tight sm:text-5xl">
         One job, <span class="in-colour">done by two</span>
       </h2>
       <p class="max-w-xl text-pretty text-lg text-muted-foreground">
@@ -88,10 +76,10 @@ docker compose -f deploy/compose.yaml up -d --build --wait`;
     <div class="wash flex flex-col items-center gap-8 px-5 py-24 text-center sm:py-36">
       <p class="max-w-4xl text-balance font-display font-semibold text-4xl leading-tight tracking-tight sm:text-7xl sm:leading-[1.1]">
         Less typing for <span class="whitespace-nowrap"><Face who="you" isSeat class="mr-[0.36em] ml-[0.12em] align-[-0.14em] text-[0.86em]" />you</span>, more to do for{" "}
-        <span class="whitespace-nowrap"><Face who="claude" isSeat class="mr-[0.36em] ml-[0.12em] align-[-0.14em] text-[0.86em]" />Claude</span>
+        <span class="whitespace-nowrap"><Face who="claude" isSeat class="mr-[0.36em] ml-[0.12em] align-[-0.14em] text-[0.86em]" /><Providers /></span>
       </p>
       <p class="max-w-xl text-pretty text-lg text-muted-foreground">
-        It works with your rights and on your own account. Everything in unite also works without it.
+        Use the Claude, ChatGPT, Gemini or Mistral account you already have. Or no AI at all: everything else works just the same.
       </p>
       <div class="flex flex-wrap justify-center gap-3">
         <a href={demo("/tasks?who=all")} class={buttonVariants({ size: "lg" })}>

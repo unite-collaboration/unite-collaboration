@@ -168,6 +168,47 @@ export const features: Feature[] = [
     docs: "using/documents/",
   },
   {
+    slug: "assets",
+    name: "Assets",
+    label: "PDFs in your own look",
+    tone: "rose",
+    title: "From a record to a finished PDF",
+    description:
+      "Decks, proposals, posters, agendas and invoices, made from what is in unite already. Always in your look, and always the same.",
+    shot: "mac-assets",
+    shotAlt: "Six finished PDFs: a card, a programme, a poster, a guide, a one-pager and a deck",
+    parts: [
+      {
+        title: "It begins with the record",
+        text: "A deck starts with a slide for each heading of the document, an agenda with the attendees and the day. Change what you like, and the pages follow while you type.",
+        sight: {
+          shot: "mac-made",
+          alt: "A document, with the deck that was made from it beside its text",
+        },
+        isWide: true,
+      },
+      {
+        title: "Or your agent does it",
+        text: "It reads the record, chooses a template, fills it in and looks at every page. No AI draws anything: the layout always comes from the template.",
+        sight: { shot: "mac-asset", alt: "A finished deck, made by Claude" },
+      },
+      {
+        title: "Never smaller, never cut",
+        text: "If a text is too long for its place, unite says so at the field. So nothing ever leaves with half a sentence.",
+        sight: { phone: "iphone-asset", alt: "A deck on an iPhone" },
+      },
+    ],
+    also: [
+      "More than a hundred templates in two design systems",
+      "Templates and design systems of your own, written by you or your agent",
+      "Your logo and your colour on every proposal and invoice",
+      "Any number for each record, and variants with one click",
+      "Finalize one, and it stays exactly as your customer has it",
+      "The code of a template runs shut off from everything else",
+    ],
+    docs: "using/assets/",
+  },
+  {
     slug: "chat",
     name: "Team chat",
     label: "Talk where the work is",

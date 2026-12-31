@@ -157,7 +157,7 @@ marked open there is not decided.
   Pictures of the app are taken in the real app at GitHub (`pictures.yml`, `scripts/shots.json`), never with a drawn frame of a window or drawn tabs, and fetched with
   `scripts/shots.mjs`. Take them again when the app looks different. The logo that fills up on the start page is the one of the app (`filled` in `liquid.ts`). The faces are CC0, see `src/demo/people`.
 - The start page tells one job of the demo in pictures, and Robin and Claude fly from one to the next (`components/story`). Who does what where, in points of a picture, is
-  only in `src/content/story.ts`: look at all of it again when the pictures are new. Without a script or with less motion, everything is there and stands still.
+  only in `src/content/story.ts`: look at all of it again when the pictures are new. They give each other a high five where a scene has `meets`: rarely, or it is nothing special. Without a script or with less motion, everything is there and stands still.
   Nothing in `flight.ts` follows what is scrolling at the same time, or it trembles: in a text above or below, the face of that text flies itself. What unite can do is on the
   pages of the features, not on the start page, which has few words and speaks of Robin in the third person.
 - What the website says about features is in `src/content/features.ts`, and about other tools in `src/content/compare.ts`: only what their own

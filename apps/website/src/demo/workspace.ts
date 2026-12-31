@@ -911,7 +911,15 @@ export function makeWorkspace(): {
   );
   const split = add("automation", { title: "Break into steps", recordType: "task" }, { by: mia });
   write(split, text("Make a subtask of each step, in the order in which they have to be done."));
-  const deck = addAssets(add, { programme, interview, season, finalOn: day(-2) });
+  const present = add("automation", { title: "Make a deck", recordType: "document" });
+  write(
+    present,
+    bullet("Read the document, and what it links to."),
+    bullet("Make a story deck of it, one thought on each slide."),
+    bullet("Look at every page, and shorten what does not fit."),
+  );
+  const subjects = { programme, interview, season, ida, finalOn: day(-2) };
+  const deck = addAssets(add, { ...subjects, by: claude });
   /** What Claude did, the way the server would have noted it. */
   const ran = (
     automationId: string,

@@ -64,6 +64,11 @@ final class PicturesTests: XCTestCase {
           XCTAssert(pageButton(app, "End the recording").waitForExistence(timeout: 20), "It does not record")
           wait(12)
         }
+        // Now and then, the question comes later than that.
+        if allow.exists {
+          allow.tap()
+          wait(2)
+        }
         let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         picture.name = shot.name
         picture.lifetime = .keepAlways

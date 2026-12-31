@@ -1,0 +1,75 @@
+---
+/** The names of everybody whose agent can take part, one after the other in the same place. With less motion, only the first. */
+import { agentNames, agentProviders } from "@unite/contracts";
+
+const names = agentProviders.map((provider) => ({ provider, name: agentNames[provider] }));
+/** How long each stays, in seconds. The first one is there from the start. */
+const STAY = 2.4;
+---
+
+<span class="sr-only">{names.map(({ name }) => name).join(", ")}</span><span class="names" aria-hidden="true" style={`--all:${names.length * STAY}s`}>
+  {
+    names.map(({ provider, name }, index) => (
+      <span data-provider={provider} style={`--from:${index * STAY - 0.5}s`}>
+        {name}
+      </span>
+    ))
+  }
+</span>
+
+<style>
+  .names {
+    display: inline-grid;
+    text-align: left;
+    perspective: 6em;
+    > span {
+      grid-area: 1 / 1;
+      background: linear-gradient(100deg, var(--a), var(--b));
+      background-clip: text;
+      color: transparent;
+    }
+    > :not(:first-child) {
+      opacity: 0;
+    }
+  }
+  [data-provider="claude"] {
+    --a: #d97757;
+    --b: #bf5a38;
+  }
+  [data-provider="chatgpt"] {
+    --a: #12906f;
+    --b: #0f8f9a;
+  }
+  [data-provider="gemini"] {
+    --a: #3b74ea;
+    --b: #a05bd6;
+  }
+  [data-provider="mistral"] {
+    --a: #e0482a;
+    --b: #e07a00;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .names > span {
+      animation: turns var(--all) var(--from) infinite both;
+    }
+  }
+  /* Four names, so each has a quarter of the time, and goes while the next one comes. */
+  @keyframes turns {
+    0% {
+      opacity: 0;
+      transform: translateY(0.75em) rotateX(-80deg);
+      animation-timing-function: cubic-bezier(0.2, 1.2, 0.4, 1);
+    }
+    5%,
+    25% {
+      opacity: 1;
+      transform: none;
+      animation-timing-function: ease-in;
+    }
+    29%,
+    100% {
+      opacity: 0;
+      transform: translateY(-0.75em) rotateX(80deg);
+    }
+  }
+</style>

@@ -48,10 +48,15 @@ function prepare() {
     },
     decide: () => boxes().at(-1)?.click(),
     // What came of a meeting is below its result.
-    outcome: () =>
-      [...document.querySelectorAll("h2, h3")]
-        .find((each) => each.textContent.includes("What came of it"))
-        ?.scrollIntoView({ block: "start" }),
+    outcome: () => {
+      const show = () =>
+        [...document.querySelectorAll("h2, h3")]
+          .find((each) => each.textContent.includes("What came of it"))
+          ?.scrollIntoView({ block: "start" });
+      show();
+      // Once more, if the page was not as long yet.
+      setTimeout(show, 2_000);
+    },
     pay: () => press("button", "Mark as paid"),
     conversation: () => press("a", "Studio"),
     search: () => {

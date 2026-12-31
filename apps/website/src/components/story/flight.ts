@@ -17,9 +17,27 @@ const lights = {
   you: ["#1d4ed8", "#8b5cf6", "#34d399"],
 } satisfies Record<Who, string[]>;
 
+/** What flies when they meet: sparks in the colours of the logo, or the shapes that are on the pages they have just finished. */
+const confetti = {
+  sparks: ["#8b5cf6", "#f43f5e", "#fbbf24", "#34d399"],
+  shapes: ["#c23524", "#fbd07e", "#e2905c", "#2443a6", "#f8a92f"],
+};
+/** How long it takes until their hands touch. */
+const CLAP = 190;
+
 interface Point {
   x: number;
   y: number;
+}
+
+interface Spark extends Point {
+  dx: number;
+  dy: number;
+  life: number;
+  colour: string;
+  /** A dot, or one of the shapes, with how it is turned. */
+  shape?: number;
+  turn: number;
 }
 
 const within = (x: number) => Math.max(0, Math.min(1, x));
@@ -50,6 +68,7 @@ interface Shown {
   /** How far it is, a little behind the finger. */
   at: number;
   drawn: number;
+  hasMet: boolean;
   /** Where the stage is in the window as long as the scene stands still. Nothing is measured while somebody scrolls. */
   box: { left: number; top: number; width: number; height: number };
 }
@@ -92,7 +111,7 @@ export function startFlight(story: HTMLElement) {
       pushed: find(root, "[data-pushed]"),
     };
     const box = { left: 0, top: 0, width: 1, height: 1 };
-    const place = { start: 0, end: 0, at: 0, drawn: -1, box };
+    const place = { start: 0, end: 0, at: 0, drawn: -1, hasMet: false, box };
     return [{ scene, root, pinned, stage, room, timed, ...parts, ...place }];
   });
   const flyers = crew.flatMap((who): Flyer[] => {
@@ -328,29 +347,82 @@ export function startFlight(story: HTMLElement) {
     place?.setAttribute("data-away", "");
   }
 
-  let sparks: (Point & { dx: number; dy: number; life: number; colour: string })[] = [];
-  let hasMet = false;
-  /** Both have done it, and touch. */
+  let sparks: Spark[] = [];
+  /** Both have done it, and give each other a high five. */
   function meet() {
-    const met = last !== undefined && last.at > 0.95 && scrollY < last.end + 40;
-    if (met && !hasMet) {
-      const [a, b] = flyers;
-      const at = a && b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : { x: 0, y: 0 };
-      const colours = ["#8b5cf6", "#f43f5e", "#fbbf24", "#34d399"];
-      sparks = Array.from({ length: 36 }, (_, index) => {
-        const way = (index / 36) * Math.PI * 2;
-        const speed = 130 + ((index * 53) % 190);
-        const colour = colours[index % 4] ?? "";
-        return {
-          ...at,
-          dx: Math.cos(way) * speed,
-          dy: Math.sin(way) * speed - 90,
-          life: 1,
-          colour,
-        };
-      });
+    const [a, b] = flyers;
+    if (!a || !b) return;
+    for (const shown of all) {
+      const { at, end, scene } = shown;
+      if (!scene.meets) continue;
+      const isTime = at > scene.meets.at && scrollY < end + 40;
+      if (at < scene.meets.at - 0.1) shown.hasMet = false;
+      if (!isTime || shown.hasMet || Math.hypot(a.x - b.x, a.y - b.y) > own * 2.4) continue;
+      shown.hasMet = true;
+      const kind = scene.meets.with;
+      clap(a, b);
+      clap(b, a);
+      setTimeout(() => {
+        burst({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, kind);
+        wake();
+      }, CLAP);
     }
-    if (met || (last?.at ?? 0) < 0.85) hasMet = met;
+  }
+
+  /** Takes a run-up, hits the other one and bounces back. */
+  function clap(who: Flyer, other: Flyer) {
+    const way = Math.sign(other.x - who.x) || 1;
+    // The words stay where they are.
+    who.element
+      .querySelector(".face")
+      ?.animate(
+        [
+          { transform: "none" },
+          { transform: `translateX(${-way * 34}%) rotate(${-way * 14}deg)`, offset: 0.2 },
+          { transform: `translateX(${way * 26}%) rotate(${way * 12}deg) scale(1.12)`, offset: 0.4 },
+          { transform: `translateX(${-way * 12}%) scale(0.96)`, offset: 0.66 },
+          { transform: "none" },
+        ],
+        { duration: CLAP / 0.4, easing: "ease-in-out" },
+      );
+  }
+
+  function burst(from: Point, kind: keyof typeof confetti) {
+    const colours = confetti[kind];
+    const isShape = kind === "shapes";
+    sparks = Array.from({ length: 36 }, (_, index) => {
+      const way = (index / 36) * Math.PI * 2;
+      const speed = 130 + ((index * 53) % 190);
+      return {
+        ...{ x: from.x, y: from.y },
+        dx: Math.cos(way) * speed,
+        dy: Math.sin(way) * speed - (isShape ? 150 : 90),
+        life: 1,
+        colour: colours[index % colours.length] ?? "",
+        ...(isShape && { shape: index % 4 }),
+        turn: way,
+      };
+    });
+  }
+
+  /** A quarter of a circle, a ring, half a circle or a square, as on the pages. */
+  function drawShape(pen: CanvasRenderingContext2D, { x, y, shape, turn, life }: Spark) {
+    const size = 7 + life * 5;
+    pen.save();
+    pen.translate(x, y);
+    pen.rotate(turn);
+    pen.beginPath();
+    if (shape === 0) {
+      pen.moveTo(-size / 2, -size / 2);
+      pen.arc(-size / 2, -size / 2, size * 1.2, 0, Math.PI / 2);
+    } else if (shape === 1) {
+      pen.arc(0, 0, size / 2, 0, Math.PI * 2);
+      pen.lineWidth = size / 3.5;
+      pen.stroke();
+    } else if (shape === 2) pen.arc(0, 0, size * 0.7, 0, Math.PI);
+    else pen.rect(-size / 2, -size / 2, size, size);
+    if (shape !== 1) pen.fill();
+    pen.restore();
   }
 
   let isBlank = true;
@@ -379,9 +451,16 @@ export function startFlight(story: HTMLElement) {
       spark.x += spark.dx * passed;
       spark.y += spark.dy * passed;
       spark.dy += 420 * passed;
-      spark.life -= passed * 1.1;
-      pen.globalAlpha = Math.max(0, spark.life);
+      // Paper falls more slowly than sparks go out.
+      spark.life -= passed * (spark.shape === undefined ? 1.1 : 0.75);
+      spark.turn += passed * (spark.dx > 0 ? 5 : -5);
+      pen.globalAlpha = Math.min(1, Math.max(0, spark.life * 1.5));
       pen.fillStyle = spark.colour;
+      pen.strokeStyle = spark.colour;
+      if (spark.shape !== undefined) {
+        drawShape(pen, spark);
+        continue;
+      }
       pen.beginPath();
       pen.arc(spark.x, spark.y, 2 + spark.life * 3, 0, Math.PI * 2);
       pen.fill();

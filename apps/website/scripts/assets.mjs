@@ -23,7 +23,9 @@ const library = JSON.parse(readFileSync(new URL("index.json", built), "utf8"));
 const save = (name, content) => writeFileSync(new URL(name, folder), content);
 for (const name of readdirSync(folder)) if (name !== "made.json") rmSync(new URL(name, folder));
 
-const templates = library.templates.filter(({ isStarter }) => isStarter);
+const templates = library.templates.filter(
+  ({ key, isStarter }) => isStarter || made.some(({ template }) => template === key),
+);
 for (const { hash } of [...library.designs, ...templates]) {
   const picture = readFileSync(new URL(`${hash}.webp`, built));
   save(
@@ -91,7 +93,10 @@ save(
         prints: prints ?? null,
       }),
     ),
-    made: made.map(({ name, template, title, whole }) => ({ name, template, title, ...whole })),
+    made: made.map(({ name, template, title, about, whole }) => ({
+      ...{ name, template, title, about },
+      ...whole,
+    })),
     manifests,
   }),
 );

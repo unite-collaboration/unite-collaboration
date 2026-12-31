@@ -16,6 +16,9 @@
     "decided": "show=question&do=decide",
     "documents": "at=/documents",
     "document": "show=document",
+    "assets": "at=/assets",
+    "asset": "show=asset",
+    "made": "show=document&panel=assets",
     "opportunities": "at=/opportunities",
     "opportunity": "show=opportunity",
     "proposal": "show=proposal",
@@ -43,6 +46,7 @@
     "meeting": "show=meeting",
     "transcript": "show=meeting&part=transcript",
     "document": "show=document",
+    "asset": "show=asset",
     "finances": "at=/finances",
     "messages": "at=/messages&do=conversation",
     "recording": "show=talk&do=record"

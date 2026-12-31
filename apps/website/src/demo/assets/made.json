@@ -3,6 +3,7 @@
     "name": "programme-deck",
     "template": "feuilleton/story-deck",
     "title": "Season programme – Story deck",
+    "about": "programme",
     "config": {
       "language": "en",
       "slides": [
@@ -64,6 +65,7 @@
     "name": "season-sheet",
     "template": "feuilleton/one-pager",
     "title": "The season on one page",
+    "about": "season",
     "config": {
       "language": "en",
       "kicker": "Lumen Theatre",
@@ -98,6 +100,7 @@
     "name": "director-guide",
     "template": "plain/interview-guide",
     "title": "Interview with the director – Guide",
+    "about": "interview",
     "config": {
       "language": "en",
       "title": "What the new season is about",
@@ -152,6 +155,79 @@
           "hint": ""
         }
       ]
+    }
+  },
+  {
+    "name": "opening-poster",
+    "template": "feuilleton/event-poster",
+    "title": "Poster for the first night",
+    "about": null,
+    "config": {
+      "language": "en",
+      "tone": "blue",
+      "kicker": "Lumen Theatre",
+      "title": "The first door opens",
+      "lead": "Five plays that begin with somebody at a door. This is the first one.",
+      "day": "2026-11-20",
+      "time": "7.30 pm",
+      "place": "Main stage",
+      "address": "Sample Square 3, 1010 Vienna",
+      "note": "Tickets at the door"
+    }
+  },
+  {
+    "name": "opening-programme",
+    "template": "feuilleton/programme",
+    "title": "An evening for the ensemble",
+    "about": null,
+    "config": {
+      "language": "en",
+      "tone": "green",
+      "title": "An evening behind the door",
+      "lead": "We show the new season to everybody who makes it.",
+      "day": "2026-11-12",
+      "place": "Rehearsal stage",
+      "entries": [
+        {
+          "time": "18:00",
+          "title": "Come in",
+          "text": "Something to drink, and a look at the five posters.",
+          "who": ""
+        },
+        {
+          "time": "18:30",
+          "title": "Why a door?",
+          "text": "What the season is about, in ten minutes.",
+          "who": "Ida Brandt"
+        },
+        {
+          "time": "19:00",
+          "title": "Three papers",
+          "text": "Everybody touches them, and everybody has an opinion.",
+          "who": "Mia Sommer"
+        },
+        {
+          "time": "19:45",
+          "title": "The green",
+          "text": "We put it up on the wall and decide.",
+          "who": "Everybody"
+        }
+      ],
+      "note": "Bring somebody who has never been here."
+    }
+  },
+  {
+    "name": "thank-you",
+    "template": "feuilleton/thank-you-card",
+    "title": "Thank-you card for Ida",
+    "about": "ida",
+    "config": {
+      "language": "en",
+      "tone": "ochre",
+      "word": "Thanks",
+      "greeting": "Dear Ida,",
+      "text": "you said that you want to hear the paper. We have not stopped listening since.\n\nThank you for five doors, and for your trust.",
+      "from": "Robin and Mia"
     }
   }
 ]

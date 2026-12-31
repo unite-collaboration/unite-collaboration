@@ -102,6 +102,16 @@ before something is built.
       <br><b><a href="https://unite-collaboration.github.io/unite-collaboration/features/documents/">Search</a></b><br>One field for texts, transcripts, PDFs and the words in pictures.
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://unite-collaboration.github.io/unite-collaboration/features/assets/"><picture><source media="(prefers-color-scheme: dark)" srcset="apps/website/src/assets/shots/mac-assets-dark.webp"><img src="apps/website/src/assets/shots/mac-assets-light.webp" alt="Assets"></picture></a>
+      <br><b><a href="https://unite-collaboration.github.io/unite-collaboration/features/assets/">Assets</a></b><br>Decks, posters and proposals as PDF, made from a record, always in your own look.
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://unite-collaboration.github.io/unite-collaboration/features/automations/"><picture><source media="(prefers-color-scheme: dark)" srcset="apps/website/src/assets/shots/mac-automations-dark.webp"><img src="apps/website/src/assets/shots/mac-automations-light.webp" alt="Automations"></picture></a>
+      <br><b><a href="https://unite-collaboration.github.io/unite-collaboration/features/automations/">Automations</a></b><br>Written down once, in your own words. Your agent does it every time.
+    </td>
+  </tr>
 </table>
 
 ### Recording, around the camera and on the lock screen

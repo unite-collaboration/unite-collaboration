@@ -1,4 +1,11 @@
-import type { CreateData, Entity, EntityType, PdfPages, TemplateManifest } from "@unite/contracts";
+import type {
+  Actor,
+  CreateData,
+  Entity,
+  EntityType,
+  PdfPages,
+  TemplateManifest,
+} from "@unite/contracts";
 import { setPictures } from "@/lib/assets";
 import drawn from "./assets/drawn.json";
 
@@ -18,11 +25,15 @@ setPictures((path) => {
   return picture(section === "assets" ? `${names.get(id)}-0` : id);
 });
 
-type Add = <T extends EntityType>(type: T, data: CreateData<T>) => string;
+type Add = <T extends EntityType>(type: T, data: CreateData<T>, more?: { by?: Actor }) => string;
 
 export function addAssets(
   add: Add,
-  about: Record<"programme" | "interview" | "season" | "finalOn", string>,
+  {
+    finalOn,
+    by,
+    ...subjects
+  }: Record<"programme" | "interview" | "season" | "ida" | "finalOn", string> & { by: Actor },
 ) {
   const designs = new Map(
     drawn.designs.map(({ key, name, description, hash }) => [
@@ -43,20 +54,20 @@ export function addAssets(
       return [key, { id: add("template", data), hash, design }];
     }),
   );
-  const subjects = [about.programme, about.season, about.interview];
-  for (const [index, { name, template, title, config }] of drawn.made.entries()) {
+  for (const { name, template, title, about, config } of drawn.made) {
     const made = templates.get(template);
     if (!made) continue;
-    const id = add("asset", {
+    const data = {
       title,
       templateId: made.id,
-      aboutId: subjects[index] ?? null,
+      aboutId: about ? subjects[about as keyof typeof subjects] : null,
       config,
       status: "final",
-      finalOn: about.finalOn,
+      finalOn,
       templateRelease: made.hash,
       designRelease: designs.get(made.design)?.hash ?? "",
-    } as unknown as CreateData<"asset">);
+    } as unknown as CreateData<"asset">;
+    const id = add("asset", data, { by });
     names.set(id, name);
   }
   return [...names.keys()][0] ?? "";

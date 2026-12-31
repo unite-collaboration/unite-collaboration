@@ -8,7 +8,7 @@
     },
     {
       "key": "feuilleton",
-      "hash": "dc5522024e9109644a0679a4b7cd99f049b81766b5bcbe7ba25b7494b850e7b3",
+      "hash": "fd43f269ceb4f355eac9788b7682c4857a2c0a15ac99922b2a2ea95b8618470a",
       "name": "Feuilleton",
       "description": "The look of a magazine: a heavy serif, whole pages of colour, large numbers and pictures. For slides, posters, cards and things to read."
     }
@@ -106,19 +106,29 @@
     },
     {
       "key": "feuilleton/case-study",
-      "hash": "a83a064655d72ac9a19baba5a09b27d2cb991586b4b204dd2b97f840f49b7f65",
+      "hash": "139c16497f0b5058e9bb81816cf91f6395fa9b45defc8014d3503d691635ee35",
       "design": "feuilleton",
-      "designHash": "dc5522024e9109644a0679a4b7cd99f049b81766b5bcbe7ba25b7494b850e7b3",
+      "designHash": "fd43f269ceb4f355eac9788b7682c4857a2c0a15ac99922b2a2ea95b8618470a",
       "title": "Case study",
       "description": "Two pages about finished work: what was wrong, what you did and what has changed since.",
       "records": ["project", "document"],
       "prints": null
     },
     {
-      "key": "feuilleton/invoice",
-      "hash": "bed1d0eee8c786377da2ae008af3a3cb5d87c40155ea1c60355991e4f1fce749",
+      "key": "feuilleton/event-poster",
+      "hash": "97438965fdd7a60dbe4bee7048e5bb89f08af80eebe2cfdf1123953dec1e25e6",
       "design": "feuilleton",
-      "designHash": "dc5522024e9109644a0679a4b7cd99f049b81766b5bcbe7ba25b7494b850e7b3",
+      "designHash": "fd43f269ceb4f355eac9788b7682c4857a2c0a15ac99922b2a2ea95b8618470a",
+      "title": "Event poster",
+      "description": "An A3 poster with a large title, a picture, and when and where it is.",
+      "records": ["meeting"],
+      "prints": null
+    },
+    {
+      "key": "feuilleton/invoice",
+      "hash": "b4eb6f7651de81fffec8e4b239bf32e23088a39a1545c43fd61b8d59e271b7db",
+      "design": "feuilleton",
+      "designHash": "fd43f269ceb4f355eac9788b7682c4857a2c0a15ac99922b2a2ea95b8618470a",
       "title": "Invoice",
       "description": "A loud invoice with all that the law wants on it. Almost everything comes from the invoice itself.",
       "records": ["invoice"],
@@ -126,19 +136,29 @@
     },
     {
       "key": "feuilleton/one-pager",
-      "hash": "a282f3447d984638d7eace585b913faf8060b7bb1bb3930e3cfa826781013fe7",
+      "hash": "f20cef14572f08d647b93424dbb25fb55775b6df13099e7ea974c4466280d7aa",
       "design": "feuilleton",
-      "designHash": "dc5522024e9109644a0679a4b7cd99f049b81766b5bcbe7ba25b7494b850e7b3",
+      "designHash": "fd43f269ceb4f355eac9788b7682c4857a2c0a15ac99922b2a2ea95b8618470a",
       "title": "One-pager",
       "description": "An idea, a project or a company on a single page: what it is, why it matters and what comes next.",
       "records": ["document", "project", "idea", "company"],
       "prints": null
     },
     {
-      "key": "feuilleton/proposal",
-      "hash": "2f11e56173fce74cb1fee188f6e97369134814c53fa1a01cbe58ef34c6e97378",
+      "key": "feuilleton/programme",
+      "hash": "4234b735d56fcd0f4faab13196babe96c93e8327ed5628842132191adae4fd77",
       "design": "feuilleton",
-      "designHash": "dc5522024e9109644a0679a4b7cd99f049b81766b5bcbe7ba25b7494b850e7b3",
+      "designHash": "fd43f269ceb4f355eac9788b7682c4857a2c0a15ac99922b2a2ea95b8618470a",
+      "title": "Programme",
+      "description": "What happens when at an event, in A4 to hand out or to put up.",
+      "records": ["meeting", "document"],
+      "prints": null
+    },
+    {
+      "key": "feuilleton/proposal",
+      "hash": "5060b191b010bbe09dd319a4e24d277acd9a49b1b58a3d84c04312bc84572f8a",
+      "design": "feuilleton",
+      "designHash": "fd43f269ceb4f355eac9788b7682c4857a2c0a15ac99922b2a2ea95b8618470a",
       "title": "Proposal",
       "description": "A proposal with a cover in colour, its text, all prices and room for a signature.",
       "records": ["proposal"],
@@ -146,12 +166,22 @@
     },
     {
       "key": "feuilleton/story-deck",
-      "hash": "55fec96c5f74d20b4b55018b36289e7ebcafe63abae48bc10b13b5404061de8a",
+      "hash": "d103eb9614b09c53a1740603137cc1e975546d95ce9b25639cf419d1d626db91",
       "design": "feuilleton",
-      "designHash": "dc5522024e9109644a0679a4b7cd99f049b81766b5bcbe7ba25b7494b850e7b3",
+      "designHash": "fd43f269ceb4f355eac9788b7682c4857a2c0a15ac99922b2a2ea95b8618470a",
       "title": "Story deck",
       "description": "Slides that tell what a document or a meeting is about, one thought on each.",
       "records": ["document", "meeting", "project"],
+      "prints": null
+    },
+    {
+      "key": "feuilleton/thank-you-card",
+      "hash": "d188b6331f7518160bc7dd06c1e4635b397b58bf23f485fbb874b0b4bc237de5",
+      "design": "feuilleton",
+      "designHash": "fd43f269ceb4f355eac9788b7682c4857a2c0a15ac99922b2a2ea95b8618470a",
+      "title": "Thank-you card",
+      "description": "A card in A6 with one large word in front and a few personal ones on the back.",
+      "records": ["contact", "company"],
       "prints": null
     }
   ],
@@ -160,6 +190,7 @@
       "name": "programme-deck",
       "template": "feuilleton/story-deck",
       "title": "Season programme – Story deck",
+      "about": "programme",
       "config": {
         "language": "en",
         "slides": [
@@ -213,6 +244,7 @@
       "name": "season-sheet",
       "template": "feuilleton/one-pager",
       "title": "The season on one page",
+      "about": "season",
       "config": {
         "kicker": "Lumen Theatre",
         "title": "A season about leaving",
@@ -239,6 +271,7 @@
       "name": "director-guide",
       "template": "plain/interview-guide",
       "title": "Interview with the director – Guide",
+      "about": "interview",
       "config": {
         "title": "What the new season is about",
         "goal": "A talk that fills four pages in the middle of the programme and sounds like the person who gives it.",
@@ -286,10 +319,88 @@
         "language": "en"
       },
       "pages": 2
+    },
+    {
+      "name": "opening-poster",
+      "template": "feuilleton/event-poster",
+      "title": "Poster for the first night",
+      "about": null,
+      "config": {
+        "kicker": "Lumen Theatre",
+        "title": "The first door opens",
+        "lead": "Five plays that begin with somebody at a door. This is the first one.",
+        "picture": "",
+        "day": "2026-11-20",
+        "time": "7.30 pm",
+        "place": "Main stage",
+        "address": "Sample Square 3, 1010 Vienna",
+        "note": "Tickets at the door",
+        "link": "",
+        "language": "en",
+        "tone": "blue"
+      },
+      "pages": 1
+    },
+    {
+      "name": "opening-programme",
+      "template": "feuilleton/programme",
+      "title": "An evening for the ensemble",
+      "about": null,
+      "config": {
+        "title": "An evening behind the door",
+        "lead": "We show the new season to everybody who makes it.",
+        "day": "2026-11-12",
+        "place": "Rehearsal stage",
+        "entries": [
+          {
+            "time": "18:00",
+            "title": "Come in",
+            "text": "Something to drink, and a look at the five posters.",
+            "who": ""
+          },
+          {
+            "time": "18:30",
+            "title": "Why a door?",
+            "text": "What the season is about, in ten minutes.",
+            "who": "Ida Brandt"
+          },
+          {
+            "time": "19:00",
+            "title": "Three papers",
+            "text": "Everybody touches them, and everybody has an opinion.",
+            "who": "Mia Sommer"
+          },
+          {
+            "time": "19:45",
+            "title": "The green",
+            "text": "We put it up on the wall and decide.",
+            "who": "Everybody"
+          }
+        ],
+        "note": "Bring somebody who has never been here.",
+        "language": "en",
+        "tone": "green"
+      },
+      "pages": 1
+    },
+    {
+      "name": "thank-you",
+      "template": "feuilleton/thank-you-card",
+      "title": "Thank-you card for Ida",
+      "about": "ida",
+      "config": {
+        "word": "Thanks",
+        "greeting": "Dear Ida,",
+        "text": "you said that you want to hear the paper. We have not stopped listening since.\n\nThank you for five doors, and for your trust.",
+        "from": "Robin and Mia",
+        "language": "en",
+        "tone": "ochre"
+      },
+      "pages": 2
     }
   ],
   "manifests": {
-    "55fec96c5f74d20b4b55018b36289e7ebcafe63abae48bc10b13b5404061de8a": {
+    "d103eb9614b09c53a1740603137cc1e975546d95ce9b25639cf419d1d626db91": {
       "name": { "en": "Story deck", "de": "Story-Deck" },
       "description": {
         "en": "Slides that tell what a document or a meeting is about, one thought on each.",
@@ -1140,7 +1251,7 @@
         ]
       }
     },
-    "a282f3447d984638d7eace585b913faf8060b7bb1bb3930e3cfa826781013fe7": {
+    "f20cef14572f08d647b93424dbb25fb55775b6df13099e7ea974c4466280d7aa": {
       "name": { "en": "One-pager", "de": "One-Pager" },
       "description": {
         "en": "An idea, a project or a company on a single page: what it is, why it matters and what comes next.",
@@ -1561,6 +1672,435 @@
           "Bedanken und das kleine Geschenk nicht vergessen."
         ],
         "room": false
+      }
+    },
+    "97438965fdd7a60dbe4bee7048e5bb89f08af80eebe2cfdf1123953dec1e25e6": {
+      "name": { "en": "Event poster", "de": "Veranstaltungsplakat" },
+      "description": {
+        "en": "An A3 poster with a large title, a picture, and when and where it is.",
+        "de": "Ein Plakat in A3 mit großem Titel, einem Bild und allem zu Zeit und Ort."
+      },
+      "records": ["meeting"],
+      "needsRecord": false,
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": ["de", "en"],
+            "kind": "choice",
+            "title": "Language",
+            "titleDe": "Sprache",
+            "options": {
+              "de": { "en": "German", "de": "Deutsch" },
+              "en": { "en": "English", "de": "Englisch" }
+            }
+          },
+          "tone": {
+            "type": "string",
+            "enum": ["paper", "white", "ink", "red", "ochre", "blue", "green"],
+            "kind": "choice",
+            "title": "Colour",
+            "titleDe": "Farbe",
+            "options": {
+              "paper": { "en": "Paper", "de": "Papier" },
+              "white": { "en": "White", "de": "Weiß" },
+              "ink": { "en": "Black", "de": "Schwarz" },
+              "red": { "en": "Red", "de": "Rot" },
+              "ochre": { "en": "Ochre", "de": "Ocker" },
+              "blue": { "en": "Blue", "de": "Blau" },
+              "green": { "en": "Green", "de": "Grün" }
+            }
+          },
+          "kicker": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 50,
+            "pattern": "^[^\\r\\n]*$",
+            "kind": "line",
+            "title": "Above the title",
+            "titleDe": "Über dem Titel"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 60,
+            "pattern": "^[^\\r\\n]*$",
+            "kind": "line",
+            "title": "Title",
+            "titleDe": "Titel"
+          },
+          "lead": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 120,
+            "kind": "text",
+            "title": "Below it",
+            "titleDe": "Darunter"
+          },
+          "picture": {
+            "type": "string",
+            "pattern": "^([0-9a-f-]{36})?$",
+            "kind": "image",
+            "title": "Picture",
+            "titleDe": "Bild"
+          },
+          "day": {
+            "type": "string",
+            "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$",
+            "kind": "day",
+            "title": "Day",
+            "titleDe": "Tag"
+          },
+          "time": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 32,
+            "pattern": "^[^\\r\\n]*$",
+            "kind": "line",
+            "title": "Time",
+            "titleDe": "Uhrzeit"
+          },
+          "place": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 36,
+            "pattern": "^[^\\r\\n]*$",
+            "kind": "line",
+            "title": "Place",
+            "titleDe": "Ort"
+          },
+          "address": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 50,
+            "pattern": "^[^\\r\\n]*$",
+            "kind": "line",
+            "title": "Address",
+            "titleDe": "Adresse"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 60,
+            "pattern": "^[^\\r\\n]*$",
+            "kind": "line",
+            "title": "Entry and tickets",
+            "titleDe": "Eintritt und Karten"
+          },
+          "link": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "kind": "line",
+            "title": "Link, as a code to scan",
+            "titleDe": "Link, als Code zum Scannen"
+          }
+        },
+        "required": [
+          "language",
+          "tone",
+          "kicker",
+          "title",
+          "lead",
+          "picture",
+          "day",
+          "time",
+          "place",
+          "address",
+          "note",
+          "link"
+        ],
+        "additionalProperties": false
+      },
+      "example": {
+        "language": "de",
+        "tone": "red",
+        "kicker": "Offener Abend",
+        "title": "Was sucht ihr am Hafen?",
+        "lead": "24 Gespräche, drei Überraschungen und ein langer Tisch, an dem alle Platz haben.",
+        "picture": "",
+        "day": "2026-06-12",
+        "time": "18 bis 22 Uhr",
+        "place": "Halle 3",
+        "address": "Uferstraße 48, 4020 Linz",
+        "note": "Eintritt frei, bitte anmelden",
+        "link": "https://hafen.example/abend"
+      }
+    },
+    "4234b735d56fcd0f4faab13196babe96c93e8327ed5628842132191adae4fd77": {
+      "name": { "en": "Programme", "de": "Programm" },
+      "description": {
+        "en": "What happens when at an event, in A4 to hand out or to put up.",
+        "de": "Was bei einer Veranstaltung wann passiert, in A4 zum Verteilen oder Aushängen."
+      },
+      "records": ["meeting", "document"],
+      "needsRecord": false,
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": ["de", "en"],
+            "kind": "choice",
+            "title": "Language",
+            "titleDe": "Sprache",
+            "options": {
+              "de": { "en": "German", "de": "Deutsch" },
+              "en": { "en": "English", "de": "Englisch" }
+            }
+          },
+          "tone": {
+            "type": "string",
+            "enum": ["paper", "white", "ink", "red", "ochre", "blue", "green"],
+            "kind": "choice",
+            "title": "Colour",
+            "titleDe": "Farbe",
+            "options": {
+              "paper": { "en": "Paper", "de": "Papier" },
+              "white": { "en": "White", "de": "Weiß" },
+              "ink": { "en": "Black", "de": "Schwarz" },
+              "red": { "en": "Red", "de": "Rot" },
+              "ochre": { "en": "Ochre", "de": "Ocker" },
+              "blue": { "en": "Blue", "de": "Blau" },
+              "green": { "en": "Green", "de": "Grün" }
+            }
+          },
+          "title": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 60,
+            "pattern": "^[^\\r\\n]*$",
+            "kind": "line",
+            "title": "Title",
+            "titleDe": "Titel"
+          },
+          "lead": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 140,
+            "kind": "text",
+            "title": "Below it",
+            "titleDe": "Darunter"
+          },
+          "day": {
+            "type": "string",
+            "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$",
+            "kind": "day",
+            "title": "Day",
+            "titleDe": "Tag"
+          },
+          "place": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 50,
+            "pattern": "^[^\\r\\n]*$",
+            "kind": "line",
+            "title": "Place",
+            "titleDe": "Ort"
+          },
+          "entries": {
+            "minItems": 0,
+            "maxItems": 40,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "time": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 5,
+                  "pattern": "^[^\\r\\n]*$",
+                  "kind": "line",
+                  "title": "Time",
+                  "titleDe": "Uhrzeit"
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 40,
+                  "pattern": "^[^\\r\\n]*$",
+                  "kind": "line",
+                  "title": "Title",
+                  "titleDe": "Titel"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 90,
+                  "kind": "text",
+                  "title": "Text",
+                  "titleDe": "Text"
+                },
+                "who": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 26,
+                  "pattern": "^[^\\r\\n]*$",
+                  "kind": "line",
+                  "title": "Who",
+                  "titleDe": "Wer"
+                }
+              },
+              "required": ["time", "title", "text", "who"],
+              "additionalProperties": false,
+              "kind": "group",
+              "title": "Entry",
+              "titleDe": "Punkt"
+            },
+            "kind": "list",
+            "title": "Programme",
+            "titleDe": "Programm"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 90,
+            "pattern": "^[^\\r\\n]*$",
+            "kind": "line",
+            "title": "At the end",
+            "titleDe": "Ganz unten"
+          }
+        },
+        "required": ["language", "tone", "title", "lead", "day", "place", "entries", "note"],
+        "additionalProperties": false
+      },
+      "example": {
+        "language": "de",
+        "tone": "blue",
+        "title": "Ein Tag für den Hafen",
+        "lead": "Wir hören zu, ordnen und entscheiden. Dazwischen gibt es genug Kaffee.",
+        "day": "2026-06-12",
+        "place": "Halle 3, Linz",
+        "entries": [
+          {
+            "time": "09:00",
+            "title": "Ankommen",
+            "text": "Kaffee, Namensschilder und ein Blick aufs Wasser.",
+            "who": ""
+          },
+          {
+            "time": "09:30",
+            "title": "Was wir gehört haben",
+            "text": "24 Gespräche in zwanzig Minuten.",
+            "who": "Mira Sommer"
+          },
+          {
+            "time": "10:15",
+            "title": "Drei Tische, drei Fragen",
+            "text": "Alle wechseln zweimal.",
+            "who": "Jonas Falk"
+          },
+          {
+            "time": "12:00",
+            "title": "Mittag",
+            "text": "Suppe und Brot, bei Sonne draußen.",
+            "who": ""
+          },
+          {
+            "time": "13:30",
+            "title": "Zeichnen statt reden",
+            "text": "Aus Ideen werden Skizzen.",
+            "who": "Aylin Berger"
+          },
+          {
+            "time": "15:00",
+            "title": "Wir entscheiden",
+            "text": "Was machen wir zuerst, und wer übernimmt es?",
+            "who": "Alle"
+          }
+        ],
+        "note": "WLAN: hafen-gast. Fragen an Aylin, sie trägt Gelb."
+      }
+    },
+    "d188b6331f7518160bc7dd06c1e4635b397b58bf23f485fbb874b0b4bc237de5": {
+      "name": { "en": "Thank-you card", "de": "Dankeskarte" },
+      "description": {
+        "en": "A card in A6 with one large word in front and a few personal ones on the back.",
+        "de": "Eine Karte in A6 mit einem großen Wort vorne und ein paar persönlichen hinten."
+      },
+      "records": ["contact", "company"],
+      "needsRecord": false,
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": ["de", "en"],
+            "kind": "choice",
+            "title": "Language",
+            "titleDe": "Sprache",
+            "options": {
+              "de": { "en": "German", "de": "Deutsch" },
+              "en": { "en": "English", "de": "Englisch" }
+            }
+          },
+          "tone": {
+            "type": "string",
+            "enum": ["paper", "white", "ink", "red", "ochre", "blue", "green"],
+            "kind": "choice",
+            "title": "Colour",
+            "titleDe": "Farbe",
+            "options": {
+              "paper": { "en": "Paper", "de": "Papier" },
+              "white": { "en": "White", "de": "Weiß" },
+              "ink": { "en": "Black", "de": "Schwarz" },
+              "red": { "en": "Red", "de": "Rot" },
+              "ochre": { "en": "Ochre", "de": "Ocker" },
+              "blue": { "en": "Blue", "de": "Blau" },
+              "green": { "en": "Green", "de": "Grün" }
+            }
+          },
+          "word": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 14,
+            "pattern": "^[^\\r\\n]*$",
+            "kind": "line",
+            "title": "Large word",
+            "titleDe": "Großes Wort"
+          },
+          "greeting": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 40,
+            "pattern": "^[^\\r\\n]*$",
+            "kind": "line",
+            "title": "Greeting",
+            "titleDe": "Anrede"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 380,
+            "kind": "text",
+            "title": "Text",
+            "titleDe": "Text"
+          },
+          "from": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 50,
+            "pattern": "^[^\\r\\n]*$",
+            "kind": "line",
+            "title": "From",
+            "titleDe": "Von"
+          }
+        },
+        "required": ["language", "tone", "word", "greeting", "text", "from"],
+        "additionalProperties": false
+      },
+      "example": {
+        "language": "de",
+        "tone": "ochre",
+        "word": "Danke",
+        "greeting": "Liebe Mira,",
+        "text": "ohne dich hätten wir die Hälfte der Gespräche nie geführt. Du kennst alle am Hafen, und alle kennen dich.\n\nDanke für dein Vertrauen, die ehrlichen Worte und den starken Kaffee.",
+        "from": "Aylin und Jonas"
       }
     }
   }
