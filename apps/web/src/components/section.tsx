@@ -15,7 +15,11 @@ export function Section({ title, note, action, children }: SectionProps) {
       <header className="flex min-h-8 flex-wrap items-center gap-2">
         <h2 className="shrink-0 font-medium text-base">{title}</h2>
         {note && <span className="text-muted-foreground">{note}</span>}
-        {action && <div className="ml-auto flex shrink-0 items-center gap-2">{action}</div>}
+        {action && (
+          <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
+            {action}
+          </div>
+        )}
       </header>
       {children}
     </section>

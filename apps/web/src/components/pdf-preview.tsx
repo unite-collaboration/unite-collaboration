@@ -32,12 +32,15 @@ export function PdfButton({ entity, isBeside }: { entity: Printed; isBeside?: bo
         size="sm"
         variant="outline"
         aria-label={t("Show PDF")}
-        // On a phone, only the most important action has a word.
-        className={cn(isBeside && "max-sm:size-8 max-sm:p-0!")}
+        // Where there is little room, only the most important action has a word: on a phone, and beside the details on a tablet.
+        className={cn(isBeside && "@max-[38rem]/header:size-8 @max-[38rem]/header:p-0!")}
         onClick={() => setIsOpen(true)}
       >
-        <FileTextIcon data-icon="inline-start" className={cn(isBeside && "max-sm:mx-0")} />
-        <span className={cn(isBeside && "max-sm:hidden")}>PDF</span>
+        <FileTextIcon
+          data-icon="inline-start"
+          className={cn(isBeside && "@max-[38rem]/header:mx-0")}
+        />
+        <span className={cn(isBeside && "@max-[38rem]/header:hidden")}>PDF</span>
       </Button>
       <Panel open={isOpen} onOpenChange={setIsOpen}>
         <PanelContent className="data-[side=right]:sm:max-w-3xl" isTall>

@@ -82,16 +82,27 @@ class Flow: XCTestCase {
     }
   }
 
+  /// Never `data(for:)`: once in a while it ends the whole program, see `answer(to:)` in the app.
+  private func answer(to request: URLRequest, in session: URLSession) async throws -> (Data, URLResponse) {
+    try await withCheckedThrowingContinuation { goOn in
+      session.dataTask(with: request) { data, response, error in
+        if let data, let response { goOn.resume(returning: (data, response)) } else {
+          goOn.resume(throwing: error ?? URLError(.badServerResponse))
+        }
+      }.resume()
+    }
+  }
+
   /// As a guest who is somewhere else.
   func create(_ type: String, _ id: String, _ data: ([[String: Any]]) throws -> [String: Any]) async throws {
     let api = URL(string: server!)!.appending(path: "api")
     let session = URLSession(configuration: .ephemeral)
-    let (_, page) = try await session.data(from: api.appending(path: "session/google"))
+    let (_, page) = try await answer(to: URLRequest(url: api.appending(path: "session/google")), in: session)
     var choice = URLComponents(url: page.url!, resolvingAgainstBaseURL: false)!
     choice.path = "/choose"
     choice.queryItems! += [URLQueryItem(name: "email", value: "guest@gmail.com"), URLQueryItem(name: "name", value: "Guest")]
-    _ = try await session.data(from: choice.url!)
-    let (pulled, _) = try await session.data(from: URL(string: "\(api)/sync/pull?cursor=0")!)
+    _ = try await answer(to: URLRequest(url: choice.url!), in: session)
+    let (pulled, _) = try await answer(to: URLRequest(url: URL(string: "\(api)/sync/pull?cursor=0")!), in: session)
     let actors = (try JSONSerialization.jsonObject(with: pulled) as? [String: Any])?["actors"] as? [[String: Any]]
     var request = URLRequest(url: api.appending(path: "sync/push"))
     request.httpMethod = "POST"
@@ -100,7 +111,7 @@ class Flow: XCTestCase {
       "id": UUID().uuidString.lowercased(), "op": "create", "type": type, "entityId": id, "data": try data(actors ?? []),
     ]
     request.httpBody = try JSONSerialization.data(withJSONObject: ["mutations": [change]])
-    let (answer, _) = try await session.data(for: request)
+    let (answer, _) = try await answer(to: request, in: session)
     XCTAssert(String(decoding: answer, as: UTF8.self).contains("applied"), String(decoding: answer, as: UTF8.self))
   }
 
