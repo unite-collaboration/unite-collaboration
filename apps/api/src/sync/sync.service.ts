@@ -678,7 +678,7 @@ export class SyncService {
     if (type === "task") await noteAssignment(tx, actorId, entityId, data, before, isQuiet);
     if (isQuiet) return;
     await noteCues(tx, actorId, entityId, type, data, before);
-    if (type === "comment") await noteMention(tx, actorId, entityId, data);
+    if (type === "comment" || type === "message") await noteMention(tx, actorId, entityId, data);
     await notify(tx, actorId, type, entityId, data, before);
   }
 

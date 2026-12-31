@@ -1310,7 +1310,7 @@ export function displayName(
     : shortNameOf(actor, actors);
 }
 
-/** Whether a comment calls the agent of whoever wrote it. */
+/** Whether a comment or a message calls the agent of whoever wrote it. */
 export const callsAgent = (text: string) => /(?<![\w@.])@claude\b/i.test(text);
 
 /**

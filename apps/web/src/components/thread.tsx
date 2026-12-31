@@ -44,6 +44,7 @@ import { language, t } from "@/lib/i18n";
 import { hrefOf } from "@/lib/links";
 import { rememberedActor } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { CallOf } from "./call-status";
 import { MentionInput } from "./mention-input";
 import { Nothing } from "./nothing";
 import { Person } from "./presence";
@@ -221,7 +222,6 @@ function Composer(props: ComposerProps) {
         label={t("Message")}
         placeholder={t("Message to {title}", { title })}
         defaultValue={isEditing ? intent.message.data.body : ""}
-        hasClaude={false}
         hasRecords
         canBeEmpty={files.length > 0 && !isEditing}
         before={
@@ -344,6 +344,9 @@ function MessageRow({ message, before, answered, files, onIntent }: MessageRowPr
           {wasEdited(createdAt, updatedAt) && (
             <span className="text-muted-foreground text-xs">{t("Edited")}</span>
           )}
+        </div>
+        <div className="empty:hidden group-data-[align=end]/message:self-end">
+          <CallOf entity={message} />
         </div>
       </MessageContent>
     </Message>

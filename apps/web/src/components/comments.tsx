@@ -1,4 +1,4 @@
-import { callsAgent, displayName } from "@unite/contracts";
+import { displayName } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import {
   CheckIcon,
@@ -24,12 +24,11 @@ import { Separator } from "@/components/ui/separator";
 import { type Draft, useComments } from "@/hooks/use-comments";
 import { useRemove } from "@/hooks/use-remove";
 import { useActors } from "@/hooks/use-sync";
-import { useOwnAgent } from "@/lib/agent";
 import { showBlock } from "@/lib/blocks";
 import { language, t } from "@/lib/i18n";
 import { rememberedActor } from "@/lib/session";
 import { Ago } from "./ago";
-import { CallStatus } from "./call-status";
+import { CallOf } from "./call-status";
 import { MentionInput } from "./mention-input";
 import { Nothing } from "./nothing";
 import { Person } from "./presence";
@@ -226,7 +225,7 @@ function Comment({ comment, onEdit }: CommentProps) {
             <WithMentions text={body} known={mentions} />
           </p>
         )}
-        <CommentCall comment={comment} />
+        <CallOf entity={comment} />
       </div>
     </article>
   );
@@ -271,22 +270,5 @@ function CommentMenu({
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-
-/** How far Claude has got with a comment that calls it. */
-function CommentCall({ comment }: { comment: LocalEntity<"comment"> }) {
-  const ownAgent = useOwnAgent();
-  const { id, request, createdBy, pending, data } = comment;
-  const own = createdBy === rememberedActor()?.id;
-  if (request) return <CallStatus id={id} request={request} own={own} />;
-  if (!own || pending || ownAgent || !callsAgent(data.body)) return null;
-  return (
-    <p className="text-muted-foreground text-xs">
-      <a href="/settings/claude" className="underline underline-offset-4">
-        {t("Connect your Claude")}
-      </a>{" "}
-      {t("to get an answer to comments like this.")}
-    </p>
   );
 }

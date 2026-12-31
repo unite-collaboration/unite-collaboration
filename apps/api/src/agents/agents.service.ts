@@ -38,6 +38,7 @@ import {
   comment,
   entity,
   file,
+  message,
   run,
   task,
 } from "../database/schema.js";
@@ -50,6 +51,10 @@ import { isVisibleTo } from "../sync/visibility.js";
 import { callWebhook, type Outcome } from "./webhook.js";
 
 const caller = alias(actor, "caller");
+/** What a message answers. */
+const answered = alias(message, "answered");
+const answeredEntity = alias(entity, "answered_entity");
+const answeredBy = alias(actor, "answered_by");
 const NAME = "Claude";
 const PAUSE_MS = 5_000;
 /** Starting a session takes a minute or two. */
@@ -299,7 +304,13 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
         at: entity.updatedAt,
         task: task.title,
         comment: comment.body,
-        targetId: sql<string>`coalesce(${comment.targetId}, ${entity.id})`,
+        // Of a private conversation, only this is handed out, and not what else was said there.
+        message: message.body,
+        conversationId: message.conversationId,
+        answersTo: sql<object | null>`case when ${answeredEntity.id} is not null then
+          jsonb_build_object('id', ${answered.id}, 'by', ${answeredBy.name}, 'message', ${answered.body}) end`,
+        targetId: sql<string | null>`case when ${message.id} is null
+          then coalesce(${comment.targetId}, ${entity.id}) end`,
         parentId: comment.parentId,
         blockId: comment.blockId,
         quote: comment.quote,
@@ -309,6 +320,13 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
       .innerJoin(actor, eq(actor.id, entity.createdBy))
       .leftJoin(caller, eq(caller.id, agentRequest.requestedBy))
       .leftJoin(comment, eq(comment.id, entity.id))
+      .leftJoin(message, eq(message.id, entity.id))
+      .leftJoin(answered, eq(answered.id, message.replyToId))
+      .leftJoin(
+        answeredEntity,
+        and(eq(answeredEntity.id, answered.id), isNull(answeredEntity.deletedAt)),
+      )
+      .leftJoin(answeredBy, eq(answeredBy.id, answeredEntity.createdBy))
       .leftJoin(task, eq(task.id, entity.id))
       .where(and(inArray(entity.id, ids), isNull(entity.deletedAt), isVisibleTo(agent)))
       .orderBy(asc(entity.createdAt));
@@ -324,12 +342,15 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
       .select({
         state: agentRequest.state,
         isRun: sql<boolean>`${run.id} is not null`,
-        targetId: sql<string>`coalesce(${comment.targetId}, ${agentRequest.entityId})`,
+        targetId: sql<string>`coalesce(${comment.targetId}, ${message.conversationId}, ${agentRequest.entityId})`,
+        /** Only for a message, which is answered with another one. */
+        conversationId: message.conversationId,
         /** First comment of the thread. A task is answered with a comment of its own. */
         threadId: sql<string | null>`coalesce(${comment.parentId}, ${comment.id})`,
       })
       .from(agentRequest)
       .leftJoin(comment, eq(comment.id, agentRequest.entityId))
+      .leftJoin(message, eq(message.id, agentRequest.entityId))
       .leftJoin(run, eq(run.id, agentRequest.entityId))
       .where(and(eq(agentRequest.entityId, requestId), eq(agentRequest.agentId, agentId)));
     return found;

@@ -350,6 +350,85 @@ it("lets nobody answer for another agent", async () => {
   await other.close();
 });
 
+describe("a message", () => {
+  const settle = () => vi.waitFor(() => expect(screen.client.pendingCount).toBe(0), slow);
+  async function talk() {
+    const conversationId = await screen.client.create("conversation", { name: "" });
+    await screen.client.create("participant", { conversationId, actorId: ben.actor.id });
+    const say = async (body: string, replyToId: string | null = null) => {
+      const id = await screen.client.create("message", { conversationId, body, replyToId });
+      await settle();
+      return id;
+    };
+    return { conversationId, say };
+  }
+
+  it("calls Claude, which gets only that and what it answers, and replies there", async () => {
+    const { conversationId, say } = await talk();
+    await say("Something between us");
+    const plan = await say("Print it, fold it, send it");
+    const id = await say("@claude make tasks of this", plan);
+    await reaches(id, "called");
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.text).not.toContain("make tasks");
+    const requests = await use<{ requestId: string }[]>("get_requests");
+    // Others may still be there from before.
+    expect(requests.filter(({ requestId }) => requestId === id)).toEqual([
+      {
+        requestId: id,
+        type: "message",
+        by: "Anna",
+        at: expect.any(String),
+        message: "@claude make tasks of this",
+        conversationId,
+        answersTo: { id: plan, by: "Anna", message: "Print it, fold it, send it" },
+      },
+    ]);
+    await use("answer_request", { requestId: id, answer: "Three tasks. @claude" });
+    await reaches(id, "done");
+    const agent = screen.client.actors.find(
+      ({ ownerId, disabled }) => ownerId === anna.actor.id && !disabled,
+    );
+    const isAnswer = ({ data }: { data: { replyToId: string | null } }) => data.replyToId === id;
+    const theirs = await Device.start(workspace.url, ben);
+    await vi.waitFor(() => {
+      const [answer] = theirs.client.list("message").filter(isAnswer);
+      expect(answer).toMatchObject({ createdBy: agent?.id, data: { conversationId } });
+    }, slow);
+    theirs.crash();
+    expect(screen.client.list("comment").some(({ data }) => data.targetId === conversationId)).toBe(
+      false,
+    );
+    expect(calls).toHaveLength(1);
+  });
+
+  it("says nothing of a deleted message, and is no call without a name", async () => {
+    const { conversationId, say } = await talk();
+    const gone = await say("Forget this");
+    const id = await say("@claude what now?", gone);
+    await screen.client.delete("message", gone);
+    await settle();
+    await reaches(id, "called");
+    const [request] = await use<object[]>("get_requests");
+    expect(request).toMatchObject({ requestId: id });
+    expect(request).not.toHaveProperty("answersTo");
+    await use("answer_request", { requestId: id, answer: "Nothing" });
+    expect(requestOf(await say("claude is nice"))).toBeUndefined();
+    // Whoever has no Claude of their own does not call that of somebody else.
+    const theirs = await Device.start(workspace.url, ben);
+    await vi.waitFor(() => expect(theirs.client.get(id)).toBeDefined(), slow);
+    const asked = await theirs.client.create("message", { conversationId, body: "@claude hi" });
+    await vi.waitFor(() => expect(screen.client.get(asked)).toBeDefined(), slow);
+    const { rows } = await workspace.sql.query(
+      "select agent_id from agent_request where entity_id = $1",
+      [asked],
+    );
+    const annas = screen.client.actors.filter(({ ownerId }) => ownerId === anna.actor.id);
+    expect(annas.map((agent) => agent.id)).not.toContain(rows[0]?.agent_id);
+    theirs.crash();
+  });
+});
+
 describe("a task", () => {
   const settle = () => vi.waitFor(() => expect(screen.client.pendingCount).toBe(0), slow);
   const own = () =>

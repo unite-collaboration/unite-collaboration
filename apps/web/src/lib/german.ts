@@ -488,6 +488,7 @@ export const german = {
   "Nobody else has signed in yet.": "Noch hat sich sonst niemand angemeldet.",
   "no longer in the text": "nicht mehr im Text",
   "{n} resolved": "{n} erledigt",
+  "to get an answer to messages like this.": "um auf solche Nachrichten eine Antwort zu bekommen.",
   "to get an answer to comments like this.": "um auf solche Kommentare eine Antwort zu bekommen.",
 
   // Money
@@ -730,8 +731,8 @@ export const german = {
   Prompt: "Prompt",
   "Stored. Leave empty to keep it.": "Gespeichert. Leer lassen, um ihn zu behalten.",
   "Token of the webhook": "Token des Webhooks",
-  "Write @claude in a comment, or assign it a task. It may do what you may do, and everyone sees that it was your Claude.":
-    "Schreib @claude in einen Kommentar oder gib ihm eine Aufgabe. Er darf, was du darfst, und alle sehen, dass es dein Claude war.",
+  "Write @claude in a comment or a message, or assign it a task. It may do what you may do, and everyone sees that it was your Claude.":
+    "Schreib @claude in einen Kommentar oder eine Nachricht, oder gib ihm eine Aufgabe. Er darf, was du darfst, und alle sehen, dass es dein Claude war.",
   Connect: "Verbinden",
   "Connect your Claude": "Verbinde deinen Claude,",
   Disconnect: "Trennen",

@@ -198,6 +198,7 @@ export const features: Feature[] = [
     also: [
       "Click a name and write, there is nothing to set up",
       "Only those who take part can read it",
+      "Write @claude, and your Claude replies in the conversation",
       "Reply to one message, change your own, or delete it",
       "Pictures and files, dropped or pasted",
       "Reads and writes offline, and sends when you are back",

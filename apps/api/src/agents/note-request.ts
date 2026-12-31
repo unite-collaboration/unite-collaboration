@@ -14,17 +14,17 @@ import { Rejection } from "../sync/rejection.js";
 const agent = alias(actor, "agent");
 type Task = EntityDataByType["task"];
 
-/** Remembers that a comment calls its author's agent, in the same transaction as the comment. */
+/** Remembers that a comment or a message calls its author's agent, in the same transaction. */
 export async function noteMention(
   tx: Transaction,
   authorId: string,
-  commentId: string,
+  entityId: string,
   data: EntityData,
 ) {
   if (!("body" in data) || !callsAgent(data.body)) return;
   const agentId = await findAgentOf(tx, authorId);
-  // Editing the comment is not another call.
-  if (agentId) await request(tx, authorId, commentId, agentId);
+  // Editing it is not another call.
+  if (agentId) await request(tx, authorId, entityId, agentId);
 }
 
 const assigneeOf = (data?: EntityData) => (data as Task | undefined)?.assigneeId ?? null;

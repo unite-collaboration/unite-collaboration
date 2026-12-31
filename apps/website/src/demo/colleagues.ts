@@ -88,6 +88,7 @@ async function answerRequests(server: DemoServer) {
       const run = entity.type === "run" ? (entity as Entity<"run">) : undefined;
       const targetId =
         run?.data.automationId ??
+        ("conversationId" in entity.data ? entity.data.conversationId : undefined) ??
         ("targetId" in entity.data ? (entity.data.targetId ?? "") : entity.id);
       const request = { agentId: claude.id, problem: null, sessionUrl: null };
       server.note(entity.id, { ...request, state: "called" });
@@ -138,10 +139,16 @@ function answerRun(
 }
 
 function answer(server: DemoServer, asked: Entity, targetId: string) {
-  const create = (type: "task" | "comment", data: object) =>
+  const create = (type: "task" | "comment" | "message", data: object) =>
     change(server, { op: "create", type, entityId: crypto.randomUUID(), data });
   const name = displayName(claude, actors);
   const note = `(This answer is prepared: no AI runs on this website. In your unite, ${name} reads the record, does the work and answers here.)`;
+  if (asked.type === "message") {
+    const { conversationId } = asked.data as EntityDataByType["message"];
+    const body = `I have read your message. ${note}`;
+    create("message", { conversationId, replyToId: asked.id, body });
+    return;
+  }
   if (asked.type !== "comment") {
     create("comment", { targetId, body: `I have looked at it and left my notes here. ${note}` });
     return;

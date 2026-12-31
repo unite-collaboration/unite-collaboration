@@ -117,7 +117,8 @@ marked open there is not decided.
   read from the database (`background/loop.ts`), so that a restart loses nothing.
 - Everything has to work without an AI service. Claude acts only when a person writes `@claude`
   or assigns it a task (`agents/note-request.ts`), never because of another agent. The one exception is an automation, and it follows only the Claude of the same person.
-  Nobody can call or assign a task to the Claude of somebody else (`canAssignTo`).
+  Nobody can call or assign a task to the Claude of somebody else (`canAssignTo`). Called in a message, it is handed only that one and the one it answers (`takeRequests`),
+  and replies in the conversation: the others there have not called it.
 - An `automation` is an instruction for Claude, and each `run` of it one request to the Claude of whoever started it. Who may change or start what is decided only in
   `apps/api/src/sync/automations.ts`: only its owner changes one, and only people start runs or let one start by itself. What is due follows from the database, in
   `apps/api/src/automations/automations.service.ts`, with an id made from its reason, so that nothing happens twice. Which ones are offered where is decided in `automationsFor`

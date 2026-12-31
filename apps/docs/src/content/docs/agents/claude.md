@@ -1,10 +1,10 @@
 ---
 
 title: Bring your own Claude
-description: Call your own Claude with @claude in any comment, or assign it a task.
+description: Call your own Claude with @claude in any comment or message, or assign it a task.
 ---
 
-Write `@claude` in a comment or assign a task to your Claude, and it reads it, does the work in unite and
+Write `@claude` in a comment or a message, or assign a task to your Claude, and it reads it, does the work in unite and
 answers. It runs
 on your Claude subscription, not on the server. unite works the same without it.
 
@@ -53,7 +53,7 @@ This is only needed for `@claude` and for tasks you assign to it. It needs the c
 6. Press _Test now_ in unite. After a minute or two, your Claude has come and the last step has its check. If it does not
    come within ten minutes, unite says so.
 
-Without a webhook, a comment with `@claude` says that nothing can wake your Claude.
+Without a webhook, a comment or a message with `@claude` says that nothing can wake your Claude.
 
 ### Large files
 
@@ -76,7 +76,13 @@ Below the comment you see how far it has got. If Claude cannot be reached, unite
 a quarter of an hour. If your usage limit is reached, it waits as long as Claude asks for. If nothing
 helps, it says why and offers to try again.
 
-Only comments by people count: Claude cannot call itself or anyone else's Claude.
+Only what people write counts: Claude cannot call itself or anyone else's Claude.
+
+## In a conversation
+
+Write `@claude` in a [message](/docs/using/conversations/), and your Claude replies to it there, for everybody who takes part. It is handed
+that message and the one it replies to, and is told to leave the rest of the conversation alone unless you ask for it. So reply to the message it is
+about. What it creates, such as a task, can be seen by everybody in unite, like any other task.
 
 ## What happens with a task
 

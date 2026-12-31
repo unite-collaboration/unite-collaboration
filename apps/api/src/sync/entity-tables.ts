@@ -120,7 +120,12 @@ export async function toEntities(tx: Transaction, rows: EntityRow[]): Promise<En
   }
   const idsOf = (type: EntityType) => rows.filter((row) => row.type === type).map(({ id }) => id);
   const contents = await readContents(tx, idsOf("file"));
-  const requests = await readRequests(tx, [...idsOf("comment"), ...idsOf("task"), ...idsOf("run")]);
+  const requests = await readRequests(tx, [
+    ...idsOf("comment"),
+    ...idsOf("message"),
+    ...idsOf("task"),
+    ...idsOf("run"),
+  ]);
   return rows.map((row) => {
     const content = contents.get(row.id);
     const request = requests.get(row.id);

@@ -1,10 +1,12 @@
-import type { AgentRequest } from "@unite/contracts";
+import { type AgentRequest, callsAgent } from "@unite/contracts";
+import type { LocalEntity } from "@unite/sync";
 import { BotIcon, HourglassIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { agentApi } from "@/lib/agent";
+import { agentApi, useOwnAgent } from "@/lib/agent";
 import { t, translate } from "@/lib/i18n";
+import { rememberedActor } from "@/lib/session";
 import { LinkButton } from "./link-button";
 
 const states: Record<AgentRequest["state"], string> = {
@@ -17,7 +19,7 @@ const states: Record<AgentRequest["state"], string> = {
 };
 
 interface CallStatusProps {
-  /** The comment or task. */
+  /** The comment, message or task. */
   id: string;
   request: AgentRequest;
   /** Whether it is the agent of this person. Only they can look at its session, or call it again. */
@@ -54,5 +56,24 @@ export function CallStatus({ id, request, own, isQueued }: CallStatusProps) {
         </Button>
       )}
     </div>
+  );
+}
+
+/** How far Claude has got with a comment or a message that calls it. */
+export function CallOf({ entity }: { entity: LocalEntity<"comment"> | LocalEntity<"message"> }) {
+  const ownAgent = useOwnAgent();
+  const { id, request, createdBy, pending, data } = entity;
+  const own = createdBy === rememberedActor()?.id;
+  if (request) return <CallStatus id={id} request={request} own={own} />;
+  if (!own || pending || ownAgent || !callsAgent(data.body)) return null;
+  return (
+    <p className="text-muted-foreground text-xs">
+      <a href="/settings/claude" className="underline underline-offset-4">
+        {t("Connect your Claude")}
+      </a>{" "}
+      {entity.type === "message"
+        ? t("to get an answer to messages like this.")
+        : t("to get an answer to comments like this.")}
+    </p>
   );
 }

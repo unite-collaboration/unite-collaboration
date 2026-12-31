@@ -247,7 +247,7 @@ describe("a conversation", () => {
       carla.actor.id,
     ]);
     expect(rows).toHaveLength(0);
-    // Claude is called in comments only.
+    // Anna has not connected a Claude that could be called.
     expect((await workspace.sql.query("select from agent_request")).rows).toHaveLength(0);
   });
 

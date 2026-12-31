@@ -67,7 +67,7 @@ export function ClaudeSettings() {
     <SettingsCard
       title={t("Your Claude")}
       description={t(
-        "Write @claude in a comment, or assign it a task. It may do what you may do, and everyone sees that it was your Claude.",
+        "Write @claude in a comment or a message, or assign it a task. It may do what you may do, and everyone sees that it was your Claude.",
       )}
       action={
         connection !== undefined && (

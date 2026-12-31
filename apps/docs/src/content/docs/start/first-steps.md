@@ -20,6 +20,6 @@ needs HTTPS, unless unite runs on the same computer.
 
 ## Work with an agent
 
-- [Bring your own Claude](/docs/agents/claude/), and call it with `@claude` in a comment.
+- [Bring your own Claude](/docs/agents/claude/), and call it with `@claude` in a comment or a message.
 - [Connect any other agent](/docs/agents/connect/) that speaks MCP.
 - [Move in from another tool](/docs/agents/import/) with the help of an agent.
