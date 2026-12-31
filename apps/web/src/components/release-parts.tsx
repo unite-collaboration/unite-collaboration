@@ -10,7 +10,6 @@ import { useLoaded } from "@/hooks/use-loaded";
 import { useList } from "@/hooks/use-sync";
 import { request } from "@/lib/api";
 import { type DesignSystem, sourceOf, type Template } from "@/lib/assets";
-import { fieldOf } from "@/lib/fields";
 import { language, t } from "@/lib/i18n";
 import { hrefOf, titleOf, typeNames } from "@/lib/links";
 import { places } from "@/lib/navigation";
@@ -154,7 +153,7 @@ export function ReleaseDetails({ entity }: { entity: Released }) {
               </a>
             </Fact>
           )}
-          <Fact name={fieldOf("template", "recordTypes")?.label ?? ""}>
+          <Fact name={t("Made from")}>
             {records.length
               ? records.map((each) => typeNames[each]).join(", ")
               : t("Nothing in particular")}

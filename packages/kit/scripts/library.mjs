@@ -29,6 +29,8 @@ export const templateFiles = (design, template) => ({
 export const starters = [
   "plain/invoice",
   "plain/proposal",
+  "feuilleton/invoice",
+  "feuilleton/proposal",
   "plain/letter",
   "plain/meeting-minutes",
   "plain/consent-form",

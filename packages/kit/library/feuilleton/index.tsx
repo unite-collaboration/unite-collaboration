@@ -35,6 +35,7 @@ import {
   variants,
 } from "@unite/kit";
 import { Children, createContext, type ReactNode, useContext } from "react";
+import { DISPLAY, LABEL, READ } from "./faces";
 import serif from "./fonts/Fraunces-400Regular.ttf";
 import serifItalic from "./fonts/Fraunces-400Regular_Italic.ttf";
 import serifSemibold from "./fonts/Fraunces-600SemiBold.ttf";
@@ -45,11 +46,10 @@ import newsSemibold from "./fonts/Newsreader-600SemiBold.ttf";
 import grotesk from "./fonts/SpaceGrotesk-500Medium.ttf";
 import groteskBold from "./fonts/SpaceGrotesk-700Bold.ttf";
 
-/* The look of a magazine: a heavy serif for what is loud, a quiet one for reading, and whole pages of colour. */
+export * from "./faces";
+export * from "./paper";
 
-export const DISPLAY = "Fraunces";
-export const READ = "Newsreader";
-export const LABEL = "Space Grotesk";
+/* The look of a magazine: a heavy serif for what is loud, a quiet one for reading, and whole pages of colour. */
 
 const tones = {
   paper: {
@@ -1810,6 +1810,14 @@ export default defineDesignSystem({
     SlidePage: "One slide of the field slides().",
     Deck: "All slides of the field slides().",
     RecordText: "A text from unite, set as an article.",
+    Paper:
+      "The pages of an invoice or a proposal: address, facts, and who it is from at the lower end.",
+    Items: "What is sold, from an invoice or a proposal.",
+    Sums: "What it adds up to, with discount and tax.",
+    Sum: "One more line below it. The last one is loud.",
+    Prices: "All prices of a proposal, what comes again and again apart.",
+    Payment: "The account to pay to, with a code for the apps of banks.",
+    Signatures: "A line for each person to sign on.",
   },
   specimen: Specimen,
 });
