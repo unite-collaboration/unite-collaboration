@@ -73,7 +73,12 @@ export function MeetingContent({ entity, ...text }: MeetingContentProps) {
           </TabsList>
         </Sideways>
         <MeetingStep meeting={entity} part={part} onOpen={open} />
-        <TabsContent value={part} className="flex flex-col gap-8 text-base">
+        {/* One of its own for the transcript: on iOS, a panel that gets other content sometimes stays empty for screen readers. */}
+        <TabsContent
+          key={part === "transcript" ? "transcript" : "texts"}
+          value={part}
+          className="flex flex-col gap-8 text-base"
+        >
           {part === "transcript" ? (
             <Transcript meeting={entity} at={at} asked={asked} />
           ) : (

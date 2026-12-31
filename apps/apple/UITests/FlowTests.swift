@@ -423,8 +423,8 @@ final class FlowTests: XCTestCase {
     picture("at Google")
     press(link)
     #if os(iOS)
-      // Right after it has opened, the page may miss that.
-      for _ in 1...2 where !link.waitForNonExistence(timeout: 20) { press(link) }
+      // Right after it has opened, the page may miss that. A slow simulator needs long to close it, and then nothing is there to press.
+      for _ in 1...2 where !link.waitForNonExistence(timeout: 60) { press(link) }
     #endif
     #if os(iOS)
       // The system asks only once for the whole app, in front of everything else. The tests without the page may have signed in
