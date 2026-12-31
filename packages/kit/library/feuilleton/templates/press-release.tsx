@@ -101,8 +101,10 @@ export default defineTemplate({
           }}
         >
           <Row style={{ justifyContent: "space-between", alignItems: "center" }}>
-            <Headline size={24}>{t("Pressemitteilung", "Press release")}</Headline>
-            <Caption size={9}>
+            <Headline size={24} style={{ flexShrink: 0 }}>
+              {t("Pressemitteilung", "Press release")}
+            </Headline>
+            <Caption size={9} style={{ flex: 1, marginLeft: 20, textAlign: "right" }}>
               {embargo
                 ? `${t("Sperrfrist", "Not before")}: ${embargo}`
                 : t("Zur sofortigen Verwendung", "For immediate release")}

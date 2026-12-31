@@ -196,7 +196,7 @@ function Plan({ intro, phases, milestones, assumptions }: z.output<typeof config
       {assumptions && (
         <Note title={t("Worauf der Plan baut", "What the plan relies on")}>{assumptions}</Note>
       )}
-      {tasks.length > 0 && <Heading>{t("Aufgaben", "Tasks")}</Heading>}
+      {tasks.length > 0 && <Heading ahead={96}>{t("Aufgaben", "Tasks")}</Heading>}
       {tasks.length > 0 && (
         <Table
           columns={[

@@ -910,36 +910,40 @@ export function Table({
     </Text>
   );
   return (
-    <Box>
-      <Row
-        fixed
-        style={{ gap: 12, paddingBottom: size * 0.5, borderBottomWidth: 2, borderColor: ink }}
-      >
-        {head.map((title, index) =>
-          cell(title, index, { fontFamily: LABEL, fontWeight: 700, fontSize: size * 0.88 }),
-        )}
-      </Row>
-      {rows.map((row, at) => (
+    <>
+      {/* The titles never stand alone at the end of a page. */}
+      <Box ahead={60} />
+      <Box>
         <Row
-          key={String(at)}
-          together
-          style={{
-            gap: 12,
-            paddingVertical: size * 0.55,
-            borderBottomWidth: 0.8,
-            borderColor: mix(soft, ink, 0.12),
-          }}
+          fixed
+          style={{ gap: 12, paddingBottom: size * 0.5, borderBottomWidth: 2, borderColor: ink }}
         >
-          {head.map((_, index) =>
-            cell(
-              row[index] ?? "",
-              index,
-              index ? { fontFamily: LABEL, fontSize: size * 0.94 } : {},
-            ),
+          {head.map((title, index) =>
+            cell(title, index, { fontFamily: LABEL, fontWeight: 700, fontSize: size * 0.88 }),
           )}
         </Row>
-      ))}
-    </Box>
+        {rows.map((row, at) => (
+          <Row
+            key={String(at)}
+            together
+            style={{
+              gap: 12,
+              paddingVertical: size * 0.55,
+              borderBottomWidth: 0.8,
+              borderColor: mix(soft, ink, 0.12),
+            }}
+          >
+            {head.map((_, index) =>
+              cell(
+                row[index] ?? "",
+                index,
+                index ? { fontFamily: LABEL, fontSize: size * 0.94 } : {},
+              ),
+            )}
+          </Row>
+        ))}
+      </Box>
+    </>
   );
 }
 
@@ -1389,7 +1393,7 @@ export function SlidePage({ slide }: { slide: Slide }) {
         </Frame>
       );
     case "people": {
-      const perRow = slide.people.length > 4 ? 4 : slide.people.length;
+      const perRow = Math.min(4, slide.people.length);
       const size = slide.people.length > 4 ? 52 : 150;
       return (
         <Frame kicker={slide.kicker} title={slide.title}>

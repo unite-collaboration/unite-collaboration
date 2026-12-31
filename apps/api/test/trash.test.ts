@@ -8,6 +8,7 @@ import {
 } from "@unite/contracts";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { SyncService } from "../src/sync/sync.service.js";
+import { publishForAll } from "./template-files.js";
 import { Device, haveSettled, type Member, startWorkspace } from "./workspace.js";
 
 /*
@@ -26,6 +27,10 @@ beforeAll(async () => {
   anna = await workspace.addMember("human", "Anna");
   a = await Device.start(workspace.url, anna);
   b = await Device.start(workspace.url, anna);
+  const { designSystem, template, templateId } = await publishForAll(workspace, anna.actor);
+  minimal.design_system = designSystem;
+  minimal.template = template;
+  minimal.asset = { title: "Asset", templateId };
 });
 
 afterAll(async () => {
@@ -122,6 +127,10 @@ const minimal: { [T in EntityType]?: object } = {
   feedback: { statement: "Feedback" },
   automation: { title: "Automation" },
   transcript: {},
+  // The rest of them is there once somebody has published something, see `beforeAll`.
+  design_system: {},
+  template: {},
+  asset: { title: "Asset" },
 };
 
 /** Belong to two others at once. */
@@ -175,7 +184,7 @@ it.each(groups)(
 
     const scenarios = relations.flatMap(({ type, field, kind, wholeType }) => {
       // Parts stay where they are, and so does everything whose link cannot be changed.
-      const canMove = kind !== "part";
+      const canMove = kind !== "part" && field !== "templateId";
       const possible = steps.filter((step) => canMove || !step.startsWith("move"));
       return waysTo(kind, possible).flatMap(({ state, way }) =>
         possible.map((last) => {

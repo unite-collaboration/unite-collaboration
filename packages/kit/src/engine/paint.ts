@@ -574,7 +574,7 @@ class Builder {
           box: {},
           style: this.shrink(style, inherited),
           props: flow,
-          children: all,
+          children: movable(all, style),
         };
       }
       case "text":
@@ -679,7 +679,10 @@ class Builder {
       : inherited.family;
     const size = Number(style.fontSize ?? inherited.size);
     // The library hands on the height of a line in points, and not how many times the size of the words it is.
-    if (!isInside) style.lineHeight ??= inherited.line;
+    if (!isInside) {
+      style.lineHeight ??= inherited.line;
+      style.fontSize ??= inherited.size;
+    }
     const inside = { family, size, line: inherited.line, isRow: false };
     const node: Node = {
       type: "TEXT",
@@ -791,7 +794,8 @@ class Builder {
         return {
           type: "TEXT",
           box: {},
-          style: { ...ofWords, flexShrink: 0 },
+          // What letters do to each other takes most of the time, and nobody sees it in so much text.
+          style: { ...ofWords, flexShrink: 0, fontFeatureSettings: { calt: 0 } },
           props: {
             ...this.flow({}),
             mark: this.marks.length - 1,
@@ -803,6 +807,23 @@ class Builder {
     };
   }
 }
+/**
+ * The library never moves on what is first in a box, for nothing would be left there. So a heading at the start of one would
+ * stay alone at the end of a page. With something before it that nobody sees, it goes on, and what it is the heading of as well.
+ */
+function movable(children: Node[], style: Style): Node[] {
+  const isPlain =
+    !style.gap &&
+    !style.rowGap &&
+    !style.backgroundColor &&
+    !String(style.flexDirection ?? "").startsWith("row") &&
+    !Object.keys(style).some((name) =>
+      /^(border\w*Width|height|position|flex$|justify)/.test(name),
+    );
+  if (!isPlain || !children[0]?.props.minPresenceAhead) return children;
+  return [{ type: "VIEW", box: {}, style: { height: 0 }, props: {}, children: [] }, ...children];
+}
+
 interface Inherited {
   family: string;
   size: number;
@@ -967,7 +988,7 @@ function textsOf(config: unknown, path: Path = [], found: { path: Path; words: s
     const words = plain(config);
     if (words) found.push({ path, words });
   } else if (Array.isArray(config))
-    config.forEach((each, index) => textsOf(each, [...path, index], found));
+    for (const [index, each] of config.entries()) textsOf(each, [...path, index], found);
   else if (config && typeof config === "object")
     for (const [name, each] of Object.entries(config))
       if (name !== "layout") textsOf(each, [...path, name], found);

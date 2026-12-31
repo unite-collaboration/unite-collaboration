@@ -206,7 +206,6 @@ function Level({
         case "table": {
           const table = content as TableContent;
           const rows = table.rows.map((row) =>
-            // biome-ignore lint/suspicious/noArrayIndexKey: cells have nothing else
             cellsOf(row).map((cell, index) => (
               <RichWords key={index} content={cell} {...(styles && { styles })} />
             )),
@@ -214,7 +213,6 @@ function Level({
           if (rows.every((row) => row.length <= MAX_COLUMNS))
             return looks.table(rows, table.headerRows ?? 0);
           return rows.map((row, at) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: rows have nothing else
             <Fragment key={at}>
               {looks.paragraph(
                 row.flatMap((cell, index) => (index ? [" · ", cell] : [cell])),

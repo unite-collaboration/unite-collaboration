@@ -91,7 +91,7 @@ export default defineTemplate({
         <Row style={{ height: 419 }}>
           {hasSide && (
             <Area tone={side} style={{ width: 176, padding: 24 }}>
-              <Headline size={number.length > 4 ? 44 : 54}>{number}</Headline>
+              <Headline size={number.length > 4 ? 36 : 54}>{number}</Headline>
               <Box style={{ flex: 1 }} />
               {arrow !== "none" && <Arrow turn={turns[arrow]} />}
             </Area>

@@ -25,7 +25,9 @@ const MAX_PAGES = 90;
  * be about, with every field as full as it may be, and with as little as it may have. Each in both languages.
  */
 export function drawAll(part: number) {
-  const all = designs.flatMap((design) => templatesOf(design).map((name) => [design, name] as const));
+  const all = designs.flatMap((design) =>
+    templatesOf(design).map((name) => [design, name] as const),
+  );
   const made = new Map<string, Design>();
   beforeAll(async () => {
     for (const design of designs) {
@@ -42,7 +44,11 @@ export function drawAll(part: number) {
       template = await compile("template", templateFiles(key, name));
       manifest = await readTemplate(template, design);
     });
-    const look = async (config: object, type: TemplateManifest["records"][number] | null, language: "de" | "en") => {
+    const look = async (
+      config: object,
+      type: TemplateManifest["records"][number] | null,
+      language: "de" | "en",
+    ) => {
       const drawn = await draw({
         template,
         design,
@@ -51,7 +57,9 @@ export function drawAll(part: number) {
         title: name,
         date: "2026-01-01",
       });
-      expect(drawn.problems.map(({ path, message }: Problem) => `${path.join(".")}: ${message}`)).toEqual([]);
+      expect(
+        drawn.problems.map(({ path, message }: Problem) => `${path.join(".")}: ${message}`),
+      ).toEqual([]);
       const painted = drawn as Painted;
       expect(painted.missing).toBe("");
       expect(painted.pages).toBeGreaterThan(0);
@@ -64,7 +72,12 @@ export function drawAll(part: number) {
     ];
 
     it("says in both languages what it is and what each field is called", () => {
-      expect([manifest.name.de, manifest.name.en, manifest.description.de, manifest.description.en]).not.toContain("");
+      expect([
+        manifest.name.de,
+        manifest.name.en,
+        manifest.description.de,
+        manifest.description.en,
+      ]).not.toContain("");
     });
     it("draws its example", async () => {
       const first = manifest.records[0] ?? null;

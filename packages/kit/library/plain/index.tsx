@@ -317,7 +317,7 @@ export function Facts({
 export function Heading({
   level = 1,
   /** How much of what comes next has to be on the same page. More than usual above a table. */
-  ahead = 46,
+  ahead = 66,
   children,
 }: {
   level?: 1 | 2 | 3;
@@ -457,6 +457,8 @@ export interface Column {
   share?: number;
   align?: "left" | "right" | "center";
 }
+/** The titles of a table, one row and what it adds up to, which stay together. */
+const ONE_ROW = 200;
 /** Its head is on every page it goes on to, and no row is ever split. */
 export function Table({
   columns,
@@ -488,24 +490,29 @@ export function Table({
     );
   };
   return (
-    <Box style={{ marginVertical: 6 }}>
-      <Row fixed style={{ gap: 10, paddingBottom: 5, borderBottomWidth: 0.9, borderColor: INK }}>
-        {columns.map(({ title }, index) => cell(title, index, { fontSize: 7.8, color: GREY }))}
-      </Row>
-      {rows.map((row, index) => (
-        <Box key={String(index)} together>
-          <Row style={{ gap: 10, paddingVertical: 5, borderBottomWidth: 0.6, borderColor: LINE }}>
-            {columns.map((_, at) => cell(row[at] ?? "", at))}
-          </Row>
-          {index === rows.length - 1 && foot}
-        </Box>
-      ))}
-      {total && (
-        <Row together style={{ gap: 10, paddingVertical: 7 }}>
-          {columns.map((_, at) => cell(total[at] ?? "", at, strong))}
+    <>
+      {/* The titles never stand alone at the end of a page. */}
+      <Box ahead={foot && rows.length === 1 ? ONE_ROW : 60} />
+      {/* A margin below would count as part of it, and send all of it to the next page. */}
+      <Box style={{ marginTop: 6, paddingBottom: foot ? 0 : 6 }}>
+        <Row fixed style={{ gap: 10, paddingBottom: 5, borderBottomWidth: 0.9, borderColor: INK }}>
+          {columns.map(({ title }, index) => cell(title, index, { fontSize: 7.8, color: GREY }))}
         </Row>
-      )}
-    </Box>
+        {rows.map((row, index) => (
+          <Box key={String(index)} together>
+            <Row style={{ gap: 10, paddingVertical: 5, borderBottomWidth: 0.6, borderColor: LINE }}>
+              {columns.map((_, at) => cell(row[at] ?? "", at))}
+            </Row>
+            {index === rows.length - 1 && foot}
+          </Box>
+        ))}
+        {total && (
+          <Row together style={{ gap: 10, paddingVertical: 7 }}>
+            {columns.map((_, at) => cell(total[at] ?? "", at, strong))}
+          </Row>
+        )}
+      </Box>
+    </>
   );
 }
 
@@ -643,9 +650,10 @@ export function Prices({ proposal }: { proposal: ProposalContent }) {
         const start = count;
         count += group.items.length;
         return (
-          <Box key={group.rhythm} style={{ marginBottom: 12 }}>
+          <Box key={group.rhythm}>
             {!isPlain && (
-              <Heading level={2} ahead={96}>
+              // One row and its sum stay together, so there has to be room for both.
+              <Heading level={2} ahead={group.items.length > 1 ? 96 : ONE_ROW}>
                 {names[group.rhythm]}
               </Heading>
             )}
@@ -909,12 +917,9 @@ export function Schedule({
     .sort()
     .at(-1) as string;
   const months: string[] = [];
-  for (
-    let [year, month] = [Number(first.slice(0, 4)), Number(first.slice(5, 7))];
-    ;
-    month === 12 ? ([year, month] = [year + 1, 1]) : month++
-  ) {
-    const each = `${year}-${String(month).padStart(2, "0")}-01`;
+  const begin = Number(first.slice(0, 4)) * 12 + Number(first.slice(5, 7)) - 1;
+  for (let at = begin; ; at++) {
+    const each = `${Math.floor(at / 12)}-${String((at % 12) + 1).padStart(2, "0")}-01`;
     if (each > last || months.length > 36) break;
     months.push(each);
   }

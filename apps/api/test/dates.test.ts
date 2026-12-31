@@ -2,6 +2,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { type Entity, type EntityVersion, entityDefinitions, entityTypes } from "@unite/contracts";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import { publishForAll } from "./template-files.js";
 import { Device, type Member, startWorkspace } from "./workspace.js";
 
 let workspace: Awaited<ReturnType<typeof startWorkspace>>;
@@ -48,6 +49,7 @@ it("keeps the dates of every type, when creating and when changing", async () =>
   const conversation = await call("create_conversation", {});
   const opportunity = await call("create_opportunity", { name: "Old" });
   const contact = await call("create_contact", { name: "Old" });
+  const { templateId } = await publishForAll(workspace, anna.actor);
   const money = { title: "Old", amount: 1 };
   const fields: Record<string, object> = {
     company: { name: "A" },
@@ -75,9 +77,18 @@ it("keeps the dates of every type, when creating and when changing", async () =>
     message: { conversationId: conversation.id, body: "A" },
     file: { name: "a.txt", mimeType: "text/plain", text: "A" },
     comment: { targetId: company.id, body: "A" },
+    asset: { templateId, title: "A" },
   };
   const missing = entityTypes.filter((type) => !(type in fields));
-  expect(missing.toSorted()).toEqual(["notification", "run", "settings", "view"]);
+  expect(missing.toSorted()).toEqual([
+    // Come with their code, see `assets.test.ts`.
+    "design_system",
+    "notification",
+    "run",
+    "settings",
+    "template",
+    "view",
+  ]);
 
   for (const [type, data] of Object.entries(fields)) {
     const made = await call(`create_${type}`, { ...data, createdAt, updatedAt: "2022-05-01" });
@@ -186,7 +197,7 @@ it("offers the dates in every tool that writes records", async () => {
   const writing = tools.filter(({ name }) =>
     /^(create|update)_(?!many|member|download)/.test(name),
   );
-  expect(writing.length).toBeGreaterThan(2 * (Object.keys(entityDefinitions).length - 4));
+  expect(writing.length).toBeGreaterThan(2 * (Object.keys(entityDefinitions).length - 6));
   for (const { name, inputSchema } of writing) {
     expect(Object.keys(inputSchema.properties ?? {}), name).toEqual(
       expect.arrayContaining(["createdAt", "updatedAt"]),

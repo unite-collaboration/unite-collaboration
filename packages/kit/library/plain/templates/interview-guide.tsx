@@ -21,11 +21,11 @@ import {
 const question = group(
   { en: "Question", de: "Frage" },
   {
-    text: text({ en: "Question", de: "Frage" }, { max: 240 }),
+    text: text({ en: "Question", de: "Frage" }, { max: 200 }),
     more: list(
       { en: "Follow-ups", de: "Nachfragen" },
-      line({ en: "Follow-up", de: "Nachfrage" }, { max: 140 }),
-      { max: 6 },
+      line({ en: "Follow-up", de: "Nachfrage" }, { max: 110 }),
+      { max: 4 },
     ),
   },
 );
@@ -51,10 +51,10 @@ const config = z.strictObject({
           { en: "Hint for whoever asks", de: "Hinweis für die, die fragen" },
           { max: 160 },
         ),
-        questions: list({ en: "Questions", de: "Fragen" }, question, { max: 15 }),
+        questions: list({ en: "Questions", de: "Fragen" }, question, { max: 8 }),
       },
     ),
-    { max: 12 },
+    { max: 8 },
   ),
   end: list(
     { en: "At the end", de: "Zum Schluss" },
@@ -135,7 +135,7 @@ export default defineTemplate({
   },
   start: ({ language, record }) => {
     const sections = sectionsOf(record?.text ?? []);
-    const asked = (words: string) => ({ text: shorten(words, 240), more: [] });
+    const asked = (words: string) => ({ text: shorten(words, 200), more: [] });
     const blocks = sections
       .map(({ title, points, paragraphs }) => ({
         title: shorten(title, 80),
@@ -143,7 +143,7 @@ export default defineTemplate({
         hint: "",
         questions: [...paragraphs, ...points]
           .filter((words) => words.endsWith("?"))
-          .slice(0, 15)
+          .slice(0, 8)
           .map(asked),
       }))
       .filter(({ questions }) => questions.length);
@@ -164,7 +164,7 @@ export default defineTemplate({
               "You can stop at any time, or skip a question.",
             ],
       blocks: blocks.length
-        ? blocks.slice(0, 12)
+        ? blocks.slice(0, 8)
         : [
             {
               title: language === "de" ? "Zum Warmwerden" : "Warming up",

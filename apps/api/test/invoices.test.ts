@@ -402,7 +402,9 @@ it("makes a PDF that is an electronic invoice as well, and keeps it", async () =
   await a.client.update("invoice", id, { status: "paid", sentOn: today });
   await settle();
   expect((await read()).bytes.equals(issued.bytes)).toBe(true);
-  const { rows } = await workspace.sql.query("select count(*)::int from invoice_pdf where content is not null");
+  const { rows } = await workspace.sql.query(
+    "select count(*)::int from invoice_pdf where content is not null",
+  );
   expect(rows).toEqual([{ count: 1 }]);
 
   const invoice = dataOf("invoice", id);

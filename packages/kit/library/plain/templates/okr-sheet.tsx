@@ -33,8 +33,8 @@ const config = z.strictObject({
         from: number({ en: "At the start", de: "Am Anfang" }),
         now: number({ en: "Now", de: "Jetzt" }),
         goal: number({ en: "Goal", de: "Ziel" }),
-        unit: line({ en: "Unit", de: "Einheit" }, { max: 14 }),
-        who: line({ en: "Who", de: "Wer" }, { max: 40 }),
+        unit: line({ en: "Unit", de: "Einheit" }, { max: 8 }),
+        who: line({ en: "Who", de: "Wer" }, { max: 24 }),
         hope: choice(
           { en: "Will we reach it?", de: "Erreichen wir es?" },
           {

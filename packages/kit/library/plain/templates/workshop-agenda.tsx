@@ -1,4 +1,4 @@
-import { GREY, Heading, Points, Sheet, SOFT, Table, useColors } from "@unite/design";
+import { Columns, GREY, Heading, Points, Sheet, SOFT, Table, useColors } from "@unite/design";
 import {
   Box,
   choice,
@@ -39,7 +39,7 @@ const slot = group(
   },
 );
 const entries = (en: string, de: string, max: number) =>
-  list({ en, de }, text({ en: "Entry", de: "Punkt" }, { max: 120 }), { max });
+  list({ en, de }, text({ en: "Entry", de: "Punkt" }, { max: 100 }), { max });
 const config = z.strictObject({
   language: language(),
   title: line({ en: "Title", de: "Titel" }, { max: 90 }),
@@ -52,7 +52,7 @@ const config = z.strictObject({
   ),
   goals: entries("What we have at the end", "Was wir am Ende haben", 6),
   slots: list({ en: "Schedule", de: "Ablauf" }, slot, { max: 30 }),
-  material: entries("To bring and prepare", "Mitbringen und vorbereiten", 16),
+  material: entries("To bring and prepare", "Mitbringen und vorbereiten", 12),
 });
 
 export default defineTemplate({
@@ -258,13 +258,13 @@ function Workshop({
       {material.some(Boolean) && (
         <Box>
           <Heading>{t("Mitbringen und vorbereiten", "Bring and prepare")}</Heading>
-          <Row style={{ gap: 20 }}>
+          <Columns gap={20}>
             {[0, 1].map((side) => (
-              <Box key={side} style={{ flex: 1 }}>
+              <Box key={side}>
                 <Points kind="check" items={material.filter((_, index) => index % 2 === side)} />
               </Box>
             ))}
-          </Row>
+          </Columns>
         </Box>
       )}
     </Sheet>

@@ -43,11 +43,11 @@ const config = z.strictObject({
       {
         title: line({ en: "Title", de: "Titel" }, { max: 100 }),
         text: text({ en: "What is done", de: "Was getan wird" }, { max: 800 }),
-        results: entries("What is handed over", "Was übergeben wird", 8),
+        results: entries("What is handed over", "Was übergeben wird", 6),
         accepted: text({ en: "Complete when", de: "Erfüllt, wenn" }, { max: 300 }),
       },
     ),
-    { max: 20 },
+    { max: 12 },
   ),
   excluded: entries("Not included", "Nicht enthalten", 8),
   duties: entries("What the customer contributes", "Was der Auftraggeber beiträgt", 8),
@@ -108,10 +108,10 @@ export default defineTemplate({
       version: "1.0",
       on: today,
       subject: shorten(first?.paragraphs.join(" ") ?? "", 1_500),
-      services: others.slice(0, 20).map(({ title, paragraphs, points }) => ({
+      services: others.slice(0, 12).map(({ title, paragraphs, points }) => ({
         title: shorten(title, 100),
         text: shorten(paragraphs.join(" "), 800),
-        results: points.slice(0, 8).map((point) => shorten(point, 240)),
+        results: points.slice(0, 6).map((point) => shorten(point, 240)),
         accepted: "",
       })),
     };

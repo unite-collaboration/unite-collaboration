@@ -89,7 +89,6 @@ export function Ring({
             const from = at;
             at += value / whole;
             return value > 0 ? (
-              // biome-ignore lint/suspicious/noArrayIndexKey: they have an order and nothing else
               <Path
                 key={index}
                 d={arc(from, at)}

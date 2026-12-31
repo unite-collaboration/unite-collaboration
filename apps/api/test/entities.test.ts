@@ -8,10 +8,12 @@ import {
   entityTypes,
   outlineOf,
   type PullResponse,
+  SETTINGS_ID,
 } from "@unite/contracts";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { z } from "zod";
 import { SyncService } from "../src/sync/sync.service.js";
+import { publishForAll } from "./template-files.js";
 import { Device, eventually, haveSettled, type Member, startWorkspace } from "./workspace.js";
 
 let workspace: Awaited<ReturnType<typeof startWorkspace>>;
@@ -19,6 +21,7 @@ let anna: Member;
 let ben: Member;
 let a: Device;
 let b: Device;
+let releases: Awaited<ReturnType<typeof publishForAll>>;
 
 beforeAll(async () => {
   workspace = await startWorkspace();
@@ -26,6 +29,7 @@ beforeAll(async () => {
   ben = await workspace.addMember("human", "Ben");
   // Only whoever has one can start an automation.
   await workspace.addClaude(anna);
+  releases = await publishForAll(workspace, anna.actor);
   a = await Device.start(workspace.url, anna);
   b = await Device.start(workspace.url, ben);
 });
@@ -241,14 +245,26 @@ describe("every type", () => {
       resolvedAt: "2026-02-03T10:00:00.000Z",
     });
     await make("comment", { targetId: opportunityId, parentId, body: "Yes" });
+    const { templateId } = releases;
+    const assetId = await make("asset", {
+      title: "One page",
+      templateId,
+      aboutId: projectId,
+      config: { a: [1] },
+    });
     const conversationId = await make("conversation", { name: "Website" });
     await make("participant", { conversationId, actorId: ben.actor.id });
     const replyToId = await make("message", { conversationId, body: "Hello @Ben" });
     await make("message", { conversationId, body: "Are you there?", replyToId });
-    // Only the server can count.
-    const local = ids.map((id) =>
-      id === proposalId ? { ...client.get(id)?.data, number: 1 } : client.get(id)?.data,
-    );
+    // Only the server can count, and knows what there is to draw with.
+    const byServer: Record<string, object> = {
+      [proposalId]: { number: 1 },
+      [assetId]: {
+        templateRelease: releases.template.release,
+        designRelease: releases.designSystem.release,
+      },
+    };
+    const local = ids.map((id) => ({ ...client.get(id)?.data, ...byServer[id] }));
     a.goOnline();
     await settle();
     // What was shown offline is exactly what the server stored.
@@ -266,6 +282,8 @@ describe("every type", () => {
       if (kind === "part") continue;
       // Only the server makes an invoice that cancels another one, or a task that comes again.
       if (field === "cancelsId" || field === "previousId") continue;
+      // Without a template there is nothing to make. Once it is made, it can go.
+      if (type === "asset" && field === "templateId") continue;
       expect(shape[field]?.safeParse(null).success, `${type}.${field}`).toBe(true);
       expect(defaults, `${type}.${field}`).toHaveProperty(field, null);
     }
@@ -376,6 +394,9 @@ describe("every relation", () => {
     invoice: () => ({ title: "Invoice" }),
     line_item: () => ({ title: "Item" }),
     attendee: async () => ({ meetingId: await make("meeting") }),
+    design_system: () => releases.designSystem,
+    template: () => releases.template,
+    asset: async () => ({ title: "Asset", templateId: await make("template") }),
     reference: async () => ({ fromId: await make("meeting"), toId: await make("project") }),
     conversation: () => ({}),
     participant: () => ({ actorId: ben.actor.id }),
@@ -412,6 +433,8 @@ describe("every relation", () => {
       allRelations
         .filter(({ type, field }) => type !== "notification" && field !== "cancelsId")
         .filter(({ field }) => field !== "previousId")
+        // There is only one of them, see below.
+        .filter(({ type }) => type !== "settings")
         .flatMap(({ to, ...relation }) => to.map((wholeType) => ({ ...relation, wholeType })))
         // Whoever is in a conversation already is not added again.
         .filter(({ type }) => type !== "participant")
@@ -471,6 +494,33 @@ describe("every relation", () => {
     }
     await checkIntegrity();
   }, 60_000);
+
+  it("keeps what the settings point to only as long as it is there", async () => {
+    const { client } = a;
+    const links = {
+      logoId: await make("file"),
+      invoiceTemplateId: await releases.publishFor("invoice"),
+      proposalTemplateId: await releases.publishFor("proposal"),
+    };
+    await settle();
+    await client.update("settings", SETTINGS_ID, links);
+    await settle();
+    expect(b.client.get(SETTINGS_ID)?.data).toMatchObject(links);
+    for (const [field, id] of Object.entries(links)) {
+      const type = field === "logoId" ? "file" : "template";
+      await client.delete(type, id);
+      await client.erase(type, id);
+    }
+    await settle();
+    for (const { client } of [a, b]) {
+      expect(client.get(SETTINGS_ID)?.data).toMatchObject({
+        logoId: null,
+        invoiceTemplateId: null,
+        proposalTemplateId: null,
+      });
+    }
+    await checkIntegrity();
+  });
 
   it("lets any record refer to any number of others", async () => {
     const meetingId = await a.client.create("meeting", { title: "Daily" });

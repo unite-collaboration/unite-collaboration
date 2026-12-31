@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, onTestFinished, v
 import { Helper, HelperStoppedError } from "../src/background/helper.js";
 import { FilesService } from "../src/files/files.service.js";
 import { StorageService } from "../src/files/storage.service.js";
+import { publishForAll } from "./template-files.js";
 import { Device, haveSettled, type Member, startWorkspace } from "./workspace.js";
 
 let workspace: Awaited<ReturnType<typeof startWorkspace>>;
@@ -737,6 +738,10 @@ describe("a file that belongs to something", () => {
       ["idea", { title: "x" }],
       ["feedback", { statement: "x" }],
       ["automation", { title: "x" }],
+      [
+        "asset",
+        { title: "x", templateId: (await publishForAll(workspace, anna.actor)).templateId },
+      ],
     ];
     const conversationId = await client.create("conversation", {});
     targets.push(["message", { conversationId, body: "x" }]);

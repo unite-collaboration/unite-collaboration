@@ -34,7 +34,7 @@ export interface Design extends Compiled {
   manifest: DesignManifest;
 }
 
-const valueOf = async (...given: Parameters<typeof runProgram>) => {
+const answerOf = async (...given: Parameters<typeof runProgram>) => {
   const answer = await runProgram(...given);
   if ("problems" in answer) throw new TemplateError(sayAll(answer.problems));
   return answer.value;
@@ -48,12 +48,12 @@ export const sayAll = (problems: readonly Problem[]) =>
 export const readDesign = async ({ code }: Compiled) =>
   checked(
     designManifest,
-    await valueOf({ kind: "design_system", code }, { task: "read" }),
+    await answerOf({ kind: "design_system", code }, { task: "read" }),
   ) as DesignManifest;
 export const readTemplate = async ({ code }: Compiled, design: Design) =>
   checked(
     templateManifest,
-    await valueOf({ kind: "template", code, design: design.code }, { task: "read" }),
+    await answerOf({ kind: "template", code, design: design.code }, { task: "read" }),
   ) as TemplateManifest;
 
 /*
@@ -141,7 +141,7 @@ export async function draw({
 }
 
 export async function drawSpecimen(design: Design, context: Context): Promise<Painted> {
-  const tree = await valueOf(
+  const tree = await answerOf(
     { kind: "design_system", code: design.code },
     { task: "draw", context },
   );
@@ -163,7 +163,7 @@ export async function start(
   design: Design,
   context: Context & { today: string },
 ) {
-  return (await valueOf(
+  return (await answerOf(
     { kind: "template", code: template.code, design: design.code },
     { task: "start", context },
   )) as Record<string, unknown>;

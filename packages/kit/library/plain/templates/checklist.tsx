@@ -40,7 +40,7 @@ const config = z.strictObject({
         entries: list({ en: "Entries", de: "Punkte" }, entry, { max: 40 }),
       },
     ),
-    { max: 12 },
+    { max: 6 },
   ),
   initials: flag(
     { en: "Room for initials", de: "Platz für Kürzel" },
@@ -131,7 +131,7 @@ export default defineTemplate({
       parts:
         record?.type === "project" && tasks.length
           ? [{ title: "", entries: tasks.slice(0, 40) }]
-          : lists.slice(0, 12),
+          : lists.slice(0, 6),
       initials: true,
     };
   },
