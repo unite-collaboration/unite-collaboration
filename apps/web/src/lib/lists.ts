@@ -22,6 +22,7 @@ const columns: Partial<Record<EntityType, string[]>> = {
   invoice: ["status", "companyId", "dueOn"],
   income: ["category", "dueOn", "paidOn", "amount"],
   expense: ["category", "dueOn", "paidOn", "amount"],
+  asset: ["status", "aboutId", "templateId"],
 };
 export const columnsOf = (type: EntityType) => columns[type] ?? [];
 

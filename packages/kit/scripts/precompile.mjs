@@ -105,6 +105,8 @@ async function makeTemplate(design, name) {
     name: manifest.name,
     description: manifest.description,
     records: manifest.records,
+    needsRecord: manifest.needsRecord,
+    ...(manifest.prints && { prints: manifest.prints }),
   };
 }
 

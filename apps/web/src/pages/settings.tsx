@@ -452,6 +452,7 @@ const companyFields =
   "companyName companyAddress companyCountry vatId taxNumber registerNumber registerCourt invoiceEmail phone website";
 const invoiceFields =
   "iban bic paymentDays invoicePrefix nextInvoiceNumber invoiceFooter smallBusiness";
+const lookFields = "logoId color invoiceTemplateId proposalTemplateId";
 const otherFields = "currency taxRate nextProposalNumber";
 
 function WorkspaceSection() {
@@ -469,6 +470,11 @@ function WorkspaceSection() {
         year: "{year}",
       }),
       names: invoiceFields,
+    },
+    {
+      title: t("Look of PDFs"),
+      description: t("On proposals, invoices and assets that show it."),
+      names: lookFields,
     },
     {
       title: t("Finance"),

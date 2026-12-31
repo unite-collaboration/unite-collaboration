@@ -16,8 +16,8 @@ import {
   readTemplate,
   sampleContext,
   start,
-  type TemplateManifest,
   TemplateError,
+  type TemplateManifest,
   toLasting,
 } from "@unite/kit/engine";
 
@@ -25,7 +25,13 @@ type Context = Parameters<typeof draw>[0]["context"];
 export type DrawJob =
   | { task: "read_design"; design: Compiled }
   | { task: "read_template"; template: Compiled; design: Design }
-  | { task: "example"; template: Compiled; design: Design; manifest: TemplateManifest; language: "de" | "en" }
+  | {
+      task: "example";
+      template: Compiled;
+      design: Design;
+      manifest: TemplateManifest;
+      language: "de" | "en";
+    }
   | { task: "specimen"; design: Design; language: "de" | "en" }
   | { task: "start"; template: Compiled; design: Design; context: Context & { today: string } }
   | {
@@ -53,7 +59,8 @@ process.on("message", async (job: DrawJob) => {
   } catch (error) {
     if (error instanceof TemplateError)
       process.send?.({ ok: true, value: { refused: error.message } });
-    else process.send?.({ ok: false, error: error instanceof Error ? error.message : String(error) });
+    else
+      process.send?.({ ok: false, error: error instanceof Error ? error.message : String(error) });
   }
 });
 process.on("disconnect", () => process.exit());

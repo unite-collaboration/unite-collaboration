@@ -88,9 +88,35 @@ export class UndoSteps {
   }
 }
 
+const CONFIG = "config.";
+
+/** Each field of the config of an asset is one of its own: a change names only some of them, and others can be at the rest. */
+export function apart(data: object): Values {
+  const { config, ...values } = data as Values;
+  if (!config || typeof config !== "object") return data as Values;
+  const fields = Object.entries(config).map(([name, value]) => [CONFIG + name, value]);
+  return { ...values, ...Object.fromEntries(fields) };
+}
+
+function together(values: Values): Values {
+  const entries = Object.entries(values);
+  const ofConfig = entries
+    .filter(([name]) => name.startsWith(CONFIG))
+    // Null takes out what was not there before.
+    .map(([name, value]) => [name.slice(CONFIG.length), value ?? null]);
+  return {
+    ...Object.fromEntries(entries.filter(([name]) => !name.startsWith(CONFIG))),
+    ...(ofConfig.length && { config: Object.fromEntries(ofConfig) }),
+  };
+}
+
 /** Only what nobody has changed since. Undefined if there is nothing left to do. */
 export function valuesToSet(data: EntityData, from: Values, to: Values): Values | undefined {
-  const current = data as unknown as Values;
-  const names = Object.keys(from).filter((name) => isSame(current[name], from[name]));
-  return names.length ? Object.fromEntries(names.map((name) => [name, to[name]])) : undefined;
+  const current = apart(data);
+  const names = Object.keys(from).filter((name) =>
+    isSame(current[name] ?? null, from[name] ?? null),
+  );
+  return names.length
+    ? together(Object.fromEntries(names.map((name) => [name, to[name]])))
+    : undefined;
 }

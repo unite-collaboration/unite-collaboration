@@ -41,11 +41,14 @@ export function cleanJson(
  * ones at once. Null takes a field out, which is needed when another release does not know it any more.
  */
 export const mergeConfig = (before: AssetConfig, change: AssetConfig): AssetConfig =>
-  Object.fromEntries(Object.entries({ ...before, ...change }).filter(([, value]) => value !== null));
+  Object.fromEntries(
+    Object.entries({ ...before, ...change }).filter(([, value]) => value !== null),
+  );
 
 /** All the words in a config, for the search. */
 export function wordsOfConfig(value: Json): string[] {
-  if (typeof value === "string") return /\s|[^\w-]/.test(value.trim()) || value.length < 25 ? [value] : [];
+  if (typeof value === "string")
+    return /\s|[^\w-]/.test(value.trim()) || value.length < 25 ? [value] : [];
   if (value === null || typeof value !== "object") return [];
   return Object.values(value).flatMap((each: Json) => wordsOfConfig(each));
 }
@@ -101,6 +104,9 @@ export interface LibraryEntry {
   name: Both;
   description: Both;
   records: AssetDataSubject[];
+  needsRecord: boolean;
+  /** Set if it draws the invoice or the proposal itself. */
+  prints?: TemplateManifest["prints"];
   /** The template made of it, if it is here already. */
   templateId?: string;
 }

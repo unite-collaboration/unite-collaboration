@@ -47,7 +47,9 @@ function paymentCodeOf({ seller, payable, currency }: IssuedInvoice, number: str
   if (payable <= 0 || !seller.iban || !number || currency !== "EUR") return "";
   const amount = `EUR${(payable / 100).toFixed(2)}`;
   const { bic, name, iban } = seller;
-  return ["BCD", "002", "1", "SCT", bic, name.slice(0, 70), iban, amount, "", "", number].join("\n");
+  return ["BCD", "002", "1", "SCT", bic, name.slice(0, 70), iban, amount, "", "", number].join(
+    "\n",
+  );
 }
 
 export function invoiceContentOf({ invoice, content }: PrintedInvoice): InvoiceContent {
@@ -143,7 +145,10 @@ export function missingOn({ invoice, content }: PrintedInvoice, words: string): 
   const day = (value: string | null) => value && [value.slice(8, 10), value.slice(0, 4)];
   const needed: [string, string | null | undefined][] = [
     ["the name of the seller", seller.name],
-    ["the address of the seller", linesOf(seller.address, seller.country, seller.country, language)[0]],
+    [
+      "the address of the seller",
+      linesOf(seller.address, seller.country, seller.country, language)[0],
+    ],
     ["the VAT number of the seller", seller.vatId || seller.taxNumber],
     ["the name of the buyer", buyer.name],
     ["the address of the buyer", linesOf(buyer.address, buyer.country, buyer.country, language)[0]],

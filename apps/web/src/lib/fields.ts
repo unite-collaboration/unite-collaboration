@@ -112,6 +112,11 @@ const labels: Record<string, string> = {
   weekdays: "Days of the week",
   time: "Time",
   meetingType: "Meeting type",
+  recordTypes: "Made from",
+  logoId: "Logo",
+  color: "Colour",
+  invoiceTemplateId: "Layout of invoices",
+  proposalTemplateId: "Layout of proposals",
 };
 
 /** Where one type has a better name for it. */
@@ -135,6 +140,8 @@ const noneOf: Record<string, string> = {
   "line_item.rhythm": "Once",
   "income.rhythm": "Once",
   "expense.rhythm": "Once",
+  "settings.invoiceTemplateId": "Standard",
+  "settings.proposalTemplateId": "Standard",
   "automation.monthDay": "Weekly",
   "automation.recordType": "Independent of records",
   "automation.meetingType": "All types",
@@ -300,7 +307,13 @@ export const needsLabel = (field: Field, data: EntityData) =>
 const internal = ["position", "mentions", "icon"];
 /** Changed only by what people do with an invoice, see `InvoiceStep`. */
 const ofInvoice = "kind number status incomeId incomeOn finalId cancelsId issuedOn issued payments";
-const internalOf: Partial<Record<EntityType, string[]>> = { invoice: ofInvoice.split(" ") };
+const internalOf: Partial<Record<EntityType, string[]>> = {
+  invoice: ofInvoice.split(" "),
+  // Follow from what somebody does on their pages.
+  asset: ["status", "config", "templateRelease", "designRelease"],
+  template: ["release", "designSystemId", "recordTypes", "prints"],
+  design_system: ["release"],
+};
 const known = new Map<EntityType, Field[]>();
 
 /** The fields of a type that can be edited, in the order of the contracts. */

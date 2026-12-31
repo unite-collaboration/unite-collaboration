@@ -6,7 +6,7 @@ import { Injectable, type OnApplicationShutdown } from "@nestjs/common";
 import type { AssetProblem } from "@unite/contracts";
 import type { Compiled, Design, DesignManifest, TemplateManifest } from "@unite/kit/engine";
 import { Helper, HelperCrashedError } from "../background/helper.js";
-import type { Drawn, DrawJob } from "./draw.js";
+import type { DrawJob, Drawn } from "./draw.js";
 import type { PrepareJob } from "./prepare.js";
 
 const PREPARE_MS = 60_000;

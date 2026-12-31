@@ -688,7 +688,9 @@ const settingsFields = z.strictObject({
     .describe("Template that prints proposals. Null for the one unite comes with."),
 });
 
-const release = hashSchema.describe("Name of an upload. It is given by the server when something is published");
+const release = hashSchema.describe(
+  "Name of an upload. It is given by the server when something is published",
+);
 
 /** Ready-made parts and rules, uploaded as code. A template belongs to one of them, and no two are alike. */
 const designSystemFields = z.strictObject({
@@ -705,7 +707,9 @@ const templateFields = z.strictObject({
   release,
   recordTypes: z
     .array(z.enum(assetSubjects))
-    .describe("What its assets can be about. Empty if they stand on their own. Follows from the release."),
+    .describe(
+      "What its assets can be about. Empty if they stand on their own. Follows from the release.",
+    ),
   prints: z
     .enum(["invoice", "proposal"])
     .nullable()
@@ -721,7 +725,9 @@ const assetFields = z.strictObject({
   templateId: id.nullable(),
   aboutId: id
     .nullable()
-    .describe("Record it is made from, such as a document or a proposal. Only of a type the template takes."),
+    .describe(
+      "Record it is made from, such as a document or a proposal. Only of a type the template takes.",
+    ),
   config: z
     .custom<AssetConfig>(
       (value) => typeof value === "object" && value !== null && !Array.isArray(value),

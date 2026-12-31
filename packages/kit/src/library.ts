@@ -17,6 +17,8 @@ export interface LibraryTemplate {
   name: TemplateManifest["name"];
   description: TemplateManifest["description"];
   records: TemplateManifest["records"];
+  needsRecord: boolean;
+  prints?: TemplateManifest["prints"];
 }
 export interface LibraryDesign {
   key: string;

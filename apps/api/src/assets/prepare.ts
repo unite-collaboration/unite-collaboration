@@ -8,8 +8,7 @@ import { compile, toPicture } from "@unite/kit/compile";
 import { type Kind, PackageError, pack, unpack } from "@unite/kit/engine";
 
 export type PrepareJob =
-  | { task: "compile"; kind: Kind; zip: Uint8Array }
-  | { task: "picture"; bytes: Uint8Array };
+  { task: "compile"; kind: Kind; zip: Uint8Array } | { task: "picture"; bytes: Uint8Array };
 
 process.on("message", async (job: PrepareJob) => {
   try {
@@ -18,7 +17,8 @@ process.on("message", async (job: PrepareJob) => {
     // Only what is meant for whoever has uploaded it. Everything else is a mistake of unite.
     if (error instanceof PackageError)
       process.send?.({ ok: true, value: { refused: error.message } });
-    else process.send?.({ ok: false, error: error instanceof Error ? error.message : String(error) });
+    else
+      process.send?.({ ok: false, error: error instanceof Error ? error.message : String(error) });
   }
 });
 process.on("disconnect", () => process.exit());

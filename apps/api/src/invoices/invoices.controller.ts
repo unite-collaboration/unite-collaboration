@@ -55,6 +55,22 @@ export class InvoicesController {
     return { name, pages, ...(problems.length > 0 && { problems }) };
   }
 
+  /** The first page, for a card. */
+  @Get(":id/preview")
+  async preview(
+    @CurrentActor() actor: Actor,
+    @Param("list", { schema: lists }) list: List,
+    @Param("id", { schema: z.uuid() }) id: string,
+    @Res() reply: FastifyReply,
+  ) {
+    const { content, attempt } = await this.read(actor, list, id);
+    return reply
+      .header("content-type", "image/webp")
+      .header("x-content-type-options", "nosniff")
+      .header("cache-control", "private, no-cache")
+      .send(await this.drawing.first(attempt ?? content));
+  }
+
   /** Which versions of a proposal the customer has got. */
   @Get(":id/versions")
   async sentVersions(

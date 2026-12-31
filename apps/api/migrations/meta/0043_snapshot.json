@@ -6831,7 +6831,7 @@
         },
         "manifest": {
           "name": "manifest",
-          "type": "jsonb",
+          "type": "json",
           "primaryKey": false,
           "notNull": true
         },

@@ -1,13 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Readable } from "node:stream";
 import { Injectable } from "@nestjs/common";
-import {
-  type Actor,
-  type Entity,
-  type EntityDataByType,
-  type Mutation,
-  SETTINGS_ID,
-} from "@unite/contracts";
+import { type Actor, type Entity, type EntityDataByType, type Mutation } from "@unite/contracts";
 import {
   type Compiled,
   type Design,
@@ -18,10 +12,17 @@ import {
   type TemplateManifest,
   thaw,
 } from "@unite/kit/engine";
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { Database } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
-import { designSystem, entity, release, template } from "../database/schema.js";
+import {
+  account,
+  actor as actorTable,
+  designSystem,
+  entity,
+  release,
+  template,
+} from "../database/schema.js";
 import { PagesService } from "../invoices/pages.service.js";
 import { EntitiesService } from "../sync/entities.service.js";
 import { SyncService } from "../sync/sync.service.js";
@@ -33,8 +34,6 @@ export interface LoadedTemplate extends Compiled {
 }
 /** Each is up to a few megabytes. */
 const KEPT = 40;
-
-const GERMAN = ["AT", "DE", "CH", "LI"];
 
 /** What was uploaded as code. A release is checked once, when it comes in, and never changes after that. */
 @Injectable()
@@ -70,7 +69,13 @@ export class ReleasesService {
     const { name, description } = manifest;
     if (before) {
       const isNew = before.data.release !== hash;
-      if (isNew) await this.save(actor, { op: "update", type: kind, entityId: before.id, data: { release: hash } });
+      if (isNew)
+        await this.save(actor, {
+          op: "update",
+          type: kind,
+          entityId: before.id,
+          data: { release: hash },
+        });
       return { id: before.id, release: hash, isNew, title: before.data.title };
     }
     const language = await this.language(actor);
@@ -87,16 +92,22 @@ export class ReleasesService {
     return { id, release: hash, isNew: true, title: data.title };
   }
 
-  /** What templates are called here: they know both, and people see one. */
-  async language(reader: Actor) {
-    const found = (await this.entities.get(reader, SETTINGS_ID)) as Entity<"settings"> | undefined;
-    return GERMAN.includes(found?.data.companyCountry ?? "AT") ? "de" : "en";
+  /** In which language templates are called here: they know both, and a title is in one. Agents do as their person. */
+  async language({ id }: Pick<Actor, "id">) {
+    const [found] = await this.db
+      .select({ language: account.language })
+      .from(actorTable)
+      .innerJoin(
+        account,
+        eq(account.actorId, sql`coalesce(${actorTable.ownerId}, ${actorTable.id})`),
+      )
+      .where(eq(actorTable.id, id));
+    return found?.language ?? "en";
   }
 
   private async save(actor: Actor, change: object) {
     const [result] = await this.sync.push(actor.id, [{ id: randomUUID(), ...change } as Mutation]);
-    if (result?.status !== "applied")
-      throw new RefusedError(result?.reason ?? "Nothing was saved");
+    if (result?.status !== "applied") throw new RefusedError(result?.reason ?? "Nothing was saved");
   }
 
   /** The release a template is checked with: the latest one of the design system it belongs to. */
@@ -106,7 +117,9 @@ export class ReleasesService {
   ) {
     const own = before && (before.data as EntityDataByType["template"]).designSystemId;
     if (own && given && own !== given)
-      throw new RefusedError("A template belongs to one design system. Make a new template instead");
+      throw new RefusedError(
+        "A template belongs to one design system. Make a new template instead",
+      );
     const id = own ?? given;
     if (!id) throw new RefusedError("Say which design system it belongs to: designSystemId");
     const [found] = await this.db
@@ -151,7 +164,12 @@ export class ReleasesService {
     for (const { title, hash } of all) {
       const made = await this.template(hash);
       try {
-        await this.drawing.example({ template: made, design, manifest: made.manifest, language: "en" });
+        await this.drawing.example({
+          template: made,
+          design,
+          manifest: made.manifest,
+          language: "en",
+        });
       } catch (error) {
         if (!(error instanceof RefusedError)) throw error;
         broken.push(`${title}: ${error.message}`);

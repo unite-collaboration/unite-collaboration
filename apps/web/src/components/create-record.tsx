@@ -67,6 +67,7 @@ import {
   PanelTitle,
 } from "./panel";
 import { OffersForNew, useOffersForNew } from "./record-automations";
+import { NewAsset } from "./template-picker";
 
 /** The editor is large, so it only comes when somebody makes something. */
 const DraftEditor = lazy(() => import("./draft-editor"));
@@ -145,7 +146,15 @@ export interface CreateDialogProps {
  * The one way to make something new. It comes from the right, over the page somebody is on, so that they
  * can say everything at once and are still where they were afterwards.
  */
-export function CreateDialog({
+export function CreateDialog(props: CreateDialogProps) {
+  const { type, preset, open, onOpenChange } = props;
+  // It begins with a template, and not with its fields.
+  if (type === "asset")
+    return <NewAsset aboutId={preset?.aboutId as string} open={open} onOpenChange={onOpenChange} />;
+  return <CreatePanel {...props} />;
+}
+
+function CreatePanel({
   type,
   open,
   onOpenChange,

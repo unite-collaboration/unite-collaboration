@@ -3,15 +3,14 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { Injectable } from "@nestjs/common";
 import {
   type Actor,
-  type AssetConfig,
   type AssetProblem,
   datesSchema,
   type Entity,
   type EntityDataByType,
   entityDefinitions,
   laterOriginSchema,
-  mergeConfig,
   type Mutation,
+  mergeConfig,
   originSchema,
 } from "@unite/contracts";
 import { type Files, pack, unpack } from "@unite/kit/engine";
@@ -278,7 +277,9 @@ export class AssetToolsService {
         inputSchema: {
           files,
           id: id.optional().describe("The template this is a new release of"),
-          designSystemId: id.optional().describe("What it belongs to, for good. Only for a new one"),
+          designSystemId: id
+            .optional()
+            .describe("What it belongs to, for good. Only for a new one"),
         },
       },
       ({ files, id: entityId, designSystemId }) =>
@@ -310,13 +311,12 @@ export class AssetToolsService {
     if (type === "template" || type === "design_system")
       return { next: `get_${type} says what it takes` };
     if (type !== "asset") return {};
-    const { templateId, status, templateRelease, designRelease } = data as EntityDataByType["asset"];
+    const { templateId, status, templateRelease, designRelease } =
+      data as EntityDataByType["asset"];
     const drawn = await this.assets.draw(actor, id);
     const problems = drawn?.problems ?? [];
     const template = templateId && (await this.entities.get(actor, templateId));
-    const latest = (template || undefined)?.data as
-      | EntityDataByType["template"]
-      | undefined;
+    const latest = (template || undefined)?.data as EntityDataByType["template"] | undefined;
     const design =
       latest?.designSystemId && (await this.entities.get(actor, latest.designSystemId));
     const isOutdated =

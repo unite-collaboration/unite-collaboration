@@ -6,8 +6,8 @@ import {
   type AssetProblem,
   type Entity,
   type EntityDataByType,
-  type Mutation,
   MAX_CONFIG_LENGTH,
+  type Mutation,
 } from "@unite/contracts";
 import type { Context } from "@unite/kit";
 import { eq } from "drizzle-orm";
@@ -117,7 +117,11 @@ export class AssetsService {
     if (context.record && !records.includes(context.record.type))
       throw new RefusedError(`This template is not for ${context.record.type}`);
     const today = dayOf(new Date());
-    const { config } = await this.drawing.start({ template, design, context: { ...context, today } });
+    const { config } = await this.drawing.start({
+      template,
+      design,
+      context: { ...context, today },
+    });
     // It comes out of the code of the template.
     if (!config || typeof config !== "object" || JSON.stringify(config).length > MAX_CONFIG_LENGTH)
       throw new RefusedError("The template does not start with a config that can be used");
@@ -157,10 +161,15 @@ export class AssetsService {
   }
 
   private async save(actor: Actor, id: string, data: Partial<Asset>) {
-    const change = { id: randomUUID(), op: "update", type: "asset", entityId: id, data } as Mutation;
+    const change = {
+      id: randomUUID(),
+      op: "update",
+      type: "asset",
+      entityId: id,
+      data,
+    } as Mutation;
     const [result] = await this.sync.push(actor.id, [change]);
-    if (result?.status !== "applied")
-      throw new RefusedError(result?.reason ?? "Nothing was saved");
+    if (result?.status !== "applied") throw new RefusedError(result?.reason ?? "Nothing was saved");
   }
 }
 
@@ -170,4 +179,13 @@ export const languageOf = (config: AssetConfig | null | undefined): Language | u
 
 /** Without what some system does not allow in a name. */
 export const fileName = (title: string) =>
-  `${[...title.replace(/[\\/:*?"<>|\p{Cc}]+/gu, " ").replace(/\s+/g, " ").trim()].slice(0, 120).join("") || "Asset"}.pdf`;
+  `${
+    [
+      ...title
+        .replace(/[\\/:*?"<>|\p{Cc}]+/gu, " ")
+        .replace(/\s+/g, " ")
+        .trim(),
+    ]
+      .slice(0, 120)
+      .join("") || "Asset"
+  }.pdf`;

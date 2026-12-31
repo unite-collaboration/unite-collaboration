@@ -5,6 +5,7 @@ import {
   type AssetSubject,
   cleanVatId,
   comparePositions,
+  describeData,
   type Entity,
   type EntityData,
   type EntityDataByType,
@@ -19,16 +20,16 @@ import type { Block, Context, PersonInfo, RecordInfo, TaskInfo } from "@unite/ki
 import { ActorsService } from "../actors/actors.service.js";
 import { DocumentsService } from "../documents/documents.service.js";
 import { FilesService } from "../files/files.service.js";
+import type { PrintedInvoice } from "../invoices/texts.js";
 import { pageUrl } from "../public-url.js";
 import { EntitiesService } from "../sync/entities.service.js";
 import type { PrintedProposal } from "../sync/printed-proposal.js";
-import type { PrintedInvoice } from "../invoices/texts.js";
 import { invoiceContentOf, linesOf, proposalContentOf, sellerOf } from "./content.js";
 import { DrawingService, RefusedError } from "./drawing.service.js";
+import { languageOfCountry, languageOfText } from "./language.js";
 import { PrintedService } from "./printed.service.js";
 
 type Language = "de" | "en";
-const GERMAN = ["AT", "DE", "CH", "LI"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FILE = /\/api\/files\/([0-9a-f-]{36})\/content/;
 /** What a template gets to see of what hangs on a record. */
@@ -87,7 +88,10 @@ export class ContextService {
       if (printed) return this.ofProposal(reader, about.id, printed, given);
     }
     const own = await this.settings(reader);
-    const language = given ?? (GERMAN.includes(own.companyCountry) ? "de" : "en");
+    const language =
+      given ??
+      (about && languageOfText(await this.wordsOf(about))) ??
+      languageOfCountry(own.companyCountry);
     const seller = sellerOf(
       {
         name: own.companyName,
@@ -111,6 +115,14 @@ export class ContextService {
       language,
       record: about ? await this.record(reader, about, seller.country, language) : null,
     };
+  }
+
+  /** What somebody has written in a record, to tell in which language. */
+  private async wordsOf({ id, type, data }: Entity) {
+    const blocks = hasBody(type) ? await this.documents.blocksOf(type, id) : [];
+    const found = JSON.stringify(blocks).matchAll(/"text":"((?:[^"\\]|\\.)*)"/g);
+    const { title, text } = describeData(data);
+    return [title, text, ...Array.from(found, ([, words]) => words)].join(" ");
   }
 
   async ofInvoice(reader: Actor, id: string, printed: PrintedInvoice, given?: Language) {
@@ -234,7 +246,9 @@ export class ContextService {
         }
         const { actorId, name } = data as EntityDataByType["attendee"];
         const known = members.find((member) => member.id === actorId)?.name ?? name;
-        return known ? { id: actorId ?? "", name: known, role: "", email: "", phone: "" } : undefined;
+        return known
+          ? { id: actorId ?? "", name: known, role: "", email: "", phone: "" }
+          : undefined;
       }),
     );
     return found.filter((person) => person !== undefined);
@@ -254,7 +268,9 @@ export class ContextService {
       (each): each is Entity<"task"> => each.type === "task",
     );
     const all = new Map(
-      [...direct, ...others].filter((task) => task.data.previousId !== id).map((task) => [task.id, task]),
+      [...direct, ...others]
+        .filter((task) => task.data.previousId !== id)
+        .map((task) => [task.id, task]),
     );
     return [...all.values()]
       .filter(({ data }) => !data.parentId || data.parentId === id || !all.has(data.parentId))
@@ -294,11 +310,13 @@ export class ContextService {
       children.forEach(inText);
     };
     if (config) inConfig(config);
-    for (const blocks of [record?.text, record?.preparation, record?.notes]) blocks?.forEach(inText);
+    for (const blocks of [record?.text, record?.preparation, record?.notes])
+      blocks?.forEach(inText);
     const found = new Map<string, Uint8Array>();
     const files = await this.entities.severalForAll([...ids].slice(0, MAX_PICTURES));
     for (const { id, type, data, content } of files) {
-      if (type !== "file" || content?.state === ("missing" satisfies FileContent["state"])) continue;
+      if (type !== "file" || content?.state === ("missing" satisfies FileContent["state"]))
+        continue;
       const { hash, size, mimeType } = data as EntityDataByType["file"];
       if (!mimeType.startsWith("image/") || size > MAX_PICTURE_BYTES) continue;
       try {

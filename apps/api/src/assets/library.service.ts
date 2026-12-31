@@ -24,6 +24,7 @@ import { RefusedError } from "./drawing.service.js";
 import { ReleasesService } from "./releases.service.js";
 
 const RETRY_MS = 60_000;
+const SETTLED_MS = 5_000;
 
 /** Always the same id for the same template, so that it never comes twice, and not again once somebody has erased it. */
 function idOf(key: string) {
@@ -38,6 +39,7 @@ function idOf(key: string) {
 @Injectable()
 export class LibraryService implements OnApplicationBootstrap, OnApplicationShutdown {
   private isDone = false;
+  private timer: NodeJS.Timeout | undefined;
   private subscription: Subscription | undefined;
   private readonly loop = new Loop("library", () => this.settle(), RETRY_MS);
 
@@ -58,21 +60,29 @@ export class LibraryService implements OnApplicationBootstrap, OnApplicationShut
 
   async onApplicationShutdown() {
     this.subscription?.unsubscribe();
+    clearTimeout(this.timer);
     await this.loop.stop();
   }
 
   private async settle(): Promise<boolean> {
     if (this.isDone) return false;
     const [first] = await this.db
-      .select({ id: actorTable.id })
+      .select({ id: actorTable.id, createdAt: actorTable.createdAt })
       .from(actorTable)
       .where(and(eq(actorTable.kind, "human"), isNull(actorTable.disabledAt)))
       .orderBy(asc(actorTable.createdAt), asc(actorTable.id))
       .limit(1);
     if (!first) return false;
+    const age = Date.now() - first.createdAt.getTime();
+    if (age < SETTLED_MS) {
+      // Their app is about to say in which language they use it.
+      this.timer = setTimeout(this.loop.wake, SETTLED_MS - age).unref();
+      return false;
+    }
     const { designs, templates } = await libraryIndex();
     for (const { key } of designs) await this.settleOne(first.id, "design_system", key);
-    for (const { key, isStarter } of templates) await this.settleOne(first.id, "template", key, isStarter);
+    for (const { key, isStarter } of templates)
+      await this.settleOne(first.id, "template", key, isStarter);
     this.isDone = true;
     return false;
   }
@@ -106,7 +116,7 @@ export class LibraryService implements OnApplicationBootstrap, OnApplicationShut
     const hash = await this.ensure(key);
     const manifest = await this.releases.manifestOf(hash);
     if (!manifest) throw new Error(`Release ${hash} is not there`);
-    const language = await this.releases.language({ id: actorId } as Actor);
+    const language = await this.releases.language({ id: actorId });
     const said = (text: string | { en: string; de: string }) =>
       typeof text === "string" ? text : text[language];
     const data = {
@@ -162,7 +172,7 @@ export class LibraryService implements OnApplicationBootstrap, OnApplicationShut
       .from(entity)
       .where(and(inArray(entity.id, ids), isNull(entity.deletedAt)));
     const present = new Set(here.map(({ id }) => id));
-    return templates.map(({ key, design, name, description, records }) => {
+    return templates.map(({ key, design, name, description, records, needsRecord, prints }) => {
       const id = idOf(key);
       return {
         key,
@@ -170,6 +180,8 @@ export class LibraryService implements OnApplicationBootstrap, OnApplicationShut
         name,
         description,
         records,
+        needsRecord,
+        ...(prints && { prints }),
         ...(present.has(id) && { templateId: id }),
       };
     });
@@ -194,7 +206,8 @@ export class LibraryService implements OnApplicationBootstrap, OnApplicationShut
         .select({ deletedAt: entity.deletedAt, version: entity.version })
         .from(entity)
         .where(eq(entity.id, id));
-      if (known?.deletedAt) await this.push(actor.id, {
+      if (known?.deletedAt)
+        await this.push(actor.id, {
           op: "restore",
           type: kind,
           entityId: id,

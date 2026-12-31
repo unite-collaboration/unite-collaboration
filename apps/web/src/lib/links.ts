@@ -27,6 +27,9 @@ export const sections = {
   income: "income",
   expenses: "expense",
   files: "file",
+  assets: "asset",
+  templates: "template",
+  designs: "design_system",
 } as const satisfies Record<string, EntityType>;
 
 const sectionByType = new Map<EntityType, string>(
@@ -93,6 +96,9 @@ export const typeNames: Record<EntityType, string> = {
   participant: t("Participant"),
   message: t("Message"),
   file: t("File"),
+  asset: t("Asset"),
+  template: t("Template"),
+  design_system: t("Design system"),
   comment: t("Comment"),
   notification: t("Notification"),
 };
@@ -118,5 +124,6 @@ export const newNames: Partial<Record<EntityType, string>> = {
   invoice: t("New invoice"),
   income: t("New income"),
   expense: t("New expense"),
+  asset: t("New asset"),
 };
 export const newNameOf = (type: EntityType) => newNames[type] ?? typeNames[type];

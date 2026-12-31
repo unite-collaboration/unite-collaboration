@@ -23,7 +23,7 @@ import {
 import { useActors, useClient } from "@/hooks/use-sync";
 import type { Field } from "@/lib/fields";
 import { language, locale, t } from "@/lib/i18n";
-import { newNameOf, titleOf, typeNames } from "@/lib/links";
+import { newNameOf, newNames, titleOf, typeNames } from "@/lib/links";
 import { rememberedActor } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { Choice } from "./choice";
@@ -168,6 +168,7 @@ function useOptions({ field, value, exceptId }: PickerProps, isOpen: boolean): O
     const records = field.to
       .flatMap((type): readonly LocalEntity[] => client.list(type))
       .filter((entity) => field.name !== "parentId" || canContain(entity, exceptId))
+      .filter((entity) => canPrint(entity, field.name))
       .map(
         (entity): Option => ({
           value: entity.id,
@@ -178,13 +179,17 @@ function useOptions({ field, value, exceptId }: PickerProps, isOpen: boolean): O
         }),
       )
       .sort((a, b) => a.label.localeCompare(b.label, locale));
-    const creatable = field.to.length <= MAX_NEW ? field.to : [];
+    const creatable = field.to.length <= MAX_NEW ? field.to.filter((type) => type in newNames) : [];
     const made = creatable.map(
       (type): Option => ({ value: `new:${type}`, label: newNameOf(type), kind: "new", type }),
     );
     return [...none, ...records, ...made];
   }, [client, actors, field, value, exceptId, isOpen]);
 }
+
+/** The settings name a template for the invoices and one for the proposals, and only some can draw them. */
+const canPrint = ({ data }: LocalEntity, name: string) =>
+  !("prints" in data) || !name.endsWith("TemplateId") || name === `${data.prints}TemplateId`;
 
 /** A subtask has no subtasks of its own. */
 const canContain = ({ id, data }: LocalEntity, exceptId?: string) =>

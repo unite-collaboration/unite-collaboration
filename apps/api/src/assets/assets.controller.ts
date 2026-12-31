@@ -136,6 +136,17 @@ export class AssetsController {
     return { name, pages, ...(problems.length > 0 && { problems }) };
   }
 
+  /** Its first page, for a card. */
+  @Get("assets/:id/preview")
+  async assetPreview(
+    @CurrentActor() actor: Actor,
+    @Param("id", { schema: z.uuid() }) id: string,
+    @Res() reply: FastifyReply,
+  ) {
+    const { content } = found(await answer(this.assets.draw(actor, id)));
+    return picture(reply, await this.drawing.first(found(content)));
+  }
+
   /** Keeps its PDF as it is now. */
   @Post("assets/:id/finish")
   @HttpCode(204)
@@ -182,6 +193,7 @@ function found<T>(value: T | undefined): T {
   if (value === undefined) throw new NotFoundException();
   return value;
 }
+/** Its address changes when it does, see `previewOf` in the app. */
 const picture = (reply: FastifyReply, content: Buffer) =>
   reply
     .header("content-type", "image/webp")

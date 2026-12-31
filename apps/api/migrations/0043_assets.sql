@@ -38,7 +38,7 @@ CREATE TABLE "release" (
 	"design_hash" text,
 	"source" "bytea" NOT NULL,
 	"compiled" "bytea" NOT NULL,
-	"manifest" jsonb NOT NULL,
+	"manifest" json NOT NULL,
 	"preview" "bytea" NOT NULL,
 	"created_by" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,

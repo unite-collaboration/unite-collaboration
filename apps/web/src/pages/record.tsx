@@ -75,7 +75,9 @@ function Existing({ entity, list }: { entity: LocalEntity; list: Crumb }) {
       }
       panel={<RecordPanel entity={entity} draft={draft} onDraftDone={() => setDraft(undefined)} />}
       foot={
-        !isAtComments && (
+        !isAtComments &&
+        entity.type !== "template" &&
+        entity.type !== "design_system" && (
           <QuickComment targetId={entity.id} onSent={() => setDraft({ ...NOWHERE })} />
         )
       }

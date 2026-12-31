@@ -36,7 +36,7 @@ import { PresenceBoard, placeKey } from "./presence.js";
 import { placeOf, searchLocally, toPlainText } from "./search.js";
 import { type QueuedMutation, type RejectedMutation, type Snapshot, Store } from "./store.js";
 import { Topics } from "./topics.js";
-import { type Change, isSame, UndoSteps, valuesToSet } from "./undo.js";
+import { apart, type Change, isSame, UndoSteps, valuesToSet } from "./undo.js";
 
 const BATCH_SIZE = 200;
 /** Reverse proxies often refuse more than 1 MB. A single change always fits. */
@@ -448,8 +448,10 @@ export class SyncClient {
         }
       : data;
     if (before) {
-      const old = before as unknown as Record<string, unknown>;
-      const entries = Object.entries(data).filter(([name, value]) => !isSame(old[name], value));
+      const old = apart(before);
+      const entries = Object.entries(apart(data)).filter(
+        ([name, value]) => !isSame(old[name], value),
+      );
       if (entries.length) {
         this.note({
           op: "update",
