@@ -433,6 +433,8 @@ describe("every relation", () => {
       allRelations
         .filter(({ type, field }) => type !== "notification" && field !== "cancelsId")
         .filter(({ field }) => field !== "previousId")
+        // An asset has to be about its proposal already, see `proposals.test.ts`.
+        .filter(({ field }) => field !== "layoutId")
         // There is only one of them, see below.
         .filter(({ type }) => type !== "settings")
         .flatMap(({ to, ...relation }) => to.map((wholeType) => ({ ...relation, wholeType })))

@@ -201,6 +201,19 @@ it("keeps for each version which asset was its PDF, however many others there ar
   await settle();
   await a.client.delete("asset", layoutId);
   await settle();
-  expect(a.client.rejected).toEqual([]);
   expect((await pdf("?sent=1")).equals(magazine)).toBe(true);
+  await a.client.restore("asset", layoutId, 1);
+  await settle();
+  expect(a.client.get(id)?.data).toMatchObject({ layoutId });
+
+  // Both point to each other, and still each can go.
+  await a.client.delete("asset", layoutId);
+  await a.client.erase("asset", layoutId);
+  await settle();
+  expect(a.client.get(id)?.data).toMatchObject({ layoutId: null });
+  await a.client.delete("proposal", id);
+  await a.client.erase("proposal", id);
+  await settle();
+  expect(a.client.get(id)).toBeUndefined();
+  expect(a.client.rejected).toEqual([]);
 }, 30_000);

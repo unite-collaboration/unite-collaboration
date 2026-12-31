@@ -41,7 +41,7 @@ export default defineTemplate({
     issue: line({ en: "Issue and day", de: "Ausgabe und Tag" }, { max: 60 }),
     title: line({ en: "Main story", de: "Hauptgeschichte" }, { max: 70 }),
     lead: text({ en: "Introduction", de: "Vorspann" }, { max: 150 }),
-    text: text({ en: "Text", de: "Text" }, { max: 460 }),
+    text: text({ en: "Text", de: "Text" }, { max: 420 }),
     picture: image({ en: "Picture", de: "Bild" }),
     news: list(
       { en: "Short news", de: "Kurzmeldungen" },
@@ -111,7 +111,7 @@ export default defineTemplate({
       issue: formatDay(today, language, "month"),
       title: shorten(record?.title ?? "", 70),
       lead: shorten(intro, 150),
-      text: shorten(wordsOf(first), 460),
+      text: shorten(wordsOf(first), 420),
       picture: sections.find(({ picture }) => picture)?.picture ?? "",
       news: others
         .filter(wordsOf)
@@ -153,11 +153,11 @@ export default defineTemplate({
               seed={title}
               columns={6}
               rows={6}
-              style={{ height: 205, width: 211 }}
+              style={{ height: 190, width: 211 }}
             />
           </Box>
         </Row>
-        <Split words={config.text} size={config.text.length > 380 ? 10.5 : 12.5} />
+        <Split words={config.text} size={config.text.length > 360 ? 10.5 : 12.5} />
         <Box style={{ flex: 1 }} />
         {news.length > 0 && (
           <Row style={{ gap: 18 }}>
