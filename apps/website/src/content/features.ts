@@ -168,6 +168,44 @@ export const features: Feature[] = [
     docs: "using/documents/",
   },
   {
+    slug: "chat",
+    name: "Team chat",
+    label: "Talk where the work is",
+    tone: "violet",
+    title: "Your team chat lives next to the work",
+    description:
+      "Write to one person or a group, right beside your tasks, documents and customers. No second app, and no links that only say where to look.",
+    shot: "mac-messages",
+    shotAlt: "Messages with people and groups on the left, and a conversation in a group",
+    parts: [
+      {
+        title: "Try it: write to the studio",
+        text: "Type @ and a few letters, and a task, a document or a customer becomes part of your sentence. It always has the title of today, and one click opens it. Mia writes back, prepared for this page.",
+        sight: { piece: "messages", label: "A conversation in a group", height: "h-[34rem]" },
+        isWide: true,
+      },
+      {
+        title: "What belongs to the work stays there",
+        text: "Every task, document and customer has comments of its own. So the reason for a decision is still there when the chat has long moved on.",
+        sight: { piece: "comments", label: "Comments on a task", height: "h-[30rem]" },
+      },
+      {
+        title: "Your name gets your attention",
+        text: "Whoever mentions you is in your inbox and, if you want, on your phone. All other messages wait quietly, with a number next to them.",
+        sight: { shot: "mac-inbox", alt: "The inbox with a comment and an assignment" },
+      },
+    ],
+    also: [
+      "Click a name and write, there is nothing to set up",
+      "Only those who take part can read it",
+      "Reply to one message, change your own, or delete it",
+      "Pictures and files, dropped or pasted",
+      "Reads and writes offline, and sends when you are back",
+      "On your own server, like everything else",
+    ],
+    docs: "using/conversations/",
+  },
+  {
     slug: "crm",
     name: "Customers",
     label: "From talk to signature",
@@ -264,7 +302,7 @@ export const features: Feature[] = [
     parts: [
       {
         title: "Just write @claude",
-        text: "In a comment, a text or a message. It answers there, with your rights and on your own plan. Here the answer is prepared, in the app it is real.",
+        text: "In a comment, on a record or on a paragraph. It answers there, with your rights and on your own plan. Here the answer is prepared, in the app it is real.",
         sight: { piece: "comments", label: "Comments on a task", height: "h-[26rem]" },
       },
       {

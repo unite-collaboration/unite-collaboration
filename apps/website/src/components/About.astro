@@ -5,7 +5,6 @@ import { buttonVariants } from "@/components/ui/button";
 import { maker } from "../links";
 import Cell from "./Cell.astro";
 import Grid from "./Grid.astro";
-import Note from "./Note.astro";
 import Title from "./Title.astro";
 
 const said = [
@@ -25,22 +24,22 @@ const said = [
 ---
 
 <Grid>
-  <Cell class="lg:col-span-8"><Title label="About">An experiment by Hey Audience</Title></Cell>
-  <Cell pattern="arcs" class="lg:col-span-4" />
-  <Cell class="lg:col-span-4">
-    <Note title="Meetings became two personas">
-      Made from many hours of our own meetings.
-    </Note>
-  </Cell>
-  <Cell class="lg:col-span-4">
-    <Note title="Design sessions with them">
-      Focus groups and interviews. They tested every step.
-    </Note>
-  </Cell>
-  <Cell class="lg:col-span-4">
-    <Note title="Claude wrote all of the code">
-      All of it is public, with its tests.
-    </Note>
+  <Cell class="lg:col-span-6"><Title label="About">An experiment by Hey Audience</Title></Cell>
+  <Cell class="lg:col-span-6">
+    <div class="flex max-w-2xl flex-col gap-5 text-pretty px-5 py-8 text-lg text-muted-foreground sm:px-8 lg:py-28">
+      <p class="text-foreground">
+        <a href={maker} class="underline underline-offset-4">Hey Audience</a> turns real interviews into synthetic personas. Companies ask
+        them what they think of an idea, a text or a product, whenever they want to know.
+      </p>
+      <p>
+        We wondered what happens if we try that on ourselves. So we made two personas out of many hours of our own internal meetings: one who
+        talks to customers, and one who builds.
+      </p>
+      <p>
+        unite is what came of it. We worked out with the two what it can do and how it works, in focus groups and interviews, and they tested
+        every step. Claude wrote all of the code.
+      </p>
+    </div>
   </Cell>
   {
     said.map(({ who, about, words, result }) => (

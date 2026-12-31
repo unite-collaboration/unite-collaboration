@@ -30,6 +30,7 @@ export async function startColleagues(server: DemoServer, landmarks: Landmarks) 
   const look = (who: string, actorId: string, entityId: string, field: string | null = null) =>
     server.place(who, actorId, { entityId, field, activity: field ? "editing" : "viewing" });
   void answerRequests(server);
+  void answerMessage(server, landmarks);
 
   look(MIA, mia.id, miaAt);
   look(CLAUDE, claude.id, claudeAt);
@@ -49,6 +50,25 @@ export async function startColleagues(server: DemoServer, landmarks: Landmarks) 
     look(MIA, mia.id, miaAt);
     await pause(6_000);
   }
+}
+
+/** Mia writes back once. It has to fit whatever somebody has written. */
+async function answerMessage(server: DemoServer, { conversation, miaAt }: Landmarks) {
+  const before = server.countOf(robin.id, conversation);
+  while (server.countOf(robin.id, conversation) <= before) await wait(400);
+  await pause(2_000);
+  const title = server.get<"task">(miaAt)?.data.title;
+  const task = title ? `[${title}](unite:task/${miaAt})` : "one more thing";
+  server.change(mia.id, {
+    id: crypto.randomUUID(),
+    op: "create",
+    type: "message",
+    entityId: crypto.randomUUID(),
+    data: {
+      conversationId: conversation,
+      body: `Got it! I finish ${task}, then I am with you.`,
+    },
+  });
 }
 
 function update(

@@ -13,6 +13,7 @@ const pieces = {
   income: lazy(() =>
     import("./pieces/finances").then(({ IncomePiece }) => ({ default: IncomePiece })),
   ),
+  messages: lazy(() => import("./pieces/messages")),
   offline: lazy(() => import("./pieces/offline")),
   pipeline: lazy(() => import("./pieces/pipeline")),
   projects: lazy(() => import("./pieces/projects")),

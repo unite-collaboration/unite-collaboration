@@ -620,8 +620,3 @@ export const tools: Tool[] = [
     ],
   },
 ];
-
-/** What people come from most often, for the table on the first page. */
-export const mainTools = ["notion", "linear", "twenty", "granola"].flatMap(
-  (slug) => tools.find((tool) => tool.slug === slug) ?? [],
-);

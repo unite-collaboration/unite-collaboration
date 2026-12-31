@@ -74,6 +74,16 @@ export class DemoServer {
     return this.saved.get(id)?.entity as Entity<T> | undefined;
   }
 
+  /** How often somebody has written to a conversation. */
+  countOf(actorId: string, conversationId: string) {
+    return [...this.saved.values()].filter(
+      ({ entity: { type, data, createdBy } }) =>
+        type === "message" &&
+        createdBy === actorId &&
+        (data as EntityDataByType["message"]).conversationId === conversationId,
+    ).length;
+  }
+
   /** Does what an actor asks for, and tells everybody. */
   change(actorId: string, mutation: Mutation) {
     const result = this.apply(actorId, mutation);
