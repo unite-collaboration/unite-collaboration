@@ -180,6 +180,31 @@ it("takes back several steps, but nothing that somebody else has changed since",
   }
 });
 
+it("takes back one field of an asset, and leaves what somebody else wrote in the others", async () => {
+  const id = await client.create("asset", {
+    title: "Deck",
+    templateId: crypto.randomUUID(),
+    config: { title: "One", slides: ["a"] },
+  });
+  const config = () => client.get<"asset">(id)?.data.config;
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.advanceTimersByTime(10_000);
+    await client.update("asset", id, { config: { title: "Two" } });
+    vi.advanceTimersByTime(10_000);
+    await client.update("asset", id, { config: { slides: ["a", "b"], tone: "red" } });
+    await client.undo();
+    expect(config()).toEqual({ title: "Two", slides: ["a"] });
+    await client.undo();
+    expect(config()).toEqual({ title: "One", slides: ["a"] });
+    await client.redo();
+    await client.redo();
+    expect(config()).toEqual({ title: "Two", slides: ["a", "b"], tone: "red" });
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("sees typing as one step, and leaves alone what is different by now", () => {
   const steps = new UndoSteps();
   const typed = (before: string, after: string) =>

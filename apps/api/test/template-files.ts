@@ -44,16 +44,19 @@ export const templateFiles = ({
   word = "First",
   fields = "",
   body = "",
+  before = "",
 }: {
   records?: string[];
   prints?: string;
   word?: string;
   fields?: string;
   body?: string;
+  before?: string;
 } = {}) => ({
   "index.tsx": `
 import { Paper } from "@unite/design";
 import { defineTemplate, Image, image, line, Text, text, useAsset, z } from "@unite/kit";
+${before}
 export default defineTemplate({
   name: ${both("Note")},
   description: ${both("A short note")},
@@ -68,7 +71,7 @@ export default defineTemplate({
   example: { heading: "Hello", words: "World", picture: "" },
   start: ({ record, today }) => ({ heading: (record?.title ?? "").slice(0, 40), words: "On " + today }),
   component: ({ config }) => {
-    const { record } = useAsset();
+    const { record, t } = useAsset();
     return (
       <Paper>
         <Text>${word} {config.heading}</Text>

@@ -43,6 +43,21 @@ afterAll(async () => {
   await workspace.stop();
 });
 
+/** All that has to be on an invoice, as plainly as it goes. */
+const factsOfInvoice = `
+const Facts = () => {
+  const { record, own, day, money, percent } = useAsset();
+  const { buyer, items, taxes, number, issuedOn, dueOn, servedFrom, servedUntil, net, gross, payable, taxNote } = record.invoice;
+  const lines = [
+    own.name, ...own.address, own.vatId, own.iban, buyer.name, ...buyer.address, buyer.vatId, number, taxNote,
+    ...[issuedOn, dueOn, servedFrom, servedUntil].filter(Boolean).map((each) => day(each)),
+    ...items.flatMap((item) => [item.title, String(item.quantity), money(item.unitPrice), money(item.net)]),
+    ...taxes.flatMap((tax) => [percent(tax.rate), money(tax.net), money(tax.tax)]),
+    money(net), money(gross), money(payable),
+  ];
+  return lines.filter(Boolean).map((line, at) => <Text key={at}>{line}</Text>);
+};`;
+
 /** What was refused on purpose. */
 async function forget() {
   for (const { mutation } of a.client.rejected) await a.client.dismissRejected(mutation.id);
@@ -314,20 +329,25 @@ it("prints an invoice the way somebody has set up, and with the one of unite if 
     companyName: "Example Ltd",
     companyAddress: "Ringstraße 1\n1010 Wien",
     vatId: "ATU12345678",
+    iban: "AT611904300234573201",
   });
   const companyId = await a.client.create("company", {
     name: "Customer Ltd",
     address: "Hauptplatz 2\n8010 Graz",
     vatId: "ATU87654321",
   });
-  const invoiceId = await a.client.create("invoice", { title: "Website", companyId });
+  const invoiceId = await a.client.create("invoice", {
+    title: "Website",
+    companyId,
+    servedFrom: "2026-01-12",
+  });
   await a.client.create("line_item", { invoiceId, title: "Design", unitPrice: 100_000 });
   await settle();
   const pages = async () => (await (await ask(`invoices/${invoiceId}/pages`)).json()) as PdfPages;
   expect((await pages()).problems).toBeUndefined();
   const byUnite = await hashOf(`invoices/${invoiceId}/pdf`);
 
-  const own = await publish(
+  const short = await publish(
     "template",
     templateFiles({ records: ["invoice"], prints: "invoice" }),
     {
@@ -335,13 +355,44 @@ it("prints an invoice the way somebody has set up, and with the one of unite if 
     },
   );
   await a.client.requestSync();
-  await a.client.update("settings", SETTINGS_ID, { invoiceTemplateId: own.id });
+  await a.client.update("settings", SETTINGS_ID, { invoiceTemplateId: short.id });
   await settle();
   const poor = await pages();
   expect(poor.pages).toHaveLength(1);
   expect(poor.problems?.map(({ code }) => code)).toContain("missing_facts");
   // The customer gets one with everything on it.
   expect(await hashOf(`invoices/${invoiceId}/pdf`)).toBe(byUnite);
+
+  // One that says everything, in its own order and words, is the one that counts.
+  const whole = await publish(
+    "template",
+    templateFiles({
+      records: ["invoice"],
+      prints: "invoice",
+      word: "Unsere Rechnung",
+      body: `<Facts />`,
+      before: factsOfInvoice,
+    }),
+    { designSystemId: design },
+  );
+  await a.client.requestSync();
+  await a.client.update("settings", SETTINGS_ID, { invoiceTemplateId: whole.id });
+  await settle();
+  expect((await pages()).problems).toBeUndefined();
+  const own = await hashOf(`invoices/${invoiceId}/pdf`);
+  expect(own).not.toBe(byUnite);
+  const preview = await ask(`invoices/${invoiceId}/preview`);
+  expect(preview.headers.get("content-type")).toBe("image/webp");
+
+  // What was sent stays as it was, whatever becomes of the template.
+  await a.client.update("invoice", invoiceId, { status: "issued" });
+  await settle();
+  expect(a.client.rejected).toEqual([]);
+  const sent = await hashOf(`invoices/${invoiceId}/pdf`);
+  await a.client.update("settings", SETTINGS_ID, { invoiceTemplateId: null });
+  await a.client.delete("template", whole.id);
+  await settle();
+  expect(await hashOf(`invoices/${invoiceId}/pdf`)).toBe(sent);
 
   await a.client.update("settings", SETTINGS_ID, { invoiceTemplateId: note });
   await eventually(() => expect(a.client.rejected.length).toBeGreaterThan(0));
@@ -403,6 +454,46 @@ it("lets an agent do all of it", async () => {
   const fetched = await fetch(`${workspace.url}/api/assets/${asset.id}/pdf`);
   expect(fetched.status).toBe(401);
 }, 60_000);
+
+it("writes in the language of the text it is about", async () => {
+  await a.client.update("settings", SETTINGS_ID, { companyCountry: "AT" });
+  const mail = await publish(
+    "template",
+    templateFiles({ records: ["task"], body: `<Text>{t("auf Deutsch", "in English")}</Text>` }),
+    { designSystemId: design },
+  );
+  await a.client.requestSync();
+  const wordsAbout = async (title: string) => {
+    const aboutId = await a.client.create("task", { title });
+    const id = await a.client.create("asset", {
+      title: "Call",
+      templateId: mail.id,
+      aboutId,
+      config: { heading: "", words: "", picture: "" },
+    });
+    await settle();
+    return hashOf(`assets/${id}/pdf`);
+  };
+  const english = await wordsAbout("This is what we want to have on the page");
+  const german = await wordsAbout("Das ist, was wir auf der Seite haben wollen");
+  expect(english).not.toBe(german);
+  // Too short to tell, so it is the one of the own country.
+  expect(await wordsAbout("Call")).toBe(german);
+}, 60_000);
+
+it("answers nobody who is not a member, and knows no asset but assets", async () => {
+  const conversationId = await a.client.create("conversation", {});
+  await settle();
+  const id = await make({ heading: "Hello", words: "", picture: "" });
+  expect((await fetch(`${workspace.url}/api/assets/${id}/pdf`)).status).toBe(401);
+  expect((await fetch(`${workspace.url}/api/library`)).status).toBe(401);
+  expect(
+    (await fetch(`${workspace.url}/api/releases?kind=template`, { method: "POST" })).status,
+  ).toBe(401);
+  expect((await ask(`assets/${conversationId}/pdf`)).status).toBe(404);
+  expect((await start(note, conversationId, ben)).ok).toBe(false);
+  expect((await ask(`assets/${id}/pdf`, {}, ben)).status).toBe(200);
+});
 
 it("offers a library, and takes each template from it once", async () => {
   const all = (await (await ask("library")).json()) as LibraryEntry[];
