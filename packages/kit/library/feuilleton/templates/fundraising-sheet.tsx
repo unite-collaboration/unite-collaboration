@@ -43,7 +43,7 @@ export default defineTemplate({
     language: language(),
     title: line({ en: "Title", de: "Titel" }, { max: 60 }),
     lead: text({ en: "In one sentence", de: "In einem Satz" }, { max: 160 }),
-    text: text({ en: "Text", de: "Text" }, { max: 420 }),
+    text: text({ en: "Text", de: "Text" }, { max: 320 }),
     goal: money({ en: "What is needed", de: "Was gebraucht wird" }),
     raised: money({ en: "What is there already", de: "Was schon da ist" }),
     amounts: list(
@@ -69,7 +69,7 @@ export default defineTemplate({
       { max: 70, hint: { en: "Empty for your own account", de: "Leer für das eigene Konto" } },
     ),
     iban: line({ en: "IBAN", de: "IBAN" }, { max: 42 }),
-    note: text({ en: "Small print", de: "Kleingedrucktes" }, { max: 160 }),
+    note: text({ en: "Small print", de: "Kleingedrucktes" }, { max: 120 }),
     picture: image({ en: "Picture", de: "Bild" }),
     tone: toneField(),
   }),
@@ -99,7 +99,7 @@ export default defineTemplate({
       language,
       title: shorten(record?.title ?? "", 60),
       lead: shorten(lead, 160),
-      text: shorten(rest.join(" "), 420),
+      text: shorten(rest.join(" "), 320),
       goal: 0,
       raised: 0,
       amounts: [2_500, 5_000, 10_000].map((amount) => ({ amount, effect: "" })),
@@ -122,7 +122,7 @@ export default defineTemplate({
         <Row style={{ height: 300 }}>
           <Box style={{ width: 340, padding: 36, justifyContent: "space-between" }}>
             <Brand size={12} />
-            <Headline size={sizeFor(title, 62, 20)}>{title}</Headline>
+            <Headline size={sizeFor(title, 56, 20)}>{title}</Headline>
           </Box>
           <Photo
             src={config.picture}

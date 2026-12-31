@@ -264,7 +264,8 @@ function Year({ children }: { children: string }) {
       style={{
         fontFamily: DISPLAY,
         fontWeight: 900,
-        fontSize: 204,
+        // Digits are narrower than most letters.
+        fontSize: /^\d*$/.test(children) ? 204 : 130,
         lineHeight: 1,
         letterSpacing: -10,
         marginLeft: -8,

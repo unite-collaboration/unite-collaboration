@@ -36,8 +36,8 @@ const panel = group(
   { en: "Panel", de: "Seite" },
   {
     title: line({ en: "Title", de: "Titel" }, { max: 40 }),
-    text: text({ en: "Text", de: "Text" }, { max: 320 }),
-    points: list({ en: "Points", de: "Punkte" }, line({ en: "Point", de: "Punkt" }, { max: 70 }), {
+    text: text({ en: "Text", de: "Text" }, { max: 270 }),
+    points: list({ en: "Points", de: "Punkte" }, line({ en: "Point", de: "Punkt" }, { max: 60 }), {
       max: 4,
     }),
   },
@@ -107,8 +107,8 @@ export default defineTemplate({
         .slice(0, 3)
         .map(({ title, paragraphs, points }) => ({
           title: shorten(title, 40),
-          text: shorten(paragraphs.join("\n\n"), 320),
-          points: points.slice(0, 4).map((point) => shorten(point, 70)),
+          text: shorten(paragraphs.join("\n\n"), 270),
+          points: points.slice(0, 4).map((point) => shorten(point, 60)),
         })),
     };
   },

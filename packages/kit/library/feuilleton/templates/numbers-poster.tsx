@@ -139,16 +139,16 @@ function Poster({ main, share, chart, numbers, ...props }: z.output<typeof confi
   return (
     <Canvas size="A3" padding={0}>
       <Box style={{ height: 1190 }}>
-        <Box style={{ paddingHorizontal: 56, paddingTop: 48, paddingBottom: 36 }}>
+        <Box style={{ paddingHorizontal: 56, paddingTop: 44, paddingBottom: 28 }}>
           <Kicker style={{ fontSize: 17, marginBottom: 8 }}>{props.kicker}</Kicker>
-          <Headline size={sizeFor(props.title, 74, 32)}>{props.title}</Headline>
+          <Headline size={sizeFor(props.title, 66, 32)}>{props.title}</Headline>
         </Box>
         {main.value !== "" && (
           <Area tone="red" style={{ paddingHorizontal: 56, paddingTop: 10, paddingBottom: 34 }}>
-            <Headline size={main.value.length > 4 ? 190 : main.value.length > 3 ? 250 : 300}>
+            <Headline size={main.value.length > 4 ? 180 : main.value.length > 3 ? 225 : 270}>
               {main.value}
             </Headline>
-            <Headline size={28} light style={{ maxWidth: 560 }}>
+            <Headline size={25} light style={{ maxWidth: 560 }}>
               {main.label}
             </Headline>
           </Area>
@@ -160,8 +160,8 @@ function Poster({ main, share, chart, numbers, ...props }: z.output<typeof confi
             </Area>
           )}
           {chart.bars.length > 0 && (
-            <Area tone="blue" style={{ flex: 1, padding: 44, justifyContent: "center" }}>
-              <Headline size={27} style={{ marginBottom: 24 }}>
+            <Area tone="blue" style={{ flex: 1, padding: 34, justifyContent: "center" }}>
+              <Headline size={25} style={{ marginBottom: 18 }}>
                 {chart.title}
               </Headline>
               <Bars items={chart.bars} unit={chart.unit} size={share.percent ? 15 : 24} />

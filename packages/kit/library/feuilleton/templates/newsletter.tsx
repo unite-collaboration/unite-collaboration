@@ -41,7 +41,7 @@ export default defineTemplate({
     issue: line({ en: "Issue and day", de: "Ausgabe und Tag" }, { max: 60 }),
     title: line({ en: "Main story", de: "Hauptgeschichte" }, { max: 70 }),
     lead: text({ en: "Introduction", de: "Vorspann" }, { max: 150 }),
-    text: text({ en: "Text", de: "Text" }, { max: 420 }),
+    text: text({ en: "Text", de: "Text" }, { max: 360 }),
     picture: image({ en: "Picture", de: "Bild" }),
     news: list(
       { en: "Short news", de: "Kurzmeldungen" },
@@ -111,7 +111,7 @@ export default defineTemplate({
       issue: formatDay(today, language, "month"),
       title: shorten(record?.title ?? "", 70),
       lead: shorten(intro, 150),
-      text: shorten(wordsOf(first), 420),
+      text: shorten(wordsOf(first), 360),
       picture: sections.find(({ picture }) => picture)?.picture ?? "",
       news: others
         .filter(wordsOf)
@@ -144,7 +144,7 @@ export default defineTemplate({
         </Box>
         <Row style={{ gap: 22, marginTop: 18 }}>
           <Box style={{ width: 290 }}>
-            <Headline size={sizeFor(title, 50, 26)}>{title}</Headline>
+            <Headline size={sizeFor(title, 46, 26)}>{title}</Headline>
             <Lead size={14}>{lead}</Lead>
           </Box>
           <Box style={{ flex: 1 }}>
@@ -153,18 +153,18 @@ export default defineTemplate({
               seed={title}
               columns={6}
               rows={6}
-              style={{ height: 190, width: 211 }}
+              style={{ height: 176, width: 211 }}
             />
           </Box>
         </Row>
-        <Split words={config.text} size={config.text.length > 360 ? 10.5 : 12.5} />
+        <Split words={config.text} size={config.text.length > 320 ? 10.5 : 12.5} />
         <Box style={{ flex: 1 }} />
         {news.length > 0 && (
           <Row style={{ gap: 18 }}>
             {news.map((item, index) => (
               <Box key={String(index)} style={{ flex: 1 }}>
                 <Rule thick style={{ marginBottom: 9 }} />
-                <Headline size={17} style={{ marginBottom: 9 }}>
+                <Headline size={16} style={{ marginBottom: 7 }}>
                   {item.title}
                 </Headline>
                 <Body size={10}>{item.text}</Body>
@@ -177,9 +177,9 @@ export default defineTemplate({
             tone={tone}
             style={{
               marginHorizontal: -36,
-              marginTop: 22,
+              marginTop: 16,
               paddingHorizontal: 36,
-              paddingVertical: 17,
+              paddingVertical: 13,
             }}
           >
             <Kicker>{t("Termine", "Dates")}</Kicker>

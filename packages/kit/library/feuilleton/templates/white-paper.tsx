@@ -107,7 +107,7 @@ export default defineTemplate({
             <Caption size={10}>{own.website}</Caption>
           </Row>
         </Canvas>
-        <Pages running={title}>
+        <Pages running={shorten(title, 80)}>
           {summary.some(Boolean) && (
             <Box style={{ marginBottom: 34 }}>
               <Headline size="m" style={{ marginBottom: 14 }}>
@@ -119,7 +119,7 @@ export default defineTemplate({
           {contents.length > 1 && <Contents titles={contents} />}
         </Pages>
         {text.length > 0 && (
-          <Pages running={title}>
+          <Pages running={shorten(title, 80)}>
             <RecordText blocks={text} />
           </Pages>
         )}

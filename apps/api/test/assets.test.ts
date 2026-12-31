@@ -213,6 +213,34 @@ it("says at which field something is wrong, and gives no file until it is right"
   expect((await pagesOf(id)).problems).toBeUndefined();
 });
 
+it("stops a template that never comes to an end, while those of unite go on", async () => {
+  const hangs = await publish(
+    "template",
+    templateFiles({
+      before: "const spin = () => { while (true) {} };",
+      body: '{config.heading === "Spin" ? spin() : null}',
+    }),
+    { designSystemId: design },
+  );
+  await eventually(() => expect(a.client.get(hangs.id)).toBeDefined());
+  const id = await a.client.create("asset", {
+    title: "Endless",
+    templateId: hangs.id,
+    config: { heading: "Spin", words: "", picture: "" },
+  });
+  const proposalId = await a.client.create("proposal", { title: "Website" });
+  await a.client.create("line_item", { proposalId, title: "Design", unitPrice: 1 });
+  await settle();
+  let isStopped = false;
+  const endless = ask(`assets/${id}/pdf`).then((response) => {
+    isStopped = true;
+    return response.status;
+  });
+  expect((await ask(`proposals/${proposalId}/pdf`)).status).toBe(200);
+  expect(isStopped).toBe(false);
+  expect(await endless).toBe(422);
+}, 60_000);
+
 it("changes only the fields that somebody has changed, also when two do it at once", async () => {
   const b = await Device.start(workspace.url, ben);
   const id = await make({ heading: "One", words: "Two" });

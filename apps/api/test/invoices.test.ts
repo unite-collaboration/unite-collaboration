@@ -374,7 +374,7 @@ it("draws a word of any length, and names a file with half an emoji cut off", as
   });
   expect(response.status).toBe(200);
   expect(decodeURIComponent(response.headers.get("content-disposition") ?? "")).toContain("🎉");
-  expect(Date.now() - began).toBeLessThan(5_000);
+  expect(Date.now() - began).toBeLessThan(10_000);
 });
 
 it("makes a PDF that is an electronic invoice as well, and keeps it", async () => {

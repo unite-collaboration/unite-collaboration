@@ -148,7 +148,7 @@ export default defineTemplate({
             seed={name}
             columns={10}
             rows={4}
-            style={{ height: 238, width: mm(210) }}
+            style={{ height: 210, width: mm(210) }}
           />
           <Area tone="paper" style={{ flex: 1, paddingHorizontal: 40, paddingTop: 24 }}>
             {facts.length > 0 && (
