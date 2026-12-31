@@ -49,7 +49,8 @@ ${tools
 - [What is unite?](${at("/docs/start/what-is-unite/")})
 - [Quick start](${at("/docs/start/quick-start/")})
 - [Install](${at("/docs/self-hosting/install/")})
-- [Connect an agent](${at("/docs/agents/connect/")})
+- [Bring your own agent](${at("/docs/agents/claude/")})
+- [Connect any other agent](${at("/docs/agents/connect/")})
 - [MCP tools](${at("/docs/reference/mcp-tools/")})
 - [Move in from another tool](${at("/docs/agents/import/")})
 `;

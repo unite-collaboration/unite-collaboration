@@ -8,11 +8,11 @@ const reasons: Record<EntityDataByType["notification"]["reason"], string> = {
   mentioned: t("mentioned you in"),
   assigned: t("assigned you to"),
   commented: t("commented on"),
-  failed: t("Claude could not finish:"),
+  failed: t("Your agent could not finish:"),
 };
 
-/** Of these, only one's own Claude tells. It is in the words already. */
-const fromClaude = new Set(["failed"]);
+/** Of these, only one's own agent tells. It is in the words already. */
+const fromAgent = new Set(["failed"]);
 
 /** What a record belongs to, for whoever does not know it by its name. The first one there is counts. */
 const wholes = ["parentId", "projectId", "aboutId", "companyId", "targetId"];
@@ -37,7 +37,7 @@ export function useInbox() {
           id: notification.id,
           isDone: data.done,
           isUnread: isNewsUnread(notification),
-          by: fromClaude.has(data.reason)
+          by: fromAgent.has(data.reason)
             ? undefined
             : client.actors.find(({ id }) => id === data.byId),
           reason: reasons[data.reason],

@@ -7,12 +7,12 @@ export const questions = [
   {
     question: "What does unite cost?",
     answer:
-      "Nothing. All of it is open source under the MIT license, and there is no paid edition. You pay for the server it runs on, and for your own plan if you want Claude to take part.",
+      "Nothing. All of it is open source under the MIT license, and there is no paid edition. You pay for the server it runs on, and for your own plan or API key if you want an agent to take part.",
   },
   {
     question: "Does somebody host it for me?",
     answer:
-      "Not yet. Write to hello@heyaudience.app, and you hear from us as soon as that exists. Until then, you need a server with Docker, a bucket for files and a client at Google for signing in. The docs lead you through it.",
+      "Not yet. Write to hello@heyaudience.app, and you hear from us as soon as that exists. Until then, you need a server with Docker, a bucket for files and a client at Google, Microsoft or Keycloak for signing in. The docs lead you through it.",
   },
   {
     question: "Is it ready?",
@@ -27,7 +27,7 @@ export const questions = [
   {
     question: "Do I need AI for it?",
     answer:
-      "No. Everything works without an AI service. Speech is understood on your device, and the search for similar things runs on your server. Claude acts only if you ask it to.",
+      "No. Everything works without an AI service. Speech is understood on your device, and the search for similar things runs on your server. An agent acts only if you ask it to.",
   },
   {
     question: "Which devices does it run on?",
@@ -41,6 +41,7 @@ export const questions = [
   },
   {
     question: "How do people sign in?",
-    answer: "With Google, and only those you allow: a whole company or single addresses.",
+    answer:
+      "With Google, Microsoft, Keycloak or anything else that speaks OpenID Connect, and only those you allow: a whole company or single addresses.",
   },
 ];

@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -10,12 +9,17 @@ import {
   Post,
   Put,
 } from "@nestjs/common";
-import { type Actor, type ConnectAgent, connectAgentSchema } from "@unite/contracts";
+import {
+  type Actor,
+  type AgentName,
+  agentNameSchema,
+  type ConnectAgent,
+  connectAgentSchema,
+} from "@unite/contracts";
 import { z } from "zod";
 import { CurrentActor } from "../actors/auth.guard.js";
 import { AgentsService } from "./agents.service.js";
 import { GrantsService } from "./grants.service.js";
-import { isAllowedWebhook } from "./webhook.js";
 
 /** A person's own agent. Agents do everything else their owner does, but not this. */
 @Controller("agent")
@@ -32,10 +36,16 @@ export class AgentsController {
 
   @Put()
   connect(@CurrentActor() actor: Actor, @Body({ schema: connectAgentSchema }) input: ConnectAgent) {
-    if (!isAllowedWebhook(input.webhookUrl)) {
-      throw new BadRequestException("The address has to start with https://api.anthropic.com/");
-    }
     return this.agents.connect(person(actor), input);
+  }
+
+  @Put("name")
+  @HttpCode(204)
+  async rename(
+    @CurrentActor() actor: Actor,
+    @Body({ schema: agentNameSchema }) { name }: AgentName,
+  ) {
+    await this.agents.rename(person(actor), name);
   }
 
   @Delete("webhook")

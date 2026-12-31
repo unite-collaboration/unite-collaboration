@@ -6,6 +6,7 @@ import { t } from "./i18n";
 import { navigate } from "./route";
 
 const OPEN_KEY = "unite:notify-while-open";
+const ASKED_KEY = "unite:asked-about-push";
 
 /** On iPhones only after unite was added to the home screen. In development there is no service worker. */
 const canSubscribe = () => "serviceWorker" in navigator && "PushManager" in window;
@@ -61,12 +62,13 @@ async function turnAppOn(): Promise<PushState> {
 
 /**
  * On an iPhone or iPad, the app asks by itself, once somebody is signed in and knows what for. The system shows its question only
- * once, so whoever has answered is never asked again: from then on, there is the switch in the settings.
+ * once for the whole app. A second account gets the same answer without a question, or it would hear nothing. After that, only the
+ * switch in the settings counts.
  */
 export async function askForPush() {
-  if (!isInApp() || !hasFinger) return;
-  const { permission } = await notifications({ do: "state" });
-  if (permission === "undecided") await turnAppOn();
+  if (!isInApp() || !hasFinger || localStorage.getItem(ASKED_KEY) !== null) return;
+  if ((await appState()) === false) await turnAppOn();
+  localStorage.setItem(ASKED_KEY, "true");
 }
 
 /** Brave turns off the service of Google that delivers messages, until somebody allows it. */

@@ -17,7 +17,7 @@ import { useMentions } from "@/hooks/use-mentions";
 import { t } from "@/lib/i18n";
 import { typeNames } from "@/lib/links";
 import { cn } from "@/lib/utils";
-import { ClaudeFace, Person } from "./presence";
+import { AgentFace, Person } from "./presence";
 import { RecordIcon } from "./record-badge";
 
 interface MentionInputProps {
@@ -25,8 +25,8 @@ interface MentionInputProps {
   placeholder: string;
   /** What is there to begin with, when something is changed. */
   defaultValue?: string;
-  /** Whether Claude can be called here. */
-  hasClaude?: boolean;
+  /** Whether the agent can be called here. */
+  hasAgent?: boolean;
   /** Whether records can be named here as well. */
   hasRecords?: boolean;
   /** Whether there is something to send without a text, such as a file. */
@@ -48,7 +48,7 @@ export function MentionInput({
   label,
   placeholder,
   defaultValue = "",
-  hasClaude = true,
+  hasAgent = true,
   hasRecords = false,
   canBeEmpty = false,
   isTall = false,
@@ -59,7 +59,7 @@ export function MentionInput({
   ref,
 }: MentionInputProps) {
   const input = useRef<HTMLTextAreaElement>(null);
-  const mentions = useMentions(input, { hasClaude, hasRecords, text: defaultValue });
+  const mentions = useMentions(input, { hasAgent, hasRecords, text: defaultValue });
   const listId = `mentions-${label.replace(/\W/g, "-")}`;
   useImperativeHandle(ref, () => input.current as HTMLTextAreaElement);
 
@@ -83,7 +83,7 @@ export function MentionInput({
         >
           {mentions.suggestions.map((suggestion, index) => (
             <div
-              key={suggestion.actor?.id ?? suggestion.record?.id ?? "claude"}
+              key={suggestion.actor?.id ?? suggestion.record?.id ?? "agent"}
               ref={index === mentions.index ? showChosen : undefined}
               role="option"
               tabIndex={-1}
@@ -102,7 +102,7 @@ export function MentionInput({
               ) : suggestion.actor ? (
                 <Person actor={suggestion.actor} />
               ) : (
-                <ClaudeFace />
+                <AgentFace />
               )}
               <span className="min-w-0 flex-1 truncate">{suggestion.label}</span>
               {suggestion.record && (

@@ -47,7 +47,7 @@ interface RunCardProps {
 }
 
 /**
- * One time Claude worked on an automation: what it said, and the task it has for its person. At a record, where there may be
+ * One time the agent worked on an automation: what it said, and the task it has for its person. At a record, where there may be
  * several, it says which automation it was, and what is finished takes only one line until somebody wants to read it.
  */
 export function RunCard({ run, isAtRecord }: RunCardProps) {
@@ -167,7 +167,7 @@ const About = ({ entity }: { entity: LocalEntity }) => (
   </a>
 );
 
-/** What Claude has not begun is simply gone. Otherwise it stops with its next step, and what it has done already stays. */
+/** What the agent has not begun is simply gone. Otherwise it stops with its next step, and what it has done already stays. */
 function Cancel({ run }: { run: Run }) {
   const client = useClient();
   const hasBegun = requestOf(run).state === "working";
@@ -175,9 +175,9 @@ function Cancel({ run }: { run: Run }) {
     if (!hasBegun) return void client.delete("run", run.id);
     try {
       await agentApi.cancel(run.id);
-      toast.add({ title: t("Stopped. What Claude has already changed stays.") });
+      toast.add({ title: t("Stopped. What has already changed stays.") });
     } catch {
-      toast.add({ type: "error", title: t("Claude could not be stopped") });
+      toast.add({ type: "error", title: t("This could not be stopped") });
     }
   };
   return (
@@ -192,7 +192,7 @@ function Cancel({ run }: { run: Run }) {
   );
 }
 
-/** The same once more, with one's own Claude: also where its button is not offered any more. An open question is then out of date. */
+/** The same once more, with one's own agent: also where its button is not offered any more. An open question is then out of date. */
 function Again({ run }: { run: Run }) {
   const start = useStart();
   const agent = useOwnAgent();

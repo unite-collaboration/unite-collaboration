@@ -40,6 +40,7 @@
     "mdast-util-to-markdown": "^2.2.6",
     "micromark-extension-gfm": "^3.0.0",
     "nodemailer": "^10.6.10",
+    "openid-client": "^6.9.1",
     "pdf-lib": "1.17.1",
     "pg": "^8.23.0",
     "qrcode-generator": "2.0.4",

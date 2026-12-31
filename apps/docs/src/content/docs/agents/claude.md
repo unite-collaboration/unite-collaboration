@@ -1,12 +1,15 @@
 ---
 
-title: Bring your own Claude
+title: Bring your own agent
 description: Call your own Claude with @claude in any comment or message, or assign it a task.
 ---
 
 Write `@claude` in a comment or a message, or assign a task to your Claude, and it reads it, does the work in unite and
 answers. It runs
 on your Claude subscription, not on the server. unite works the same without it.
+
+This page is about Claude. With [ChatGPT, Gemini or Mistral](/docs/agents/other-providers/) it works alike, and you can give your agent [another
+name](/docs/agents/other-providers/#its-name).
 
 Everyone connects their own. It may do exactly what you may do, and others see it as "Anna's Claude":
 at the top, in the field it is editing and in the history.
@@ -19,7 +22,7 @@ at the top, in the field it is editing and in the history.
 
 ## Set it up
 
-There are two connections, one for each direction. _Settings_, _Your Claude_ leads you through them in three steps and has
+There are two connections, one for each direction. _Settings_, _Your agent_ leads you through them in three steps and has
 everything you need to copy. A step that works gets a green check.
 
 ### MCP: your Claude works in unite
@@ -99,7 +102,7 @@ Tasks that an agent assigns, that are done already, or that were brought in from
 
 - Nobody can connect without you: somebody who is signed in to unite has to press _Allow_, and Claude then works
   for that person only. Whoever cannot sign in to unite cannot connect a Claude either.
-- Only programs of Claude can ask, because unite accepts nobody who is not at `https://claude.ai`. To allow others that publish a
+- Only programs of Claude and ChatGPT can ask, because unite accepts nobody who is not at `https://claude.ai` or `https://chatgpt.com`. To allow others that publish a
   [client ID metadata document](https://modelcontextprotocol.io/specification/draft/basic/authorization), set
   `AGENT_CLIENT_ORIGINS`.
 - What Claude gets opens only MCP. It is valid for an hour and is then renewed. After 90 days without use, you have
@@ -109,5 +112,5 @@ Tasks that an agent assigns, that are done already, or that were brought in from
 - The webhook token is stored in the database and never shown again. All it can do is start your scheduled task.
 - Claude reads what others write in unite. As with any assistant, somebody could try to mislead it with
   a text or a file. Every change it makes is in the history and can be undone.
-- unite only calls `https://api.anthropic.com`. For another provider with the same interface, set
+- unite only calls the four providers it knows. To allow fewer of them, or another address with the interface of Claude, set
   `AGENT_WEBHOOK_ORIGINS`.

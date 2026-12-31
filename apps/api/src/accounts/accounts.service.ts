@@ -1,6 +1,6 @@
 import { ConflictException, Injectable } from "@nestjs/common";
 import { type Account, type AccountSettings, type Actor, personNameSchema } from "@unite/contracts";
-import { and, eq, exists, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, exists, inArray, isNull, or, sql } from "drizzle-orm";
 import { ActorsService } from "../actors/actors.service.js";
 import type { Database, Transaction } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
@@ -10,18 +10,19 @@ import {
   actorPhoto,
   agentCode,
   agentGrant,
+  identity,
   session,
   sharedVoice,
 } from "../database/schema.js";
 import { SyncService } from "../sync/sync.service.js";
 import { lockVoices } from "../voices/voices.service.js";
 import { AccessService, isOpen, revokeSessions } from "./access.service.js";
-import { type GoogleAccount, type Question, SignInError } from "./google.service.js";
 import { couldJoin, mayJoin } from "./members.js";
 import { PhotosService } from "./photos.service.js";
+import { type Question, type SignedInPerson, SignInError } from "./sign-in.service.js";
 
 /**
- * Who belongs to which Google account. Whoever `MEMBERS` lets in joins by signing in for the first time.
+ * Who belongs to which account elsewhere. Whoever `MEMBERS` lets in joins by signing in for the first time.
  *
  * Whoever changes an account takes the lock first, and then its row. That way, two people never get the same
  * address, and nobody slips in while they are being disabled.
@@ -36,28 +37,32 @@ export class AccountsService {
     private readonly photos: PhotosService,
   ) {}
 
-  /** Signs in whoever comes back from Google. */
-  async signIn(person: GoogleAccount, question: Question, userAgent: string) {
+  /** Signs in whoever comes back from the provider. */
+  async signIn(person: SignedInPerson, question: Question, userAgent: string) {
     if (!mayJoin(person)) throw new SignInError("not-a-member");
     const result = await this.db.transaction(async (tx) => {
       await lockAccounts(tx);
+      if (question.actorId) await provesSession(tx, question.actorId, question.previousHash);
       const { actorId, hasAccount, isFirst } = await this.whoIs(tx, person, question.actorId);
       const isBack = await welcomeBack(tx, actorId);
       const current = await lockEnabled(tx, actorId);
       if (!current) throw new SignInError("disabled");
-      // People change their name at Google. Without one there, they keep what they have.
+      // People change their name there. Without one there, they keep what they have.
       const { data: name = current.name } = personNameSchema.safeParse(person.name);
       const isRenamed = name !== current.name;
       if (isRenamed) await tx.update(actor).set({ name }).where(eq(actor.id, actorId));
       const [taken] = await tx.select().from(account).where(eq(account.email, person.email));
       const change = {
-        googleId: person.id,
         company: person.company ?? "",
         // Somebody else had it, and has not signed in with their new one yet.
         ...((!taken || taken.actorId === actorId) && { email: person.email }),
       };
       if (hasAccount) await tx.update(account).set(change).where(eq(account.actorId, actorId));
       else await tx.insert(account).values({ ...change, actorId, email: person.email });
+      await tx
+        .insert(identity)
+        .values({ provider: person.kind, subject: person.id, actorId })
+        .onConflictDoNothing();
       return {
         actorId,
         isNews: isFirst || isRenamed || isBack,
@@ -65,7 +70,9 @@ export class AccountsService {
       };
     });
     if (result.isNews) this.sync.announce();
-    if (person.picture) void this.photos.takeFromGoogle(result.actorId, person.picture);
+    // The others say nothing, or could send the server anywhere.
+    if (person.kind === "google" && person.picture)
+      void this.photos.takeFromGoogle(result.actorId, person.picture);
     return result;
   }
 
@@ -100,6 +107,9 @@ export class AccountsService {
         .from(session)
         .where(and(eq(session.actorId, account.actorId), isOpen)),
     );
+    const hasIdentity = exists(
+      this.db.select().from(identity).where(eq(identity.actorId, account.actorId)),
+    );
     const people = await this.db
       .select({
         id: actor.id,
@@ -109,9 +119,9 @@ export class AccountsService {
       })
       .from(account)
       .innerJoin(actor, eq(actor.id, account.actorId))
-      .where(and(isNull(actor.disabledAt), or(isNotNull(account.googleId), hasSession)));
+      .where(and(isNull(actor.disabledAt), or(hasIdentity, hasSession)));
     const former = people.filter(({ email, company }) =>
-      // Google may say that they belong to a company with another domain than their address.
+      // The provider may say that they belong to a company with another domain than their address.
       company === null ? !couldJoin(email) : !mayJoin({ email, company: company || undefined }),
     );
     if (!former.length) return;
@@ -122,7 +132,7 @@ export class AccountsService {
       return;
     }
     for (const { id, name, company } of former) {
-      // Whether they really have to go is only certain if Google has said where they belong.
+      // Whether they really have to go is only certain if the provider has said where they belong.
       if (company === null) await this.askAgain(id);
       else await this.end(id, (tx) => markFormer(tx, id));
       console.warn(
@@ -147,18 +157,23 @@ export class AccountsService {
   async find(actorId: string): Promise<Account | null> {
     const [found] = await this.db.select().from(account).where(eq(account.actorId, actorId));
     if (!found) return null;
-    const { email, googleId, emailAlerts, language } = found;
+    const { email, emailAlerts, language } = found;
+    const known = await this.db
+      .select({ provider: identity.provider })
+      .from(identity)
+      .where(eq(identity.actorId, actorId))
+      .orderBy(asc(identity.provider));
     const photos = await this.db
       .select({ isOwn: actorPhoto.isOwn })
       .from(actorPhoto)
       .where(eq(actorPhoto.actorId, actorId));
     return {
       email,
-      hasGoogle: googleId !== null,
+      providers: known.map(({ provider }) => provider),
       emailAlerts,
       language,
       hasOwnPhoto: photos.some(({ isOwn }) => isOwn),
-      hasGooglePhoto: photos.some(({ isOwn }) => !isOwn),
+      hasProviderPhoto: photos.some(({ isOwn }) => !isOwn),
     };
   }
 
@@ -168,7 +183,7 @@ export class AccountsService {
   }
 
   /**
-   * For whoever runs the server, if somebody has another Google account from now on. The next one to sign in
+   * For whoever runs the server, if somebody has another account elsewhere from now on. The next one to sign in
    * with this address is them.
    */
   async setEmail(actorId: string, email: string) {
@@ -178,11 +193,12 @@ export class AccountsService {
       if (taken && taken.actorId !== actorId) {
         throw new ConflictException("Somebody else uses this address");
       }
-      const change = { email, googleId: null, company: null };
+      const change = { email, company: null };
       await tx
         .insert(account)
         .values({ actorId, ...change })
         .onConflictDoUpdate({ target: account.actorId, set: change });
+      await tx.delete(identity).where(eq(identity.actorId, actorId));
     });
   }
 
@@ -228,32 +244,53 @@ export class AccountsService {
     });
   }
 
-  /** Which member this is. `expected` is who was signed in on this device and wants to connect their account. */
-  private async whoIs(tx: Transaction, { id, email }: GoogleAccount, expected?: string) {
-    const rows = await tx
+  /** Which member this is. `expected` is who was signed in on this device and wants to connect an account. */
+  private async whoIs(tx: Transaction, { kind, id, email }: SignedInPerson, expected?: string) {
+    const [known] = await tx
       .select()
-      .from(account)
-      .where(or(eq(account.googleId, id), eq(account.email, email)));
-    const known =
-      rows.find(({ googleId }) => googleId === id) ??
-      // The address went from one person to another, who must not become the first one.
-      rows.find(({ googleId }) => googleId === null);
+      .from(identity)
+      .where(and(eq(identity.provider, kind), eq(identity.subject, id)));
     if (known) {
       if (expected && known.actorId !== expected) throw new SignInError("other-account");
-      return { actorId: known.actorId, hasAccount: true, isFirst: known.googleId === null };
+      return { actorId: known.actorId, hasAccount: true, isFirst: false };
     }
-    if (rows.length) throw new SignInError("other-account");
+    const [named] = await tx.select().from(account).where(eq(account.email, email));
+    const elsewhere = await this.providersOf(tx, named?.actorId);
     if (expected) {
-      // Somebody from before people signed in with Google. They may have used another address then.
-      const [own] = await tx.select().from(account).where(eq(account.actorId, expected));
-      if (own?.googleId) throw new SignInError("other-account");
-      return { actorId: expected, hasAccount: own !== undefined, isFirst: true };
+      if (named && named.actorId !== expected) throw new SignInError("other-account");
+      const own = await this.providersOf(tx, expected);
+      if (own.includes(kind)) throw new SignInError("other-account");
+      const [has] = await tx.select().from(account).where(eq(account.actorId, expected));
+      return { actorId: expected, hasAccount: has !== undefined, isFirst: !own.length };
     }
-    // Whoever has no name at Google.
+    if (named) {
+      // The address went from one person to another, who must not become the first one.
+      if (elsewhere.includes(kind)) throw new SignInError("other-account");
+      // The same may have happened between two providers, so only they themselves can say that both are them.
+      if (elsewhere.length) throw new SignInError("signs-in-elsewhere");
+      return { actorId: named.actorId, hasAccount: true, isFirst: true };
+    }
+    // Whoever has no name there.
     const called = (email.split("@")[0] ?? email).slice(0, 100);
     const { id: actorId } = await this.actors.createPerson(tx, called);
     return { actorId, hasAccount: false, isFirst: true };
   }
+
+  private async providersOf(tx: Transaction, actorId = "") {
+    if (!actorId) return [];
+    const rows = await tx.select().from(identity).where(eq(identity.actorId, actorId));
+    return rows.map(({ provider }) => provider);
+  }
+}
+
+/**
+ * The question comes from a cookie, which anybody can write themselves, and everybody here knows the ids of the others. Only the
+ * browser with a session of this person knows its token, and so its hash.
+ */
+async function provesSession(tx: Transaction, actorId: string, tokenHash = "") {
+  const isTheirs = and(eq(session.actorId, actorId), eq(session.tokenHash, tokenHash), isOpen);
+  const [open] = await tx.select({ id: session.id }).from(session).where(isTheirs);
+  if (!open) throw new SignInError("expired");
 }
 
 const markFormer = async (tx: Transaction, actorId: string) => {

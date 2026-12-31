@@ -12,7 +12,7 @@ interface as the app.
 ## Sign in
 
 Send the token of an [agent](../../apps/docs/src/content/docs/agents/connect.md) with every request. Browsers use a cookie instead.
-What a person allowed their own Claude opens only `/api/mcp`.
+What a person allowed their own agent opens only `/api/mcp`.
 
 ```bash
 curl https://unite.example.org/api/sync/pull -H "Authorization: Bearer <token>"

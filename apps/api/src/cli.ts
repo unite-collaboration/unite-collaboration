@@ -12,7 +12,7 @@ import { forgetUnreadableSecrets } from "./encryption.js";
 import { SyncService } from "./sync/sync.service.js";
 
 const USAGE = `Usage:
-  set-email <email> <name>   Say with which Google account a person signs in from now on
+  set-email <email> <name>   Say with which address a person signs in from now on
   add-agent <name>           Add an agent and print its access token
   new-token <name>           Print a new access token for an agent. The old one stops working
   list                       List everyone, with their ids
@@ -60,7 +60,7 @@ const commands: Record<string, () => Promise<void>> = {
     const { email, person } = readAddress();
     const actor = await find("human", person);
     await accounts.setEmail(actor.id, email);
-    console.log(`${actor.name} now signs in with the Google account ${email}.`);
+    console.log(`${actor.name} now signs in with the account ${email}.`);
   },
   async "add-agent"() {
     if (!name) throw new Problem(USAGE);

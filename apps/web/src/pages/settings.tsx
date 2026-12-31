@@ -13,10 +13,9 @@ import {
   UsersIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { ClaudeSettings } from "@/components/claude-settings";
+import { AgentSettings } from "@/components/agent-settings";
 import { DeleteAccount } from "@/components/delete-account";
 import { Message } from "@/components/form";
-import { GoogleAccess } from "@/components/google-access";
 import { MenuEntry, MenuList } from "@/components/menu-list";
 import { Page } from "@/components/page";
 import { PhotoSettings } from "@/components/photo-settings";
@@ -24,6 +23,7 @@ import { Person } from "@/components/presence";
 import { RecordFields } from "@/components/record-fields";
 import { RecordingSettings } from "@/components/recording-settings";
 import { SettingsCard } from "@/components/settings-card";
+import { SignInAccess } from "@/components/sign-in-access";
 import { SignOutDialog, useSignOut } from "@/components/sign-out-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -97,7 +97,7 @@ const groups: { title: string; note: string; sections: SettingsSection[] }[] = [
             },
           ]
         : []),
-      { id: "claude", title: t("Your Claude"), icon: BotIcon, content: ClaudeSettings },
+      { id: "agent", title: t("Your agent"), icon: BotIcon, content: AgentSettings },
     ],
   },
   {
@@ -121,7 +121,7 @@ export const settingsGroups = groups;
 export function SettingsPage({ section }: { section?: string | undefined }) {
   const isPhone = useIsPhone();
   const all = groups.flatMap(({ sections }) => sections);
-  const open = all.find(({ id }) => id === section) ?? all[0];
+  const open = all.find(({ id }) => id === (section === "claude" ? "agent" : section)) ?? all[0];
   if (!open) return null;
   // On a phone, there is no room for them at the side, so they come first.
   if (isPhone && !section) return <AllSettings />;
@@ -186,7 +186,7 @@ function AccountSection() {
   return (
     <>
       <PhotoSettings account={account ?? null} onChange={reload} />
-      {account !== undefined && <GoogleAccess account={account} />}
+      {account !== undefined && <SignInAccess account={account} />}
       <Message message={action.message} />
       {account && <DeleteAccount />}
     </>
@@ -406,10 +406,7 @@ function PeopleSection() {
   const members = useActors().filter(({ kind, disabled }) => kind === "human" && !disabled);
   return (
     <>
-      <SettingsCard
-        title={t("Members")}
-        description={t("Your company joins by signing in with Google.")}
-      >
+      <SettingsCard title={t("Members")} description={t("Your company joins by signing in.")}>
         <ItemGroup>
           {members.map((actor) => (
             <Item key={actor.id} role="listitem" size="xs" className="px-0">
@@ -431,7 +428,7 @@ function PeopleSection() {
       <SettingsCard
         title={t("Who can join")}
         description={t(
-          "Whoever signs in with one of these at Google. This is set on the server, as MEMBERS.",
+          "Whoever signs in with one of these. This is set on the server, as MEMBERS.",
         )}
       >
         {joining && (

@@ -363,7 +363,7 @@ export class DemoServer {
     const agent = this.actors.find(({ ownerId }) => ownerId === actorId);
     if (!agent) return {};
     const assigneeOf = (each?: EntityData) => (each as EntityDataByType["task"])?.assigneeId;
-    const isMention = !before && "body" in data && callsAgent(data.body);
+    const isMention = !before && "body" in data && callsAgent(data.body, agent.name);
     const isTask = assigneeOf(data) === agent.id && assigneeOf(before) !== agent.id;
     const isRun = "automationId" in data && !before;
     if (!isMention && !isTask && !isRun) return {};

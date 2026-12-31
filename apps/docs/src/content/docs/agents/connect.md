@@ -24,7 +24,7 @@ Nothing in it is special to Claude: any client that speaks the
 [Model Context Protocol](https://modelcontextprotocol.io) works.
 
 :::tip
-To let people call their own Claude with @claude, see [Bring your own Claude](/docs/agents/claude/) instead.
+To let people call an agent of their own, such as with @claude, see [Bring your own agent](/docs/agents/claude/) instead.
 :::
 
 ## What an agent can do

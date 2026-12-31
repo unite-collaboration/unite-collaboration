@@ -114,9 +114,10 @@ it("keeps people when passwords go, but signs nobody in again who was signed out
   expect(await access.find("unites_lost")).toBeUndefined();
   // Their device keeps its copy: nobody took it away.
   expect(await access.hasEnded("unites_lost")).toBe(false);
-  expect((await db.$client.query("select email, google_id from account")).rows).toEqual([
-    { email: "anna@example.org", google_id: null },
+  expect((await db.$client.query("select email from account")).rows).toEqual([
+    { email: "anna@example.org" },
   ]);
+  expect((await db.$client.query("select * from identity")).rows).toEqual([]);
   await db.$client.end();
   await admin.query(`drop database ${name} with (force)`);
   await admin.end();

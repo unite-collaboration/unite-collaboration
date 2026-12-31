@@ -1,15 +1,11 @@
 ---
 
 title: Google
-description: Let people sign in with Google, and decide who can join.
+description: Let people sign in with Google.
 ---
 
-Everybody signs in with their Google account. unite has no passwords, and nobody has to be invited: whoever
-belongs to your company can join. For that, Google has to know your server. This takes about ten minutes, once.
-
-## Make a client at Google
-
-Do this in the [Google Cloud console](https://console.cloud.google.com), with an account of your company:
+For this, Google has to know your server. It takes about ten minutes, once. Do it in the
+[Google Cloud console](https://console.cloud.google.com), with an account of your company:
 
 1. **Create a project** for unite.
 2. **Fill in the consent screen** under _Google Auth Platform_. As the audience, choose **Internal** if all members
@@ -28,38 +24,12 @@ Do this in the [Google Cloud console](https://console.cloud.google.com), with an
    GOOGLE_CLIENT_SECRET=GOCSPX-…
    ```
 
-The [apps for iPhone, iPad and Mac](/docs/using/apps/) need nothing else at Google: they sign in through your server, with
-the same client and the same redirect URI.
+Then [decide who can join](/docs/self-hosting/sign-in/#decide-who-can-join).
 
-## Decide who can join
+## Who belongs to your company
 
-`MEMBERS` in `deploy/.env` contains domains, single addresses or both:
-
-```bash
-MEMBERS=example.org,anna@gmail.com
-```
-
-- **A domain** lets in everybody whose Google account belongs to the Workspace of this domain. If your company has several
-  domains, name each of them.
-- **An address** lets in one person. It has to be at Gmail or in a Google Workspace.
-
-Whoever signs in for the first time joins right away, with the name from Google. All they need is
-the address of unite. If they change their name at Google, it changes here the next time they sign in.
+A domain in `MEMBERS` lets in everybody whose Google account belongs to the Workspace of this domain. If your company has several
+domains, name each of them. A single address has to be at Gmail or in a Google Workspace.
 
 An account with an address of your company is not enough: anybody could have made one years ago and would keep it after
 leaving. Google has to confirm that the account belongs to the company.
-
-Whoever is removed from `MEMBERS` is signed out everywhere when unite starts again, together with their Claude, and their
-devices remove their copy. The log says who that was. Once they are in `MEMBERS` again, they sign in as before.
-
-- If nobody who has access is in `MEMBERS`, that is probably a typing error: nobody is signed out, and the log says so.
-- Whoever has not signed in since unite knows this keeps the copy on their device until they sign in again or you use
-  [`disable`](/docs/self-hosting/people/).
-
-## What unite gets from Google
-
-Who somebody is: name, address, picture and company. unite asks for nothing else, so it can read neither emails nor calendars, and it
-keeps no access to anybody's account.
-
-Whoever wants to work with emails or appointments connects them to their own Claude, see
-[Automations](/docs/using/automations/#emails-and-appointments). That works with every provider Claude has a connector for.

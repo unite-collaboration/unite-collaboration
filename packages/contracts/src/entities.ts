@@ -1310,9 +1310,6 @@ export function displayName(
     : shortNameOf(actor, actors);
 }
 
-/** Whether a comment or a message calls the agent of whoever wrote it. */
-export const callsAgent = (text: string) => /(?<![\w@.])@claude\b/i.test(text);
-
 /**
  * Types with a body: rich text that several people write at once. It is a Yjs document and travels as
  * updates that can be merged in any order, unlike fields, where the last change wins.

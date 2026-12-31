@@ -34,8 +34,10 @@ final class Session: NSObject {
   @ObservationIgnored var onChoose: () -> Void = {}
   /// Whether another account shows this address. Otherwise it is for the browser.
   @ObservationIgnored var onLeave: (URL) -> Bool = { _ in false }
-  /// Where Google is asked. Tests put something in its place.
-  @ObservationIgnored var askGoogle: (URL) async -> URL?
+  /// Where the provider is asked, such as Google. Tests put something in its place.
+  @ObservationIgnored var askProvider: (URL) async -> URL?
+  /// Whether the server is about to say where the provider is.
+  @ObservationIgnored private var isAskingProvider = false
   @ObservationIgnored private var watching: Set<AnyCancellable> = []
   @ObservationIgnored private var downloads: [ObjectIdentifier: URL] = [:]
   /// Where the page that is being loaded comes from.
@@ -68,7 +70,7 @@ final class Session: NSObject {
     configuration.preferences.inactiveSchedulingPolicy = .none
     webView = PageView(frame: .zero, configuration: configuration)
     let browser = SystemBrowser()
-    askGoogle = { await browser.open($0) }
+    askProvider = { await browser.open($0) }
     super.init()
     configuration.userContentController.add(MessageReceiver(session: self), name: "unite")
     configuration.userContentController.addScriptMessageHandler(
@@ -247,14 +249,14 @@ final class Session: NSObject {
     else { return }
     isSignedIn = found is String
     onPerson(found as? String)
-    // The way to Google and back is no place to go on.
+    // The way to a provider and back is no place to go on.
     let path = url.path()
     if ["/api/", "/sign-in", "/signed-in"].contains(where: path.hasPrefix) { return }
     page = isSignedIn ? path + (url.query().map { "?\($0)" } ?? "") : nil
   }
 
   private func signIn(_ url: URL) async {
-    guard let answer = await askGoogle(url), let next = Route.finish(answer, on: account.server)
+    guard let answer = await askProvider(url), let next = Route.finish(answer, on: account.server)
     else { return }
     webView.load(URLRequest(url: next))
   }
@@ -300,14 +302,17 @@ extension Session: WKNavigationDelegate {
     if action.shouldPerformDownload { return .download }
     // A new window is decided on below, and what is embedded in a page by the policy of the server.
     guard let url = action.request.url, action.targetFrame?.isMainFrame == true else { return .allow }
-    switch Route(url, from: account.server) {
+    // A redirect comes right after the page that leads there. What somebody clicks on is something else.
+    let isAsked = isAskingProvider && action.navigationType == .other
+    isAskingProvider = Route.isStart(url, on: account.server)
+    switch Route(url, from: account.server, isAsked: isAsked) {
     #if os(macOS)
       case .stay where action.navigationType == .linkActivated && action.modifierFlags.contains(.command):
         openWindow(for: url)
     #endif
     case .stay: return .allow
     case .signIn(let start): webView.load(URLRequest(url: start))
-    case .askGoogle(let page): Task { await signIn(page) }
+    case .askProvider(let page): Task { await signIn(page) }
     case .leave(let page): leave(to: page)
     case .refuse: break
     }
@@ -362,7 +367,7 @@ extension Session: WKNavigationDelegate {
   func webView(_ webView: WKWebView, didFailProvisionalNavigation _: WKNavigation!, withError error: Error) {
     let (domain, code) = ((error as NSError).domain, (error as NSError).code)
     log.notice("Could not load: \(domain, privacy: .public) \(code)")
-    // Stopped on purpose, such as the way to Google.
+    // Stopped on purpose, such as the way to a provider.
     if domain == "WebKitErrorDomain", code == 102 { return }
     // It also says so if there is no copy in the cache.
     if domain == NSURLErrorDomain, code == NSURLErrorCancelled, source != .cache { return }
@@ -411,7 +416,7 @@ extension Session: WKUIDelegate {
       case .stay: webView.load(action.request)
     #endif
     case .leave(let page): leave(to: page)
-    case .signIn, .askGoogle, .refuse: break
+    case .signIn, .askProvider, .refuse: break
     }
     return nil
   }

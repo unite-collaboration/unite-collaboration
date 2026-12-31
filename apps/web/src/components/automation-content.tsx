@@ -19,17 +19,17 @@ import { RunCard } from "./run-card";
 import { Section } from "./section";
 import { PersonOf } from "./value";
 
-/** Without a Claude nothing happens, and nobody should find that out by what is missing. */
-export function ClaudeMissing() {
+/** Without an agent nothing happens, and nobody should find that out by what is missing. */
+export function AgentMissing() {
   const agent = useOwnAgent();
   if (agent) return null;
   return (
     <Alert>
       <PlugIcon />
-      <AlertTitle>{t("Your Claude is not connected")}</AlertTitle>
+      <AlertTitle>{t("Your agent is not connected")}</AlertTitle>
       <AlertDescription>{t("Your automations only start once it is connected.")}</AlertDescription>
       <AlertAction>
-        <LinkButton size="sm" href="/settings/claude">
+        <LinkButton size="sm" href="/settings/agent">
           {t("Connect")}
         </LinkButton>
       </AlertAction>
@@ -45,7 +45,7 @@ interface AutomationContentProps {
 
 const SHOWN = 5;
 
-/** What waits for an answer first, then what Claude has to do, and below what it has done so far. */
+/** What waits for an answer first, then what the agent has to do, and below what it has done so far. */
 export function AutomationContent({ automation, draft, onComment }: AutomationContentProps) {
   const actors = useActors();
   const [isAll, setIsAll] = useState(false);
@@ -57,7 +57,7 @@ export function AutomationContent({ automation, draft, onComment }: AutomationCo
     <>
       <div className="flex flex-col gap-4">
         <When automation={automation} />
-        <ClaudeMissing />
+        <AgentMissing />
         {open.map((run) => (
           <RunCard key={run.id} run={run} />
         ))}

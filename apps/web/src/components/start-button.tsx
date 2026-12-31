@@ -14,7 +14,7 @@ interface StartButtonProps {
   variant?: "default" | "outline";
 }
 
-/** Gives it to one's own Claude, right now. One that is for files asks for one first. */
+/** Gives it to one's own agent, right now. One that is for files asks for one first. */
 export function StartButton({ automation, variant = "default" }: StartButtonProps) {
   const client = useClient();
   const actors = useActors();

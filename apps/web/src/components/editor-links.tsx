@@ -14,7 +14,7 @@ import { typeIcons } from "@/lib/navigation";
 import { findRecords } from "@/lib/records";
 import { navigate } from "@/lib/route";
 import { recordIdOf, recordIdOfAddress } from "@/lib/text-files";
-import { ClaudeFace, Person } from "./presence";
+import { AgentFace, Person } from "./presence";
 import { kindOf, RecordIcon } from "./record-badge";
 
 const MAX_OFFERED = 8;
@@ -28,23 +28,26 @@ function insertMention(editor: AnyEditor, entity: string, id: string, title: str
 }
 
 /**
- * In a text, nobody calls Claude: it comes only for a comment. Whoever tries gets one, with everything they have
+ * In a text, nobody calls the agent: it comes only for a comment. Whoever tries gets one, with everything they have
  * written after the @ so far.
  */
-export function claudeItems(
+export function agentItems(
+  agent: string,
   query: string,
   onAsk: (text: string) => void,
 ): DefaultReactSuggestionItem[] {
   const [name = "", ...request] = query.trimStart().split(/\s+/);
   const isMeant =
-    request.length > 0 ? /^claude\W?$/i.test(name) : "claude".startsWith(name.toLowerCase());
+    request.length > 0
+      ? name.replace(/[^\p{L}\p{N}_-]$/u, "").toLowerCase() === agent.toLowerCase()
+      : agent.toLowerCase().startsWith(name.toLowerCase());
   if (!isMeant) return [];
   return [
     {
-      title: t("Ask Claude in a comment"),
-      subtext: t("Claude does not read along in the text."),
-      icon: <ClaudeFace />,
-      onItemClick: () => onAsk(`@claude ${request.join(" ")}`),
+      title: t("Ask {agent} in a comment", { agent }),
+      subtext: t("Agents do not read along in the text."),
+      icon: <AgentFace />,
+      onItemClick: () => onAsk(`@${agent.toLowerCase()} ${request.join(" ")}`),
     },
   ];
 }

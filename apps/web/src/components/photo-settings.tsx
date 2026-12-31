@@ -53,7 +53,7 @@ export function PhotoSettings({ account, onChange }: PhotoSettingsProps) {
   return (
     <SettingsCard
       title={t("Profile picture")}
-      description={t("Everyone sees it. Comes from Google until you choose one.")}
+      description={t("Everyone sees it. With Google, it comes from there until you choose one.")}
     >
       <div className="flex flex-wrap items-center gap-4">
         <span className="*:size-20! [&_[data-slot=avatar-fallback]]:text-2xl">
@@ -73,12 +73,14 @@ export function PhotoSettings({ account, onChange }: PhotoSettingsProps) {
             </ActionButton>
             {account?.hasOwnPhoto && (
               <Button variant="ghost" size="sm" disabled={busy} onClick={() => void remove(actor)}>
-                {account.hasGooglePhoto ? (
+                {account.hasProviderPhoto ? (
                   <RotateCcwIcon data-icon="inline-start" />
                 ) : (
                   <Trash2Icon data-icon="inline-start" />
                 )}
-                {account.hasGooglePhoto ? t("Use the one from Google") : t("Remove the picture")}
+                {account.hasProviderPhoto
+                  ? t("Use the one from your account")
+                  : t("Remove the picture")}
               </Button>
             )}
           </div>

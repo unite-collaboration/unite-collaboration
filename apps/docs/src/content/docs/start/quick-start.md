@@ -15,7 +15,7 @@ need [Docker](https://docs.docker.com/get-started/get-docker/) and an S3 bucket 
    cp deploy/.env.example deploy/.env
    ```
 
-2. Make a client at Google, as in [Google](/docs/self-hosting/google/), with
+2. Make a client where people sign in, for example at Google, as in [Google](/docs/self-hosting/google/), with
    `http://localhost:3000/api/session/google/callback` as its redirect URI.
 
 3. Fill in `POSTGRES_PASSWORD`, the `S3_` settings, both `GOOGLE_` settings and `MEMBERS` in `deploy/.env`. `MEMBERS` is
@@ -27,7 +27,7 @@ need [Docker](https://docs.docker.com/get-started/get-docker/) and an S3 bucket 
    docker compose -f deploy/compose.yaml up -d --build --wait
    ```
 
-5. Open `http://localhost:3000` and sign in with Google.
+5. Open `http://localhost:3000` and sign in.
 
 You are in. Go on with [First steps](/docs/start/first-steps/), or make it available for others with
 [Install](/docs/self-hosting/install/).

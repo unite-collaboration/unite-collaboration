@@ -85,8 +85,10 @@ make something look different only on iOS.
 - Tabs have to fit on a phone of 375 px in German without scrolling. Below 48rem their text is 0.8125rem.
 - A task looks the same on a phone in every view, as on its card: the title in full, below it small what there is to say, and the face of
   whoever does it at the bottom right.
-- People are called by their first name wherever their face is next to it, and Claude is _Anna's Claude_. The whole name is only for two with the same first
+- People are called by their first name wherever their face is next to it, and an agent is _Anna's Claude_, or whatever Anna calls it. The whole name is only for two with the same first
   name, for a face alone when somebody points at it, and for accounts. `displayName` decides it.
+- What the app says about an agent has its name in it, _Chatty is working on it_, or says _your agent_ where none is connected. _Claude_ is written only where the
+  provider is meant. Here, _Claude_ stands for all of them.
 - A list of conversations has one order, the latest first, people and groups alike. Its faces are large, and on a phone a line begins where the names do. A
   heading inside a list on a phone is as large as in the apps of the system, never small and grey.
 - All tables have rows of the same height, as high as those of the contacts, whatever is in them.
@@ -106,7 +108,7 @@ make something look different only on iOS.
 ## Colour
 
 - Only colours of the theme. Tones (`--tone-…`) belong to a status and come from `lib/choices.ts`: grey not started, blue running, amber waiting, green
-  succeeded, red not. Orange is Claude and nothing else.
+  succeeded, red not. Orange is agents and nothing else, whoever makes them.
 - Text has a contrast of at least 4.5 to 1, in light and dark. Colour never says something alone: there is an icon or a word with it.
 - One filled button per view, for the most important action. Red only for what deletes.
 - Light and dark come from the device, unless somebody has chosen in the settings. More contrast and less transparency are handled in `index.css`.

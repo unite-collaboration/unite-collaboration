@@ -60,8 +60,8 @@ export function Person({ actor, size = "sm" }: PersonProps) {
   );
 }
 
-/** The face of Claude where it can be called, whether somebody has connected theirs or not. */
-export const ClaudeFace = () => (
+/** The face of the agent where it can be called, whether somebody has connected theirs or not. */
+export const AgentFace = () => (
   <Avatar size="sm" aria-hidden="true">
     <AvatarFallback className="text-white" style={{ backgroundColor: AGENT_COLOR }}>
       <BotIcon className="size-3.5" />

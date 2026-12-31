@@ -1,11 +1,11 @@
-import type { AgentConnection } from "@unite/contracts";
+import type { AgentConnection, ConnectAgent } from "@unite/contracts";
 import { useCallback, useEffect, useState } from "react";
 import { agentApi, wakeStateOf } from "@/lib/agent";
 import { useAction } from "./use-action";
 
 const LOOK_AGAIN_MS = 4_000;
 
-/** How the Claude of this person is connected, and everything that can be done about it. */
+/** How the agent of this person is connected, and everything that can be done about it. */
 export function useAgentConnection() {
   /** Undefined while that is not known yet. */
   const [connection, setConnection] = useState<AgentConnection | null>();
@@ -15,7 +15,7 @@ export function useAgentConnection() {
   const reload = useCallback(async () => setConnection((await agentApi.get()).connection), []);
 
   const state = wakeStateOf(connection);
-  // Claude is also called while everything works. That is no reason to doubt it.
+  // The agent is also called while everything works. That is no reason to doubt it.
   const wake = state === "waiting" && connection?.answeredAt && !isTesting ? "works" : state;
 
   useEffect(() => {
@@ -23,7 +23,7 @@ export function useAgentConnection() {
   }, [run, reload]);
 
   useEffect(() => {
-    // Somebody allowed Claude in another tab, or in the terminal, or it is on its way.
+    // Somebody allowed the agent in another tab, or in the terminal, or it is on its way.
     const refresh = () => void reload().catch(() => {});
     addEventListener("focus", refresh);
     const timer = state === "waiting" ? setInterval(refresh, LOOK_AGAIN_MS) : undefined;
@@ -45,8 +45,8 @@ export function useAgentConnection() {
     wake,
     busy,
     message,
-    save: (webhookUrl: string, webhookToken: string) =>
-      change(() => agentApi.connect({ webhookUrl, ...(webhookToken && { webhookToken }) })),
+    save: (input: ConnectAgent) => change(() => agentApi.connect(input)),
+    rename: (name: string) => change(() => agentApi.rename(name)),
     test: () => {
       setTesting(true);
       return change(agentApi.test);

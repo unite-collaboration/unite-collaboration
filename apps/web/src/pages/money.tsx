@@ -1,6 +1,6 @@
 import { PlusIcon, SearchIcon, SearchXIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { AskClaude } from "@/components/ask-claude";
+import { AskAgent } from "@/components/ask-agent";
 import { CreateButton, CreateDialog, openInvoice } from "@/components/create-record";
 import { FilterField, FilterMenu } from "@/components/filter-menu";
 import { ChoiceFilter } from "@/components/filter-select";
@@ -51,7 +51,7 @@ export function IncomePage() {
       usual={section === "invoices" ? "invoices" : ""}
       actions={
         <>
-          <AskClaude about="statement" />
+          <AskAgent about="statement" />
           <CreateIncome />
         </>
       }
@@ -70,7 +70,7 @@ export function ExpensesPage() {
       usual=""
       actions={
         <>
-          <AskClaude about="receipts" />
+          <AskAgent about="receipts" />
           {isForecast ? (
             <CreateButton
               key="forecast"

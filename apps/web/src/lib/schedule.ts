@@ -5,7 +5,7 @@ import { nameOfOption } from "./option-names";
 
 type Automation = EntityDataByType["automation"];
 
-/** What is for a record is started there. A file can be added on the spot, and for a meeting Claude takes the next one. */
+/** What is for a record is started there. A file can be added on the spot, and for a meeting the agent takes the next one. */
 export const canStartAlone = ({ recordType }: Automation) =>
   recordType === null || recordType === "file" || recordType === "meeting";
 

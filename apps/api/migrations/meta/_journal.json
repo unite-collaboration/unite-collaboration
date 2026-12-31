@@ -288,6 +288,20 @@
       "when": 1798697088522,
       "tag": "0040_clean_skrulls",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798700894955,
+      "tag": "0041_identities",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1798701700456,
+      "tag": "0042_agent_providers",
+      "breakpoints": true
     }
   ]
 }

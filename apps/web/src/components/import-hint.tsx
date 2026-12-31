@@ -3,10 +3,10 @@ import { t } from "@/lib/i18n";
 const GUIDE =
   "https://github.com/unite-collaboration/unite-collaboration/blob/main/apps/docs/src/content/docs/agents/import.md";
 
-/** Nobody has to begin with nothing. Few people would expect that Claude can do this. */
+/** Nobody has to begin with nothing. Few people would expect that the agent can do this. */
 export const ImportHint = () => (
   <>
-    {t("Claude can bring your data over from Notion.")}{" "}
+    {t("An agent can bring your data over from Notion.")}{" "}
     <a
       href={GUIDE}
       target="_blank"

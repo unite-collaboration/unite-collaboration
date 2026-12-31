@@ -1,0 +1,2 @@
+ALTER TABLE "agent_connection" ADD COLUMN "provider" text DEFAULT 'claude' NOT NULL;--> statement-breakpoint
+ALTER TABLE "agent_connection" ADD CONSTRAINT "agent_connection_provider" CHECK ("agent_connection"."provider" in ('claude', 'chatgpt', 'gemini', 'mistral'));

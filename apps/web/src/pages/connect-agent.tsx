@@ -8,14 +8,14 @@ import { useAgentConsent } from "@/hooks/use-agent-consent";
 import { t } from "@/lib/i18n";
 import { SignIn } from "./sign-in";
 
-/** Claude sent somebody here, who decides whether it may work in unite for them. */
+/** The agent sent somebody here, who decides whether it may work in unite for them. */
 export function ConnectAgent({ actor, query }: { actor: Actor; query: string }) {
   const { visitor, isSignedOut, isAnswered, busy, message, answer } = useAgentConsent(query);
   if (isSignedOut) return <SignIn />;
   if (!visitor) {
     if (!message) return null;
     return (
-      <Entrance title={t("Claude cannot be connected")}>
+      <Entrance title={t("The agent cannot be connected")}>
         <Message message={message} />
         <LinkButton variant="outline" href="/today">
           {t("Go to unite")}
@@ -25,7 +25,7 @@ export function ConnectAgent({ actor, query }: { actor: Actor; query: string }) 
   }
   if (isAnswered) {
     return (
-      <Entrance title={t("Back to Claude")}>
+      <Entrance title={t("Allowed. Go back to where you came from")}>
         <p className="text-sm">{t("You can close this page if it stays open.")}</p>
         <LinkButton variant="outline" href="/today">
           {t("Go to unite")}
@@ -38,7 +38,7 @@ export function ConnectAgent({ actor, query }: { actor: Actor; query: string }) 
     <Entrance
       title={t("Let {name} into unite?", { name })}
       description={t(
-        "It can then read and change whatever you can, your private conversations included. Everyone sees that it was your Claude.",
+        "It can then read and change whatever you can, your private conversations included. Everyone sees that it was your agent.",
       )}
     >
       <p className="text-sm">
@@ -57,7 +57,7 @@ export function ConnectAgent({ actor, query }: { actor: Actor; query: string }) 
         </Button>
         <FieldDescription className="text-center">
           {t(
-            "Only allow this if you have just started it in Claude yourself. You can end it in the settings at any time.",
+            "Only allow this if you have just started it yourself. You can end it in the settings at any time.",
           )}
         </FieldDescription>
       </div>

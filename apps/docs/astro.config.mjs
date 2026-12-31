@@ -82,12 +82,18 @@ export default defineConfig({
             "using/history-and-trash",
           ],
         },
-        { label: "Agents", items: ["agents/claude", "agents/connect", "agents/import"] },
+        {
+          label: "Agents",
+          items: ["agents/claude", "agents/other-providers", "agents/connect", "agents/import"],
+        },
         {
           label: "Self-hosting",
           items: [
             "self-hosting/install",
+            "self-hosting/sign-in",
             "self-hosting/google",
+            "self-hosting/microsoft",
+            "self-hosting/openid",
             "self-hosting/people",
             "self-hosting/devices",
             "self-hosting/update",

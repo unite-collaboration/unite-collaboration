@@ -1,4 +1,5 @@
 import {
+  type AgentProvider,
   type AnyStatus,
   type AutomationType,
   automationOccasions,
@@ -24,6 +25,7 @@ import {
   meetingTypes,
   notificationReasons,
   opportunityStages,
+  type ProviderKind,
   paymentRhythms,
   projectAreas,
   projectStatuses,
@@ -97,7 +99,7 @@ export const actor = pgTable(
   ],
 );
 
-/** What people look like, small and square. One from Google, and one they chose, which goes first. */
+/** What people look like, small and square. One from their provider, and one they chose, which goes first. */
 export const actorPhoto = pgTable(
   "actor_photo",
   {
@@ -123,15 +125,10 @@ export const account = pgTable(
     actorId: uuid("actor_id")
       .primaryKey()
       .references(() => actor.id),
-    /** As it was at Google when they last signed in. */
+    /** As it was at the provider when they last signed in. */
     email: text().notNull().unique(),
     /**
-     * Who they are at Google. An address can go to somebody else, this never does. Null until they sign in
-     * for the first time: until then, the address decides.
-     */
-    googleId: text("google_id").unique(),
-    /**
-     * The company Google said they belong to when they last signed in, empty for none. Null if they have not signed in
+     * The company the provider said they belong to when they last signed in, empty for none. Null if they have not signed in
      * since unite keeps it: then only signing in again can tell.
      */
     company: text(),
@@ -146,6 +143,26 @@ export const account = pgTable(
       "account_email",
       sql`${table.email} ~ ${sql.raw(EMAIL)} and ${table.email} = lower(${table.email}) and char_length(${table.email}) <= 254`,
     ),
+  ],
+);
+
+/**
+ * Who somebody is at a provider, one for each. An address can go to somebody else, this never does. Without any, they have not
+ * signed in yet: until then, the address decides.
+ */
+export const identity = pgTable(
+  "identity",
+  {
+    provider: text().$type<ProviderKind>().notNull(),
+    subject: text().notNull(),
+    actorId: uuid("actor_id")
+      .notNull()
+      .references(() => account.actorId, cascade),
+  },
+  (table) => [
+    primaryKey({ columns: [table.provider, table.subject] }),
+    unique("identity_once").on(table.actorId, table.provider),
+    check("identity_provider", sql`${table.provider} in ('google', 'microsoft', 'oidc')`),
   ],
 );
 
@@ -1465,9 +1482,11 @@ export const agentConnection = pgTable(
     agentId: uuid("agent_id")
       .primaryKey()
       .references(() => actor.id),
+    /** How it is woken. */
+    provider: text().$type<AgentProvider>().notNull().default("claude"),
     /** Null for an agent that only comes by itself. */
     webhookUrl: text("webhook_url"),
-    /** Has to be sent along, so it cannot be hashed, see `encryption.ts`. All it can do is start the agent. */
+    /** Has to be sent along, so it cannot be hashed, see `encryption.ts`. With some providers it is an API key. */
     webhookToken: text("webhook_token"),
     lastCalledAt: moment("last_called_at"),
     /** When it last asked what there is to do after it was called. */
@@ -1475,6 +1494,10 @@ export const agentConnection = pgTable(
     problem: text(),
   },
   (table) => [
+    check(
+      "agent_connection_provider",
+      sql`${table.provider} in ('claude', 'chatgpt', 'gemini', 'mistral')`,
+    ),
     check(
       "agent_connection_webhook",
       sql`(${table.webhookUrl} is null) = (${table.webhookToken} is null)`,

@@ -82,12 +82,14 @@ With a free account the app opens for seven days, until you install it again. It
 
 ## How signing in works
 
-Google refuses to be shown inside an app, and every server has an address of its own. So the server stays the only one that
-Google knows:
+Providers such as Google refuse to be shown inside an app, and every server has an address of its own. So the server stays the only one that
+they know:
 
-1. The page in the app starts at `/api/session/google?app=true`. The server puts a cookie with a secret into the app.
-2. The app opens Google in the sign-in window of the system.
-3. Google leads back to the server, which sees that an app has asked and hands the answer over with `unite://`.
+1. The page in the app starts at `/api/session/google?app=true`, or that of another provider. The server puts a cookie with a secret into the app.
+2. The app opens the provider in the sign-in window of the system.
+3. The provider leads back to the server, which sees that an app has asked and hands the answer over with `unite://`.
 4. The page in the app takes the answer to the server, together with the cookie, and is signed in.
+
+The app knows where Google and Microsoft are. Where any other provider is, only the server knows, so its page opens only if the server has just led there.
 
 Whoever gets hold of the answer cannot do anything with it: the cookie is only in the app that asked.

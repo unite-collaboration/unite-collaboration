@@ -68,7 +68,7 @@ private struct Health: Decodable {
   let name: String?
   /// Which apps the server can sign in, counted up whenever old apps would no longer work.
   let apps: Int?
-  /// Where it wants to be opened, which is also where Google leads back to.
+  /// Where it wants to be opened, which is also where providers lead back to.
   let address: String?
 }
 

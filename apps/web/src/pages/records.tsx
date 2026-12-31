@@ -2,7 +2,7 @@ import type { EntityType } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { SearchIcon, SearchXIcon } from "lucide-react";
 import { useMemo } from "react";
-import { ClaudeMissing } from "@/components/automation-content";
+import { AgentMissing } from "@/components/automation-content";
 import { CreateButton } from "@/components/create-record";
 import { DocumentList } from "@/components/document-list";
 import { DocumentTable } from "@/components/document-table";
@@ -50,7 +50,7 @@ const purposes: Partial<Record<EntityType, string>> = {
   company: t("Everyone you work with, and everything that belongs to them."),
   contact: t("The people behind the companies, or on their own."),
   opportunity: t("From the first talk to the contract."),
-  automation: t("Instructions for Claude that run manually, on a schedule or on an event."),
+  automation: t("Instructions for your agent that run manually, on a schedule or on an event."),
   proposal: t("What you offer and for how much, with a number of its own."),
 };
 
@@ -120,7 +120,7 @@ export function RecordsPage({ type }: { type: EntityType }) {
       layout={isBoard && everything.length > 0 ? "screen" : "wide"}
       actions={<CreateButton type={type} />}
     >
-      {type === "automation" && <ClaudeMissing />}
+      {type === "automation" && <AgentMissing />}
       {everything.length > 0 && (
         <ListToolbar
           type={type}

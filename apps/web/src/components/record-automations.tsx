@@ -16,7 +16,7 @@ import { Sideways } from "./sideways";
 
 const canHave = (type: EntityType) => (automationTypes as readonly string[]).includes(type);
 
-/** Below the title of every record: what Claude can do with it, what it is doing, and what it wants to know. */
+/** Below the title of every record: what the agent can do with it, what it is doing, and what it wants to know. */
 export function RecordAutomations({ entity }: { entity: LocalEntity }) {
   return canHave(entity.type) ? <Automations entity={entity} /> : null;
 }
@@ -30,7 +30,7 @@ function Automations({ entity }: { entity: LocalEntity }) {
       .filter((run) => isMine(actors, run) && ["running", "asks"].includes(stateOfRun(run)))
       .map(({ data }) => data.automationId),
   );
-  // What Claude has asked is for people to decide.
+  // What the agent has asked is for people to decide.
   const isQuestion = useQuestion(entity.id)?.request?.needsYou;
   const offers = useOffers(entity).filter(({ id }) => !busy.has(id) && !isQuestion);
   if (!offers.length && !runs.length) return null;

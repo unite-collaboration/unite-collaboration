@@ -32,7 +32,7 @@ docker compose -f deploy/compose.yaml up -d --build --wait`;
 
 <Layout
   title="unite – the open source workspace for people and agents"
-  description="Tasks, documents, meetings, customers and money in one open source app, with Claude as a colleague. Native on Mac, iPhone and iPad, complete offline."
+  description="Tasks, documents, meetings, customers and money in one open source app, with agents such as Claude as colleagues. Native on Mac, iPhone and iPad, complete offline."
   questions={questions}
 >
   <div class="relative">
@@ -91,14 +91,14 @@ docker compose -f deploy/compose.yaml up -d --build --wait`;
         <span class="whitespace-nowrap"><Face who="claude" isSeat class="mr-[0.36em] ml-[0.12em] align-[-0.14em] text-[0.86em]" />Claude</span>
       </p>
       <p class="max-w-xl text-pretty text-lg text-muted-foreground">
-        It works with your rights and on your own plan. Everything in unite also works without it.
+        It works with your rights and on your own account. Everything in unite also works without it.
       </p>
       <div class="flex flex-wrap justify-center gap-3">
         <a href={demo("/tasks?who=all")} class={buttonVariants({ size: "lg" })}>
           Try the demo
           <ArrowRightIcon data-icon="inline-end" />
         </a>
-        <a href={`${docs}agents/connect/`} class={buttonVariants({ size: "lg", variant: "outline" })}>Connect your Claude</a>
+        <a href={`${docs}agents/claude/`} class={buttonVariants({ size: "lg", variant: "outline" })}>Connect your agent</a>
       </div>
     </div>
   </Row>

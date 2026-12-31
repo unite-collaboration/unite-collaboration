@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { ProviderKind } from "@unite/contracts";
 import { afterAll, beforeAll, beforeEach, expect, vi } from "vitest";
 import { Limiter } from "../src/accounts/limiter.js";
 import { type GoogleUser, startGoogle } from "./google.js";
@@ -46,12 +47,15 @@ export class Browser {
   }
 
   /** From a click to the page where somebody ends up. */
-  async signIn(user: GoogleUser, { allow = false, app = false } = {}) {
+  async signIn(
+    user: GoogleUser,
+    { allow = false, app = false, at = "google" as ProviderKind } = {},
+  ) {
     const asked = new URLSearchParams({
       ...(allow && { allow: "true" }),
       ...(app && { app: "true" }),
     });
-    const back = google.agree(await this.follow(`session/google?${asked}`), user);
+    const back = google.agree(await this.follow(`session/${at}?${asked}`), user);
     const address = await this.follow(app ? await handedOver(back) : back);
     return address.replace("https://unite.example.org/", "");
   }
@@ -67,7 +71,7 @@ export class Browser {
 export async function handedOver(back: string) {
   const address = new URL(await new Browser().follow(back));
   expect(address.protocol).toBe("unite:");
-  return `session/google/callback${address.search}&app=true`;
+  return `session/${address.host}/callback${address.search}&app=true`;
 }
 
 beforeAll(async () => {

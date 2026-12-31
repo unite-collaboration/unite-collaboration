@@ -1,38 +1,49 @@
-import type { Actor, SignInProblem } from "@unite/contracts";
+import { type Actor, type SignInProblem, signInPages } from "@unite/contracts";
 import { InfoIcon, TriangleAlertIcon } from "lucide-react";
 import { useEffect } from "react";
 import { Entrance } from "@/components/entrance";
 import { Message } from "@/components/form";
-import { GoogleLogo } from "@/components/google-logo";
 import { LinkButton } from "@/components/link-button";
+import { ProviderLogo } from "@/components/provider-logo";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useAction } from "@/hooks/use-action";
+import { useLoaded } from "@/hooks/use-loaded";
 import { isInApp, showAccounts } from "@/lib/app";
 import { t } from "@/lib/i18n";
-import { comeBack, goToGoogle, rememberedActor, SIGN_IN, wasErased } from "@/lib/session";
+import {
+  comeBack,
+  goToProvider,
+  loadProviders,
+  rememberedActor,
+  signInAt,
+  wasErased,
+} from "@/lib/session";
 
 const problems: Record<SignInProblem, string> = {
-  cancelled: t("You did not finish at Google, so nothing has changed."),
+  cancelled: t("You did not finish signing in, so nothing has changed."),
   "not-a-member": t(
-    "This Google account cannot join here. Choose the one of your company, or ask whoever runs this server.",
+    "This account cannot join here. Choose the one of your company, or ask whoever runs this server.",
   ),
   disabled: t("Your access was taken away. Ask whoever runs this server."),
   "other-account": t(
-    "This is not the Google account you use here. Choose the other one, or ask whoever runs this server.",
+    "This is not the account you use here. Choose the other one, or ask whoever runs this server.",
+  ),
+  "signs-in-elsewhere": t(
+    "You have signed in another way so far. Do that again, then connect this one in the settings under Account.",
+  ),
+  "unconfirmed-email": t(
+    "Your email address is not confirmed there. Confirm it, or ask whoever runs this server.",
   ),
   expired: t("That took too long. Try again."),
   "too-many": t("Too many attempts. Try again in a quarter of an hour."),
-  unavailable: t("Signing in with Google does not work right now. Try again later."),
+  unavailable: t("Signing in does not work right now. Try again later."),
 };
 
 /** `problem` is why it did not work a moment ago. */
 export function SignIn({ problem }: { problem?: string | undefined }) {
   return (
-    <Entrance
-      title={t("Sign in to unite")}
-      description={t("Use the Google account of your company.")}
-    >
+    <Entrance title={t("Sign in to unite")} description={t("Use the account of your company.")}>
       {problem && (
         <Alert variant="destructive" role="alert">
           <TriangleAlertIcon />
@@ -52,10 +63,7 @@ export function SignIn({ problem }: { problem?: string | undefined }) {
         </Alert>
       )}
       <div className="flex flex-col gap-3">
-        <LinkButton href={SIGN_IN} onClick={goToGoogle}>
-          <GoogleLogo />
-          {t("Sign in with Google")}
-        </LinkButton>
+        <ProviderButtons />
         {problem && rememberedActor() && (
           <LinkButton variant="link" size="sm" href="/today">
             {t("Back")}
@@ -71,7 +79,34 @@ export function SignIn({ problem }: { problem?: string | undefined }) {
   );
 }
 
-/** Where Google leads back to. The device learns here who signed in, and goes on where they were. */
+function ProviderButtons() {
+  const action = useAction();
+  const [providers, reload] = useLoaded(loadProviders, action);
+  if (!providers) {
+    if (!action.message) return null;
+    return (
+      <>
+        <Message message={action.message} />
+        <Button variant="outline" disabled={action.busy} onClick={() => void action.run(reload)}>
+          {t("Try again")}
+        </Button>
+      </>
+    );
+  }
+  return providers.map((provider, index) => (
+    <LinkButton
+      key={provider.kind}
+      variant={index ? "outline" : "default"}
+      href={signInAt(provider)}
+      onClick={goToProvider}
+    >
+      <ProviderLogo kind={provider.kind} />
+      {t("Sign in with {name}", { name: provider.name })}
+    </LinkButton>
+  ));
+}
+
+/** Where the provider leads back to. The device learns here who signed in, and goes on where they were. */
 export function SignedIn({ onSignIn }: { onSignIn: (actor: Actor) => void }) {
   const { run, message } = useAction();
   useEffect(() => void run(async () => onSignIn(await comeBack())), [run, onSignIn]);
@@ -79,9 +114,7 @@ export function SignedIn({ onSignIn }: { onSignIn: (actor: Actor) => void }) {
   return (
     <Entrance title={t("Almost there")}>
       <Message message={message} />
-      <LinkButton href={SIGN_IN} onClick={goToGoogle}>
-        {t("Try again")}
-      </LinkButton>
+      <LinkButton href={`/${signInPages.failed}`}>{t("Try again")}</LinkButton>
     </Entrance>
   );
 }

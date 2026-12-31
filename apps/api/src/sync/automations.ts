@@ -133,13 +133,13 @@ export async function checkNewAutomation(
       ),
     )
     .limit(1);
-  if (open) throw new Rejection("Claude is already working on this");
+  if (open) throw new Rejection("Your agent is already working on this");
 }
 
 /** Gives a new run to the agent of whoever started it, in the same transaction. */
 export async function noteRun(tx: Transaction, authorId: string, runId: string) {
   const agentId = await findAgentOf(tx, authorId);
-  if (!agentId) throw new Rejection("Connect your Claude first");
+  if (!agentId) throw new Rejection("Connect your agent first");
   await tx
     .insert(agentRequest)
     .values({ entityId: runId, agentId, requestedBy: authorId })
@@ -174,13 +174,15 @@ export async function checkQuestion(
   if (!asked) return;
   // Such as while it is still writing the task. What is finished now would be lost.
   if (asked.request.state === "working") {
-    throw new Rejection("Claude is still working on this. Try again as soon as it has answered");
+    throw new Rejection(
+      "Your agent is still working on this. Try again as soon as it has answered",
+    );
   }
   if (!asked.request.needsYou) return;
   if (author.id !== asked.personId) {
-    throw new Rejection("Only whoever Claude has asked can finish this: it goes on afterwards");
+    throw new Rejection("Only whoever the agent has asked can finish this: it goes on afterwards");
   }
-  if (!(await findAgentOf(tx, author.id))) throw new Rejection("Connect your Claude first");
+  if (!(await findAgentOf(tx, author.id))) throw new Rejection("Connect your agent first");
 }
 
 /**
@@ -191,7 +193,7 @@ export async function checkWords(tx: Transaction, author: Actor, taskId: string)
   const asked = await askedWith(tx, taskId);
   if (asked && asked.personId !== (author.ownerId ?? author.id)) {
     throw new Rejection(
-      "Only whoever Claude has asked can change this: it does what is written here",
+      "Only whoever the agent has asked can change this: it does what is written here",
     );
   }
 }
@@ -235,7 +237,7 @@ export async function followQuestion(
   } else if (isDone) {
     if (!needsYou) return;
     const agentId = await findAgentOf(tx, asked.personId);
-    if (!agentId) throw new Rejection("Connect your Claude first");
+    if (!agentId) throw new Rejection("Connect your agent first");
     await change({
       agentId,
       state: "waiting",

@@ -19,7 +19,7 @@ Whether unite runs and reaches its database is at `/api/health`. The answer shou
 - **"TRUSTED_PROXIES has to be a number":** such as `1`.
 - **"SMTP_URL has to look like …":** often a character of the password that has to be written as in addresses.
 - **"ENCRYPTION_KEY is missing or not the one …":** put back the one you had, or see [Encryption](/docs/reference/configuration/#encryption).
-- **"GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET have to be set", "MEMBERS …":** see [Google](/docs/self-hosting/google/).
+- **"Nobody could sign in", "… has to be set as well", "MEMBERS …":** see [Signing in](/docs/self-hosting/sign-in/).
 
 ## The log says "Look at your settings"
 
@@ -29,15 +29,20 @@ line says what to do. No secret is ever in the log.
 
 ## People cannot sign in
 
-- **Google says "redirect_uri_mismatch":** the redirect URI at Google has to be `PUBLIC_URL` with
-  `/api/session/google/callback` behind it, with the same `https://` and without a slash at the end.
+- **Google says "redirect_uri_mismatch", Microsoft "AADSTS50011", Keycloak "Invalid parameter: redirect_uri":** the redirect URI there has to be
+  `PUBLIC_URL` with `/api/session/google/callback`, `/api/session/microsoft/callback` or `/api/session/oidc/callback` behind it, with the same `https://` and
+  without a slash at the end.
 - **Google says "org_internal":** the audience is _Internal_, and this account is not in your Google Workspace.
-- **"This Google account cannot join here":** neither its Workspace nor its address is in
-  [`MEMBERS`](/docs/self-hosting/google/).
-- **"This is not the Google account you use here":** another one belongs to this person or this address. `set-email` changes
+- **"This account cannot join here":** neither its company nor its address is in
+  [`MEMBERS`](/docs/self-hosting/sign-in/#decide-who-can-join).
+- **"This is not the account you use here":** another one belongs to this person or this address. `set-email` changes
   that, see [People and access](/docs/self-hosting/people/).
-- **"Signing in with Google does not work right now":** the log says why. The server has to reach
-  `oauth2.googleapis.com`.
+- **"You have signed in another way so far":** somebody with this address uses another provider here. They sign in there and connect this
+  one in the settings, see [Several accounts](/docs/self-hosting/sign-in/#several-accounts-for-one-person).
+- **"Your email address is not confirmed there":** the provider does not vouch for it. In
+  [Keycloak](/docs/self-hosting/openid/#confirmed-addresses), it is a switch at the user. At Microsoft, it is a guest of your tenant.
+- **"Signing in does not work right now":** the log says why. The server has to reach
+  `oauth2.googleapis.com`, `login.microsoftonline.com` or the address from `OIDC_ISSUER`. At Microsoft, the client secret may have expired.
 
 ## Nobody gets emails
 

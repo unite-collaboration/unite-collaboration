@@ -9,6 +9,7 @@ import {
 } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { useMemo, useRef, useState } from "react";
+import { useAgentName } from "@/lib/agent";
 import { language } from "@/lib/i18n";
 import { titleOf } from "@/lib/links";
 import { findRecords } from "@/lib/records";
@@ -26,8 +27,8 @@ export interface Suggestion {
 const MAX_SUGGESTIONS = 6;
 
 interface Options {
-  /** Whether Claude can be called here. */
-  hasClaude: boolean;
+  /** Whether the agent can be called here. */
+  hasAgent: boolean;
   /** Whether records can be named as well. */
   hasRecords: boolean;
   /** What is there to begin with. */
@@ -37,7 +38,7 @@ interface Options {
 /** Suggests whom or what to mention while somebody writes a name after an @. */
 export function useMentions(
   input: { current: HTMLInputElement | HTMLTextAreaElement | null },
-  { hasClaude, hasRecords, text }: Options,
+  { hasAgent, hasRecords, text }: Options,
 ) {
   const actors = useActors();
   const client = useClient();
@@ -46,9 +47,10 @@ export function useMentions(
   const [query, setQuery] = useState<string>();
   const [index, setIndex] = useState(0);
   const own = rememberedActor()?.id;
+  const agentName = useAgentName();
 
   const all: Suggestion[] = [
-    ...(hasClaude ? [{ name: "claude", label: "Claude" }] : []),
+    ...(hasAgent ? [{ name: agentName.toLowerCase(), label: agentName }] : []),
     ...actors
       .filter((actor) => canBeMentioned(actor) && actor.id !== own)
       .map((actor) => ({ name: actor.name, label: displayName(actor, actors, language), actor })),

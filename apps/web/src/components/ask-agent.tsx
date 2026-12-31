@@ -7,7 +7,7 @@ import { t } from "@/lib/i18n";
 import { CreateDialog } from "./create-record";
 
 /**
- * What Claude does with files here: it is an ordinary task for one's own Claude, with the files attached. How it is done is
+ * What the agent does with files here: it is an ordinary task for one's own agent, with the files attached. How it is done is
  * in the instructions that agents get from the server.
  */
 const errands = {
@@ -15,18 +15,18 @@ const errands = {
     icon: FileSearchIcon,
     label: t("Match bank statement"),
     title: t("Match the bank statement with invoices and expenses"),
-    description: t("CAMT, MT940 or CSV. Claude marks what is paid. The rest becomes a task."),
+    description: t("CAMT, MT940 or CSV. Your agent marks what is paid. The rest becomes a task."),
   },
   receipts: {
     icon: ScanTextIcon,
     label: t("Read bills"),
     title: t("Enter these bills as expenses"),
-    description: t("Attach bills as PDF or photo. Claude makes an expense of each."),
+    description: t("Attach bills as PDF or photo. Your agent makes an expense of each."),
   },
 } as const;
 
-/** Only for those who have connected their Claude. */
-export function AskClaude({ about }: { about: keyof typeof errands }) {
+/** Only for those who have connected their agent. */
+export function AskAgent({ about }: { about: keyof typeof errands }) {
   const [isOpen, setIsOpen] = useState(false);
   const agent = useOwnAgent();
   if (!agent) return null;

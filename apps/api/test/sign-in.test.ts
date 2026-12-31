@@ -1,9 +1,11 @@
+import { createHash, randomUUID } from "node:crypto";
 import { type Actor, type DeviceSession, photoUrl } from "@unite/contracts";
 import sharp from "sharp";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startStandIn } from "../dev/google.js";
-import { GoogleService, googleAddresses, googleClient } from "../src/accounts/google.service.js";
 import { Limiter, placeOf } from "../src/accounts/limiter.js";
+import { googleAddresses, providers } from "../src/accounts/providers.js";
+import { SignInService } from "../src/accounts/sign-in.service.js";
 import {
   Browser,
   google,
@@ -14,6 +16,7 @@ import {
   signIn,
   workspace,
 } from "./accounts.js";
+import { KEYCLOAK, TENANT } from "./google.js";
 import { Device, eventually } from "./workspace.js";
 
 const quietly = async <T>(work: () => Promise<T>) => {
@@ -57,7 +60,7 @@ describe("pictures of people", () => {
     expect((await colorOf(own.response)).b).toBeGreaterThan(200);
     expect((await browser.call("GET", "account")).body.account).toMatchObject({
       hasOwnPhoto: true,
-      hasGooglePhoto: true,
+      hasProviderPhoto: true,
     });
     // Signing in again does not take it away.
     await browser.signIn(user);
@@ -74,7 +77,7 @@ describe("pictures of people", () => {
     await browser.call("PUT", "account/photo", { image });
     expect((await browser.call("GET", "account")).body.account).toMatchObject({
       hasOwnPhoto: true,
-      hasGooglePhoto: false,
+      hasProviderPhoto: false,
     });
   });
 
@@ -110,10 +113,10 @@ describe("signing in with Google", () => {
     // Several can join, so Google must not narrow it down.
     expect(asked.hd).toBeUndefined();
     expect(browser.setCookies[0]).toMatch(
-      /^unite_google=\S+; Path=\/api\/session\/google; HttpOnly; SameSite=Lax; Max-Age=600; Secure$/,
+      /^unite_question=\S+; Path=\/api\/session\/google; HttpOnly; SameSite=Lax; Max-Age=600; Secure$/,
     );
     const { verifier } = JSON.parse(
-      Buffer.from(browser.cookies.get("unite_google") ?? "", "base64url").toString(),
+      Buffer.from(browser.cookies.get("unite_question") ?? "", "base64url").toString(),
     );
     expect(address.href).not.toContain(verifier);
     expect(address.href).not.toContain(process.env.GOOGLE_CLIENT_SECRET);
@@ -126,7 +129,7 @@ describe("signing in with Google", () => {
     expect(browser.setCookies[0]).toMatch(
       /^unite_session=unites_\S+; Path=\/; HttpOnly; SameSite=Strict; Max-Age=31536000; Secure$/,
     );
-    expect(browser.cookies.has("unite_google")).toBe(false);
+    expect(browser.cookies.has("unite_question")).toBe(false);
     expect((await browser.call("GET", "session")).body).toMatchObject({
       name: "Mira",
       kind: "human",
@@ -135,11 +138,11 @@ describe("signing in with Google", () => {
     expect(account.body).toEqual({
       account: {
         email: user.email,
-        hasGoogle: true,
+        providers: ["google"],
         emailAlerts: true,
         language: "en",
         hasOwnPhoto: false,
-        hasGooglePhoto: false,
+        hasProviderPhoto: false,
       },
     });
     const pulled = await browser.call("GET", "sync/pull?cursor=0");
@@ -160,11 +163,11 @@ describe("signing in with Google", () => {
     const other = new Browser();
     await other.follow("session/google");
     expect(await other.follow(address)).toBe(expired);
-    const cookie = mine.cookies.get("unite_google") ?? "";
+    const cookie = mine.cookies.get("unite_question") ?? "";
     expect(await mine.follow(address)).toBe("https://unite.example.org/signed-in");
-    mine.cookies.set("unite_google", cookie);
+    mine.cookies.set("unite_question", cookie);
     expect(await mine.follow(address)).toBe(expired);
-    other.cookies.set("unite_google", "nonsense");
+    other.cookies.set("unite_question", "nonsense");
     expect(await other.follow(address)).toBe(expired);
     expect(other.token).toBe("");
   });
@@ -211,7 +214,7 @@ describe("signing in with Google", () => {
       [{ nonce: "another" }, "expired"],
       [{ exp: 1 }, "expired"],
       [{ iss: "https://evil.example" }, "unavailable"],
-      [{ email_verified: false }, "unavailable"],
+      [{ email_verified: false }, "unconfirmed-email"],
     ] as const) {
       const browser = new Browser();
       google.forgeNext(claims);
@@ -275,7 +278,7 @@ describe("signing in with Google", () => {
   it("cannot be set up halfway", () => {
     const { GOOGLE_CLIENT_SECRET } = process.env;
     process.env.GOOGLE_CLIENT_SECRET = "";
-    expect(googleClient).toThrow("GOOGLE_CLIENT_SECRET");
+    expect(providers).toThrow("GOOGLE_CLIENT_SECRET");
     process.env.GOOGLE_CLIENT_SECRET = GOOGLE_CLIENT_SECRET;
   });
 
@@ -371,6 +374,164 @@ describe("devices", () => {
   });
 });
 
+describe("signing in elsewhere", () => {
+  beforeEach(() => {
+    vi.stubEnv("MICROSOFT_TENANT_ID", TENANT);
+    vi.stubEnv("MICROSOFT_CLIENT_ID", "microsoft-client");
+    vi.stubEnv("MICROSOFT_CLIENT_SECRET", "microsoft-secret");
+    vi.stubEnv("OIDC_ISSUER", KEYCLOAK);
+    vi.stubEnv("OIDC_CLIENT_ID", "company-client");
+    vi.stubEnv("OIDC_CLIENT_SECRET", "company-secret");
+    vi.stubEnv("OIDC_NAME", "Keycloak");
+  });
+  afterEach(() => vi.unstubAllEnvs());
+  const own = async (browser: Browser) => (await browser.call("GET", "session")).body.id;
+  const account = async (browser: Browser) => (await browser.call("GET", "account")).body.account;
+
+  it("says to everybody where that is possible, and nothing else", async () => {
+    const list = async () => (await new Browser().call("GET", "session/providers")).body;
+    expect(await list()).toEqual({
+      providers: [
+        { kind: "google", name: "Google" },
+        { kind: "microsoft", name: "Microsoft" },
+        { kind: "oidc", name: "Keycloak" },
+      ],
+    });
+    vi.stubEnv("GOOGLE_CLIENT_ID", "");
+    vi.stubEnv("GOOGLE_CLIENT_SECRET", "");
+    vi.stubEnv("OIDC_ISSUER", "");
+    vi.stubEnv("OIDC_CLIENT_ID", "");
+    vi.stubEnv("OIDC_CLIENT_SECRET", "");
+    expect((await list()).providers).toEqual([{ kind: "microsoft", name: "Microsoft" }]);
+    expect((await new Browser().call("GET", "session/google")).status).toBe(404);
+    expect((await new Browser().call("GET", "session/github")).status).toBe(400);
+  });
+
+  it("works on each of them, again and again, also from an app", async () => {
+    for (const [at, address] of [
+      ["microsoft", `https://login.microsoftonline.com/${TENANT}/v2.0/auth`],
+      ["oidc", `${KEYCLOAK}/auth`],
+    ] as const) {
+      const user = newUser();
+      const first = new Browser();
+      const asked = new URL(await first.follow(`session/${at}`));
+      expect(asked.origin + asked.pathname).toBe(address);
+      expect(asked.searchParams.get("redirect_uri")).toBe(
+        `https://unite.example.org/api/session/${at}/callback`,
+      );
+      expect(asked.searchParams.get("scope")).toBe("openid email profile");
+      expect(asked.searchParams.get("code_challenge_method")).toBe("S256");
+      expect(await first.signIn(user, { at })).toBe("signed-in");
+      expect(await account(first)).toMatchObject({ email: user.email, providers: [at] });
+      // Their address is another one now, and they are the same.
+      const app = new Browser();
+      const later = { ...user, email: `new-${user.email}` };
+      expect(await app.signIn(later, { at, app: true })).toBe("signed-in");
+      expect(await own(app)).toBe(await own(first));
+    }
+  });
+
+  it("connects nothing to somebody else, whatever the cookie says", async () => {
+    const victim = new Browser();
+    await victim.signIn(newUser());
+    const actorId = await own(victim);
+    const member = new Browser();
+    await member.signIn(newUser());
+    const hash = createHash("sha256").update(member.token).digest("base64url");
+    const hex = createHash("sha256").update(member.token).digest("hex");
+    for (const previousHash of [undefined, "", hash, hex]) {
+      const attacker = new Browser();
+      const address = google.agree(await attacker.follow("session/microsoft"), newUser());
+      const question = JSON.parse(
+        Buffer.from(attacker.cookies.get("unite_question") ?? "", "base64url").toString(),
+      );
+      const forged = { ...question, actorId, previousHash };
+      attacker.cookies.set(
+        "unite_question",
+        Buffer.from(JSON.stringify(forged)).toString("base64url"),
+      );
+      expect(await attacker.follow(address)).toBe("https://unite.example.org/sign-in/expired");
+      expect(attacker.token).toBe("");
+    }
+    expect((await account(victim)).providers).toEqual(["google"]);
+  });
+
+  it("lets in only whom MEMBERS names, with an address the provider vouches for", async () => {
+    for (const at of ["microsoft", "oidc"] as const) {
+      const stranger = newUser({ email: "eve@evil.example" });
+      expect(await new Browser().signIn(stranger, { at })).toBe("sign-in/not-a-member");
+    }
+    const unconfirmed = newUser({ email_verified: false });
+    expect(await new Browser().signIn(unconfirmed, { at: "oidc" })).toBe(
+      "sign-in/unconfirmed-email",
+    );
+    for (const guest of [{ idp: "https://sts.windows.net/another-tenant/" }, { acct: 1 }]) {
+      google.forgeNext(guest);
+      expect(await new Browser().signIn(newUser(), { at: "microsoft" })).toBe(
+        "sign-in/unconfirmed-email",
+      );
+    }
+    google.forgeNext({ idp: `https://sts.windows.net/${TENANT}/`, acct: 0 });
+    expect(await new Browser().signIn(newUser(), { at: "microsoft" })).toBe("signed-in");
+    google.forgeNext({ tid: "00000000-0000-4000-8000-000000000000", iss: "https://evil.example" });
+    expect(await quietly(() => new Browser().signIn(newUser(), { at: "microsoft" }))).toBe(
+      "sign-in/unavailable",
+    );
+  });
+
+  it("never gives somebody the account of another one with the same address", async () => {
+    const { user, id, browser } = await join();
+    const elsewhere = { ...user, sub: randomUUID() };
+    for (const at of ["microsoft", "oidc"] as const) {
+      expect(await new Browser().signIn(elsewhere, { at })).toBe("sign-in/signs-in-elsewhere");
+    }
+    // Whoever is signed in can say that both are them.
+    expect(await browser.signIn(elsewhere, { at: "oidc", allow: true })).toBe("signed-in");
+    expect((await account(browser)).providers).toEqual(["google", "oidc"]);
+    for (const [at, who] of [
+      ["google", user],
+      ["oidc", elsewhere],
+    ] as const) {
+      const other = new Browser();
+      expect(await other.signIn(who, { at })).toBe("signed-in");
+      expect(await own(other)).toBe(id);
+    }
+    // One of each, and none that belongs to somebody else.
+    const second = { ...user, sub: randomUUID() };
+    expect(await browser.signIn(second, { at: "oidc", allow: true })).toBe("sign-in/other-account");
+    const { browser: next } = await join();
+    expect(await next.signIn(elsewhere, { at: "oidc", allow: true })).toBe("sign-in/other-account");
+  });
+
+  it("does not take the answer of one for that of another", async () => {
+    const browser = new Browser();
+    const back = google.agree(await browser.follow("session/oidc"), newUser());
+    const wrong = back.replace("session/oidc", "session/microsoft");
+    expect(await browser.follow(wrong)).toContain("sign-in/expired");
+  });
+
+  it("says so if the provider is away", async () => {
+    vi.stubEnv("OIDC_NAME", "Away");
+    google.fail(true);
+    const page = await quietly(() => new Browser().follow("session/oidc"));
+    expect(page).toBe("https://unite.example.org/sign-in/unavailable");
+  });
+
+  it("has to be set up in a way that can be trusted", () => {
+    for (const tenant of ["common", "organizations", "consumers", "example.org"]) {
+      vi.stubEnv("MICROSOFT_TENANT_ID", tenant);
+      expect(providers).toThrow("your own tenant");
+    }
+    vi.stubEnv("MICROSOFT_TENANT_ID", "");
+    expect(providers).toThrow("MICROSOFT_TENANT_ID has to be set");
+    vi.stubEnv("MICROSOFT_TENANT_ID", TENANT);
+    vi.stubEnv("OIDC_ISSUER", "http://login.example.org");
+    expect(providers).toThrow("https://");
+    vi.stubEnv("OIDC_ISSUER", "http://keycloak:8080/realms/company");
+    expect(providers).not.toThrow();
+  });
+});
+
 describe("the stand-in for Google in development", () => {
   afterEach(() => vi.unstubAllEnvs());
 
@@ -379,8 +540,8 @@ describe("the stand-in for Google in development", () => {
     vi.stubEnv("PUBLIC_URL", "http://localhost:5173");
     vi.stubEnv("GOOGLE_STAND_IN", server.url);
     try {
-      const service = new GoogleService();
-      const { url, question } = service.ask({});
+      const service = new SignInService();
+      const { url, question } = await service.ask("google", {});
       expect(await (await fetch(url)).text()).toContain("mira@example.org");
       const choose = (email: string) =>
         fetch(
@@ -393,14 +554,14 @@ describe("the stand-in for Google in development", () => {
       expect(back.origin + back.pathname).toBe("http://localhost:5173/api/session/google/callback");
       expect(back.searchParams.get("state")).toBe(question.state);
       const code = back.searchParams.get("code") ?? "";
-      const person = await service.exchange(code, question);
+      const person = await service.exchange("google", { code }, question);
       expect(person).toMatchObject({
         email: "mira@example.org",
         name: "Mira",
         company: "example.org",
       });
       await expect(
-        service.exchange(code, { ...question, verifier: "x".repeat(43) }),
+        service.exchange("google", { code }, { ...question, verifier: "x".repeat(43) }),
       ).rejects.toThrow("expired");
     } finally {
       await server.stop();

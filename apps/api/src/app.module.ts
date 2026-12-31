@@ -3,11 +3,11 @@ import { APP_GUARD, APP_PIPE } from "@nestjs/core";
 import { AccessService } from "./accounts/access.service.js";
 import { AccountController } from "./accounts/account.controller.js";
 import { AccountsService } from "./accounts/accounts.service.js";
-import { GoogleService } from "./accounts/google.service.js";
 import { Limiter } from "./accounts/limiter.js";
 import { PhotosController } from "./accounts/photos.controller.js";
 import { PhotosService } from "./accounts/photos.service.js";
 import { SessionController } from "./accounts/session.controller.js";
+import { SignInService } from "./accounts/sign-in.service.js";
 import { ActorsService } from "./actors/actors.service.js";
 import { AuthGuard } from "./actors/auth.guard.js";
 import { AgentsController } from "./agents/agents.controller.js";
@@ -76,7 +76,7 @@ import { VoicesService } from "./voices/voices.service.js";
   providers: [
     ActorsService,
     AccessService,
-    GoogleService,
+    SignInService,
     AccountsService,
     PhotosService,
     Limiter,

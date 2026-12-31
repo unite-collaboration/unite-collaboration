@@ -14,6 +14,8 @@ Stand: 22. Dezember 2026.
 - **E-Mail und Kalender** liest unite nicht. Das macht der Claude jeder Person, mit eigenen Konnektoren und einer Automatisierung: Die Berechtigung hängt an Claude, und es geht mit jedem Anbieter.
 - **KI ist nie Voraussetzung.** Text erkennen und suchen erledigt der eigene Server. Claude arbeitet nur,
   wenn ihn jemand mit @claude ruft, über das Abo dieser Person und mit deren Rechten.
+- **Agents verschiedener Anbieter:** Jede Person hat einen eigenen Agent, von Claude, ChatGPT, Gemini oder Mistral, und nennt ihn, wie sie will. Gerufen wird er
+  mit diesem Namen. Wo hier „Claude“ steht, ist dieser Agent gemeint. Gemini und Mistral können niemanden um Zugang bitten, deshalb bekommen sie ihn mit jedem Aufruf, für zwei Stunden.
 - **Oberfläche:** shadcn mit Base UI, Preset `bbVJxYW`.
 - **MIT, Drizzle, eigener Sync,** kein TanStack. Begründung im [Tech-Stack](02-tech-stack.md).
 
@@ -156,16 +158,19 @@ Verlauf, Dateien, Anwesenheit, Benachrichtigungen und Agents fragen alle dort na
 
 ## Anmeldung
 
-- **Nur mit Google.** Keine Passwörter, Passkeys oder Links per E-Mail. Jede Installation braucht einen eigenen
-  Google-Client.
+- **Mit Google, Microsoft oder einem eigenen Anbieter,** der OpenID Connect spricht, wie Keycloak. Keine Passwörter, Passkeys oder Links per
+  E-Mail. Jede Installation braucht dort einen eigenen Client.
+- **`openid-client` statt `better-auth`:** better-auth hätte mehr Anbieter dabei, brächte aber eigene Tabellen und Sitzungen mit. Unsere Regeln (wer
+  dabei ist, wer geht, was am Gerät bleibt) müssten daneben noch einmal gelten.
 - **Wer zur Firma gehört, ist dabei.** `MEMBERS` nennt Domains und einzelne Adressen. Wer sich das erste Mal anmeldet,
   tritt damit bei. Einladungen gibt es nicht.
-- **Die Firma bestätigt Google** (`hd`), nicht die E-Mail-Adresse: Ein Google-Konto mit Firmenadresse kann jeder anlegen
-  und behält es nach dem Ausscheiden.
-- **Eine Person ist ihr Google-Konto,** nicht ihre Adresse. Wer später dieselbe Adresse bekommt, wird nicht zu ihr.
-- **Der Name kommt von Google,** bei jeder Anmeldung neu.
+- **Die Firma bestätigt der Anbieter,** nicht die E-Mail-Adresse. Google mit `hd`: Ein Google-Konto mit Firmenadresse kann jeder anlegen
+  und behält es nach dem Ausscheiden. Bei Microsoft nur der eigene Tenant ohne Gäste, sonst nur bestätigte Adressen.
+- **Eine Person ist ihr Konto beim Anbieter,** nicht ihre Adresse. Wer später dieselbe Adresse bekommt, wird nicht zu ihr. Deshalb verbindet auch
+  niemand außer ihr selbst ein zweites.
+- **Der Name kommt vom Anbieter,** bei jeder Anmeldung neu.
 - **Eine Sitzung pro Gerät.** Geräte lassen sich einzeln abmelden und leeren dabei ihre Kopie.
-- **Google dient nur zum Anmelden:** Name, Adresse, Bild und Firma. unite fragt nach nichts sonst und behält keinen Zugang.
+- **Der Anbieter dient nur zum Anmelden:** Name, Adresse, Bild und Firma. unite fragt nach nichts sonst und behält keinen Zugang.
 - **Wer geht, wird mit `disable` gesperrt.** Ein gesperrtes Google-Konto allein beendet bestehende Sitzungen noch nicht.
 
 ## Benachrichtigungen

@@ -47,7 +47,8 @@ import Testing
   }
 
   @Test(arguments: [
-    "unite://google?state=app.x&code=1", "unite://unite.example.org/api/session/google",
+    "unite://google?state=app.x&code=1", "unite://microsoft?state=app.x&code=1", "unite://oidc?state=app.x&code=1",
+    "unite://unite.example.org/api/session/google",
     "unite://unite.example.org/API/session", "unite://unite.example.org/tasks/../api/session",
     "unite://unite.example.org//evil.example/",
     "unite://unite.example.org/./api/session", "unite://unite.example.org/%2e/api/session",
@@ -84,7 +85,7 @@ import Testing
     let google = "https://accounts.google.com/o/oauth2/v2/auth"
     let back = "redirect_uri=https%3A%2F%2Funite.example.org%2Fapi%2Fsession%2Fgoogle%2Fcallback"
     let own = "\(google)?\(back)&state=app.x"
-    #expect(route(own) == .askGoogle(URL(string: own)!))
+    #expect(route(own) == .askProvider(URL(string: own)!))
     for other in [
       "\(google)?\(back)&state=x", "\(google)?state=app.x", "\(own)&\(back)", "\(own)&state=app.y",
       "\(google)?redirect_uri=https%3A%2F%2Fevil.example%2F&state=app.x",
@@ -96,7 +97,28 @@ import Testing
     }
     let standIn = URL(
       string: "http://localhost:3001/auth?redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fsession%2Fgoogle%2Fcallback&state=app.x")!
-    #expect(Route(standIn, from: ServerAddress("localhost:3000")!) == .askGoogle(standIn))
+    #expect(Route(standIn, from: ServerAddress("localhost:3000")!) == .askProvider(standIn))
+  }
+
+  @Test func opensOtherProvidersOnlyWhereTheyAre() {
+    let back = { (provider: String) in
+      "redirect_uri=https%3A%2F%2Funite.example.org%2Fapi%2Fsession%2F\(provider)%2Fcallback&state=app.x"
+    }
+    let microsoft = "https://login.microsoftonline.com/72f988bf-86f1-41af-91ab-2d7cd011db47/oauth2/v2.0/authorize?"
+    let own = microsoft + back("microsoft")
+    #expect(route(own) == .askProvider(URL(string: own)!))
+    let company = "https://login.example.org/realms/company/protocol/openid-connect/auth?" + back("oidc")
+    // Only if the server has sent the page there, and not a link in it.
+    #expect(Route(URL(string: company)!, from: server, isAsked: true) == .askProvider(URL(string: company)!))
+    for other in [
+      company, microsoft + back("google"), "https://login.microsoftonline.com/common/oauth2/v2.0/authorize?" + back("microsoft"),
+      "https://evil.example/?" + back("microsoft"), "https://unite.example.org.evil.example/?" + back("other"),
+    ] {
+      #expect(route(other) == .leave(URL(string: other)!))
+    }
+    for other in ["http://login.example.org/auth?" + back("oidc"), "https://evil.example/?" + back("google")] {
+      #expect(Route(URL(string: other)!, from: server, isAsked: true) == .leave(URL(string: other)!))
+    }
   }
 
   @Test func takesTheAnswerBackToTheServer() {
@@ -107,6 +129,10 @@ import Testing
     #expect(query?.map(\.name) == ["state", "code", "app"])
     #expect(query?[1].value == "4/0a+b")
     #expect(Route.finish(URL(string: "https://evil.example/?code=1")!, on: server) == nil)
+    #expect(Route.finish(URL(string: "unite://other?state=app.x&code=1")!, on: server) == nil)
+    let company = Route.finish(URL(string: "unite://oidc?state=app.x&code=1&iss=https%3A%2F%2Flogin.example.org")!, on: server)
+    #expect(company?.path() == "/api/session/oidc/callback")
+    #expect(company?.query()?.contains("iss=") == true)
   }
 }
 

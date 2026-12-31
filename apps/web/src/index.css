@@ -552,7 +552,7 @@
   .bn-inline-content {
   color: var(--muted-foreground);
 }
-/* What Claude would do: a tick means yes here, and what somebody does not want is struck out. */
+/* What the agent would do: a tick means yes here, and what somebody does not want is struck out. */
 [data-proposals] .bn-container .bn-editor [data-content-type="checkListItem"] {
   &[data-checked="true"] .bn-inline-content {
     color: inherit;

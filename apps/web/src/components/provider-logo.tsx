@@ -1,5 +1,8 @@
+import type { ProviderKind } from "@unite/contracts";
+import { KeyRoundIcon } from "lucide-react";
+
 /** Google asks for its own colours, on light and on dark. */
-export const GoogleLogo = () => (
+const GoogleLogo = () => (
   <svg viewBox="0 0 48 48" aria-hidden="true" data-icon="inline-start">
     <path
       fill="#EA4335"
@@ -19,3 +22,22 @@ export const GoogleLogo = () => (
     />
   </svg>
 );
+
+/** So does Microsoft. */
+const MicrosoftLogo = () => (
+  <svg viewBox="0 0 21 21" aria-hidden="true" data-icon="inline-start">
+    <path fill="#F25022" d="M0 0h10v10H0z" />
+    <path fill="#7FBA00" d="M11 0h10v10H11z" />
+    <path fill="#00A4EF" d="M0 11h10v10H0z" />
+    <path fill="#FFB900" d="M11 11h10v10H11z" />
+  </svg>
+);
+
+const OtherLogo = () => <KeyRoundIcon data-icon="inline-start" />;
+
+const logos = { google: GoogleLogo, microsoft: MicrosoftLogo, oidc: OtherLogo };
+
+export function ProviderLogo({ kind }: { kind: ProviderKind }) {
+  const Logo = logos[kind];
+  return <Logo />;
+}

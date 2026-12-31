@@ -110,5 +110,5 @@ Two more are only for agents that [belong to a person](/docs/agents/claude/):
 
 | Tool             | Input                 | What it does                                                                                                                                                                                                      |
 | ---------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `get_requests`   | none                  | Takes over comments and messages with @claude, assigned tasks and started automations. Each is handed out once, and automations one after the other                                                               |
+| `get_requests`   | none                  | Takes over comments and messages that call the agent, assigned tasks and started automations. Each is handed out once, and automations one after the other                                                        |
 | `answer_request` | `requestId`, `answer` | Finishes a request with an answer below the comment, as a reply to the message, on the task or at the automation. There, `task` asks your person: unite makes the task, and you get the run again once it is done |

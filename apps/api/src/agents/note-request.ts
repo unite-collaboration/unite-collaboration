@@ -21,10 +21,12 @@ export async function noteMention(
   entityId: string,
   data: EntityData,
 ) {
-  if (!("body" in data) || !callsAgent(data.body)) return;
-  const agentId = await findAgentOf(tx, authorId);
+  if (!("mentions" in data) || !data.body.includes("@")) return;
+  const found = await findConnected(tx, authorId, eq(agent.ownerId, authorId));
   // Editing it is not another call.
-  if (agentId) await request(tx, authorId, entityId, agentId);
+  if (found && callsAgent(data.body, found.name, data.mentions)) {
+    await request(tx, authorId, entityId, found.agentId);
+  }
 }
 
 const assigneeOf = (data?: EntityData) => (data as Task | undefined)?.assigneeId ?? null;
@@ -88,18 +90,18 @@ export async function noteAssignment(
       .where(and(eq(agentRequest.entityId, taskId), isAssigned ? undefined : notBegun));
   }
   if (isQuiet || !isAssigned || !assigneeId || isDone) return;
-  const agentId = await findConnected(tx, authorId, eq(agent.id, assigneeId));
-  if (agentId) await request(tx, authorId, taskId, agentId);
+  const found = await findConnected(tx, authorId, eq(agent.id, assigneeId));
+  if (found) await request(tx, authorId, taskId, found.agentId);
 }
 
 /** The agent of a person, if it can be called. */
-export const findAgentOf = (tx: Transaction, personId: string) =>
-  findConnected(tx, personId, eq(agent.ownerId, personId));
+export const findAgentOf = async (tx: Transaction, personId: string) =>
+  (await findConnected(tx, personId, eq(agent.ownerId, personId)))?.agentId;
 
 /** Only people can call agents: two agents could otherwise keep each other busy for ever. */
 async function findConnected(tx: Transaction, authorId: string, which: SQL) {
   const [found] = await tx
-    .select({ agentId: agent.id })
+    .select({ agentId: agent.id, name: agent.name })
     .from(agentConnection)
     .innerJoin(agent, and(eq(agent.id, agentConnection.agentId), isNull(agent.disabledAt)))
     .innerJoin(actor, and(eq(actor.id, agent.ownerId), isNull(actor.disabledAt)))
@@ -109,7 +111,7 @@ async function findConnected(tx: Transaction, authorId: string, which: SQL) {
         sql`exists (select from "actor" "author" where "author"."id" = ${authorId} and "author"."kind" = 'human')`,
       ),
     );
-  return found?.agentId;
+  return found;
 }
 
 const request = (tx: Transaction, requestedBy: string, entityId: string, agentId: string) =>

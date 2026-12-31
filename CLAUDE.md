@@ -58,13 +58,16 @@ marked open there is not decided.
   An `audience` is set when something is created and never changes.
 - Every device has a copy of what its person can see. When access ends or somebody signs out, `removeCopy` deletes it.
   Whatever new is stored on the device has to go with it. Scripts from elsewhere are refused (`app.ts`).
-- People sign in only with Google. Who can join is decided only in `accounts/members.ts` from `MEMBERS`: a company
-  counts by what Google says it belongs to, never by the address alone. Whoever it does not name any more is signed out when the server starts (`endFormerMembers`), unless that would be everybody. A person is their Google id, not their address.
+- People sign in with Google, Microsoft or one more that speaks OpenID Connect: all about them is in `accounts/providers.ts`. Who can join is decided only in `accounts/members.ts` from `MEMBERS`: a company
+  counts by what the provider vouches for, never by the address alone. Whoever it does not name any more is signed out when the server starts (`endFormerMembers`), unless that would be everybody. A person is their `identity` at a provider, not their address: only they themselves can connect a second one.
   Everything about accounts is in `apps/api/src/accounts`, takes `lockAccounts` first, and needs a test (`accounts`,
-  `sign-in`), with `test/google.ts` in place of Google. Google says who somebody is and nothing more: never ask it for another scope, and keep no access.
+  `sign-in`), with `test/google.ts` in place of the providers. They say who somebody is and nothing more: never ask for another scope, and keep no access.
   Links are built from `PUBLIC_URL`, never from a request.
 - unite reads no emails and no calendars. What somebody wants done with them is an automation for their own Claude, which has connectors of its own.
-- Claude comes in through OAuth, only if somebody who is signed in agrees (`agents/grants.service.ts`), and what it gets
+- Everybody has one agent of their own, of any provider in `agentProviders` (`packages/contracts/src/agent.ts`). How each is woken is only in `agents/webhook.ts`: a new one needs an entry there, its
+  steps in `agent-settings.tsx`, and a test in `agent-providers`. It is called by its name (`callsAgent`), which its person chooses: never look for `@claude`, and never write _Claude_ in the app
+  where the agent of somebody is meant. Below, _Claude_ stands for all of them. Whoever cannot ask for access (Gemini, Mistral) gets it with each call, for two hours (`agents/tokens.ts`).
+- Claude and ChatGPT come in through OAuth, only if somebody who is signed in agrees (`agents/grants.service.ts`), and what it gets
   opens only routes with `@ForAgents()`. Which programs may ask is decided only in `agents/clients.ts`. Every change
   needs a test in `grants`.
 - What goes into an inbox is sent by `notifications/alerts.service.ts`, and so is every message, only to devices (`message_alert`): never by email, and not to whoever reads it within `READING_MS`.
@@ -115,7 +118,7 @@ marked open there is not decided.
 - Long Markdown is read only through `MarkdownService`, never with `fromMarkdown`: some texts take minutes.
 - Anything slow or risky runs in a process of its own (`background/helper.ts`), and everything pending is
   read from the database (`background/loop.ts`), so that a restart loses nothing.
-- Everything has to work without an AI service. Claude acts only when a person writes `@claude`
+- Everything has to work without an AI service. Claude acts only when a person calls it by its name
   or assigns it a task (`agents/note-request.ts`), never because of another agent. The one exception is an automation, and it follows only the Claude of the same person.
   Nobody can call or assign a task to the Claude of somebody else (`canAssignTo`). Called in a message, it is handed only that one and the one it answers (`takeRequests`),
   and replies in the conversation: the others there have not called it.
@@ -185,8 +188,8 @@ marked open there is not decided.
   FluidVoice is GPL: never look at its code. What the notch of a Mac shows is decided only in `Island.swift`, and how that looks in `IslandView.swift`: look at `50-island.png` after a change.
 - Files from other apps come in through `Files.swift`, whatever the way: the icon in the Dock, the share menu of iOS (`CFBundleDocumentTypes`), or on a Mac the extension in `Share`, which only
   gives them to the app and never sends or stores anything itself.
-- Google refuses to be shown in an app, so that part happens in the browser of the system. The app needs no client of
-  its own: `isFromApp` in `google.service.ts` marks the way, and the cookie with the verifier never leaves the app.
+- Providers refuse to be shown in an app, so that part happens in the browser of the system. The app needs no client of
+  its own: `isFromApp` in `sign-in.service.ts` marks the way, and the cookie with the verifier never leaves the app.
 - The app asks a server with `answer(to:)` in `ServerAddress.swift`, never with `URLSession.data(for:)`: once in a while that ends the whole app.
 - How everything people see has to look and behave is in `DESIGN.md`, below. It holds for every new screen and every change to one. A decision about
   the design is written there in the same commit.

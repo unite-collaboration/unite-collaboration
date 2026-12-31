@@ -89,7 +89,7 @@ function Occasion({ entity }: { entity: LocalEntity }) {
   return <span className="block truncate">{describeOccasion(data)}</span>;
 }
 
-/** Whether Claude is at it, or how it ended. */
+/** Whether the agent is at it, or how it ended. */
 function LastRun({ entity }: { entity: LocalEntity }) {
   const [last] = useRunsOf(entity.id);
   if (!last) return null;

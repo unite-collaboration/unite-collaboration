@@ -5,7 +5,7 @@ const colors = [
   "#1d4ed8",
   "#be123c",
   "#0f766e",
-  // No orange: that is Claude.
+  // No orange: that is agents.
   "#713f12",
   "#6d28d9",
   "#4d7c0f",

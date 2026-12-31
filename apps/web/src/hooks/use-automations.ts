@@ -35,14 +35,14 @@ function tell(title: string, label: string, run: () => void, more: object = {}) 
   });
 }
 
-/** Gives an automation to the Claude of this person, for what it is about. Nobody can start that of somebody else. */
+/** Gives an automation to the agent of this person, for what it is about. Nobody can start that of somebody else. */
 export function useStart() {
   const client = useClient();
   const agent = useOwnAgent();
   return useCallback(
     async (automationId: string, aboutId: string | null = null) => {
       if (!agent) {
-        tell(t("Your Claude is not connected"), t("Connect"), () => navigate("/settings/claude"), {
+        tell(t("Your agent is not connected"), t("Connect"), () => navigate("/settings/agent"), {
           type: "error",
         });
         return false;
@@ -69,7 +69,7 @@ export const useRunsOf = (automationId: string) =>
     .filter(({ data }) => data.automationId === automationId)
     .toSorted(byNewest);
 
-/** What this person can let Claude do with a record. */
+/** What this person can let the agent do with a record. */
 export function useOffers(thing: Pick<LocalEntity, "type" | "data">): Automation[] {
   const actors = useActors();
   const agent = useOwnAgent();
@@ -127,7 +127,9 @@ export function useSortIn() {
         const sort = async () => {
           for (const id of added) await start(other.id, id);
         };
-        return tell(title, t("Let Claude sort it in"), () => void sort(), { type: "success" });
+        return tell(title, t("Let {agent} sort it in", { agent: agent.name }), () => void sort(), {
+          type: "success",
+        });
       }
       tell(title, t("Show"), show, { type: "success" });
     },
@@ -157,16 +159,17 @@ function noteEnd(client: ReturnType<typeof useClient>, run: Run) {
   const state = stateOfRun(run);
   // Whoever has stopped it knows.
   if (state === "cancelled") return;
-  const { answer = "", taskId = "" } = requestOf(run);
+  const { agentId, answer = "", taskId = "" } = requestOf(run);
+  const agent = client.actors.find(({ id }) => id === agentId)?.name ?? "";
   const task = client.get(taskId);
   const title = titleOf((state === "asks" && task) || about || client.get(automationId));
   // What is finished is at what it was about, and what is to be done in the task.
   const place = state === "asks" ? task : state === "done" ? about : undefined;
   const href = hrefOf(place ?? { type: "automation", id: automationId });
   const [name, type] = {
-    asks: [t("Claude has a task for you: {title}", { title }), "info"],
-    failed: [t("Claude could not finish: {title}", { title }), "error"],
-    done: [t("Claude is finished: {title}", { title }), "success"],
+    asks: [t("{agent} has a task for you: {title}", { agent, title }), "info"],
+    failed: [t("{agent} could not finish: {title}", { agent, title }), "error"],
+    done: [t("{agent} is finished: {title}", { agent, title }), "success"],
     running: ["", ""],
   }[state];
   tell(name ?? "", t("Show"), () => navigate(href), {
@@ -175,7 +178,7 @@ function noteEnd(client: ReturnType<typeof useClient>, run: Run) {
   });
 }
 
-/** Whether Claude is still at another one. It does what one person has started one after the other. */
+/** Whether the agent is still at another one. It does what one person has started one after the other. */
 export function useIsQueued(run: Run) {
   const runs = useList("run");
   if (run.request?.state !== "waiting") return false;

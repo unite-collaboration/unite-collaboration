@@ -70,7 +70,7 @@ export const features: Feature[] = [
       },
       {
         title: "A result with proof",
-        text: "Write down what was decided, or let your Claude draft it. A time in the text leads to the second it was said, and tasks remember the meeting they come from.",
+        text: "Write down what was decided, or let your agent draft it. A time in the text leads to the second it was said, and tasks remember the meeting they come from.",
         sight: {
           shot: "mac-meeting",
           alt: "The result of a meeting, with times that lead into the transcript",
@@ -100,7 +100,7 @@ export const features: Feature[] = [
     parts: [
       {
         title: "See who is on it",
-        text: "A ring around a card means that somebody is there right now. Orange is always Claude.",
+        text: "A ring around a card means that somebody is there right now. Orange is always an agent.",
         sight: { piece: "comments", label: "A task with comments", height: "h-[26rem]" },
       },
       {
@@ -198,7 +198,7 @@ export const features: Feature[] = [
     also: [
       "Click a name and write, there is nothing to set up",
       "Only those who take part can read it",
-      "Write @claude, and your Claude replies in the conversation",
+      "Write @claude, or whatever yours is called, and your agent replies in the conversation",
       "Reply to one message, change your own, or delete it",
       "Pictures and files, dropped or pasted",
       "Reads and writes offline, and sends when you are back",
@@ -277,7 +277,7 @@ export const features: Feature[] = [
       },
       {
         title: "Mark it as paid",
-        text: "Or add a statement of your bank, and your Claude proposes what belongs together.",
+        text: "Or add a statement of your bank, and your agent proposes what belongs together.",
         sight: { piece: "income", label: "Income that is outstanding", height: "h-[24rem]" },
         isWide: true,
       },
@@ -293,38 +293,40 @@ export const features: Feature[] = [
   {
     slug: "agents",
     name: "Agents",
-    label: "Claude as a colleague",
+    label: "Claude, ChatGPT and others as colleagues",
     tone: "rose",
     title: "Agents with a seat at the table",
     description:
-      "Claude and any other agent take part under their own name. You see what they look at, and every change is in the history.",
+      "Claude, ChatGPT, Gemini, Mistral or an agent of your own take part under their own name. You see what they look at, and every change is in the history.",
     shot: "mac-project",
     shotAlt: "A project in which people and Claude have tasks",
     parts: [
       {
         title: "Just write @claude",
-        text: "In a comment, on a record or on a paragraph. It answers there, with your rights and on your own plan. Here the answer is prepared, in the app it is real.",
+        text: "In a comment, on a record or on a paragraph. It answers there, with your rights and on your own account. If you use ChatGPT, Gemini or Mistral, call that one, by any name you like. Here the answer is prepared, in the app it is real.",
         sight: { piece: "comments", label: "Comments on a task", height: "h-[26rem]" },
       },
       {
         title: "Or give it a task",
-        text: "It gets to work, and hands it back when it is done. Nobody else can call your Claude.",
+        text: "It gets to work, and hands it back when it is done. Nobody else can call your agent.",
         sight: { phone: "iphone-tasks", alt: "Tasks of people and Claude on an iPhone" },
       },
       {
         title: "Let it do the same thing every time",
-        text: "Write down once how you prepare a meeting or record a bill. Claude does it with a click, at a fixed time, or whenever something is new or has moved on: a file you drop in, a proposal that is accepted, a meeting that is over. If you want, it first gives you a task with what it would do, and goes on once you have ticked that off.",
+        text: "Write down once how you prepare a meeting or record a bill. Your agent does it with a click, at a fixed time, or whenever something is new or has moved on: a file you drop in, a proposal that is accepted, a meeting that is over. If you want, it first gives you a task with what it would do, and goes on once you have ticked that off.",
         sight: { piece: "automation", label: "An automation with a question", height: "h-[34rem]" },
         isWide: true,
       },
       {
-        title: "Any agent, through MCP",
-        text: "Connect Claude, or an agent of your own, to everything in unite: tasks, texts, transcripts, customers and money. It never acts because another agent told it to.",
+        title: "Any other agent, through MCP",
+        text: "Connect any agent that speaks MCP to everything in unite: tasks, texts, transcripts, customers and money. It never acts because another agent told it to.",
         sight: { shot: "mac-goal", alt: "A goal with the projects that lead to it" },
         isWide: true,
       },
     ],
     also: [
+      "Claude, ChatGPT, Gemini or Mistral, one for each person",
+      "Any name you like, such as @chatty",
       "Its own face, always in orange",
       "Everything it does can be taken back",
       "Brings your data over from other tools",
@@ -337,9 +339,9 @@ export const features: Feature[] = [
     name: "Automations",
     label: "Written once, done every time",
     tone: "rose",
-    title: "Write it down once. Claude does it every time.",
+    title: "Write it down once. Your agent does it every time.",
     description:
-      "Tell your Claude in your own words what to do, and when. It starts by itself, and asks you before anything you want to decide.",
+      "Tell your agent in your own words what to do, and when. It starts by itself, and asks you before anything you want to decide.",
     shot: "mac-automations",
     shotAlt: "A list of automations with what starts them and when they last ran",
     parts: [

@@ -108,6 +108,7 @@ function token(input: URLSearchParams, origin: string) {
   const claims = {
     iss: "https://accounts.google.com",
     aud: chosen.client_id,
+    iat: Math.floor(Date.now() / 1_000),
     exp: Math.floor(Date.now() / 1_000) + 3_600,
     nonce: chosen.nonce,
     sub: hash(email).digest("hex"),
@@ -120,7 +121,8 @@ function token(input: URLSearchParams, origin: string) {
   };
   return {
     access_token: "development",
-    id_token: `${encode({ alg: "none" })}.${encode(claims)}.`,
+    token_type: "Bearer",
+    id_token: `${encode({ alg: "RS256" })}.${encode(claims)}.`,
   };
 }
 

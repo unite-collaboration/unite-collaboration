@@ -14,7 +14,7 @@ In development, use `pnpm --filter @unite/api cli <command>`.
 
 | Command                    | What it does                                                                 |
 | -------------------------- | ---------------------------------------------------------------------------- |
-| `set-email <email> <name>` | Says with which Google account a person signs in from now on                 |
+| `set-email <email> <name>` | Says with which address a person signs in from now on                        |
 | `disable <name>`           | Takes away the access of a person and their agent, and empties their devices |
 | `enable <name>`            | Lets a person in again                                                       |
 

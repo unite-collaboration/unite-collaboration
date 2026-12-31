@@ -39,7 +39,7 @@ struct ServerTests {
   private func signIn(_ name: String) async throws -> Account {
     let account = store.add(try await server.check())
     let session = store.session(of: account)
-    session.askGoogle = choose(name)
+    session.askProvider = choose(name)
     try await until { session.webView.url != nil && !session.webView.isLoading }
     _ = try await session.webView.evaluateJavaScript("location.href = '/api/session/google'; 0")
     try await until { store.accounts.first { $0.id == account.id }?.person == name }
@@ -107,7 +107,7 @@ struct ServerTests {
 
     let account = store.add(server, page: "/documents")
     let session = store.session(of: account)
-    session.askGoogle = choose("Mira")
+    session.askProvider = choose("Mira")
     try await until { session.webView.url?.path() == "/documents" && !session.webView.isLoading }
     // The page remembers where somebody was only if they click.
     let click = """
@@ -207,7 +207,7 @@ struct ServerTests {
     let account = store.add(server)
     let session = store.session(of: account)
     var asked = 0
-    session.askGoogle = { _ in
+    session.askProvider = { _ in
       asked += 1
       return nil
     }

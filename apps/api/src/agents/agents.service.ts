@@ -1,10 +1,18 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from "@nestjs/common";
-import type { Actor, AgentConnection, AgentRequest, ConnectAgent } from "@unite/contracts";
+import {
+  type Actor,
+  type AgentConnection,
+  type AgentProvider,
+  type AgentRequest,
+  agentNames,
+  type ConnectAgent,
+} from "@unite/contracts";
 import {
   and,
   asc,
@@ -48,14 +56,14 @@ import { STOPPING_MINUTES } from "../sync/automations.js";
 import { lockFeed } from "../sync/feed.js";
 import { SyncService } from "../sync/sync.service.js";
 import { isVisibleTo } from "../sync/visibility.js";
-import { callWebhook, type Outcome } from "./webhook.js";
+import { endCalls, letInForCall } from "./tokens.js";
+import { callWebhook, type Outcome, webhookOf } from "./webhook.js";
 
 const caller = alias(actor, "caller");
 /** What a message answers. */
 const answered = alias(message, "answered");
 const answeredEntity = alias(entity, "answered_entity");
 const answeredBy = alias(actor, "answered_by");
-const NAME = "Claude";
 const PAUSE_MS = 5_000;
 /** Starting a session takes a minute or two. */
 const START_MINUTES = 10;
@@ -64,7 +72,7 @@ const WORK_MINUTES = 30;
 const MAX_ATTEMPTS = 6;
 /** How long a run waits for the file it is about. */
 const FILE_MINUTES = 30;
-const NO_WEBHOOK = "Without a webhook, nothing can wake Claude. It can be added in the settings";
+const NO_WEBHOOK = "Without a webhook, nothing can wake the agent. It can be added in the settings";
 
 /** What is known about one webhook says nothing about the next. */
 const NEVER_CALLED = { lastCalledAt: null, answeredAt: null, problem: null };
@@ -120,18 +128,28 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
 
   /** What can wake the agent. It works in unite only once its person lets it in, see `GrantsService`. */
   async connect(ownerId: string, input: ConnectAgent): Promise<AgentConnection> {
+    const { provider = "claude" } = input;
+    const webhook = webhookOf(provider, input.webhookUrl);
+    if ("problem" in webhook) throw new BadRequestException(webhook.problem);
     const known = await this.findConnection(ownerId);
+    // The secret of one provider is no business of another.
+    const isSame = known?.provider === provider;
     const webhookToken =
       input.webhookToken ??
-      (known?.webhookToken && decrypt(known.webhookToken, secretOf.webhook(known.agentId)));
+      (isSame &&
+        known?.webhookToken &&
+        decrypt(known.webhookToken, secretOf.webhook(known.agentId)));
     if (!webhookToken) throw new BadRequestException("The token of the webhook is missing");
     await this.db.transaction(async (tx) => {
       await lockAccounts(tx);
-      const agentId = await this.activate(tx, ownerId);
+      const agentId = await this.activate(tx, ownerId, provider);
+      if (!isSame) await endCalls(tx, agentId);
+      if (!isSame || !known.webhookUrl) await nameAfter(tx, agentId, provider);
       await tx
         .update(agentConnection)
         .set({
-          webhookUrl: input.webhookUrl,
+          provider,
+          webhookUrl: webhook.url,
           webhookToken: encrypt(webhookToken, secretOf.webhook(agentId)),
           ...NEVER_CALLED,
         })
@@ -142,16 +160,39 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
   }
 
   /** The agent of this person, ready to work. Whoever calls this has locked the accounts. */
-  async activate(tx: Transaction, ownerId: string): Promise<string> {
+  async activate(tx: Transaction, ownerId: string, provider: AgentProvider): Promise<string> {
     const [known] = await tx.select().from(actor).where(eq(actor.ownerId, ownerId));
+    const isConnected =
+      known && (await tx.$count(agentConnection, eq(agentConnection.agentId, known.id)));
+    if (known && !isConnected) await nameAfter(tx, known.id, provider);
     if (known?.disabledAt) {
       // An access token from before it was disconnected must not work again.
       const change = { disabledAt: null, tokenHash: null };
       await tx.update(actor).set(change).where(eq(actor.id, known.id));
     }
-    const agentId = known?.id ?? (await this.actors.addAgent(tx, NAME, ownerId)).id;
-    await tx.insert(agentConnection).values({ agentId }).onConflictDoNothing();
+    const agentId = known?.id ?? (await this.actors.addAgent(tx, agentNames[provider], ownerId)).id;
+    await tx.insert(agentConnection).values({ agentId, provider }).onConflictDoNothing();
     return agentId;
+  }
+
+  /** What its person writes after an @. It must not be somebody else who can be meant that way. */
+  async rename(ownerId: string, name: string) {
+    await this.db.transaction(async (tx) => {
+      await lockAccounts(tx);
+      const [taken] = await tx
+        .select({ id: actor.id })
+        .from(actor)
+        .where(
+          and(
+            isNull(actor.ownerId),
+            isNull(actor.disabledAt),
+            sql`lower(${name}) in (lower(${actor.name}), lower(split_part(${actor.name}, ' ', 1)))`,
+          ),
+        );
+      if (taken) throw new ConflictException("Somebody here has this name already");
+      await tx.update(actor).set({ name }).where(eq(actor.ownerId, ownerId));
+    });
+    this.sync.announce();
   }
 
   async removeWebhook(ownerId: string) {
@@ -161,6 +202,7 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
       .update(agentConnection)
       .set({ webhookUrl: null, webhookToken: null, ...NEVER_CALLED })
       .where(eq(agentConnection.agentId, known.agentId));
+    await endCalls(this.db, known.agentId);
     await this.disconnectIfUnused(ownerId);
   }
 
@@ -516,7 +558,7 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
   }
 
   private async call(
-    { agentId, webhookUrl, webhookToken }: typeof agentConnection.$inferSelect,
+    { agentId, provider, webhookUrl, webhookToken }: typeof agentConnection.$inferSelect,
     text: string,
   ): Promise<Outcome> {
     // Nothing is wrong with the connection, so this is only said where somebody asked for it.
@@ -525,7 +567,13 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
     // Before the call, because the agent can come while it is still going on.
     await this.db.update(agentConnection).set({ lastCalledAt: new Date() }).where(isThis);
     const token = decrypt(webhookToken, secretOf.webhook(agentId));
-    const outcome = await callWebhook({ webhookUrl, webhookToken: token }, text);
+    const outcome = await callWebhook({
+      provider,
+      webhookUrl,
+      webhookToken: token,
+      text,
+      letIn: () => letInForCall(this.db, agentId, provider),
+    });
     const problem = outcome.result === "started" ? null : outcome.problem;
     await this.db.update(agentConnection).set({ problem }).where(isThis);
     return outcome;
@@ -558,6 +606,8 @@ export class AgentsService implements OnApplicationBootstrap, OnApplicationShutd
     const [found] = await this.db
       .select({
         agentId: agentConnection.agentId,
+        name: actor.name,
+        provider: agentConnection.provider,
         webhookUrl: agentConnection.webhookUrl,
         webhookToken: agentConnection.webhookToken,
         lastCalledAt: agentConnection.lastCalledAt,
@@ -605,6 +655,13 @@ const isTurn = (...states: RequestState[]) => sql`not exists (
       states.map((state) => sql`${state}`),
       sql`, `,
     )}))`;
+
+/** Called like its provider, unless its person has chosen another name. */
+const nameAfter = (tx: Transaction, agentId: string, provider: AgentProvider) =>
+  tx
+    .update(actor)
+    .set({ name: agentNames[provider] })
+    .where(and(eq(actor.id, agentId), inArray(actor.name, Object.values(agentNames))));
 
 /** Whoever has not come for months has to be let in again. */
 const canComeBack = (db: Database) =>

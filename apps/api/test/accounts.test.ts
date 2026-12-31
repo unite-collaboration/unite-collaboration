@@ -150,11 +150,11 @@ describe("who somebody is", () => {
       }
       const browser = new Browser();
       browser.cookies.set("unite_session", old.token);
-      expect((await accountOf(browser))?.hasGoogle ?? false).toBe(false);
+      expect((await accountOf(browser))?.providers ?? []).toEqual([]);
       const user = newUser();
       expect(await browser.signIn(user, { allow: true })).toBe("signed-in");
       expect((await browser.call("GET", "session")).body.id).toBe(old.actor.id);
-      expect(await accountOf(browser)).toMatchObject({ email: user.email, hasGoogle: true });
+      expect(await accountOf(browser)).toMatchObject({ email: user.email, providers: ["google"] });
       // The access from before is replaced.
       const before = new Browser();
       before.cookies.set("unite_session", old.token);

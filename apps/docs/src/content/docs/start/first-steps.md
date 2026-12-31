@@ -8,7 +8,7 @@ description: Ten minutes that show how unite is meant.
 2. **Sort it.** Drag it to _Next_. With the keyboard: Space, the arrows, Space.
 3. **Make a project.** Open _Projects_, add one, and add tasks on its page. They belong to it right away.
 4. **Write a document.** Type `/` for headings, lists and tables.
-5. **Work together:** let a colleague sign in with Google, and open the same document. You see each other's cursors.
+5. **Work together:** let a colleague sign in, and open the same document. You see each other's cursors.
 6. **Turn off the network** and go on working. The top of the page shows how many changes are waiting.
 7. **Look into the history** of a record, and go back to an earlier version.
 8. **Find it again** with Ctrl+K, or ⌘K on a Mac.
@@ -20,6 +20,6 @@ needs HTTPS, unless unite runs on the same computer.
 
 ## Work with an agent
 
-- [Bring your own Claude](/docs/agents/claude/), and call it with `@claude` in a comment or a message.
+- [Bring your own agent](/docs/agents/claude/), and call it, such as with `@claude`, in a comment or a message.
 - [Connect any other agent](/docs/agents/connect/) that speaks MCP.
 - [Move in from another tool](/docs/agents/import/) with the help of an agent.

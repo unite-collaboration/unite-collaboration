@@ -1,3 +1,4 @@
+import type { AgentProvider } from "@unite/contracts";
 import { z } from "zod";
 import { readOrigins } from "../origins.js";
 
@@ -6,9 +7,9 @@ const MAX_LENGTH = 20_000;
 
 /** Whose programs may ask to come in. Nobody can register one, and the server fetches nothing from elsewhere. */
 const allowedOrigins = () =>
-  readOrigins(process.env.AGENT_CLIENT_ORIGINS || "https://claude.ai").origins.filter((origin) =>
-    origin.startsWith("https://"),
-  );
+  readOrigins(
+    process.env.AGENT_CLIENT_ORIGINS || "https://claude.ai,https://chatgpt.com",
+  ).origins.filter((origin) => origin.startsWith("https://"));
 
 const documentSchema = z.object({
   client_id: z.string(),
@@ -24,6 +25,10 @@ export interface AgentClient {
 
 export const isAllowedClient = (id: string) =>
   URL.canParse(id) && allowedOrigins().includes(new URL(id).origin);
+
+/** Whose program it is. Whatever is not known works like Claude. */
+export const providerOf = (clientId: string): AgentProvider =>
+  new URL(clientId).hostname === "chatgpt.com" ? "chatgpt" : "claude";
 
 /** The address of a client is its name, and what is there says where it can be sent back to. */
 export async function findClient(id: string): Promise<AgentClient | undefined> {

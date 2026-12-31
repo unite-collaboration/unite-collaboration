@@ -15,6 +15,8 @@ const HERE = "https://unite.example.org";
 const MCP = `${HERE}/api/mcp`;
 const CODE = "https://claude.ai/oauth/claude-code-client-metadata";
 const WEB = "https://claude.ai/oauth/mcp-oauth-client-metadata";
+const CHATGPT = "https://chatgpt.com/oauth/client.json";
+const CHATGPT_RETURN = "https://chatgpt.com/connector_platform_oauth_redirect";
 const WEB_RETURN = "https://claude.ai/api/mcp/auth_callback";
 
 /** What Claude publishes about itself, as of December 2026. */
@@ -25,6 +27,7 @@ const documents: Record<string, object> = {
     redirect_uris: ["http://localhost/callback", "http://127.0.0.1/callback"],
   },
   [WEB]: { client_id: WEB, client_name: "Claude", redirect_uris: [WEB_RETURN] },
+  [CHATGPT]: { client_id: CHATGPT, client_name: "ChatGPT", redirect_uris: [CHATGPT_RETURN] },
   "https://claude.ai/oauth/pretends": {
     client_id: WEB,
     client_name: "Claude",
@@ -167,6 +170,18 @@ const mcp = (token?: string) =>
 const connectionOf = async (browser: Browser) =>
   (await browser.call("GET", "agent")).body.connection as AgentConnection | null;
 
+it("lets ChatGPT in, as an agent with that name", async () => {
+  const { id, browser } = await join();
+  const chatgpt = new Claude(CHATGPT, CHATGPT_RETURN);
+  await chatgpt.signIn(browser);
+  expect((await chatgpt.whoAmI()).owner_id).toBe(id);
+  expect(await connectionOf(browser)).toMatchObject({
+    provider: "chatgpt",
+    name: "ChatGPT",
+    grants: [{ name: "ChatGPT" }],
+  });
+});
+
 it("lets the library of the standard in, as the Claude of whoever agreed", async () => {
   const anna = await join();
   const ben = await join();
@@ -249,7 +264,7 @@ describe("nobody else gets in", () => {
     expect(id).toBeDefined();
   });
 
-  it("knows only Claude, and sends nobody to an address that is not its own", async () => {
+  it("knows only Claude and ChatGPT, and sends nobody to an address that is not its own", async () => {
     const { browser } = await join();
     fetched = [];
     for (const change of [

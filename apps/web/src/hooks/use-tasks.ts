@@ -64,7 +64,7 @@ export function useTasks(
       const data = taskFor(filter, today);
       const me = rememberedActor();
       const assignee = client.actors.find(({ id }) => id === data.assigneeId);
-      // While looking at the tasks of somebody else's Claude: a new one cannot go there.
+      // While looking at the tasks of somebody else's agent: a new one cannot go there.
       if (assignee && me && !canAssignTo(assignee, me)) delete data.assigneeId;
       // Whoever writes it on such a list means to do it, unless they say otherwise.
       if (status !== "inbox" && me) data.assigneeId ??= me.id;

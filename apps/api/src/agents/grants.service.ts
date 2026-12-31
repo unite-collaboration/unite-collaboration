@@ -12,16 +12,14 @@ import { InjectDatabase } from "../database/database.module.js";
 import { actor, agentCode, agentGrant, agentToken } from "../database/schema.js";
 import { SyncService } from "../sync/sync.service.js";
 import { AgentsService } from "./agents.service.js";
-import { type AgentClient, findClient, hostOf, mayReturnTo } from "./clients.js";
+import { type AgentClient, findClient, hostOf, mayReturnTo, providerOf } from "./clients.js";
 import { isForUs, issuer } from "./oauth.js";
+import { later, PREFIX } from "./tokens.js";
 
-/** So that nobody takes one for the token of a session or of an agent that has only that. */
-const PREFIX = "uniteg_";
 const ACCESS_SECONDS = 60 * 60;
-const later = (time: string) => sql`now() + ${time}::interval`;
 
-const INCOMPLETE = "This request is not complete. Start again in Claude.";
-const UNKNOWN = "unite does not know the program that asks. Only Claude can be connected.";
+const INCOMPLETE = "This request is not complete. Start again where you came from.";
+const UNKNOWN = "unite does not know the program that asks. Claude and ChatGPT can be connected.";
 
 const questionSchema = z.object({
   response_type: z.literal("code"),
@@ -42,8 +40,8 @@ export interface Tokens {
 }
 
 /**
- * How Claude comes in: OAuth 2.1 with a code and PKCE. Somebody who is signed in has to agree in the app, and
- * Claude then acts as the agent of that person, never as anybody else.
+ * How Claude and ChatGPT come in: OAuth 2.1 with a code and PKCE. Somebody who is signed in has to agree in the app, and
+ * it then acts as the agent of that person, never as anybody else.
  */
 @Injectable()
 export class GrantsService {
@@ -90,8 +88,8 @@ export class GrantsService {
     );
     if (!question || !isForUs(question.resource)) throw new BadRequestException(INCOMPLETE);
     const client = await findClient(question.client_id).catch((error) => {
-      console.error("Claude could not be asked who it is:", error);
-      throw new ServiceUnavailableException("Claude could not be reached");
+      console.error("An agent could not be asked who it is:", error);
+      throw new ServiceUnavailableException("The agent could not be reached");
     });
     if (!client || !mayReturnTo(client, question.redirect_uri)) {
       throw new BadRequestException(UNKNOWN);
@@ -124,7 +122,7 @@ export class GrantsService {
       }
       const [owner] = await tx.select().from(actor).where(eq(actor.id, code.ownerId));
       if (!owner || owner.disabledAt) return undefined;
-      const agentId = await this.agents.activate(tx, code.ownerId);
+      const agentId = await this.agents.activate(tx, code.ownerId, providerOf(code.clientId));
       const id = randomUUID();
       const { clientId, clientName } = code;
       await tx.insert(agentGrant).values({ id, agentId, clientId, clientName });

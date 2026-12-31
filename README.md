@@ -122,16 +122,16 @@ One press on a widget, the lock screen or the action button starts it. On a Mac,
 
 ## Everything in it
 
-| Area             | What it does                                                                               |
-| ---------------- | ------------------------------------------------------------------------------------------ |
-| ✅ **Work**      | Tasks with subtasks, dates and rhythms, projects, goals, ideas and feedback                |
-| 📝 **Knowledge** | Documents inside documents, files, comments, mentions, a history of every version          |
-| 🎙️ **Meetings**  | Preparation, notes, result and transcript, with voices that are recognised by name         |
-| 🤝 **Customers** | Companies, contacts, a pipeline, proposals with versions and PDF                           |
-| 💶 **Finance**   | Invoices with the electronic one inside (EN 16931), income, expenses and an outlook        |
-| 💬 **Together**  | Private conversations, an inbox, and live presence down to the single field                |
-| 🤖 **Agents**    | `@claude` with your own plan, an MCP server for all others, and importing from other tools |
-| 📱 **Apps**      | iPhone, iPad and Mac: Dynamic Island, widgets, Siri, notifications, dictation              |
+| Area             | What it does                                                                                                               |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| ✅ **Work**      | Tasks with subtasks, dates and rhythms, projects, goals, ideas and feedback                                                |
+| 📝 **Knowledge** | Documents inside documents, files, comments, mentions, a history of every version                                          |
+| 🎙️ **Meetings**  | Preparation, notes, result and transcript, with voices that are recognised by name                                         |
+| 🤝 **Customers** | Companies, contacts, a pipeline, proposals with versions and PDF                                                           |
+| 💶 **Finance**   | Invoices with the electronic one inside (EN 16931), income, expenses and an outlook                                        |
+| 💬 **Together**  | Private conversations, an inbox, and live presence down to the single field                                                |
+| 🤖 **Agents**    | `@claude` with your own plan, or ChatGPT, Gemini and Mistral, an MCP server for all others, and importing from other tools |
+| 📱 **Apps**      | iPhone, iPad and Mac: Dynamic Island, widgets, Siri, notifications, dictation                                              |
 
 ## How it compares
 
@@ -153,7 +153,7 @@ One press on a widget, the lock screen or the action button starts it. On a Mac,
 
 ## Get started
 
-You need Docker, an S3 bucket for files, and a [client at Google](https://unite-collaboration.github.io/unite-collaboration/docs/self-hosting/google/) for signing in.
+You need Docker, an S3 bucket for files, and a client at [Google, Microsoft, Keycloak or another](https://unite-collaboration.github.io/unite-collaboration/docs/self-hosting/sign-in/) for signing in.
 
 ```bash
 git clone https://github.com/unite-collaboration/unite-collaboration.git
@@ -181,7 +181,6 @@ expect changes from one day to the next, and keep [backups](https://unite-collab
 Good to know before you start:
 
 - There are no roles or permissions: your team sees everything, except for conversations somebody is not part of and the inbox of others.
-- People sign in with Google only.
 - Nobody hosts it for you yet. Write to [hello@heyaudience.app](mailto:hello@heyaudience.app?subject=unite%2C%20hosted), and you hear from us as soon as that exists.
 - The apps are not in the App Store yet.
 

@@ -1,4 +1,4 @@
-import { type Actor, signInPages } from "@unite/contracts";
+import { type Actor, type Provider, signInPages } from "@unite/contracts";
 import { request } from "./api";
 import { forgetLanguage, t } from "./i18n";
 import { forgetOpened } from "./opened";
@@ -23,20 +23,23 @@ export function remember(actor: Actor): Actor {
   return actor;
 }
 
-/** Ordinary links: the browser has to go to Google and back. */
-export const SIGN_IN = "/api/session/google";
-/** For whoever is signed in, to change what unite may do. */
-export const SIGN_IN_AGAIN = `${SIGN_IN}?allow=true`;
+/** Where people can sign in here. */
+export const loadProviders = async () =>
+  (await request<{ providers: Provider[] }>("GET", "session/providers")).providers;
+/** An ordinary link: the browser has to go to the provider and back. */
+export const signInAt = ({ kind }: Provider) => `/api/session/${kind}`;
+/** For whoever is signed in, to connect one more. */
+export const connectAt = (provider: Provider) => `${signInAt(provider)}?allow=true`;
 
 /** Remembers the page before the browser leaves it, such as one that an email led to. */
-export function goToGoogle() {
+export function goToProvider() {
   const [, section] = location.pathname.split("/");
   if (section && !isEntrance(section)) {
     sessionStorage.setItem(PAGE_KEY, `${location.pathname}${location.search}`);
   }
 }
 
-/** After Google. Goes on where somebody was, and takes the way there out of the history. */
+/** After the provider. Goes on where somebody was, and takes the way there out of the history. */
 export async function comeBack(): Promise<Actor> {
   const actor = remember(await request<Actor>("GET", "session"));
   // Not if somebody has gone on already.

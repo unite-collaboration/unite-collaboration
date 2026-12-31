@@ -231,7 +231,7 @@ export const german = {
   Edit: "Bearbeiten",
   "Edit {field} of {title}": "{field} von {title} bearbeiten",
   "Empty trash": "Papierkorb leeren",
-  "Let Claude describe it": "Von Claude beschreiben lassen",
+  "Let {agent} describe it": "Von {agent} beschreiben lassen",
   "Load again": "Neu laden",
   "Mark as paid": "Als bezahlt markieren",
   "More actions": "Weitere Aktionen",
@@ -318,9 +318,10 @@ export const german = {
   "Nothing here": "Hier ist nichts",
   "Nothing in this list matches what you are looking for.":
     "Nichts in dieser Liste passt zu deiner Suche.",
-  "Claude can bring your data over from Notion.": "Claude kann deine Daten aus Notion übernehmen.",
+  "An agent can bring your data over from Notion.":
+    "Ein Agent kann deine Daten aus Notion übernehmen.",
   "How it works": "So geht es",
-  "Claude can add it, too": "Auch Claude kann es hinzufügen",
+  "Your agent can add it, too": "Auch dein Agent kann es hinzufügen",
   "Drop the transcript here": "Transkript hierher ziehen",
   "or click to choose it: {types}": "oder klicken und auswählen: {types}",
   "Only whoever made this automation can add files here.":
@@ -447,8 +448,8 @@ export const german = {
   "{name} could not be added. Is there enough space on this device?":
     "{name} konnte nicht hinzugefügt werden. Ist auf diesem Gerät genug Platz?",
   "{name} is larger than 200 MB.": "{name} ist größer als 200 MB.",
-  "@claude Please look at this file and write a short description of it.":
-    "@claude Bitte sieh dir diese Datei an und beschreibe sie kurz.",
+  "@{agent} Please look at this file and write a short description of it.":
+    "@{agent} Bitte sieh dir diese Datei an und beschreibe sie kurz.",
 
   // Comments and messages
   "A file": "Eine Datei",
@@ -549,8 +550,8 @@ export const german = {
   Dark: "Dunkel",
   Devices: "Geräte",
   "Easier on the eyes at night": "Nachts angenehmer für die Augen",
-  "Everyone sees it. Comes from Google until you choose one.":
-    "Für alle sichtbar. Kommt von Google, bis du eines wählst.",
+  "Everyone sees it. With Google, it comes from there until you choose one.":
+    "Für alle sichtbar. Mit Google kommt es von dort, bis du eines wählst.",
   "For everyone": "Für alle",
   "For this device, its emails and notifications.":
     "Für dieses Gerät, seine E-Mails und Benachrichtigungen.",
@@ -576,15 +577,14 @@ export const german = {
     "Dieses Bild lässt sich nicht lesen. Versuch es mit JPEG oder PNG.",
   "This is not a picture that can be read.": "Dieses Bild lässt sich nicht lesen.",
   "Unknown device": "Unbekanntes Gerät",
-  "Use the one from Google": "Das von Google verwenden",
+  "Use the one from your account": "Das von deinem Konto verwenden",
   "Remove the picture": "Bild entfernen",
   "Your picture was removed": "Dein Bild wurde entfernt",
-  "Your company joins by signing in with Google.":
-    "Deine Firma kommt durch Anmelden mit Google dazu.",
+  "Your company joins by signing in.": "Deine Firma kommt durch Anmelden dazu.",
   "What is new appears on this device, and after an hour as an email.":
     "Neues erscheint auf diesem Gerät, nach einer Stunde per E-Mail.",
   "Your devices": "Deine Geräte",
-  "Your Claude": "Dein Claude",
+  "Your agent": "Dein Agent",
   "Notifications are blocked. You can allow them in the settings of the browser.":
     "Benachrichtigungen sind blockiert. Du kannst sie in den Einstellungen des Browsers erlauben.",
   "As long as the app is running. On a Mac, its window can be closed. This server is not set up to wake the app up.":
@@ -635,36 +635,69 @@ export const german = {
   "In Brave, turn on “Use Google services for push messaging” under brave://settings/privacy, start the browser again and switch this off and on.":
     "Schalte in Brave unter brave://settings/privacy „Google-Dienste für Push-Nachrichten verwenden“ ein, starte den Browser neu und schalte das hier einmal aus und wieder ein.",
 
-  // Google
+  // Signing in
   Allowed: "Erlaubt",
-  "Connect Google": "Google verbinden",
-  "Your Google account": "Dein Google-Konto",
-  "From now on, everybody signs in with Google. Connect your account while you are still signed in here.":
-    "Ab jetzt melden sich alle mit Google an. Verbinde dein Konto, solange du hier noch angemeldet bist.",
+  "Connect {name}": "{name} verbinden",
+  Connected: "Verbunden",
+  "Signing in": "Anmeldung",
+  "Connect an account while you are still signed in here.":
+    "Verbinde ein Konto, solange du hier noch angemeldet bist.",
+  "You are {email}. unite uses these accounts only to sign you in.":
+    "Du bist {email}. unite verwendet diese Konten nur zum Anmelden.",
   "Connected as {email}. unite uses it only to sign you in.":
     "Verbunden als {email}. unite nutzt es nur zum Anmelden.",
 
-  // Claude
+  // Agents
+  "The token may not start this agent": "Der Token darf diesen Agent nicht starten",
+  "The agent does not exist": "Diesen Agent gibt es nicht",
+  "The agent cannot run, or the workspace has no credits left":
+    "Der Agent kann nicht laufen, oder der Workspace hat kein Guthaben mehr",
+  "The API key is not valid": "Der API-Schlüssel ist nicht gültig",
+  "The API key is not valid, or this agent is not available for it":
+    "Der API-Schlüssel ist nicht gültig, oder dieser Agent ist damit nicht verfügbar",
+  "The API key may not do this": "Der API-Schlüssel darf das nicht",
+  "The API key may not create private connectors":
+    "Der API-Schlüssel darf keine privaten Connectors anlegen",
+  "Somebody here has this name already": "So heißt hier schon jemand",
+  "Connect your agent first": "Verbinde zuerst deinen Agent",
   "Everything works": "Alles funktioniert",
-  "Let Claude into unite": "Claude in unite hineinlassen",
-  "Claude can then read and write here whenever you ask it to":
-    "Claude kann hier dann lesen und schreiben, wann immer du ihn darum bittest",
-  "Let unite wake Claude": "unite Claude wecken lassen",
-  "The scheduled task of Claude is connected": "Die geplante Aufgabe von Claude ist verbunden",
-  "Only needed for @claude and for tasks you assign to it":
-    "Nur nötig für @claude und für Aufgaben, die du ihm gibst",
+  "Let {agent} into unite": "{agent} in unite hineinlassen",
+  "{agent} can then read and write here whenever you ask it to":
+    "{agent} kann hier dann lesen und schreiben, wann immer du darum bittest",
+  "Let unite wake {agent}": "{agent} von unite wecken lassen",
+  Provider: "Anbieter",
+  "Name, in one word": "Name, in einem Wort",
+  "API key": "API-Schlüssel",
+  "Address of the trigger": "Adresse des Triggers",
+  "Make a workspace agent in ChatGPT, with unite among its apps.":
+    "Leg in ChatGPT einen Workspace-Agent an, mit unite unter seinen Apps.",
+  "This needs a ChatGPT workspace where an administrator allows it.":
+    "Das braucht einen ChatGPT-Workspace, in dem es die Verwaltung erlaubt.",
+  "Add an API trigger. Copy its address and an access token into the fields below.":
+    "Füg einen API-Trigger hinzu. Kopiere seine Adresse und einen Access Token in die Felder unten.",
+  "Create an API key and copy it into the field below.":
+    "Leg einen API-Schlüssel an und kopiere ihn in das Feld unten.",
+  "Each call is billed to this key, apart from any subscription.":
+    "Jeder Aufruf wird über diesen Schlüssel verrechnet, unabhängig von einem Abo.",
+  "With each call, unite lets it in for two hours. It can then read and change whatever you can, your private conversations included.":
+    "Mit jedem Aufruf lässt unite ihn für zwei Stunden herein. Er kann dann alles lesen und ändern, was du kannst, auch in deinen privaten Unterhaltungen.",
+  "Add an app of your own in the settings of ChatGPT.":
+    "Füg in den Einstellungen von ChatGPT eine eigene App hinzu.",
+  "Enter this address, and choose OAuth.": "Gib diese Adresse ein und wähle OAuth.",
+  "Only needed to call it with @ and for tasks you assign to it":
+    "Nur nötig, um ihn mit @ zu rufen, und für Aufgaben, die du ihm gibst",
   "Test it": "Testen",
-  "As soon as the first two are done": "Sobald die ersten beiden erledigt sind",
-  "unite wakes Claude, and Claude reports back. That takes a minute or two. Nothing is changed.":
-    "unite weckt Claude, und Claude meldet sich zurück. Das dauert ein bis zwei Minuten. Dabei wird nichts geändert.",
-  "Check in the scheduled task whether unite is among its connectors, and whether the prompt is the one from step 2.":
-    "Schau in der geplanten Aufgabe nach, ob unite bei den Connectors dabei ist und ob der Prompt der aus Schritt 2 ist.",
+  "As soon as everything above is done": "Sobald alles darüber erledigt ist",
+  "unite wakes {agent}, and {agent} reports back. That takes a minute or two. Nothing is changed.":
+    "unite weckt {agent}, und {agent} meldet sich zurück. Das dauert ein bis zwei Minuten. Dabei wird nichts geändert.",
+  "Check there whether unite is connected, and whether the prompt is the one from step 2.":
+    "Sieh dort nach, ob unite verbunden ist und ob der Prompt der aus Schritt 2 ist.",
   "Test now": "Jetzt testen",
   "Test again": "Noch einmal testen",
   "Not tested yet": "Noch nicht getestet",
-  "Claude was called and is on its way …": "Claude wurde gerufen und ist unterwegs …",
-  "Claude was called but did not come": "Claude wurde gerufen, ist aber nicht gekommen",
-  "Claude came when it was called": "Claude ist gekommen, als er gerufen wurde",
+  "{agent} was called and is on its way …": "{agent} wurde gerufen und ist unterwegs …",
+  "{agent} was called but did not come": "{agent} wurde gerufen, ist aber nicht gekommen",
+  "{agent} came when it was called": "{agent} ist gekommen, wie gerufen",
   "Does not work": "Funktioniert nicht",
   "In the advanced settings, unite has to be among the connectors.":
     "In den erweiterten Einstellungen muss unite bei den Connectors dabei sein.",
@@ -673,13 +706,13 @@ export const german = {
   "Run this once in a terminal:": "Führ das einmal im Terminal aus:",
   "Enter /mcp in Claude Code, choose unite and sign in.":
     "Gib in Claude Code /mcp ein, wähle unite und melde dich an.",
-  "Without a webhook, nothing can wake Claude. It can be added in the settings":
-    "Ohne Webhook kann nichts Claude wecken. Du kannst ihn in den Einstellungen hinzufügen",
-  "The agent was disconnected": "Claude wurde getrennt",
-  "The agent stopped without an answer": "Claude hat ohne Antwort aufgehört",
+  "Without a webhook, nothing can wake the agent. It can be added in the settings":
+    "Ohne Webhook kann nichts den Agent wecken. Du kannst ihn in den Einstellungen hinzufügen",
+  "The agent was disconnected": "Der Agent wurde getrennt",
+  "The agent stopped without an answer": "Der Agent hat ohne Antwort aufgehört",
   "The agent was started but did not fetch the request. Is unite connected to it?":
-    "Claude wurde gestartet, hat die Anfrage aber nicht abgeholt. Ist unite bei ihm als Connector verbunden?",
-  "Claude could not be reached": "Claude war nicht erreichbar",
+    "Der Agent wurde gestartet, hat die Anfrage aber nicht abgeholt. Ist unite bei ihm als Connector verbunden?",
+  "The agent could not be reached": "Der Agent war nicht erreichbar",
   "The usage limit is reached for now": "Das Nutzungslimit ist vorerst erreicht",
   "The token of the webhook is not valid": "Der Token des Webhooks ist nicht gültig",
   "The token may not start this routine": "Der Token darf diese geplante Aufgabe nicht starten",
@@ -687,8 +720,8 @@ export const german = {
   "You work in unite, a shared workspace, on behalf of the person this scheduled task belongs to.\nThe message that starts you only tells you that there is something to do.\n1. Call get_requests of the unite connector. If it returns nothing, stop.\n2. For each request, read the record it is about with get, and files with read_file.\n3. Do what is asked directly in unite. Do not change anything nobody asked for.\n4. Finish every request with answer_request: say briefly what you did, or what you need to know.":
     "Du arbeitest in unite, einem gemeinsamen Workspace, im Auftrag der Person, der diese geplante Aufgabe gehört.\nDie Nachricht, die dich startet, sagt nur, dass es etwas zu tun gibt.\n1. Ruf get_requests des Connectors unite auf. Kommt nichts zurück, hör auf.\n2. Lies zu jeder Anfrage mit get den Eintrag, um den es geht, und Dateien mit read_file.\n3. Erledige direkt in unite, worum du gebeten wirst. Ändere nichts, worum niemand gebeten hat.\n4. Schließ jede Anfrage mit answer_request ab: Sag kurz, was du gemacht hast oder was du noch wissen musst.",
   "Who can join": "Wer beitreten kann",
-  "Whoever signs in with one of these at Google. This is set on the server, as MEMBERS.":
-    "Wer sich damit bei Google anmeldet. Festgelegt wird das am Server, als MEMBERS.",
+  "Whoever signs in with one of these. This is set on the server, as MEMBERS.":
+    "Wer sich damit anmeldet. Festgelegt wird das am Server, als MEMBERS.",
   "Open the scheduled tasks of Claude and press “New task”.":
     "Öffne bei Claude die geplanten Aufgaben und klick auf „New task“.",
   "Use this as the prompt:": "Verwende das als Prompt:",
@@ -703,43 +736,43 @@ export const german = {
   "Disconnect everything": "Alles trennen",
   "Last active": "Zuletzt aktiv",
   "Access token": "Zugangstoken",
-  "From before. Whoever has it can act as your Claude.":
-    "Von früher. Wer ihn hat, kann als dein Claude handeln.",
+  "From before. Whoever has it can act as your agent.":
+    "Von früher. Wer ihn hat, kann als dein Agent handeln.",
   "With a Team or Enterprise plan, an owner of it does this once for everybody, in the settings of the organization.":
     "Bei einem Team- oder Enterprise-Plan macht das ein Owner einmal für alle, in den Einstellungen der Organisation.",
   "Press “Connect” at unite there, and allow it here. Everybody does this themselves.":
     "Klick dort bei unite auf „Connect“ und erlaub es hier. Das macht jede Person für sich.",
   "Let {name} into unite?": "{name} in unite hineinlassen?",
-  "It can then read and change whatever you can, your private conversations included. Everyone sees that it was your Claude.":
-    "Er kann dann alles lesen und ändern, was du kannst, auch in deinen privaten Unterhaltungen. Alle sehen, dass es dein Claude war.",
+  "It can then read and change whatever you can, your private conversations included. Everyone sees that it was your agent.":
+    "Er kann dann alles lesen und ändern, was du kannst, auch in deinen privaten Unterhaltungen. Alle sehen, dass es dein Agent war.",
   "You are signed in as {name}.": "Du bist als {name} angemeldet.",
   "The access goes to {host}.": "Der Zugang geht an {host}.",
   "The access goes to a program on this computer.":
     "Der Zugang geht an ein Programm auf diesem Computer.",
   Allow: "Erlauben",
-  "Only allow this if you have just started it in Claude yourself. You can end it in the settings at any time.":
-    "Erlaub das nur, wenn du es gerade selbst in Claude gestartet hast. Du kannst es in den Einstellungen jederzeit beenden.",
-  "Claude cannot be connected": "Claude lässt sich nicht verbinden",
+  "Only allow this if you have just started it yourself. You can end it in the settings at any time.":
+    "Erlaub das nur, wenn du es gerade selbst gestartet hast. Du kannst es in den Einstellungen jederzeit beenden.",
+  "The agent cannot be connected": "Der Agent lässt sich nicht verbinden",
   "Go to unite": "Zu unite",
-  "Back to Claude": "Zurück zu Claude",
+  "Allowed. Go back to where you came from": "Erlaubt. Geh dorthin zurück, wo du herkommst",
   "You can close this page if it stays open.":
     "Falls diese Seite offen bleibt, kannst du sie schließen.",
-  "This request is not complete. Start again in Claude.":
-    "Diese Anfrage ist unvollständig. Fang in Claude noch einmal an.",
-  "unite does not know the program that asks. Only Claude can be connected.":
-    "unite kennt das Programm nicht, das hier anfragt. Nur Claude lässt sich verbinden.",
+  "This request is not complete. Start again where you came from.":
+    "Diese Anfrage ist unvollständig. Fang dort noch einmal an, wo du herkommst.",
+  "unite does not know the program that asks. Claude and ChatGPT can be connected.":
+    "unite kennt das Programm nicht, das hier anfragt. Claude und ChatGPT lassen sich verbinden.",
   Prompt: "Prompt",
   "Stored. Leave empty to keep it.": "Gespeichert. Leer lassen, um ihn zu behalten.",
   "Token of the webhook": "Token des Webhooks",
-  "Write @claude in a comment or a message, or assign it a task. It may do what you may do, and everyone sees that it was your Claude.":
-    "Schreib @claude in einen Kommentar oder eine Nachricht, oder gib ihm eine Aufgabe. Er darf, was du darfst, und alle sehen, dass es dein Claude war.",
+  "Call it with @{name} in a comment or a message, or assign it a task. It may do what you may do, and everyone sees that it was your agent.":
+    "Ruf ihn mit @{name} in einem Kommentar oder einer Nachricht, oder gib ihm eine Aufgabe. Er darf, was du darfst, und alle sehen, dass es dein Agent war.",
   Connect: "Verbinden",
-  "Connect your Claude": "Verbinde deinen Claude,",
+  "Connect your agent": "Verbinde deinen Agent,",
   Disconnect: "Trennen",
-  "Claude did not answer": "Claude hat nicht geantwortet",
-  "Claude is being called": "Claude wird gerufen",
-  "Claude is starting": "Claude startet",
-  "Claude is working on it": "Claude arbeitet daran",
+  "{agent} did not answer": "{agent} hat nicht geantwortet",
+  "{agent} is being called": "{agent} wird gerufen",
+  "{agent} is starting": "{agent} startet",
+  "{agent} is working on it": "{agent} arbeitet daran",
   "The address has to start with https://api.anthropic.com/":
     "Die Adresse muss mit https://api.anthropic.com/ beginnen",
   "The token of the webhook is missing": "Der Token des Webhooks fehlt",
@@ -747,7 +780,7 @@ export const german = {
   // Signing in and out
   "Almost there": "Fast geschafft",
   "Sign in to unite": "Bei unite anmelden",
-  "Sign in with Google": "Mit Google anmelden",
+  "Sign in with {name}": "Mit {name} anmelden",
   "Sign out": "Abmelden",
   Content: "Inhalte",
   Profile: "Profil",
@@ -756,25 +789,29 @@ export const german = {
   "Open in the app": "In der App öffnen",
   "Sign out and remove": "Abmelden und entfernen",
   "Sign out?": "Abmelden?",
-  "Signing in with Google does not work right now. Try again later.":
-    "Die Anmeldung mit Google funktioniert gerade nicht. Versuch es später noch einmal.",
+  "Signing in does not work right now. Try again later.":
+    "Die Anmeldung funktioniert gerade nicht. Versuch es später noch einmal.",
   "Signing out needs a connection to the server.":
     "Zum Abmelden braucht es eine Verbindung zum Server.",
   "That took too long. Try again.": "Das hat zu lange gedauert. Versuch es noch einmal.",
   "They are only on this device so far.": "Bisher sind sie nur auf diesem Gerät.",
-  "This Google account cannot join here. Choose the one of your company, or ask whoever runs this server.":
-    "Dieses Google-Konto hat hier keinen Zugang. Nimm das deiner Firma, oder frag, wer diesen Server betreibt.",
-  "This is not the Google account you use here. Choose the other one, or ask whoever runs this server.":
-    "Das ist nicht das Google-Konto, das du hier verwendest. Nimm das andere, oder frag, wer diesen Server betreibt.",
-  "This removes the copy of the workspace from this device. You can sign in again with Google.":
-    "Die Kopie des Workspace auf diesem Gerät wird entfernt. Du kannst dich mit Google wieder anmelden.",
+  "This account cannot join here. Choose the one of your company, or ask whoever runs this server.":
+    "Dieses Konto hat hier keinen Zugang. Nimm das deiner Firma, oder frag, wer diesen Server betreibt.",
+  "This is not the account you use here. Choose the other one, or ask whoever runs this server.":
+    "Das ist nicht das Konto, das du hier verwendest. Nimm das andere, oder frag, wer diesen Server betreibt.",
+  "This removes the copy of the workspace from this device. You can sign in again.":
+    "Die Kopie des Workspace auf diesem Gerät wird entfernt. Du kannst dich wieder anmelden.",
   "Too many attempts. Try again in a quarter of an hour.":
     "Zu viele Versuche. Versuch es in einer Viertelstunde noch einmal.",
-  "Use the Google account of your company.": "Verwende das Google-Konto deiner Firma.",
+  "Use the account of your company.": "Verwende das Konto deiner Firma.",
   "You are signed out, and the copy of the workspace on this device was removed.":
     "Du bist abgemeldet, und die Kopie des Workspace auf diesem Gerät wurde entfernt.",
-  "You did not finish at Google, so nothing has changed.":
-    "Du hast die Anmeldung bei Google abgebrochen, es hat sich nichts geändert.",
+  "You did not finish signing in, so nothing has changed.":
+    "Du hast die Anmeldung abgebrochen, es hat sich nichts geändert.",
+  "You have signed in another way so far. Do that again, then connect this one in the settings under Account.":
+    "Du hast dich bisher anders angemeldet. Mach das noch einmal und verbinde dieses Konto dann in den Einstellungen unter Konto.",
+  "Your email address is not confirmed there. Confirm it, or ask whoever runs this server.":
+    "Deine E-Mail-Adresse ist dort nicht bestätigt. Bestätige sie, oder frag, wer diesen Server betreibt.",
   "Your access was taken away. Ask whoever runs this server.":
     "Dein Zugang wurde entzogen. Frag, wer diesen Server betreibt.",
   "{things} would be lost": "{things} würden verloren gehen",
@@ -1099,9 +1136,9 @@ export const german = {
   "There is an idea about it:": "Dazu gibt es eine Idee:",
   "There are ideas about it:": "Dazu gibt es Ideen:",
   "This led to:": "Daraus wurde:",
-  "Ask Claude in a comment": "Als Kommentar an Claude",
-  "Claude does not read along in the text.": "Im Text liest Claude nicht mit.",
-  "Comment, or @Claude": "Kommentar, oder @Claude",
+  "Ask {agent} in a comment": "Als Kommentar an {agent}",
+  "Agents do not read along in the text.": "Im Text lesen Agents nicht mit.",
+  "Comment, or @{agent}": "Kommentar, oder @{agent}",
   "Plan a follow-up": "Nachfassen planen",
   "Follow up on “{title}”": "Bei „{title}“ nachfassen",
   "Sent. Nobody has planned yet when to ask for an answer.":
@@ -1141,8 +1178,8 @@ export const german = {
   "Delete your account for good?": "Dein Konto endgültig löschen?",
   "Nobody can bring it back. If you sign in again later, you start as somebody new.":
     "Niemand kann es zurückholen. Wenn du dich später wieder anmeldest, fängst du neu an.",
-  "Deletes your address, your picture and the access of all your devices and of your Claude. What you wrote belongs to the workspace and stays there, with your name.":
-    "Löscht deine Adresse, dein Bild und den Zugang aller deiner Geräte und deines Claude. Was du geschrieben hast, gehört zum Workspace und bleibt dort, mit deinem Namen.",
+  "Deletes your address, your picture and the access of all your devices and of your agent. What you wrote belongs to the workspace and stays there, with your name.":
+    "Löscht deine Adresse, dein Bild und den Zugang aller deiner Geräte und deines Agents. Was du geschrieben hast, gehört zum Workspace und bleibt dort, mit deinem Namen.",
   "Open in new window": "In neuem Fenster öffnen",
   "Open in new tab": "In neuem Tab öffnen",
   // Finance: invoices, other income, expenses and how they compare
@@ -1156,10 +1193,10 @@ export const german = {
   "Advance {number}": "Anzahlung {number}",
   "Advance: {title}": "Anzahlung: {title}",
   "At least one item, with its price": "Mindestens eine Position mit Preis",
-  "Attach bills as PDF or photo. Claude makes an expense of each.":
-    "Häng Rechnungen als PDF oder Foto an. Claude macht Ausgaben daraus.",
-  "CAMT, MT940 or CSV. Claude marks what is paid. The rest becomes a task.":
-    "CAMT, MT940 oder CSV. Claude markiert Bezahltes, der Rest wird eine Aufgabe.",
+  "Attach bills as PDF or photo. Your agent makes an expense of each.":
+    "Häng Rechnungen als PDF oder Foto an. Dein Agent macht Ausgaben daraus.",
+  "CAMT, MT940 or CSV. Your agent marks what is paid. The rest becomes a task.":
+    "CAMT, MT940 oder CSV. Dein Agent markiert Bezahltes, der Rest wird eine Aufgabe.",
   "Before it can go out": "Bevor sie hinausgeht",
   Bill: "Beleg",
   Cancellation: "Storno",
@@ -1379,18 +1416,17 @@ export const german = {
   Stopped: "Abgebrochen",
   Stop: "Abbrechen",
   "Run again": "Erneut ausführen",
-  "Stopped. What Claude has already changed stays.":
-    "Abgebrochen. Was Claude schon geändert hat, bleibt.",
-  "Claude could not be stopped": "Claude konnte nicht abgebrochen werden",
-  "Your changes and those of your Claude, no imports":
-    "Deine Änderungen und die deines Claude, keine Importe",
+  "Stopped. What has already changed stays.": "Abgebrochen. Was schon geändert wurde, bleibt.",
+  "This could not be stopped": "Das konnte nicht abgebrochen werden",
+  "Your changes and those of your agent, no imports":
+    "Deine Änderungen und die deines Agents, keine Importe",
   "Before a meeting (1 hour)": "Vor einem Meeting (1 Stunde)",
   "After a meeting (transcript complete)": "Nach einem Meeting (Transkript vollständig)",
   paused: "pausiert",
   "Days of the week": "Wochentage",
   "Independent of records": "Unabhängig von Einträgen",
   "Adds a button to every record of this type": "Erscheint als Knopf bei jedem Eintrag dieses Typs",
-  "Instructions for Claude": "Anweisung für Claude",
+  "Instructions for the agent": "Anweisung für den Agent",
   Trigger: "Auslöser",
   Manual: "Manuell",
   manual: "manuell",
@@ -1422,8 +1458,8 @@ export const german = {
   "{n} files added.": "{n} Dateien hinzugefügt.",
   "{n} files added. The automation is starting.":
     "{n} Dateien hinzugefügt. Die Automatisierung startet.",
-  "Instructions for Claude that run manually, on a schedule or on an event.":
-    "Anweisungen für Claude, die manuell, nach Zeitplan oder bei einem Ereignis laufen.",
+  "Instructions for your agent that run manually, on a schedule or on an event.":
+    "Anweisungen für deinen Agent, die manuell, nach Zeitplan oder bei einem Ereignis laufen.",
   Automations: "Automatisierungen",
   Automation: "Automatisierung",
   Run: "Lauf",
@@ -1433,12 +1469,12 @@ export const german = {
   Running: "Läuft",
   Start: "Starten",
   "Time in Vienna": "Uhrzeit in Wien",
-  "Your Claude is not connected": "Dein Claude ist nicht verbunden",
+  "Your agent is not connected": "Dein Agent ist nicht verbunden",
   Instructions: "Anweisung",
-  "Let Claude sort it in": "Von Claude einordnen lassen",
-  "Claude could not finish: {title}": "Claude ist nicht fertig geworden: {title}",
-  "Claude is finished: {title}": "Claude ist fertig: {title}",
-  "Claude could not finish:": "Claude ist nicht fertig geworden:",
+  "Let {agent} sort it in": "Von {agent} einordnen lassen",
+  "{agent} could not finish: {title}": "{agent} ist nicht fertig geworden: {title}",
+  "{agent} is finished: {title}": "{agent} ist fertig: {title}",
+  "Your agent could not finish:": "Dein Agent ist nicht fertig geworden:",
   Weekdays: "Werktags",
   "Every {day}": "Jeden {day}",
   "On the last day of a month": "Am letzten Tag des Monats",
@@ -1462,9 +1498,9 @@ export const german = {
   "Look through my mailbox for invoices we have received since the last time.":
     "Such in meinem Postfach nach Rechnungen, die wir seit dem letzten Mal bekommen haben.",
   "Waits for you": "Wartet auf dich",
-  "Claude has a task for you: {title}": "Claude hat eine Aufgabe für dich: {title}",
-  "Only whoever Claude has asked can answer this.":
-    "Das kann nur beantworten, wen Claude gefragt hat.",
-  "Claude goes on as soon as this is done, with what is written here.":
-    "Sobald das erledigt ist, macht Claude weiter, mit dem, was hier steht.",
+  "{agent} has a task for you: {title}": "{agent} hat eine Aufgabe für dich: {title}",
+  "Only whoever {agent} has asked can answer this.":
+    "Das kann nur beantworten, wen {agent} gefragt hat.",
+  "{agent} goes on as soon as this is done, with what is written here.":
+    "Sobald das erledigt ist, macht {agent} weiter, mit dem, was hier steht.",
 } as const satisfies Record<string, string>;

@@ -6,7 +6,7 @@ import type { Database } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
 import { actorPhoto } from "../database/schema.js";
 import { SyncService } from "../sync/sync.service.js";
-import { googleAddresses } from "./google.service.js";
+import { googleAddresses } from "./providers.js";
 
 const TIMEOUT_MS = 15_000;
 const IDLE_MS = 60_000;

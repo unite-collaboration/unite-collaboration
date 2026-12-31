@@ -414,7 +414,7 @@ function CreateForm(props: CreateFormProps) {
                   field.name === "occasion" &&
                   ["on_create", "on_status"].includes(values.occasion ?? "") && (
                     <FieldDescription className="px-2 pt-1 text-xs">
-                      {t("Your changes and those of your Claude, no imports")}
+                      {t("Your changes and those of your agent, no imports")}
                     </FieldDescription>
                   )}
                 {type === "automation" &&
@@ -460,7 +460,7 @@ function CreateForm(props: CreateFormProps) {
           // As high as there is room, so that the files are at the lower end, and a click anywhere in it begins to write.
           <div className="flex shrink-0 grow flex-col border-t pt-5 [&_.bn-container]:flex [&_.bn-container]:grow [&_.bn-container]:flex-col [&_.bn-editor]:min-h-30 [&_.bn-editor]:grow">
             {type === "automation" && (
-              <h3 className="pb-3 font-medium text-sm">{t("Instructions for Claude")}</h3>
+              <h3 className="pb-3 font-medium text-sm">{t("Instructions for the agent")}</h3>
             )}
             <Suspense>
               <DraftEditor

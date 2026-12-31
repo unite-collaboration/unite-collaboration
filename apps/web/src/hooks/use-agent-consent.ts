@@ -4,7 +4,7 @@ import { agentApi } from "@/lib/agent";
 import { NotSignedIn } from "@/lib/api";
 import { useAction } from "./use-action";
 
-/** Claude asks whether it may come in. `query` is what it sent along. */
+/** The agent asks whether it may come in. `query` is what it sent along. */
 export function useAgentConsent(query: string) {
   const [visitor, setVisitor] = useState<AgentVisitor>();
   /** The device remembers somebody whose session is over. */
@@ -29,7 +29,7 @@ export function useAgentConsent(query: string) {
     isAnswered,
     busy,
     message,
-    /** Leads back to Claude. */
+    /** Leads back to the agent. */
     answer: (allow: boolean) =>
       run(async () => {
         const { url } = await agentApi.answer(query, allow);

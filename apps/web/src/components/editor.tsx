@@ -15,6 +15,7 @@ import { useCommentMarks } from "@/hooks/use-comment-marks";
 import { type Draft, NOWHERE, type Place, useComments } from "@/hooks/use-comments";
 import { useList, useSync } from "@/hooks/use-sync";
 import { useRecordsIn } from "@/hooks/use-text-files";
+import { useAgentName } from "@/lib/agent";
 import { connectAwareness, drawCursor } from "@/lib/awareness";
 import { textOfBlock } from "@/lib/blocks";
 import { editorDictionary } from "@/lib/editor-language";
@@ -24,7 +25,7 @@ import { t } from "@/lib/i18n";
 import { rememberedActor } from "@/lib/session";
 import { timeAt, timeReferences } from "@/lib/time-references";
 import {
-  claudeItems,
+  agentItems,
   openLink,
   pasteRecords,
   peopleItems,
@@ -106,6 +107,7 @@ function Surface(props: SurfaceProps) {
     }),
     [body, part, awareness, hasTimes],
   );
+  const agentName = useAgentName();
   const { comments } = useComments(entityId);
   const files = useList("file")
     .filter(({ data }) => data.targetId === entityId)
@@ -143,8 +145,8 @@ function Surface(props: SurfaceProps) {
     } else commentOn(isEmpty && prevBlock ? prevBlock.id : block.id);
   }
 
-  /** Of what is on this line already, Claude is told. Otherwise, it is about the whole record. */
-  function askClaude(text: string) {
+  /** Of what is on this line already, the agent is told. Otherwise, it is about the whole record. */
+  function askAgent(text: string) {
     const { block } = editor.getTextCursorPosition();
     const quote = textOfBlock(block.id).slice(0, MAX_QUOTE_LENGTH);
     comment({ ...(quote ? { blockId: block.id, quote } : NOWHERE), text });
@@ -178,7 +180,7 @@ function Surface(props: SurfaceProps) {
         suggestionMenuComponent={EditorMenu}
         shouldOpen={isWordStart}
         getItems={async (query): Promise<DefaultReactSuggestionItem[]> => [
-          ...claudeItems(query, askClaude),
+          ...agentItems(agentName, query, askAgent),
           ...filterSuggestionItems(
             [
               {

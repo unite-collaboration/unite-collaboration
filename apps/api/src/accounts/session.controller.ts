@@ -4,12 +4,20 @@ import {
   Get,
   HttpCode,
   HttpException,
+  Param,
   Query,
   Redirect,
   Req,
   Res,
 } from "@nestjs/common";
-import { type Actor, appScheme, type SignInProblem, signInPages } from "@unite/contracts";
+import {
+  type Actor,
+  appScheme,
+  type ProviderKind,
+  providerKinds,
+  type SignInProblem,
+  signInPages,
+} from "@unite/contracts";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { CurrentActor, Public } from "../actors/auth.guard.js";
@@ -17,15 +25,16 @@ import { FORGET_CACHE, readCookie, readToken, SESSION_COOKIE } from "../actors/c
 import { pageUrl, publicUrl } from "../public-url.js";
 import { AccessService } from "./access.service.js";
 import { AccountsService } from "./accounts.service.js";
+import { Limiter } from "./limiter.js";
+import { providers } from "./providers.js";
+import { hashSecret } from "./secrets.js";
 import {
-  GoogleService,
   isFromApp,
   type Question,
   questionSchema,
   SignInError,
-} from "./google.service.js";
-import { Limiter } from "./limiter.js";
-import { hashSecret } from "./secrets.js";
+  SignInService,
+} from "./sign-in.service.js";
 import { visitorOf } from "./visitor.js";
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
@@ -41,11 +50,11 @@ function cookie(
   return `${what}; Max-Age=${maxAge}${isSecure ? "; Secure" : ""}`;
 }
 
-const QUESTION_COOKIE = "unite_google";
+const QUESTION_COOKIE = "unite_question";
 /** `Lax`, because the browser comes back from another website. The session itself stays `Strict`. */
-const questionCookie = (request: FastifyRequest, question?: Question) => {
+const questionCookie = (request: FastifyRequest, kind: ProviderKind, question?: Question) => {
   const value = question ? Buffer.from(JSON.stringify(question)).toString("base64url") : "";
-  const what = `${QUESTION_COOKIE}=${value}; Path=/api/session/google; HttpOnly; SameSite=Lax`;
+  const what = `${QUESTION_COOKIE}=${value}; Path=/api/session/${kind}; HttpOnly; SameSite=Lax`;
   return cookie(request, value, question ? TEN_MINUTES : 0, what);
 };
 
@@ -58,21 +67,29 @@ function readQuestion(request: FastifyRequest): Question {
   }
 }
 
+const kindSchema = z.enum(providerKinds);
 const inApp = z.literal("true").optional().catch(undefined);
 const startSchema = z.object({ allow: z.literal("true").optional(), app: inApp });
 const callbackSchema = z.object({
   state: z.string().optional().catch(undefined),
   code: z.string().optional().catch(undefined),
   error: z.string().optional().catch(undefined),
+  /** Some say who they are, so that nobody can take their place. */
+  iss: z.string().optional().catch(undefined),
   /** Set by the app once it has the answer. */
   app: inApp,
 });
 type Answer = z.infer<typeof callbackSchema>;
 
-/** Gives the answer of Google to the app that asked. The browser of the system cannot do anything with it. */
-function handOver({ state = "", code, error }: Answer) {
-  const answer = new URLSearchParams({ state, ...(code && { code }), ...(error && { error }) });
-  return `${appScheme}://google?${answer}`;
+/** Gives the answer to the app that asked. The browser of the system cannot do anything with it. */
+function handOver(kind: ProviderKind, { state = "", code, error, iss }: Answer) {
+  const answer = new URLSearchParams({
+    state,
+    ...(code && { code }),
+    ...(error && { error }),
+    ...(iss && { iss }),
+  });
+  return `${appScheme}://${kind}?${answer}`;
 }
 
 /** Everything that gives a device its cookie, or takes it away. */
@@ -81,7 +98,7 @@ export class SessionController {
   constructor(
     private readonly access: AccessService,
     private readonly accounts: AccountsService,
-    private readonly google: GoogleService,
+    private readonly signing: SignInService,
     private readonly limiter: Limiter,
   ) {}
 
@@ -90,11 +107,19 @@ export class SessionController {
     return actor;
   }
 
-  /** Leads to Google. With `allow`, whoever is signed in connects their account. */
+  /** Where people can sign in here. */
   @Public()
-  @Get("google")
+  @Get("providers")
+  providers() {
+    return { providers: providers() };
+  }
+
+  /** Leads to the provider. With `allow`, whoever is signed in connects their account there. */
+  @Public()
+  @Get(":kind")
   @Redirect()
   async start(
+    @Param("kind", { schema: kindSchema }) kind: ProviderKind,
     @Query({ schema: startSchema }) { allow, app }: z.infer<typeof startSchema>,
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
@@ -103,51 +128,64 @@ export class SessionController {
     const token = readCookie(request.headers, SESSION_COOKIE);
     const signedIn = allow && token ? await this.access.find(token) : undefined;
     const actorId = signedIn?.actor.kind === "human" ? signedIn.actor.id : undefined;
-    const { url, question } = this.google.ask(
-      {
-        forApp: app !== undefined,
-        ...(actorId && { actorId }),
-        ...(token && { previousHash: hashSecret(token) }),
-      },
-      actorId && (await this.accounts.find(actorId))?.email,
-    );
-    reply.header("set-cookie", questionCookie(request, question));
-    return { url, statusCode: 302 };
+    try {
+      const { url, question } = await this.signing.ask(
+        kind,
+        {
+          forApp: app !== undefined,
+          ...(actorId && { actorId }),
+          ...(token && { previousHash: hashSecret(token) }),
+        },
+        actorId && (await this.accounts.find(actorId))?.email,
+      );
+      reply.header("set-cookie", questionCookie(request, kind, question));
+      return { url, statusCode: 302 };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      // The provider does not say where to go.
+      return { url: pageUrl(signInPages.failed, problemOf(error)), statusCode: 302 };
+    }
   }
 
-  /** Where Google sends the browser back to. Always leads on to a page that says how it went. */
+  /** Where the provider sends the browser back to. Always leads on to a page that says how it went. */
   @Public()
-  @Get("google/callback")
+  @Get(":kind/callback")
   @Redirect()
   async finish(
+    @Param("kind", { schema: kindSchema }) kind: ProviderKind,
     @Query({ schema: callbackSchema }) answer: Answer,
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     reply.header("cache-control", "no-store");
-    if (!answer.app && isFromApp(answer.state)) return { url: handOver(answer), statusCode: 302 };
+    if (!answer.app && isFromApp(answer.state))
+      return { url: handOver(kind, answer), statusCode: 302 };
     try {
-      const { url, cookies } = await this.signIn(answer, request);
+      const { url, cookies } = await this.signIn(kind, answer, request);
       reply.header("set-cookie", cookies);
       return { url, statusCode: 302 };
     } catch (error) {
-      reply.header("set-cookie", questionCookie(request));
+      reply.header("set-cookie", questionCookie(request, kind));
       return { url: pageUrl(signInPages.failed, problemOf(error)), statusCode: 302 };
     }
   }
 
-  private async signIn({ state, code, error }: Answer, request: FastifyRequest) {
+  private async signIn(
+    kind: ProviderKind,
+    { state, code, error, iss }: Answer,
+    request: FastifyRequest,
+  ) {
     const { place, userAgent } = visitorOf(request);
     this.limiter.take("signInFrom", place);
     const question = readQuestion(request);
     if (state !== question.state) throw new SignInError("expired");
     if (error === "access_denied") throw new SignInError("cancelled");
-    if (!code) throw new Error(`Google sent nobody back: ${error?.slice(0, 100)}`);
-    const person = await this.google.exchange(code, question);
+    if (!code) throw new Error(`${kind} sent nobody back: ${error?.slice(0, 100)}`);
+    const person = await this.signing.exchange(kind, { code, iss }, question);
     const { token } = await this.accounts.signIn(person, question, userAgent);
     this.limiter.giveBack("signInFrom", place);
     const session = cookie(request, token, ONE_YEAR);
-    return { url: pageUrl(signInPages.done), cookies: [session, questionCookie(request)] };
+    return { url: pageUrl(signInPages.done), cookies: [session, questionCookie(request, kind)] };
   }
 
   @Public()

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { isAllowedWebhook } from "../src/agents/webhook.js";
+import { webhookOf } from "../src/agents/webhook.js";
 import { MailService } from "../src/mail/mail.service.js";
 import { checkSettings } from "../src/settings.js";
 import "./workspace.js";
@@ -76,7 +76,7 @@ it("warns of what is dangerous, but may be meant so", () => {
 it("understands origins the way people write them", () => {
   const written = " https://agents.example.org/ , agents.example.org";
   expect(warningsWith("AGENT_WEBHOOK_ORIGINS", written)).toContain('"agents.example.org" is no');
-  expect(isAllowedWebhook("https://agents.example.org/routines/1")).toBe(true);
-  expect(isAllowedWebhook("https://example.org/routines/1")).toBe(false);
-  expect(isAllowedWebhook("nonsense")).toBe(false);
+  expect(webhookOf("claude", "https://agents.example.org/routines/1")).toHaveProperty("url");
+  expect(webhookOf("claude", "https://example.org/routines/1")).toHaveProperty("problem");
+  expect(webhookOf("claude", "nonsense")).toHaveProperty("problem");
 });

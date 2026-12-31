@@ -19,7 +19,7 @@ struct DeepLink: Equatable {
       address.query = nil
       address.fragment = nil
     }
-    // What Google answers has no server in it, so it never gets here.
+    // What a provider answers has no server in it, so it never gets here.
     guard let text = address.string,
       let server = ServerAddress(scheme == Route.scheme ? String(text.drop { $0 == "/" }) : text)
     else { return nil }

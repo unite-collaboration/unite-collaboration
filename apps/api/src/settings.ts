@@ -1,5 +1,5 @@
-import { googleAddresses, googleClient } from "./accounts/google.service.js";
 import { members } from "./accounts/members.js";
+import { googleAddresses, providers } from "./accounts/providers.js";
 import { encryptionKeys } from "./encryption.js";
 import { smtpAddress } from "./mail/smtp-address.js";
 import { readOrigins } from "./origins.js";
@@ -15,7 +15,7 @@ const MIN_PASSWORD_LENGTH = 12;
 export function checkSettings(): string[] {
   const warnings: string[] = [];
   const address = publicUrl();
-  googleClient();
+  providers();
   googleAddresses();
   members();
   const keys = encryptionKeys();

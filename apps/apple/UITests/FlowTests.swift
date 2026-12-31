@@ -427,13 +427,15 @@ final class FlowTests: XCTestCase {
       for _ in 1...2 where !link.waitForNonExistence(timeout: 20) { press(link) }
     #endif
     #if os(iOS)
-      // The system asks only once for the whole app, in front of everything else.
+      // The system asks only once for the whole app, in front of everything else. The tests without the page may have signed in
+      // before: then the question was already there. Whether the answer has turned them on is checked in the settings.
       if isFirst {
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons
           .matching(labels(["Allow", "Erlauben"])).firstMatch
-        XCTAssert(allow.waitForExistence(timeout: 90), "Nobody asks about notifications")
-        picture("asked about notifications")
-        allow.tap()
+        if allow.waitForExistence(timeout: 30) {
+          picture("asked about notifications")
+          allow.tap()
+        }
       }
     #endif
     let first = String(name.prefix { $0 != " " })

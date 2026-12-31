@@ -22,7 +22,8 @@ const publicColumns = {
     where "owner"."id" = "actor"."owner_id" and "owner"."disabled_at" is not null))`,
   // Until they sign in for the first time. Whoever only has a new address has a session somewhere.
   invited: sql<boolean>`(
-    exists (select from "account" where "account"."actor_id" = "actor"."id" and "account"."google_id" is null)
+    exists (select from "account" where "account"."actor_id" = "actor"."id")
+    and not exists (select from "identity" where "identity"."actor_id" = "actor"."id")
     and not exists (select from "session" where "session"."actor_id" = "actor"."id"))`,
   photo: sql<string | null>`(
     select "version" from "actor_photo" where "actor_photo"."actor_id" = "actor"."id"

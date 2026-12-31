@@ -73,8 +73,8 @@ export function TranscriptDrop({ meeting }: { meeting: Meeting }) {
             </Alert>
           )}
           {!recorder && !ownAgent && (
-            <a href="/settings/claude" className="underline underline-offset-4">
-              {t("Claude can add it, too")}
+            <a href="/settings/agent" className="underline underline-offset-4">
+              {t("Your agent can add it, too")}
             </a>
           )}
         </>

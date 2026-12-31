@@ -77,11 +77,11 @@ Zwei Einschränkungen:
 
 ## Weitere Bausteine
 
-- **Auth:** nur Google (OpenID Connect mit Code und PKCE), ohne Bibliothek selbst gebaut (`apps/api/src/accounts`):
-  Es sind zwei Aufrufe.
-- **Zugang für Claude:** OAuth 2.1 mit Code und PKCE, ebenfalls selbst gebaut (`apps/api/src/agents`). Zustimmen muss
+- **Auth:** Google, Microsoft oder ein eigener Anbieter mit OpenID Connect (Code und PKCE), mit `openid-client` (MIT). Konten und Sitzungen sind selbst
+  gebaut (`apps/api/src/accounts`): Fertige Pakete wie better-auth bringen eigene Tabellen und Sitzungen mit.
+- **Zugang für Claude und ChatGPT:** OAuth 2.1 mit Code und PKCE, ebenfalls selbst gebaut (`apps/api/src/agents`). Zustimmen muss
   eine angemeldete Person in der App. Clients weisen sich über ein Dokument unter ihrer Adresse aus (Client ID Metadata
-  Document), erlaubt ist nur `https://claude.ai`, eine offene Registrierung gibt es nicht. Agents ohne Person haben
+  Document), erlaubt sind nur `https://claude.ai` und `https://chatgpt.com`, eine offene Registrierung gibt es nicht. Agents ohne Person haben
   weiterhin ein Zugangstoken.
 - **E-Mails:** Nodemailer (MIT-0) über einen beliebigen SMTP-Server, nur Text.
 - **Push:** Web Push mit `web-push` (MPL-2.0, als Paket unproblematisch), ohne Dienst dazwischen.

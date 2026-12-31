@@ -34,9 +34,7 @@ export function SignOutDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>{t("Sign out?")}</AlertDialogTitle>
           <AlertDialogDescription>
-            {t(
-              "This removes the copy of the workspace from this device. You can sign in again with Google.",
-            )}
+            {t("This removes the copy of the workspace from this device. You can sign in again.")}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {lost && lost.length > 0 && (

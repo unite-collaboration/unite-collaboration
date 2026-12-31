@@ -17,7 +17,9 @@ export function FileActions({ file }: FileProps) {
   const agent = useOwnAgent();
 
   function describe() {
-    const body = t("@claude Please look at this file and write a short description of it.");
+    const body = t("@{agent} Please look at this file and write a short description of it.", {
+      agent: agent?.name ?? "",
+    });
     void client.create("comment", { targetId: file.id, body });
     setQuery({ panel: "comments" });
   }
@@ -27,7 +29,7 @@ export function FileActions({ file }: FileProps) {
       {agent && (
         <Button variant="outline" size="sm" className="hidden md:flex" onClick={describe}>
           <BotIcon data-icon="inline-start" />
-          {t("Let Claude describe it")}
+          {t("Let {agent} describe it", { agent: agent.name })}
         </Button>
       )}
       <Button

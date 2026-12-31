@@ -23,18 +23,28 @@ export type Language = (typeof languages)[number];
 export const photoSchema = z.strictObject({ image: z.base64().max(15_000_000) });
 export type Photo = z.infer<typeof photoSchema>;
 
+/** Who can say who somebody is. `oidc` is any other that speaks OpenID Connect, such as Keycloak. */
+export const providerKinds = ["google", "microsoft", "oidc"] as const;
+export type ProviderKind = (typeof providerKinds)[number];
+
+/** Where people can sign in on this server. */
+export interface Provider {
+  kind: ProviderKind;
+  name: string;
+}
+
 export interface Account {
   email: string;
-  /** Whether they have signed in with Google yet. */
-  hasGoogle: boolean;
+  /** With what they have signed in so far. Empty until they do for the first time. */
+  providers: ProviderKind[];
   /** Whether an email follows when something in the inbox stays unopened. */
   emailAlerts: boolean;
   /** For emails and push messages. Follows what they chose in the app. */
   language: Language;
-  /** Whether they chose their picture themselves. Otherwise it is the one from Google. */
+  /** Whether they chose their picture themselves. Otherwise it is the one from their provider. */
   hasOwnPhoto: boolean;
-  /** Whether there is one from Google to go back to. */
-  hasGooglePhoto: boolean;
+  /** Whether there is one from their provider to go back to. */
+  hasProviderPhoto: boolean;
 }
 
 /** Who can join by signing in, see `MEMBERS`: whole companies, and single people. */
@@ -49,22 +59,26 @@ export const accountSettingsSchema = z.strictObject({
 });
 export type AccountSettings = z.infer<typeof accountSettingsSchema>;
 
-/** Where Google leads back to. After the `#`: `signed-in`, or `sign-in` with one of these. */
+/** Where the provider leads back to. After the `#`: `signed-in`, or `sign-in` with one of these. */
 export const signInPages = { done: "signed-in", failed: "sign-in" } as const;
 /**
- * How the apps for iOS and macOS sign in. Google refuses to be shown inside an app, so that part happens in the browser of
- * the system. What Google answers is handed over with this scheme, and only the app that asked can use it: it alone
+ * How the apps for iOS and macOS sign in. Providers refuse to be shown inside an app, so that part happens in the browser of
+ * the system. What they answer is handed over with this scheme, and only the app that asked can use it: it alone
  * has the cookie with the verifier.
  */
 export const appScheme = "unite";
 export const signInProblems = [
-  /** They said no at Google. */
+  /** They said no at the provider. */
   "cancelled",
   /** Neither their company nor their address is in `MEMBERS`. */
   "not-a-member",
   "disabled",
-  /** Another Google account belongs to this person or this address. */
+  /** Another account of the same provider belongs to this person or this address. */
   "other-account",
+  /** Somebody with this address has signed in elsewhere so far. They have to connect this one in the settings. */
+  "signs-in-elsewhere",
+  /** The provider does not vouch for the address. */
+  "unconfirmed-email",
   /** It took too long, or was started elsewhere. */
   "expired",
   "too-many",

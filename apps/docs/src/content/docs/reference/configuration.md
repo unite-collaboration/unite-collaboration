@@ -12,9 +12,7 @@ it again with `docker compose -f deploy/compose.yaml up -d`.
 | Variable               | Meaning                                                                         |
 | ---------------------- | ------------------------------------------------------------------------------- |
 | `POSTGRES_PASSWORD`    | Any long random text, for example from `openssl rand -hex 24`. Only for Compose |
-| `PUBLIC_URL`           | Where people open unite. Google and links in emails lead there                  |
-| `GOOGLE_CLIENT_ID`     | From your [client at Google](/docs/self-hosting/google/)                        |
-| `GOOGLE_CLIENT_SECRET` | Its secret                                                                      |
+| `PUBLIC_URL`           | Where people open unite. Signing in and links in emails lead there              |
 | `MEMBERS`              | Who can join, such as `example.org,anna@gmail.com`                              |
 | `S3_ENDPOINT`          | Address of the S3 provider, such as `https://fsn1.your-objectstorage.com`       |
 | `S3_REGION`            | Region of the bucket, such as `fsn1`                                            |
@@ -26,6 +24,22 @@ it again with `docker compose -f deploy/compose.yaml up -d`.
 Postgres takes over `POSTGRES_PASSWORD` only when its volume is created. To change it later, change it in the database
 as well.
 :::
+
+## Signing in
+
+At least one of these three, see [Signing in](/docs/self-hosting/sign-in/).
+
+| Variable                  | Meaning                                                                                 |
+| ------------------------- | --------------------------------------------------------------------------------------- |
+| `GOOGLE_CLIENT_ID`        | From your [client at Google](/docs/self-hosting/google/)                                |
+| `GOOGLE_CLIENT_SECRET`    | Its secret                                                                              |
+| `MICROSOFT_TENANT_ID`     | The id of your own tenant at [Microsoft](/docs/self-hosting/microsoft/)                 |
+| `MICROSOFT_CLIENT_ID`     | The id of the app you have registered there                                             |
+| `MICROSOFT_CLIENT_SECRET` | Its secret                                                                              |
+| `OIDC_ISSUER`             | Address of [Keycloak or another](/docs/self-hosting/openid/) that speaks OpenID Connect |
+| `OIDC_CLIENT_ID`          | The id of the client there                                                              |
+| `OIDC_CLIENT_SECRET`      | Its secret                                                                              |
+| `OIDC_NAME`               | What is on the button, such as `Keycloak`                                               |
 
 ## Encryption
 
@@ -51,12 +65,16 @@ encrypted by this.
 
 ## Network
 
-| Variable                | Default                     | Meaning                                                                        |
-| ----------------------- | --------------------------- | ------------------------------------------------------------------------------ |
-| `TRUSTED_PROXIES`       | `1`                         | How many proxies are in front of unite. `0` if there is none                   |
-| `AGENT_WEBHOOK_ORIGINS` | `https://api.anthropic.com` | Where unite may call the Claude of a person. Several with commas between them  |
-| `AGENT_CLIENT_ORIGINS`  | `https://claude.ai`         | Whose programs may ask a person for access. Several with commas between them   |
-| `PUSH_ORIGINS`          | none                        | Push services besides those of the known browsers. Several with commas between |
+| Variable                | Default                                    | Meaning                                                                        |
+| ----------------------- | ------------------------------------------ | ------------------------------------------------------------------------------ |
+| `TRUSTED_PROXIES`       | `1`                                        | How many proxies are in front of unite. `0` if there is none                   |
+| `AGENT_WEBHOOK_ORIGINS` | Claude, ChatGPT, Gemini, Mistral           | Where unite may call the agent of a person. Several with commas between them   |
+| `AGENT_CLIENT_ORIGINS`  | `https://claude.ai`, `https://chatgpt.com` | Whose programs may ask a person for access. Several with commas between them   |
+| `PUSH_ORIGINS`          | none                                       | Push services besides those of the known browsers. Several with commas between |
+
+The full addresses behind the default of `AGENT_WEBHOOK_ORIGINS` are `https://api.anthropic.com`, `https://api.chatgpt.com`,
+`https://generativelanguage.googleapis.com` and `https://api.mistral.ai`. If you have set one of the two yourself, add what is missing there: what you set
+takes the place of the default.
 
 ## Notifications in the app
 

@@ -2,7 +2,7 @@ import type { Actor, EntityData, Mention } from "./entities.js";
 import { withoutRecordLinks } from "./record-links.js";
 
 /**
- * Who can be mentioned by name. Agents of people are called as @claude, each by their own person, so
+ * Who can be mentioned by name. Agents of people are called by their own person only, most of them as @claude, so
  * nobody else can have that name here.
  */
 export const canBeMentioned = ({ name, ownerId, disabled }: Actor) =>
