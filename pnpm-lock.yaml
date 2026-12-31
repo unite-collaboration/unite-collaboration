@@ -89,7 +89,8 @@ overrides:
   svgo>css-what: ^8.1.0
   css-select@7>css-what: ^8.1.0
   css-select@7>domutils: ^4.1.2
-  workbox-build>glob: ^14.0.9
+  workbox-build>glob: ^15.0.14
+  '@fastify/static>glob': ^15.0.14
 
 importers:
 
@@ -129,20 +130,20 @@ importers:
         specifier: ^1.32.0
         version: 1.32.3(supports-color@10.2.2)(zod@4.6.7)
       '@nestjs/common':
-        specifier: ^12.7.0
-        version: 12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2)
+        specifier: ^12.8.0
+        version: 12.8.0(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2)
       '@nestjs/core':
-        specifier: ^12.7.0
-        version: 12.7.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/websockets@12.7.4)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+        specifier: ^12.8.0
+        version: 12.8.0(@nestjs/common@12.8.0(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/websockets@12.8.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/platform-fastify':
-        specifier: ^12.7.0
-        version: 12.7.3(@fastify/static@11.0.0)(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/core@12.7.3)(rxjs@7.8.2)
+        specifier: ^12.8.0
+        version: 12.8.0(@fastify/static@11.0.0)(@nestjs/common@12.8.0(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/core@12.8.0)(rxjs@7.8.2)
       '@nestjs/platform-ws':
-        specifier: ^12.7.0
-        version: 12.7.4(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/websockets@12.7.4)(rxjs@7.8.2)
+        specifier: ^12.8.0
+        version: 12.8.0(@nestjs/common@12.8.0(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/websockets@12.8.0)(rxjs@7.8.2)
       '@nestjs/websockets':
-        specifier: ^12.7.0
-        version: 12.7.4(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/core@12.7.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+        specifier: ^12.8.0
+        version: 12.8.0(@nestjs/common@12.8.0(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/core@12.8.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@pdf-lib/fontkit':
         specifier: 1.1.1
         version: 1.1.1
@@ -216,7 +217,7 @@ importers:
         specifier: ^4.0.0
         version: 4.0.0(supports-color@10.2.2)
       ws:
-        specifier: ^8.23.0
+        specifier: ^8.23.4
         version: 8.23.4
       y-prosemirror:
         specifier: 'catalog:'
@@ -2540,8 +2541,8 @@ packages:
       webpack-node-externals:
         optional: true
 
-  '@nestjs/common@12.7.3':
-    resolution: {integrity: sha512-tCrm80KNTHXK06E9pbxdv3kK92+7JINoNvhWZKuxlo4aNeEARnWJGe2YjOdqvq8Ucq0h3PtaxZJX8wc9544Oqw==}
+  '@nestjs/common@12.8.0':
+    resolution: {integrity: sha512-YeuIzOVgo/hGiKdNXlPZErrinLpl+1DKhGaEbqfWtCDfau8ytPsvXHfG9kYnIE5yLXoIcAJ6QlWC0D1Ucqyyiw==}
     peerDependencies:
       class-transformer: '>=0.4.1'
       class-validator: '>=0.13.2'
@@ -2553,8 +2554,8 @@ packages:
       class-validator:
         optional: true
 
-  '@nestjs/core@12.7.3':
-    resolution: {integrity: sha512-qIKieCf+WU9uGtAeTYZiHlhAxnlSnqwbXsxhRSeBRtG9pU6OIf8cQ3trJaUdmzs/vKvD+8NS/lEfZmj2CpEOQA==}
+  '@nestjs/core@12.8.0':
+    resolution: {integrity: sha512-e4A9diywewoML34CYvAsZgRK4sJsA2pd7OOT1rGUFan1r8Ixpzpcbsn4JeBRfaunGHF06IfYzh2JkBTdwEDtyg==}
     engines: {node: '>= 20'}
     peerDependencies:
       '@nestjs/common': ^12.0.0
@@ -2571,8 +2572,8 @@ packages:
       '@nestjs/websockets':
         optional: true
 
-  '@nestjs/platform-fastify@12.7.3':
-    resolution: {integrity: sha512-c7joGQE5u+eAUfRoY1IE4t4h1vNOabj7Bf4dNPC7i4HV5IQ2jldR29LzIm8ciS5syKYq9c3opKNx6X8v+dEQ9A==}
+  '@nestjs/platform-fastify@12.8.0':
+    resolution: {integrity: sha512-7S3O8Y0sCrnB7CJw+vYvcjHOgXlNc/ZZIcvOLa1/JE66KmDcifK0xYxTiVzWRWBs/3Dt4DPU5yQhVahoR8XWoQ==}
     peerDependencies:
       '@fastify/multipart': ^10.1.0
       '@fastify/static': ^10.1.10
@@ -2588,8 +2589,8 @@ packages:
       '@fastify/view':
         optional: true
 
-  '@nestjs/platform-ws@12.7.4':
-    resolution: {integrity: sha512-BIVO4zGIycxQChlwL6KkLvNBwWx8UqoRKi2u0y6o1QGUQ03sSKtwmdipXzXRJYXKlPIJgbOa8wWDk+zYk2C+wQ==}
+  '@nestjs/platform-ws@12.8.0':
+    resolution: {integrity: sha512-FqUPqbgw2NU/yST1GkDwt8EUHs10jLYYWUZU6rNhZP8EbuNo8LwfBz7HFTYIo7jv1jRj3E/NgYg6wIuMYtd6pA==}
     peerDependencies:
       '@nestjs/common': ^12.0.0
       '@nestjs/websockets': ^12.0.0
@@ -2605,8 +2606,8 @@ packages:
       prettier:
         optional: true
 
-  '@nestjs/websockets@12.7.4':
-    resolution: {integrity: sha512-fmP/n0Rt0O+qWzIPQqJzMDMYm+N4bv9DNOrhBEiH5gpdmq+Nnc73gFf9wnNKidtmq/Eag4ObHpGto6unuK1YlQ==}
+  '@nestjs/websockets@12.8.0':
+    resolution: {integrity: sha512-Y3v6/9Ib9l1WtnJcpjVIC7ee1K1EHHpzGRkQ474HIvQyODrUgsxMTW7mS+JMZi+1cFoZa5mzHphrC+HtLdQXMg==}
     peerDependencies:
       '@nestjs/common': ^12.0.0
       '@nestjs/core': ^12.0.0
@@ -4937,9 +4938,9 @@ packages:
     resolution: {integrity: sha512-AOIgSQCepiJYwP3ARnGx+5VnTu2HBYdzbGP45eLw1vr3zB3vZLeyed1sC9hnbcOc9/SrMyM5RPQrkGz4aS9Zow==}
     engines: {node: '>= 6'}
 
-  glob@14.0.9:
-    resolution: {integrity: sha512-b/6Wnp44YaDWEjgsUduPeOq2X/1/ZvhRpSOwKI5+QpCtLKGpCydMXuQDcmiqFOVosTOoI+g7vXwZrmpz9bU9Lw==}
-    engines: {node: 18 || 20 || >=22}
+  glob@15.0.20:
+    resolution: {integrity: sha512-zbhDoU5polLwHCs+HMtGxj9JmcOtIu/hZu1nJ2l5HPpG/63m5/RN+hxbbrkQ482YYTgcOLiU0XL8tTuHACVrzQ==}
+    engines: {node: 20 || >=22}
 
   global-agent@4.1.11:
     resolution: {integrity: sha512-QNT+6BLq0al4K+FsOd/pYdU16Uc9WrT9TV0JOc5cbnlq8ouvrRT/izYMG6LDcYxUGxWNnMQUYYFn6itjUShYRg==}
@@ -5539,10 +5540,6 @@ packages:
     resolution: {integrity: sha512-WkUDrojuJs0xkgGf2udWxa3yGBRxPtxUkB79i6aCZLRgc7PM8fZe9TosfPDcvEpQZbuFASnHYmRLBLUbmLOIIA==}
     engines: {node: '>= 12.0.0'}
 
-  load-esm@1.0.3:
-    resolution: {integrity: sha512-v5xlu8eHD1+6r8EHTg6hfmO97LN8ugKtiXcy5e6oN72iD2r6u0RPfLl6fxM+7Wnh2ZRq15o0russMst44WauPA==}
-    engines: {node: '>=13.2.0'}
-
   locate-path@3.0.0:
     resolution: {integrity: sha512-7AO748wWnIhNqAuaty2ZWHkQHRSNfPVIsPIfwEOWO22AmaoVrWavlOcMR5nzTLNYvp36X220/maaRsrec1G65A==}
     engines: {node: '>=6'}
@@ -5799,10 +5796,6 @@ packages:
   minimist@1.2.8:
     resolution: {integrity: sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA==}
 
-  minipass@7.1.3:
-    resolution: {integrity: sha512-tEBHqDnIoM/1rXME1zgka9g6Q2lcoCkxHLuc7ODJ5BxbP5d4c2Z5cGgtXAku59200Cx7diuHTOYfSBD8n6mm8A==}
-    engines: {node: '>=16 || 14 >=14.17'}
-
   mri@1.2.0:
     resolution: {integrity: sha512-tzzskb3bG8LvYGFF/mDTpq3jpI6Q9wc3LEmBaghu+DdCssd1FakN7Bc0hVNmEyGq1bq3RgfkCb3cmQLpNPOroA==}
     engines: {node: '>=4'}
@@ -6054,9 +6047,9 @@ packages:
   path-parse@1.0.7:
     resolution: {integrity: sha512-LDJzPVEEEPR+y48z93A0Ed0yXb8pAByGWo/k5YYdYgpY2/2EsOsksJrq7lOHxryrVOn1ejG6oAp8ahvOIQD8sw==}
 
-  path-scurry@3.0.3:
-    resolution: {integrity: sha512-Ie3c3F+7WJOUCr0r8V8uEunY5Sj4PGFDoBZvFw7JmHJs/+H5GZK+GsIM8tHMcZy7c27Zj+U1NOcVzqlC7tBJpg==}
-    engines: {node: 18 || 20 || >=22}
+  path-scurry@4.1.8:
+    resolution: {integrity: sha512-Mv6fY5Eyc8PaF4BzBYbAWaTzpcF8nEzFF9O6hRVuiPI7TdJg5HYVtqgkilP8HbGAHpfHzI5jtlaB8GDKFMAr3Q==}
+    engines: {node: 20 || >=22}
 
   path-to-regexp@8.4.2:
     resolution: {integrity: sha512-qRcuIdP69NPm4qbACK+aDogI5CBDMi1jKe0ry5rSQJz8JVLsC7jV8XpiJjGRLLol3N+R5ihGYcrPLTno6pAdBA==}
@@ -7597,18 +7590,6 @@ packages:
 
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
-
-  ws@8.23.0:
-    resolution: {integrity: sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==}
-    engines: {node: '>=10.0.0'}
-    peerDependencies:
-      bufferutil: ^4.0.1
-      utf-8-validate: '>=5.0.2'
-    peerDependenciesMeta:
-      bufferutil:
-        optional: true
-      utf-8-validate:
-        optional: true
 
   ws@8.23.4:
     resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
@@ -9570,7 +9551,7 @@ snapshots:
       content-disposition: 3.1.0
       fastify-plugin: 6.0.1
       fastq: 1.20.5
-      glob: 14.0.9
+      glob: 15.0.20
 
   '@floating-ui/core@1.8.1':
     dependencies:
@@ -9973,12 +9954,11 @@ snapshots:
       - '@types/node'
       - prettier
 
-  '@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2)':
+  '@nestjs/common@12.8.0(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2)':
     dependencies:
       '@standard-schema/spec': 1.1.0
       file-type: 22.3.0(supports-color@10.2.2)
       iterare: 1.2.1
-      load-esm: 1.0.3
       reflect-metadata: 0.2.2
       rxjs: 7.8.2
       tslib: 2.9.1
@@ -9986,9 +9966,9 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@nestjs/core@12.7.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/websockets@12.7.4)(reflect-metadata@0.2.2)(rxjs@7.8.2)':
+  '@nestjs/core@12.8.0(@nestjs/common@12.8.0(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/websockets@12.8.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)':
     dependencies:
-      '@nestjs/common': 12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2)
+      '@nestjs/common': 12.8.0(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2)
       '@standard-schema/spec': 1.1.0
       fast-safe-stringify: 2.1.1
       iterare: 1.2.1
@@ -9998,32 +9978,33 @@ snapshots:
       tslib: 2.9.1
       uid: 2.0.2
     optionalDependencies:
-      '@nestjs/websockets': 12.7.4(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/core@12.7.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/websockets': 12.8.0(@nestjs/common@12.8.0(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/core@12.8.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)
 
-  '@nestjs/platform-fastify@12.7.3(@fastify/static@11.0.0)(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/core@12.7.3)(rxjs@7.8.2)':
+  '@nestjs/platform-fastify@12.8.0(@fastify/static@11.0.0)(@nestjs/common@12.8.0(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/core@12.8.0)(rxjs@7.8.2)':
     dependencies:
       '@fastify/cors': 11.4.3
       '@fastify/formbody': 9.0.2
       '@fastify/middie': 9.4.0
-      '@nestjs/common': 12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2)
-      '@nestjs/core': 12.7.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/websockets@12.7.4)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/common': 12.8.0(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2)
+      '@nestjs/core': 12.8.0(@nestjs/common@12.8.0(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/websockets@12.8.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       fast-querystring: 1.1.2
       fastify: 5.12.10
       find-my-way: 9.10.2
       light-my-request: 6.8.4
+      mime-types: 3.0.2
       path-to-regexp: 8.4.2
       rxjs: 7.8.2
       tslib: 2.9.1
     optionalDependencies:
       '@fastify/static': 11.0.0
 
-  '@nestjs/platform-ws@12.7.4(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/websockets@12.7.4)(rxjs@7.8.2)':
+  '@nestjs/platform-ws@12.8.0(@nestjs/common@12.8.0(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/websockets@12.8.0)(rxjs@7.8.2)':
     dependencies:
-      '@nestjs/common': 12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2)
-      '@nestjs/websockets': 12.7.4(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/core@12.7.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/common': 12.8.0(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2)
+      '@nestjs/websockets': 12.8.0(@nestjs/common@12.8.0(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/core@12.8.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       rxjs: 7.8.2
       tslib: 2.9.1
-      ws: 8.23.0
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -10041,10 +10022,10 @@ snapshots:
     transitivePeerDependencies:
       - chokidar
 
-  '@nestjs/websockets@12.7.4(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/core@12.7.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)':
+  '@nestjs/websockets@12.8.0(@nestjs/common@12.8.0(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/core@12.8.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)':
     dependencies:
-      '@nestjs/common': 12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2)
-      '@nestjs/core': 12.7.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/websockets@12.7.4)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/common': 12.8.0(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2)
+      '@nestjs/core': 12.8.0(@nestjs/common@12.8.0(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/websockets@12.8.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       iterare: 1.2.1
       object-hash: 3.0.0
       reflect-metadata: 0.2.2
@@ -12230,11 +12211,10 @@ snapshots:
     dependencies:
       is-glob: 4.0.3
 
-  glob@14.0.9:
+  glob@15.0.20:
     dependencies:
       minimatch: 11.0.28
-      minipass: 7.1.3
-      path-scurry: 3.0.3
+      path-scurry: 4.1.8
 
   global-agent@4.1.11:
     dependencies:
@@ -12820,8 +12800,6 @@ snapshots:
       lightningcss-win32-arm64-msvc: 1.33.0
       lightningcss-win32-x64-msvc: 1.33.0
 
-  load-esm@1.0.3: {}
-
   locate-path@3.0.0:
     dependencies:
       p-locate: 3.0.0
@@ -13281,8 +13259,6 @@ snapshots:
 
   minimist@1.2.8: {}
 
-  minipass@7.1.3: {}
-
   mri@1.2.0: {}
 
   mrmime@2.0.1: {}
@@ -13532,10 +13508,7 @@ snapshots:
 
   path-parse@1.0.7: {}
 
-  path-scurry@3.0.3:
-    dependencies:
-      lru-cache: 11.6.4
-      minipass: 7.1.3
+  path-scurry@4.1.8: {}
 
   path-to-regexp@8.4.2: {}
 
@@ -15178,7 +15151,7 @@ snapshots:
       eta: 4.6.1
       fast-json-stable-stringify: 2.1.0
       fs-extra: 9.1.0
-      glob: 14.0.9
+      glob: 15.0.20
       pretty-bytes: 5.6.0
       rollup: 4.71.1
       source-map: 0.8.0
@@ -15273,8 +15246,6 @@ snapshots:
       strip-ansi: 7.2.0
 
   wrappy@1.0.2: {}
-
-  ws@8.23.0: {}
 
   ws@8.23.4: {}
 
