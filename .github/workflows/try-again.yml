@@ -1,0 +1,40 @@
+# At times GitHub has no Mac to spare, and ends a run before it has begun. That says nothing about unite, so it is started again a bit
+# later. What has really failed stays red: then nothing is started again.
+name: Try again
+
+on:
+  workflow_run:
+    workflows: [Apps, "Apps, all of it", Listening, Pictures]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  again:
+    # Three more times at most, or it would go on all day.
+    if: ${{ contains(fromJSON('["failure", "cancelled"]'), github.event.workflow_run.conclusion) && github.event.workflow_run.run_attempt < 4 }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # It runs nothing from the repository.
+    permissions:
+      actions: write
+      checks: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ github.event.workflow_run.id }}
+      ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+    steps:
+      - name: Start again what had no Mac
+        run: |
+          jobs="$(gh api --paginate "repos/$GH_REPO/actions/runs/$RUN/attempts/$ATTEMPT/jobs" --jq '.jobs[] | [.id, .conclusion] | @tsv')"
+          if grep -q "failure" <<<"$jobs"; then echo "Something has really failed."; exit; fi
+          for job in $(awk '$2 == "cancelled" { print $1 }' <<<"$jobs"); do
+            if gh api "repos/$GH_REPO/check-runs/$job/annotations" --jq '.[].message' | grep -q "not acquired by Runner"; then
+              echo "There was no Mac for $job."
+              sleep 600
+              gh run rerun "$RUN" --failed
+              exit
+            fi
+          done
+          echo "Somebody has cancelled it, or a newer push."

@@ -71,6 +71,8 @@ pnpm --filter @unite/website looks                                     # picture
 
 A test that fails is tried once more, and GitHub shows a warning about it. What the first try has seen is in `first-try`.
 
+At times GitHub has no Mac to spare and ends a run before it has begun. `try-again.yml` starts it again ten minutes later, at most three times.
+
 ## With a Mac
 
 You need Xcode 26 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen), which makes the project from `project.yml`.
