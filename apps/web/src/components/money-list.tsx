@@ -4,7 +4,6 @@ import { CheckIcon, ReceiptTextIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
-  isPassedOn,
   type MoneyGroup,
   type MoneyRow,
   type MoneyView,
@@ -17,7 +16,7 @@ import { useClient, useEntity } from "@/hooks/use-sync";
 import { useToday } from "@/hooks/use-today";
 import { textTones } from "@/lib/choices";
 import { opensLink } from "@/lib/click";
-import { nameOfOption, shortDay } from "@/lib/fields";
+import { shortDay } from "@/lib/fields";
 import {
   canBePaid,
   isInvoice,
@@ -92,13 +91,11 @@ function Row({ row: { entity, amount, day }, view }: { row: MoneyRow; view: Mone
   const today = useToday();
   const { companyId, contactId } = entity.data;
   const who = useEntity(companyId ?? contactId ?? undefined);
+  const category = useEntity(entity.data.categoryId ?? undefined, "category");
+  const isPassedOn = category?.data.isPassedOn;
   const record = entity as LocalEntity;
   const number = isInvoice(entity) ? entity.data.number : null;
-  const about = [
-    number,
-    who && titleOf(who),
-    isMovement(entity) && entity.data.category && nameOfOption(entity.data.category),
-  ].filter(Boolean);
+  const about = [number, who && titleOf(who), category && titleOf(category)].filter(Boolean);
   const canPay = canBePaid(record) && view !== "done";
   const isGuess = isMovement(entity) && isForecast(entity.data);
   const title = titleOf(entity) || t("Untitled");
@@ -129,9 +126,9 @@ function Row({ row: { entity, amount, day }, view }: { row: MoneyRow; view: Mone
       <span
         className={cn(
           "shrink-0 @max-3xs:grow self-start text-right font-medium tabular-nums @2xl:w-28 @2xl:self-center",
-          isPassedOn(entity) && "font-normal text-muted-foreground",
+          isPassedOn && "font-normal text-muted-foreground",
         )}
-        title={isPassedOn(entity) ? t("Not in the sum") : undefined}
+        title={isPassedOn ? t("Not in the sum") : undefined}
       >
         {isGuess ? t("about {amount}", { amount: money(amount) }) : money(amount)}
       </span>

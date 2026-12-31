@@ -354,14 +354,14 @@ const fields = (de: boolean): Record<RecordType, Record<string, unknown>> => ({
   income: {
     amount: 720_000,
     tax: 120_000,
-    category: "services",
+    categoryId: null,
     dueOn: "2026-04-10",
     paidOn: null,
   },
   expense: {
     amount: 7_800,
     tax: 709,
-    category: "travel",
+    categoryId: null,
     dueOn: "2026-03-02",
     paidOn: "2026-03-02",
     reference: "R-20311",

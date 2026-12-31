@@ -94,6 +94,9 @@ marked open there is not decided.
   and in what a customer has to pay. Nobody
   enters a bank balance. Whether money comes once or again and again is a field (`rhythm`), never another type. A forecast
   (`isForecast`) is an expense without a bill: the bill is a record of its own that points to it with `recurringId`, and takes its place.
+- What money is sorted by is a `category`, a record people make and change: never a fixed list, and nothing may ask for one by its name. What a workspace starts with is in `defaultCategories`
+  (`packages/contracts/src/categories.ts`), with fixed ids and English names that `titleOf` translates until somebody renames them. Income and expenses have their own (`checkCategory`). Whether something is only passed on,
+  such as VAT, is `isPassedOn`. What a record takes over, from the opportunity to the invoice, is decided only in `inheritedCategory`, and `null` means that there is none. A change there needs a test in `categories`.
 - What the server fills in (`complete`) or keeps consistent (`tidy`) is in `apps/api/src/sync/completion.ts`. What
   a change means is in `combine` in the contracts, used by the server and the devices.
 - Lists people put in order have a `position`: compare with `comparePositions`, never `localeCompare`, and get

@@ -437,13 +437,26 @@ it("knows what is paid of a proposal, and what money was for", async () => {
       recurring: [{ rhythm: "monthly", net: 90_000, tax: 18_000, gross: 108_000 }],
     },
   });
+  const { id: categoryId } = await call<Entity>("create_category", {
+    title: "Prizes",
+    kind: "income",
+  });
   const { id } = await call<Entity>("create_income", {
     title: "Grant",
-    category: "funding",
+    categoryId,
     amount: 1,
     dueOn: "2026-01-01",
   });
-  expect(await call("find", { type: "income", status: "funding" })).toMatchObject([{ id }]);
+  expect(await call("find", { type: "income", linkedTo: categoryId })).toMatchObject([{ id }]);
+  await expect(
+    call("create_expense", { title: "Rent", amount: 1, dueOn: "2026-01-01", categoryId }),
+  ).rejects.toThrow("a category of the kind expense");
+  // What is overdue counts today.
+  const from = new Date().toISOString().slice(0, 7);
+  const about = { from, months: 2, categoryIds: [categoryId] };
+  expect(await call("finances", about)).toMatchObject({
+    categories: [{ category: "Prizes", categoryId, direction: "in", amount: 1 }],
+  });
 });
 
 it("takes a file that was uploaded before", async () => {

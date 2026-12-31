@@ -112,6 +112,7 @@ export function AnyInput({
       return (
         <Picker
           field={field}
+          type={type}
           exceptId={exceptId}
           {...props}
           {...(quiet && { quiet })}

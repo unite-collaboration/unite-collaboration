@@ -1,4 +1,5 @@
 import {
+  defaultCategories,
   describeData,
   type Entity,
   type EntityType,
@@ -7,7 +8,7 @@ import {
   type SearchHit,
 } from "@unite/contracts";
 import type { LocalEntity, SyncClient } from "@unite/sync";
-import { language, t } from "./i18n";
+import { language, t, translate } from "./i18n";
 
 /** Types with pages of their own, by the name in the address. */
 export const sections = {
@@ -61,9 +62,19 @@ export const hrefOfTime = (meetingId: string, at?: number | null) =>
 
 export const sectionOf = (type: EntityType) => sectionByType.get(type);
 
+/** As long as nobody has renamed what a workspace starts with, everybody reads it in their own language. */
+const isStarting = ({ id, title }: { id: string; title: string }) =>
+  defaultCategories.some((each) => each.id === id && each.title === title);
+
 /** Comments have no title, so they are called by what they say. */
-export function titleOf(entity: Pick<Entity | LocalEntity, "data"> | undefined): string {
+export function titleOf(
+  entity: (Pick<Entity | LocalEntity, "data"> & { id?: string }) | undefined,
+): string {
   if (!entity) return "";
+  if (entity.id && "isPassedOn" in entity.data) {
+    const { title } = entity.data;
+    return isStarting({ id: entity.id, title }) ? translate(title) : title;
+  }
   const { title, text } = describeData(entity.data);
   return title || inWords(text).slice(0, 80);
 }
@@ -87,6 +98,7 @@ export const typeNames: Record<EntityType, string> = {
   reference: t("Reference"),
   proposal: t("Proposal"),
   line_item: t("Line item"),
+  category: t("Category"),
   invoice: t("Invoice"),
   income: t("Income"),
   expense: t("Expense"),
@@ -125,5 +137,6 @@ export const newNames: Partial<Record<EntityType, string>> = {
   income: t("New income"),
   expense: t("New expense"),
   asset: t("New asset"),
+  category: t("New category"),
 };
 export const newNameOf = (type: EntityType) => newNames[type] ?? typeNames[type];

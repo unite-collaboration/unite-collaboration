@@ -138,7 +138,9 @@ Verlauf, Dateien, Anwesenheit, Benachrichtigungen und Agents fragen alle dort na
   Löschen, sieben Jahre aufbewahrt (§ 132 BAO). E-Rechnung nach EN 16931 im PDF/A-3 (Factur-X, auch ZUGFeRD). Verpflichtend ist sie derzeit nur gegenüber
   dem Bund, innerhalb der EU ab Juli 2030 (ViDA). Verschickt wird selbst, nicht aus unite. Eine Registrierkasse gehört
   nicht dazu. Die Unterlagen für die Steuerberatung stellt Claude über MCP zusammen, eine eigene Funktion gibt es dafür nicht.
-- **Kategorien:** fest wie alle Felder, dürfen leer sein.
+- **Kategorien:** eigene Einträge statt fester Werte, je eine Liste für Einnahmen und Ausgaben, eine Ebene, dürfen leer sein. Alle können sie anlegen, umbenennen,
+  färben, ordnen, zusammenführen und löschen. Was am Anfang da ist, bleibt englisch gespeichert und wird übersetzt gezeigt, bis jemand es umbenennt. Eine Kategorie gilt für eine
+  ganze Rechnung, nicht je Position, und geht vom Deal über das Angebot bis zur Rechnung mit. Was nur durchläuft, wie die USt., zählt in keiner Summe.
 - **IDs** sind UUIDs. Geräte vergeben sie offline selbst, die Datenbank speichert 16 Byte.
 - **Proposals:** Fortlaufende Nummer vom Server, Lücken werden nie gefüllt. Rabatt in Prozent auf alle
   Positionen, vor der Steuer.

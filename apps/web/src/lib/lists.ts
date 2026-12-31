@@ -20,8 +20,8 @@ const columns: Partial<Record<EntityType, string[]>> = {
   proposal: ["status", "companyId", "sentOn", "validUntil"],
   // Money has lists of its own, see `MoneyList`. This is for wherever else it comes up.
   invoice: ["status", "companyId", "dueOn"],
-  income: ["category", "dueOn", "paidOn", "amount"],
-  expense: ["category", "dueOn", "paidOn", "amount"],
+  income: ["categoryId", "dueOn", "paidOn", "amount"],
+  expense: ["categoryId", "dueOn", "paidOn", "amount"],
   asset: ["status", "aboutId", "templateId"],
 };
 export const columnsOf = (type: EntityType) => columns[type] ?? [];

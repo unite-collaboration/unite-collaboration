@@ -312,6 +312,7 @@ export const openAfterIssue: readonly string[] = [
   "proposalId",
   "incomeId",
   "incomeOn",
+  "categoryId",
   "finalId",
 ];
 

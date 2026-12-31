@@ -63,7 +63,11 @@ export const subjects = [
 export const relations: Relations = {
   company: {},
   contact: { companyId: link("company") },
-  opportunity: { companyId: link("company"), contactId: link("contact") },
+  opportunity: {
+    companyId: link("company"),
+    contactId: link("contact"),
+    categoryId: link("category"),
+  },
   opportunity_contact: { opportunityId: part("opportunity"), contactId: part("contact") },
   goal: {},
   project: {
@@ -128,6 +132,7 @@ export const relations: Relations = {
     companyId: link("company"),
     contactId: link("contact"),
     projectId: link("project"),
+    categoryId: link("category"),
     layoutId: link("asset"),
   },
   // What was really paid stays true without the plan.
@@ -137,12 +142,14 @@ export const relations: Relations = {
     contactId: link("contact"),
     projectId: link("project"),
     proposalId: link("proposal"),
+    categoryId: link("category"),
   },
   expense: {
     recurringId: link("expense"),
     companyId: link("company"),
     contactId: link("contact"),
     projectId: link("project"),
+    categoryId: link("category"),
   },
   // What is on an issued invoice stays there, whatever is deleted. Only a draft can be deleted itself.
   invoice: {
@@ -151,6 +158,7 @@ export const relations: Relations = {
     projectId: link("project"),
     proposalId: link("proposal"),
     incomeId: link("income"),
+    categoryId: link("category"),
     finalId: link("invoice"),
     cancelsId: link("invoice"),
     layoutId: link("asset"),
@@ -161,6 +169,8 @@ export const relations: Relations = {
     invoiceTemplateId: link("template"),
     proposalTemplateId: link("template"),
   },
+  // What was in it stands without one, unless somebody has moved it into another.
+  category: {},
   design_system: {},
   // Each asset keeps the releases it was made with, so it can always be drawn again.
   template: { designSystemId: link("design_system") },
@@ -204,6 +214,7 @@ const HIDDEN: readonly EntityType[] = [
   "participant",
   "notification",
   "settings",
+  "category",
   "view",
 ];
 export const isSearchable = (type: EntityType) => !HIDDEN.includes(type);

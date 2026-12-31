@@ -126,6 +126,7 @@ const minimal: { [T in EntityType]?: object } = {
   idea: { title: "Idea" },
   feedback: { statement: "Feedback" },
   automation: { title: "Automation" },
+  category: { title: "Category", kind: "income" },
   transcript: {},
   // The rest of them is there once somebody has published something, see `beforeAll`.
   design_system: {},
@@ -146,7 +147,9 @@ const pairs = allRelations
   // Only the server makes an invoice that cancels another one.
   .filter(({ field }) => field !== "cancelsId" && field !== "previousId")
   // An asset has to be about its proposal already, see `proposals.test.ts`.
-  .filter(({ field }) => field !== "layoutId");
+  .filter(({ field }) => field !== "layoutId")
+  // Expenses have categories of their own.
+  .filter(({ type, field }) => type !== "expense" || field !== "categoryId");
 
 /**
  * They all follow one of three rules, so some of each are enough every day. `entities.test.ts` has a short

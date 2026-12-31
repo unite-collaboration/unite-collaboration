@@ -1,4 +1,11 @@
-import { type Actor, canAssignTo, displayName, type EntityType } from "@unite/contracts";
+import {
+  type Actor,
+  type CategoryKind,
+  canAssignTo,
+  categoryKindOf,
+  displayName,
+  type EntityType,
+} from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { PlusIcon } from "lucide-react";
 import { type ComponentProps, type CSSProperties, useMemo, useRef, useState } from "react";
@@ -20,7 +27,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useActors, useClient } from "@/hooks/use-sync";
+import { useActors, useClient, useEntity } from "@/hooks/use-sync";
+import { inOrder } from "@/lib/categories";
 import type { Field } from "@/lib/fields";
 import { language, locale, t } from "@/lib/i18n";
 import { newNameOf, newNames, titleOf, typeNames } from "@/lib/links";
@@ -40,6 +48,8 @@ export interface PickerProps
   extends Pick<ComponentProps<"button">, "id" | "className" | "aria-invalid" | "aria-label"> {
   style?: CSSProperties | undefined;
   field: Field;
+  /** What the field is of: money that comes in has other categories than money that goes out. */
+  type?: EntityType | undefined;
   value: string;
   /** The record the field belongs to, which cannot be inside of itself. */
   exceptId?: string | undefined;
@@ -71,17 +81,20 @@ const emptyText = (field: Field) =>
         .join(", ")}${field.to.length > EXAMPLES ? " …" : ""}`
     : (field.none ?? t("Empty"));
 
-const Chosen = ({ field, value }: Pick<PickerProps, "field" | "value">) =>
-  value ? (
+function Chosen({ field, value }: Pick<PickerProps, "field" | "value">) {
+  const linked = useEntity(field.kind === "link" ? value : "");
+  // What is in the trash is as good as empty.
+  return value && (linked || field.kind !== "link") ? (
     <span className={cn("min-w-0", field.kind !== "choices" && "truncate")}>
       <Shown field={field} value={value} />
     </span>
   ) : (
     <span className="min-w-0 truncate text-muted-foreground">{emptyText(field)}</span>
   );
+}
 
 function OptionPicker(props: PickerProps) {
-  const { field, value, exceptId: _, quiet, defaultOpen, ...others } = props;
+  const { field, type: _type, value, exceptId: _, quiet, defaultOpen, ...others } = props;
   const { onChange, onFocus, onBlur, className, ...rest } = others;
   if (!("options" in field)) return null;
   const isMultiple = field.kind === "choices";
@@ -142,7 +155,7 @@ const LIMIT = 100;
 const MAX_NEW = 2;
 
 /** Everyone or everything a field can point to. */
-function useOptions({ field, value, exceptId }: PickerProps, isOpen: boolean): Option[] {
+function useOptions({ field, type, value, exceptId }: PickerProps, isOpen: boolean): Option[] {
   const client = useClient();
   const actors = useActors();
   return useMemo(() => {
@@ -165,6 +178,24 @@ function useOptions({ field, value, exceptId }: PickerProps, isOpen: boolean): O
       return [...none, ...people];
     }
     if (field.kind !== "link") return none;
+    const kind = field.name === "categoryId" && type && categoryKindOf(type);
+    if (kind) {
+      const categories = inOrder(client.list("category"), kind).map(
+        (entity): Option => ({
+          value: entity.id,
+          label: titleOf(entity),
+          kind: "record",
+          entity: entity as LocalEntity,
+        }),
+      );
+      const made: Option = {
+        value: "new:category",
+        label: t("New category"),
+        kind: "new",
+        type: "category",
+      };
+      return [...none, ...categories, made];
+    }
     const records = field.to
       .flatMap((type): readonly LocalEntity[] => client.list(type))
       .filter((entity) => field.name !== "parentId" || canContain(entity, exceptId))
@@ -184,7 +215,7 @@ function useOptions({ field, value, exceptId }: PickerProps, isOpen: boolean): O
       (type): Option => ({ value: `new:${type}`, label: newNameOf(type), kind: "new", type }),
     );
     return [...none, ...records, ...made];
-  }, [client, actors, field, value, exceptId, isOpen]);
+  }, [client, actors, field, type, value, exceptId, isOpen]);
 }
 
 /** The settings name a template for the invoices and one for the proposals, and only some can draw them. */
@@ -198,6 +229,7 @@ const canContain = ({ id, data }: LocalEntity, exceptId?: string) =>
 function RecordPicker(props: PickerProps) {
   const {
     field,
+    type,
     value,
     exceptId,
     quiet,
@@ -208,6 +240,7 @@ function RecordPicker(props: PickerProps) {
     className,
     ...rest
   } = props;
+  const client = useClient();
   const [isOpen, setIsOpen] = useState(defaultOpen ?? false);
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState<{ type: EntityType; title: string }>();
@@ -216,7 +249,18 @@ function RecordPicker(props: PickerProps) {
   const options = useOptions(props, isOpen);
   const chosen = options.find((option) => option.value === value && value !== "") ?? null;
 
+  /** All there is to say about it is its name, which somebody has just typed. */
+  async function createCategory(kind: CategoryKind) {
+    const title = query.trim();
+    const same = options.find((option) => option.label.toLowerCase() === title.toLowerCase());
+    const id = same?.value ?? (await client.create("category", { title, kind }));
+    onChange({ target: { value: id } });
+    onBlur?.();
+  }
+
   function choose(option: Option | null) {
+    const kind = type && categoryKindOf(type);
+    if (option?.type === "category" && kind) return void createCategory(kind);
     if (option?.kind === "new" && option.type) {
       goesOn.current = true;
       setCreating({ type: option.type, title: query.trim() });
@@ -226,7 +270,8 @@ function RecordPicker(props: PickerProps) {
   return (
     <>
       <Combobox<Option>
-        items={options}
+        // Without a name, there is nothing to make.
+        items={query.trim() ? options : options.filter((option) => option.value !== "new:category")}
         value={chosen}
         onValueChange={choose}
         open={isOpen}
@@ -263,7 +308,11 @@ function RecordPicker(props: PickerProps) {
           <Chosen field={field} value={value} />
         </ComboboxTrigger>
         <ComboboxContent className="min-w-64">
-          <ComboboxInput showTrigger={false} placeholder={t("Search")} aria-label={t("Search")} />
+          <ComboboxInput
+            showTrigger={false}
+            placeholder={field.name === "categoryId" ? t("Search or create") : t("Search")}
+            aria-label={field.name === "categoryId" ? t("Search or create") : t("Search")}
+          />
           <ComboboxEmpty>{t("Nothing found")}</ComboboxEmpty>
           <ComboboxList>
             {(option: Option) => (

@@ -6,6 +6,8 @@ import {
   type AutomationType,
   assetStatuses,
   automationOccasions,
+  categoryColors,
+  categoryKinds,
   closedStates,
   companyKinds,
   contactRoles,
@@ -13,11 +15,9 @@ import {
   type EntityData,
   type EntityVersion,
   entityTypes,
-  expenseCategories,
   goalStatuses,
   type IssuedInvoice,
   ideaStatuses,
-  incomeCategories,
   invoiceKinds,
   invoiceLanguages,
   invoiceStatuses,
@@ -479,6 +479,7 @@ export const contact = pgTable(
 const contactId = () => uuid("contact_id").references(() => contact.id, setNull);
 
 export const opportunityStage = pgEnum("opportunity_stage", opportunityStages);
+const categoryId = () => uuid("category_id").references((): AnyPgColumn => category.id, setNull);
 export const opportunity = pgTable(
   "opportunity",
   {
@@ -491,6 +492,7 @@ export const opportunity = pgTable(
     amount: cents("amount"),
     probability: integer(),
     closesOn: day("closes_on"),
+    categoryId: categoryId(),
     summary: text().notNull().default(""),
     trigger: text().notNull().default(""),
     lostReason: text("lost_reason").notNull().default(""),
@@ -509,6 +511,7 @@ export const opportunity = pgTable(
     isPercent("opportunity", table.probability),
     index("opportunity_company").on(table.companyId),
     index("opportunity_by_contact").on(table.contactId),
+    index("opportunity_category").on(table.categoryId),
   ],
 );
 
@@ -910,6 +913,7 @@ export const proposal = pgTable(
     sentOn: day("sent_on"),
     validUntil: day("valid_until"),
     discount: doublePrecision().notNull().default(0),
+    categoryId: categoryId(),
     layoutId: layoutId(),
     closedAt: closedAt(),
   },
@@ -925,6 +929,7 @@ export const proposal = pgTable(
     index("proposal_contact").on(table.contactId),
     index("proposal_project").on(table.projectId),
     index("proposal_layout").on(table.layoutId),
+    index("proposal_category").on(table.categoryId),
   ],
 );
 
@@ -940,6 +945,21 @@ export const proposalVersion = pgTable(
     content: jsonb().$type<PrintedProposal>().notNull(),
   },
   (table) => [primaryKey({ columns: [table.proposalId, table.sequence] })],
+);
+
+export const categoryKind = pgEnum("category_kind", categoryKinds);
+export const categoryColor = pgEnum("category_color", categoryColors);
+export const category = pgTable(
+  "category",
+  {
+    id: entityId(),
+    title: text().notNull(),
+    kind: categoryKind().notNull(),
+    color: categoryColor().notNull(),
+    isPassedOn: boolean("is_passed_on").notNull(),
+    position: position().notNull(),
+  },
+  (table) => [isNamed("category", table.title), isPlaced("category", table.position)],
 );
 
 export const paymentRhythm = pgEnum("payment_rhythm", paymentRhythms);
@@ -961,6 +981,7 @@ const movement = () => ({
   companyId: companyId(),
   contactId: contactId(),
   projectId: projectId(),
+  categoryId: categoryId(),
 });
 type Movement = Record<
   Exclude<keyof ReturnType<typeof movement>, "id"> | "recurringId",
@@ -982,26 +1003,23 @@ const isMovement = (name: string, table: Movement) => [
   index(`${name}_company`).on(table.companyId),
   index(`${name}_contact`).on(table.contactId),
   index(`${name}_project`).on(table.projectId),
+  index(`${name}_category`).on(table.categoryId),
 ];
 
-export const incomeCategory = pgEnum("income_category", incomeCategories);
 export const income = pgTable(
   "income",
   {
     ...movement(),
-    category: incomeCategory(),
     recurringId: uuid("recurring_id").references((): AnyPgColumn => income.id, setNull),
     proposalId: proposalId(),
   },
   (table) => [...isMovement("income", table), index("income_proposal").on(table.proposalId)],
 );
 
-export const expenseCategory = pgEnum("expense_category", expenseCategories);
 export const expense = pgTable(
   "expense",
   {
     ...movement(),
-    category: expenseCategory(),
     recurringId: uuid("recurring_id").references((): AnyPgColumn => expense.id, setNull),
     isForecast: boolean("is_forecast").notNull().default(false),
     billedOn: day("billed_on"),
@@ -1032,6 +1050,7 @@ export const invoice = pgTable(
     proposalId: proposalId(),
     incomeId: uuid("income_id").references(() => income.id, setNull),
     incomeOn: day("income_on"),
+    categoryId: categoryId(),
     finalId: uuid("final_id").references((): AnyPgColumn => invoice.id, setNull),
     cancelsId: uuid("cancels_id").references((): AnyPgColumn => invoice.id, setNull),
     servedFrom: day("served_from"),
@@ -1080,6 +1099,7 @@ export const invoice = pgTable(
     index("invoice_final").on(table.finalId),
     index("invoice_cancels").on(table.cancelsId),
     index("invoice_layout").on(table.layoutId),
+    index("invoice_category").on(table.categoryId),
   ],
 );
 

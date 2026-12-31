@@ -9,6 +9,7 @@ import {
   type EntityType,
   entityDefinitions,
   type Focus,
+  inheritedCategory,
   isSearchable,
   type LiveMessage,
   lastPosition,
@@ -16,6 +17,7 @@ import {
   MAX_FILE_BYTES,
   type Mutation,
   mentionsIn,
+  nextColor,
   type Presence,
   type PullResponse,
   type PushResponse,
@@ -333,8 +335,16 @@ export class SyncClient {
     if (type === "document") {
       return { position: this.lastInside("parentId" in data ? (data.parentId as string) : null) };
     }
-    if (type === "invoice") return this.termsOf(data);
-    if (type !== "line_item") return {};
+    if (type === "category") {
+      const { kind } = data as CreateData<"category">;
+      const others = this.list("category").filter((each) => each.data.kind === kind);
+      const position = lastPosition(others.map((each) => each.data.position));
+      return { position, color: nextColor(others.map((each) => each.data)) };
+    }
+    const categoryId = inheritedCategory(type, data, (id) => this.view.get(id));
+    const known = categoryId ? { categoryId } : {};
+    if (type === "invoice") return { ...this.termsOf(data), ...known };
+    if (type !== "line_item") return known;
     const { proposalId = null, invoiceId = null } = data as Partial<EntityDataByType["line_item"]>;
     const others = this.list("line_item").filter(
       ({ data }) => data.proposalId === proposalId && data.invoiceId === invoiceId,
@@ -373,10 +383,10 @@ export class SyncClient {
    * is the whole list, also what a filter hides.
    */
   move(
-    type: "task" | "line_item",
+    type: "task" | "line_item" | "category",
     entityId: string,
     afterId: string | null,
-    siblings: readonly LocalEntity<"task" | "line_item">[],
+    siblings: readonly LocalEntity<"task" | "line_item" | "category">[],
   ): Promise<void> {
     const others = siblings.filter(({ id }) => id !== entityId);
     return this.update(type, entityId, { position: positionAfter(others, afterId) });
@@ -1110,7 +1120,7 @@ function applyLocally(
 
 /** Too small to be worth restoring alone. */
 const isListed = (type: EntityType) =>
-  isSearchable(type) && type !== "line_item" && type !== "transcript";
+  type === "category" || (isSearchable(type) && type !== "line_item" && type !== "transcript");
 
 /** Exponential, with jitter so that clients do not all return at the same moment. */
 function backoff(failures: number) {

@@ -1,9 +1,9 @@
 import { PlusIcon, SearchIcon, SearchXIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { AskAgent } from "@/components/ask-agent";
+import { CategoryFilter } from "@/components/category-filter";
 import { CreateButton, CreateDialog, openInvoice } from "@/components/create-record";
 import { FilterField, FilterMenu } from "@/components/filter-menu";
-import { ChoiceFilter } from "@/components/filter-select";
 import { MoneyList } from "@/components/money-list";
 import { Nothing } from "@/components/nothing";
 import { Page } from "@/components/page";
@@ -17,7 +17,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { type MoneyView, useMoneyList } from "@/hooks/use-money-list";
-import { fieldOf } from "@/lib/fields";
 import { t } from "@/lib/i18n";
 import { newNameOf } from "@/lib/links";
 import { places, typeIcons } from "@/lib/navigation";
@@ -148,14 +147,12 @@ function MoneyPage({ type, views, usual, actions, empty }: MoneyPageProps) {
   /** Invoices have an address of their own, but no page. */
   const show = (next: string) => {
     if (section === "invoices") navigate(`/income${next && `?view=${next}`}`);
-    else setQuery({ view: next, only: "" });
+    else setQuery({ view: next });
   };
   const view = (views.find(({ id }) => id === params.get("view"))?.id ?? usual) as MoneyView;
   const [only, find] = [params.get("only") ?? "", params.get("find") ?? ""];
   const { groups, isEmpty } = useMoneyList(type, view, { category: only, find });
   const { title, icon } = places[type === "income" ? "income" : "expenses"];
-  const category = fieldOf(type, "category");
-  const hasChoice = category?.kind === "choice" && view !== "invoices";
   if (isEmpty) {
     return (
       <Page title={title} actions={actions}>
@@ -170,16 +167,14 @@ function MoneyPage({ type, views, usual, actions, empty }: MoneyPageProps) {
       <Toolbar>
         <Views views={views} current={view} onChange={show} />
         <FilterMenu
-          count={[hasChoice && only, find].filter(Boolean).length}
+          count={[only, find].filter(Boolean).length}
           onClear={() => setQuery({ only: "", find: "" })}
         >
-          {hasChoice && (
-            <ChoiceFilter
-              field={category}
-              value={only}
-              onChange={(value) => setQuery({ only: value })}
-            />
-          )}
+          <CategoryFilter
+            kind={type}
+            value={only}
+            onChange={(value) => setQuery({ only: value })}
+          />
           <FilterField label={t("Name")}>
             {(id) => (
               <InputGroup className="h-8 w-56">

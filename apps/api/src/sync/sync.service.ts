@@ -97,7 +97,7 @@ import {
   toEdits,
   updatesAfter,
 } from "./bodies.js";
-import { complete, keepProject, tidy, whyNotInside } from "./completion.js";
+import { checkCategory, complete, keepProject, tidy, whyNotInside } from "./completion.js";
 import * as conversations from "./conversations.js";
 import { datesAfter, datesOfNew, type Moments } from "./dates.js";
 import {
@@ -587,6 +587,7 @@ export class SyncService {
     data = await settleAsset(tx, change.type, current.id, data, before);
     if (change.type === "settings") await checkTemplates(tx, data as EntityDataByType["settings"]);
     await checkLineItem(tx, change.type, data);
+    await checkCategory(tx, change.type, data);
     const missing = missingFor(change.type, data, before);
     if (missing) throw new Rejection(missing.message);
     if (!(await isAccepted(tx, current.id, change.type, data, before))) {
@@ -753,6 +754,7 @@ export class SyncService {
       await checkQuestion(tx, author, current.id, data as Task, before as Task);
     }
     await checkLineItem(tx, current.type, data);
+    await checkCategory(tx, current.type, data);
     const fields = changedFields(before, data);
     if (current.type === "message" && fields.length) {
       await conversations.checkAuthor(tx, actorId, current);
@@ -833,6 +835,7 @@ export class SyncService {
     const isNews = !change.dates?.createdAt && !origin?.createdById && !origin?.importId;
     const isOld = !isNews && type === "task" && "closedAt" in data && data.closedAt !== null;
     await checkLineItem(tx, type, data);
+    await checkCategory(tx, type, data);
     const missing = isOld ? undefined : missingFor(type, data);
     if (missing) throw new Rejection(missing.message);
     if (isNews && !(await isAccepted(tx, id, type, data))) {

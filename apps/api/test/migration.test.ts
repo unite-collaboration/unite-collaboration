@@ -3,6 +3,7 @@ import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { defaultCategories } from "@unite/contracts";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
@@ -343,13 +344,13 @@ it("turns payments into income and expenses, and forgets what was in the bank", 
   const read = async (query: string) => (await db.$client.query(query)).rows;
   expect(
     await read(
-      "select id, title, category, amount::int, tax::int, paid_on::text, recurring_id, probability from income order by title desc",
+      "select income.id, income.title, category.title as category, amount::int, tax::int, paid_on::text, recurring_id, probability from income left join category on category.id = category_id order by income.title desc",
     ),
   ).toEqual([
     {
       id: grant,
       title: "Grant",
-      category: "funding",
+      category: "Funding",
       amount: 500,
       tax: 0,
       paid_on: "2026-03-02",
@@ -359,7 +360,7 @@ it("turns payments into income and expenses, and forgets what was in the bank", 
     {
       id: odd,
       title: "Back",
-      category: "other",
+      category: "Other",
       amount: 10,
       tax: 0,
       paid_on: null,
@@ -369,12 +370,12 @@ it("turns payments into income and expenses, and forgets what was in the bank", 
   ]);
   expect(
     await read(
-      "select id, category, rhythm, due_on::text, settled_until::text, recurring_id, recurring_on::text from expense order by due_on",
+      "select expense.id, category.title as category, rhythm, due_on::text, settled_until::text, recurring_id, recurring_on::text from expense left join category on category.id = category_id order by due_on",
     ),
   ).toEqual([
     {
       id: rent,
-      category: "rent",
+      category: "Rent",
       rhythm: "monthly",
       due_on: "2026-01-01",
       settled_until: "2026-04-30",
@@ -395,7 +396,20 @@ it("turns payments into income and expenses, and forgets what was in the bank", 
   expect(await read("select about_id from task")).toEqual([{ about_id: rent }]);
   // Devices have a copy of it, so they have to hear that it is gone.
   expect(await read("select id from erased")).toEqual([{ id: balance }]);
-  expect(await read("select count(*)::int from entity")).toEqual([{ count: 6 }]);
+  expect(await read("select count(*)::int from entity where type <> 'category'")).toEqual([
+    { count: 6 },
+  ]);
+  // What was fixed is there like what a new workspace starts with, with a history of its own.
+  const made = await read(
+    "select id, title, kind, color, is_passed_on, position, data from category join entity_version on entity_id = id order by id",
+  );
+  expect(
+    made.map(({ is_passed_on: isPassedOn, data, ...each }) => {
+      const { id, ...fields } = { ...each, isPassedOn };
+      expect(data).toEqual(fields);
+      return { id, ...fields };
+    }),
+  ).toEqual(defaultCategories.toSorted((a, b) => a.id.localeCompare(b.id)));
   await db.$client.end();
   await admin.query(`drop database ${name} with (force)`);
   await admin.end();

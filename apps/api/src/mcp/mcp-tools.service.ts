@@ -8,6 +8,7 @@ import {
   advancesFor,
   billingOf,
   buyerOf,
+  byCategory,
   cleanText,
   datesSchema,
   type Entity,
@@ -98,7 +99,7 @@ To bring in a lot at once, use create_many with an externalId for each record, s
 Every create and update takes createdAt and updatedAt, for records that are older than their entry here. Without them it is now. createdById says who really made something, and needs an importId if that is somebody else. What is created with createdAt, createdById or importId, or changed with updatedAt, puts nothing into inboxes and calls no agent. The history always says when something was done here.
 Amounts of money are in cents, in the currency of the settings (find with type settings). Days are written as 2026-01-31.
 Deleting moves a record to the trash for ${TRASH_DAYS} days, together with what belongs to it, and restoring brings all of it back.
-Money that comes in is an income, money that goes out an expense, both including tax, with the VAT in it as tax. What comes again and again is one record with a rhythm. If one of its dates turns out differently, or has a bill of its own, create another one for just that date with recurringId and recurringOn. What somebody only expects to pay, about so much, is an expense with isForecast, once or with a rhythm. It counts until its bill is there. Payments of VAT to the tax office have the category vat, because they are no cost.
+Money that comes in is an income, money that goes out an expense, both including tax, with the VAT in it as tax. What comes again and again is one record with a rhythm. If one of its dates turns out differently, or has a bill of its own, create another one for just that date with recurringId and recurringOn. What somebody only expects to pay, about so much, is an expense with isForecast, once or with a rhythm. It counts until its bill is there. Income and expenses are sorted by categories, records of their own (find with type category), one list for each kind. That of income is for invoices, proposals and opportunities too, and goes along from one to the next. Take one that is there, and create a new one only if somebody wants it. To merge two, give all that is in one the categoryId of the other with update_many, then delete the empty one. What is in a category with isPassedOn, such as VAT paid to the tax office, counts neither as income nor as an expense.
 A bill or a receipt is an expense with that file attached: read it with read_file, look with find whether it is there already, create the expense, and set targetId of the file to it. If there is a forecast for it (isForecast), such as for the servers of every month, the new expense takes its place: give it the forecast as recurringId, and as recurringOn the date it is for, or the dueOn of a forecast for one time. Say in a comment what you could not read, and never guess an amount.
 What customers owe is an invoice with line items. An income is for money without an invoice, or for what is planned until there is one: then the invoice names it as incomeId. Write an invoice as a draft, and get says under missing what the law still wants on it. Setting its status to issued gives it a number and cannot be undone, so do that only if somebody asks for exactly that. A mistake in an issued invoice is corrected by setting its status to cancelled and writing a new one.
 To compare an export from the bank (CSV, CAMT.053 or MT940) with what is open, read it with read_file. For money that came in, look for the number of the invoice, then for the amount and the name. If it is certain, add it to payments of the invoice and set its status to paid once nothing is open. For money that went out, set paidOn of the expense, or settledUntil if it has a rhythm. Leave alone what is there already with the same day and amount. Whatever is not certain changes nothing: create one task for each, with what you have found, and assign it to the person you work for.
@@ -205,7 +206,7 @@ export class McpToolsService {
         inputSchema: {
           type: z.enum(readableTypes),
           text: z.string().optional().describe("Part of the title, name, notes or description"),
-          status: z.string().optional().describe("Status, stage, kind or category"),
+          status: z.string().optional().describe("Status, stage or kind"),
           linkedTo: id.optional().describe("Only what points to this record"),
           responsibleId: id.optional().describe("Actor it is assigned to"),
           dueUntil: z.iso
@@ -250,7 +251,7 @@ export class McpToolsService {
       "finances",
       {
         description:
-          "What came in and went out, and what will, month by month: done, fixed (invoices, contracts, regular costs, and what was won or accepted but is not charged yet) and possible (open opportunities and proposals, as much as is likely, and drafts of invoices nobody has agreed to). Without VAT, in cents. overdue should have been paid by now, undated has no day yet, and both count as well.",
+          "What came in and went out, and what will, month by month: done, fixed (invoices, contracts, regular costs, and what was won or accepted but is not charged yet) and possible (open opportunities and proposals, as much as is likely, and drafts of invoices nobody has agreed to). Without VAT, in cents. overdue should have been paid by now, undated has no day yet, and both count as well. categories says how much of it is in each category.",
         inputSchema: {
           from: z
             .string()
@@ -258,13 +259,17 @@ export class McpToolsService {
             .optional()
             .describe("First month, such as 2026-01. This one, if left out."),
           months: z.int().min(1).max(36).default(12),
+          categoryIds: z
+            .array(id.nullable())
+            .optional()
+            .describe("Only what is in one of these categories. null for what has none."),
         },
         annotations: { readOnlyHint: true },
       },
-      async ({ from, months }) => {
+      async ({ from, months, categoryIds }) => {
         const all = <T extends EntityType>(type: T) =>
           this.entities.all(actor, type) as Promise<Entity<T>[]>;
-        const [income, expense, invoice, line_item, proposal, opportunity, reference] =
+        const [income, expense, invoice, line_item, proposal, opportunity, reference, category] =
           await Promise.all([
             all("income"),
             all("expense"),
@@ -273,29 +278,37 @@ export class McpToolsService {
             all("proposal"),
             all("opportunity"),
             all("reference"),
+            all("category"),
           ]);
         const today = dayOf(new Date());
         const result = outlook(
-          { income, expense, invoice, line_item, proposal, opportunity, reference },
+          { income, expense, invoice, line_item, proposal, opportunity, reference, category },
           `${from ?? today.slice(0, 7)}-01`,
           months,
           today,
+          categoryIds,
         );
         const short = (entries: OutlookEntry[]) =>
-          entries.map(({ id, type, title, direction, amount, probability, isForecast, on }) => ({
-            id,
-            type,
-            title,
-            direction,
-            amount,
-            ...(probability < 100 && { probability }),
-            ...(isForecast && { isForecast }),
-            ...(on && { on }),
+          entries.map((entry) => ({
+            id: entry.id,
+            type: entry.type,
+            title: entry.title,
+            direction: entry.direction,
+            amount: entry.amount,
+            ...(entry.probability < 100 && { probability: entry.probability }),
+            ...(entry.isForecast && { isForecast: true }),
+            ...(entry.categoryId && { categoryId: entry.categoryId }),
+            ...(entry.on && { on: entry.on }),
           }));
         return json({
           in: result.in,
           out: result.out,
           months: result.months,
+          categories: byCategory(result.entries).map(({ categoryId, ...rest }) => ({
+            category: category.find(({ id }) => id === categoryId)?.data.title ?? null,
+            ...(categoryId && { categoryId }),
+            ...rest,
+          })),
           overdue: short(result.entries.filter(({ isOverdue }) => isOverdue)),
           undated: short(result.entries.filter(({ on }) => on === null)),
           /** What has been estimated. Those whose day is over have no bill yet. */
@@ -473,22 +486,24 @@ export class McpToolsService {
       "move",
       {
         description:
-          "Put a task, a document, or a line item right after another one, or at the top. A document moves to where the other one is. To put it inside another one, set its parentId.",
+          "Put a task, a document, a line item or a category right after another one, or at the top. A document moves to where the other one is. To put it inside another one, set its parentId.",
         inputSchema: {
-          type: z.enum(["task", "document", "line_item"]),
+          type: z.enum(["task", "document", "line_item", "category"]),
           id,
           afterId: id.nullable().describe("The one before it, or null for the top"),
         },
       },
       async ({ type, id: entityId, afterId }) => {
-        type Placed = Entity<"task" | "document" | "line_item">;
+        type Placed = Entity<"task" | "document" | "line_item" | "category">;
         const all = (await this.entities.all(actor, type)) as Placed[];
         const wholeOf = (entity: Placed) =>
           "maxQuantity" in entity.data
             ? (entity.data.proposalId ?? entity.data.invoiceId)
             : "icon" in entity.data
               ? entity.data.parentId
-              : undefined;
+              : "isPassedOn" in entity.data
+                ? entity.data.kind
+                : undefined;
         const moved = all.find((each) => each.id === entityId);
         if (!moved) return failure("The record does not exist");
         const before = all.find((each) => each.id === afterId);

@@ -17,8 +17,11 @@ export const expenseFills = {
   forecast: "striped text-muted-foreground/70",
 } as const;
 
-/** The one question of the page: is what comes in enough for what goes out? */
-export function Coverage({ finances }: { finances: Finances }) {
+/**
+ * The one question of the page: is what comes in enough for what goes out? With `about`, it is only a part of the money, and
+ * nobody can say that.
+ */
+export function Coverage({ finances, about }: { finances: Finances; about?: string | undefined }) {
   const money = useMoney();
   const { in: income, out, fixed, expenses, covered, coveredAtMost } = finances;
   const left = fixed - expenses;
@@ -41,45 +44,49 @@ export function Coverage({ finances }: { finances: Finances }) {
       className="flex flex-col gap-6 rounded-2xl border bg-card p-5 sm:p-6"
     >
       <h2 className="max-w-3xl text-balance font-semibold text-xl tracking-tight sm:text-2xl">
-        <Sentence {...{ fixed, expenses, covered, coveredAtMost }} />
+        {about ?? <Sentence {...{ fixed, expenses, covered, coveredAtMost }} />}
       </h2>
       <div className="flex flex-col gap-2">
-        <Line label={t("Income")} amount={money(fixed + income.possible, 0)}>
-          <div className="flex h-9 gap-0.5 overflow-hidden rounded-lg">
-            {parts.map(
-              ({ id, name, amount }) =>
-                amount > 0 && (
-                  <div
-                    key={id}
-                    title={`${name}: ${money(amount, 0)}`}
-                    className={cn("min-w-1", certaintyFills[id])}
-                    style={{ width: part(amount) }}
-                  />
-                ),
-            )}
-          </div>
-        </Line>
-        <Line label={t("Expenses")} amount={money(expenses, 0)}>
-          <div className="flex h-9 gap-0.5 overflow-hidden rounded-lg">
-            {[
-              { name: t("Expenses"), amount: expenses - out.possible, look: expenseFills.sure },
-              { name: t("Forecast"), amount: out.possible, look: expenseFills.forecast },
-            ].map(
-              ({ name, amount, look }) =>
-                amount > 0 && (
-                  <div
-                    key={name}
-                    title={`${name}: ${money(amount, 0)}`}
-                    className={cn("min-w-1", look)}
-                    style={{ width: part(amount) }}
-                  />
-                ),
-            )}
-          </div>
-        </Line>
+        {(!about || fixed + income.possible > 0) && (
+          <Line label={t("Income")} amount={money(fixed + income.possible, 0)}>
+            <div className="flex h-9 gap-0.5 overflow-hidden rounded-lg">
+              {parts.map(
+                ({ id, name, amount }) =>
+                  amount > 0 && (
+                    <div
+                      key={id}
+                      title={`${name}: ${money(amount, 0)}`}
+                      className={cn("min-w-1", certaintyFills[id])}
+                      style={{ width: part(amount) }}
+                    />
+                  ),
+              )}
+            </div>
+          </Line>
+        )}
+        {(!about || expenses > 0) && (
+          <Line label={t("Expenses")} amount={money(expenses, 0)}>
+            <div className="flex h-9 gap-0.5 overflow-hidden rounded-lg">
+              {[
+                { name: t("Expenses"), amount: expenses - out.possible, look: expenseFills.sure },
+                { name: t("Forecast"), amount: out.possible, look: expenseFills.forecast },
+              ].map(
+                ({ name, amount, look }) =>
+                  amount > 0 && (
+                    <div
+                      key={name}
+                      title={`${name}: ${money(amount, 0)}`}
+                      className={cn("min-w-1", look)}
+                      style={{ width: part(amount) }}
+                    />
+                  ),
+              )}
+            </div>
+          </Line>
+        )}
       </div>
       <dl className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-        {parts.map(({ id, name, amount }) => (
+        {(about && !fixed && !income.possible ? [] : parts).map(({ id, name, amount }) => (
           <div key={id} className="flex flex-wrap items-center gap-x-2">
             <dt className="flex items-center gap-2 text-muted-foreground">
               <span aria-hidden="true" className={cn("size-3 rounded-sm", certaintyFills[id])} />
@@ -98,16 +105,20 @@ export function Coverage({ finances }: { finances: Finances }) {
           </div>
         )}
       </dl>
-      <dl className="flex flex-wrap gap-x-10 gap-y-3 border-t pt-4">
-        {results.map(({ name, amount }) => (
-          <div key={name}>
-            <dt className="text-muted-foreground text-sm">{name}</dt>
-            <dd className={cn("font-semibold text-lg tabular-nums", amount < 0 && "text-tone-red")}>
-              {money(amount, 0)}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      {!about && (
+        <dl className="flex flex-wrap gap-x-10 gap-y-3 border-t pt-4">
+          {results.map(({ name, amount }) => (
+            <div key={name}>
+              <dt className="text-muted-foreground text-sm">{name}</dt>
+              <dd
+                className={cn("font-semibold text-lg tabular-nums", amount < 0 && "text-tone-red")}
+              >
+                {money(amount, 0)}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </section>
   );
 }

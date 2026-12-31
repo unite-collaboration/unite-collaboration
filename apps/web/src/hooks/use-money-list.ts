@@ -5,12 +5,13 @@ import {
   invoicedIncomes,
   isForecast,
   openOf,
-  passesThrough,
+  passedOnIn,
   paymentRhythms,
   receivedOf,
   withoutTaxOf,
 } from "@unite/contracts";
 import { useMemo } from "react";
+import { WITHOUT } from "@/lib/categories";
 import { nameOfOption } from "@/lib/fields";
 import { dayOfMoney, type Invoice, isInvoice, isMovement, type Movement } from "@/lib/finances";
 import { locale, t } from "@/lib/i18n";
@@ -33,7 +34,7 @@ export interface MoneyGroup {
   title: string;
   isLate: boolean;
   rows: MoneyRow[];
-  /** Without what is paid to the tax office as VAT. */
+  /** Without what is only passed on, such as VAT for the tax office. */
   sum: number;
 }
 
@@ -51,6 +52,7 @@ export function useMoneyList(
   const everyInvoice = useList("invoice");
   const invoices = type === "income" ? everyInvoice : NONE;
   const items = useList("line_item");
+  const categories = useList("category");
   const groups = useMemo(() => {
     const invoiced = invoicedIncomes(invoices);
     const billed = type === "expense" ? billedForecasts(expensesIn(movements)) : new Set<string>();
@@ -86,12 +88,14 @@ export function useMoneyList(
       if (view === "") return !paidOn && !invoiced.has(entity.id);
       return paidOn !== null;
     };
+    const passedOn = passedOnIn(categories);
     const words = find.toLowerCase().split(/\s+/).filter(Boolean);
     const rows = [...invoices, ...movements]
       .filter(isShown)
       .filter((entity) => {
-        if (category && !("category" in entity.data && entity.data.category === category))
-          return false;
+        const { categoryId } = entity.data;
+        const known = categoryId && categories.some(({ id }) => id === categoryId);
+        if (category && (known ? categoryId : WITHOUT) !== category) return false;
         const number = "number" in entity.data ? (entity.data.number ?? "") : "";
         const text = `${titleOf(entity)} ${number}`.toLowerCase();
         return words.every((word) => text.includes(word));
@@ -105,20 +109,16 @@ export function useMoneyList(
       const { id, title, isLate = false } = groupOf(row.entity, row.day, view, today);
       const group = found.get(id) ?? { id, title, isLate, rows: [], sum: 0 };
       group.rows.push(row);
-      if (!isPassedOn(row.entity)) group.sum += row.amount;
+      if (!passedOn.has(row.entity.data.categoryId)) group.sum += row.amount;
       found.set(id, group);
     }
     const all = [...found.values()];
     if (view !== "regular") return all;
     const rank = ({ id }: MoneyGroup) => (paymentRhythms as readonly string[]).indexOf(id);
     return all.sort((a, b) => rank(a) - rank(b));
-  }, [type, movements, invoices, items, view, category, find, today]);
+  }, [type, movements, invoices, items, categories, view, category, find, today]);
   return { groups, isEmpty: !movements.length && !invoices.length };
 }
-
-/** VAT that goes to the tax office. It is in the list, because somebody has to pay it, but it is no expense. */
-export const isPassedOn = ({ data }: Movement | Invoice) =>
-  "category" in data && passesThrough(data.category);
 
 const NONE: readonly Invoice[] = [];
 

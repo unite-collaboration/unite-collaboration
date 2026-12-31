@@ -242,13 +242,18 @@ export function incomeFrom(
   opportunity: LocalEntity<"opportunity">,
   today: string,
 ): NextRecord {
-  const { name, amount, companyId, contactId } = opportunity.data;
+  const { name, amount, companyId, contactId, categoryId } = opportunity.data;
   const known = client.get(SETTINGS_ID) as LocalEntity<"settings"> | undefined;
   const { smallBusiness, taxRate } = known?.data ?? settingsDefaults;
   const tax = smallBusiness ? 0 : Math.round(((amount ?? 0) * taxRate) / 100);
   return {
     type: "income",
-    preset: { companyId, contactId, projectId: projectOf(client, opportunity.id)?.id ?? null },
+    preset: {
+      companyId,
+      contactId,
+      categoryId,
+      projectId: projectOf(client, opportunity.id)?.id ?? null,
+    },
     suggest: {
       title: name,
       amount: (((amount ?? 0) + tax) / 100).toFixed(2),

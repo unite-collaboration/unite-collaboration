@@ -5,6 +5,7 @@ import {
   buyerOf,
   type CreateData,
   contentOfInvoice,
+  defaultCategories,
   type Entity,
   type EntityData,
   type EntityDataByType,
@@ -106,9 +107,13 @@ export function makeWorkspace(): {
   function add<T extends EntityType>(
     type: T,
     data: CreateData<T>,
-    { by = robin, hours = 200 - entities.length }: { by?: Actor; hours?: number } = {},
+    {
+      id: own,
+      by = robin,
+      hours = 200 - entities.length,
+    }: { id?: string; by?: Actor; hours?: number } = {},
   ): string {
-    const id = type === "settings" ? SETTINGS_ID : idOf(count++);
+    const id = own ?? (type === "settings" ? SETTINGS_ID : idOf(count++));
     const at = before(hours);
     const isPlaced = "position" in entityDefinitions[type].defaults;
     if (isPlaced) position = lastPosition(position ? [position] : []);
@@ -500,6 +505,10 @@ export function makeWorkspace(): {
   inform("commented", discussed, mia, 5);
   inform("assigned", covers, jonas, 26);
 
+  for (const { id, ...data } of defaultCategories) add("category", data, { id, hours: 200 });
+  const categoryOf = (kind: "income" | "expense", title: string) =>
+    defaultCategories.find((each) => each.kind === kind && each.title === title)?.id ?? null;
+
   const expense = (
     title: string,
     euros: number,
@@ -513,16 +522,16 @@ export function makeWorkspace(): {
       title,
       amount: euros * 100,
       dueOn: day(due),
-      category: category as "rent",
+      categoryId: categoryOf("expense", category),
       ...(isMonthly && { rhythm: "monthly" }),
     });
-  expense("Salaries", 9_800, 8, "personnel", true);
-  expense("Studio rent", 1_950, 10, "rent", true);
-  expense("Software", 340, 15, "software", true);
-  expense("Servers", 240, 12, "software", true, true);
-  expense("Consulting", 4_000, 120, "contractors", false, true);
-  expense("Printer", 4_300, 34, "equipment");
-  expense("Income tax", 5_200, 45, "taxes");
+  expense("Salaries", 9_800, 8, "Personnel", true);
+  expense("Studio rent", 1_950, 10, "Rent", true);
+  expense("Software", 340, 15, "Software", true);
+  expense("Servers", 240, 12, "Software", true, true);
+  expense("Consulting", 4_000, 120, "Contractors", false, true);
+  expense("Printer", 4_300, 34, "Equipment");
+  expense("Income tax", 5_200, 45, "Taxes");
 
   const planned = (
     title: string,
@@ -537,7 +546,7 @@ export function makeWorkspace(): {
       tax: euros * 20,
       dueOn: day(due),
       companyId,
-      category: "services",
+      categoryId: categoryOf("income", "Services"),
       ...(isMonthly && { rhythm: "monthly" }),
     });
   planned("Online shop, final payment", 24_000, 58, bikes);
@@ -554,17 +563,17 @@ export function makeWorkspace(): {
         ...(type === "income" && { tax: euros * 20 }),
         dueOn: paidOn,
         paidOn,
-        category: category as "other",
+        categoryId: categoryOf(type, category),
       });
     paid(
       "income",
       ["Care and small things", "Posters", "Brand"][ago % 3] ?? "",
       9_400 + ((ago * 37) % 11) * 900,
-      "services",
+      "Services",
     );
-    paid("expense", "Salaries", 9_800, "personnel");
-    paid("expense", "Studio rent", 1_950, "rent");
-    if (ago % 3 === 0) paid("expense", "Paper and prints", 1_400, "equipment");
+    paid("expense", "Salaries", 9_800, "Personnel");
+    paid("expense", "Studio rent", 1_950, "Rent");
+    if (ago % 3 === 0) paid("expense", "Paper and prints", 1_400, "Equipment");
   }
 
   /** Issued already, with what the customer has. */

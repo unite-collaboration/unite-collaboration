@@ -52,6 +52,7 @@ it("keeps the dates of every type, when creating and when changing", async () =>
   const { templateId } = await publishForAll(workspace, anna.actor);
   const money = { title: "Old", amount: 1 };
   const fields: Record<string, object> = {
+    category: { title: "A", kind: "income" },
     company: { name: "A" },
     contact: { name: "A" },
     opportunity: { name: "A" },

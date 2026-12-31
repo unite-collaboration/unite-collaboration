@@ -573,6 +573,7 @@ describe("chaos", () => {
         const { client } = device;
         const seen = (
           [
+            "category",
             "conversation",
             "participant",
             "message",

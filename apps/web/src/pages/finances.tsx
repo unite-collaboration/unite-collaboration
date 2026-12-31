@@ -1,7 +1,10 @@
 import { CircleAlertIcon, HourglassIcon, TargetIcon } from "lucide-react";
+import { useMemo } from "react";
+import { CategoriesFilter } from "@/components/category-filter";
+import { CategoryShare } from "@/components/category-share";
 import { Coverage } from "@/components/coverage";
 import { CreateButton } from "@/components/create-record";
-import { ExpenseCategories } from "@/components/expense-categories";
+import { FilterMenu } from "@/components/filter-menu";
 import { LinkButton } from "@/components/link-button";
 import { Note } from "@/components/note";
 import { Nothing } from "@/components/nothing";
@@ -11,9 +14,11 @@ import { Page } from "@/components/page";
 import { Toolbar, Views } from "@/components/toolbar";
 import { spans, useOutlook } from "@/hooks/use-outlook";
 import { useMoney } from "@/hooks/use-settings";
+import { useList } from "@/hooks/use-sync";
 import { type Unplanned, useUnplanned } from "@/hooks/use-unplanned";
 import { useDescribeWorth } from "@/hooks/use-worth";
-import { n, t } from "@/lib/i18n";
+import { WITHOUT } from "@/lib/categories";
+import { locale, n, t } from "@/lib/i18n";
 import { hrefOf, titleOf } from "@/lib/links";
 import { places } from "@/lib/navigation";
 import { setQuery, useAddress } from "@/lib/route";
@@ -22,15 +27,20 @@ const { icon } = places.finances;
 
 /** Whether what comes in is enough for what goes out: what is sure, and what may still become something. */
 export function FinancesPage() {
-  const asked = new URLSearchParams(useAddress().query).get("view") ?? "";
+  const params = new URLSearchParams(useAddress().query);
+  const asked = params.get("view") ?? "";
   const view = spans.some(({ id }) => id === asked) ? asked : "";
-  const finances = useOutlook(view);
+  const { chosen, names, choose } = useChosenCategories(params.get("category") ?? "");
+  const finances = useOutlook(view, chosen);
   const unplanned = useUnplanned();
   const money = useMoney();
   return (
     <Page title={places.finances.title}>
       <Toolbar>
         <Views views={spans} current={view} onChange={(next) => setQuery({ view: next })} />
+        <FilterMenu count={chosen.length} onClear={() => choose([])}>
+          <CategoriesFilter chosen={chosen} onChange={choose} />
+        </FilterMenu>
       </Toolbar>
       {finances.isEmpty ? (
         <Nothing
@@ -49,11 +59,23 @@ export function FinancesPage() {
         </Nothing>
       ) : (
         <>
-          <Coverage finances={finances} />
-          {unplanned.length > 0 && view !== "last" && <Forgotten unplanned={unplanned} />}
-          <OutlookMonths months={finances.months} undated={finances.undated} />
+          <Coverage finances={finances} about={chosen.length ? names : undefined} />
+          {unplanned.length > 0 && view !== "last" && !chosen.length && (
+            <Forgotten unplanned={unplanned} />
+          )}
+          <OutlookMonths
+            months={finances.months}
+            entries={finances.entries}
+            undated={finances.undated}
+          />
           <div className="grid items-start gap-4 lg:grid-cols-2">
-            <div className="contents lg:flex lg:flex-col lg:gap-4">
+            <div className="flex min-w-0 flex-col gap-4">
+              <CategoryShare
+                direction="in"
+                categories={finances.categories}
+                chosen={chosen}
+                onChoose={choose}
+              />
               <OutlookList
                 icon={TargetIcon}
                 title={t("Potential")}
@@ -65,20 +87,42 @@ export function FinancesPage() {
                 })}
                 empty={t("No open opportunities or proposals.")}
               />
-              <ExpenseCategories categories={finances.categories} expenses={finances.expenses} />
             </div>
-            <OutlookList
-              icon={HourglassIcon}
-              title={t("Fixed, but not here yet")}
-              href="/income"
-              parts={finances.open}
-              empty={t("Nothing is on its way.")}
-            />
+            <div className="flex min-w-0 flex-col gap-4">
+              <CategoryShare
+                direction="out"
+                categories={finances.categories}
+                chosen={chosen}
+                onChoose={choose}
+              />
+              <OutlookList
+                icon={HourglassIcon}
+                title={t("Fixed, but not here yet")}
+                href="/income"
+                parts={finances.open}
+                empty={t("Nothing is on its way.")}
+              />
+            </div>
           </div>
         </>
       )}
     </Page>
   );
+}
+
+/** What the page is narrowed down to. Those that are gone by now do not count. */
+function useChosenCategories(asked: string) {
+  const categories = useList("category");
+  return useMemo(() => {
+    const isKnown = (id: string) => id === WITHOUT || categories.some((each) => each.id === id);
+    const chosen = asked.split(",").filter(isKnown);
+    const names = new Intl.ListFormat(locale).format(
+      chosen.map(
+        (id) => titleOf(categories.find((each) => each.id === id)) || t("Without category"),
+      ),
+    );
+    return { chosen, names, choose: (ids: string[]) => setQuery({ category: ids.join(",") }) };
+  }, [asked, categories]);
 }
 
 /** Agreed on, and in no sum on this page. */
