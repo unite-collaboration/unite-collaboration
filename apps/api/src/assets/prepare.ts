@@ -5,7 +5,7 @@
  * No relative imports, see `Helper`.
  */
 import { compile, toPicture } from "@unite/kit/compile";
-import { type Kind, PackageError, pack, unpack } from "@unite/kit/engine";
+import { freeze, type Kind, PackageError, pack, unpack } from "@unite/kit/engine";
 
 export type PrepareJob =
   { task: "compile"; kind: Kind; zip: Uint8Array } | { task: "picture"; bytes: Uint8Array };
@@ -28,5 +28,5 @@ async function run(job: PrepareJob) {
   const files = unpack(job.zip);
   const compiled = await compile(job.kind, files);
   // Always the same bytes for the same files, whoever has packed them.
-  return { ...pack(files), compiled };
+  return { ...pack(files), compiled, frozen: freeze(compiled) };
 }

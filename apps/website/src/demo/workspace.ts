@@ -901,7 +901,7 @@ export function makeWorkspace(): {
   );
   const split = add("automation", { title: "Break into steps", recordType: "task" }, { by: mia });
   write(split, text("Make a subtask of each step, in the order in which they have to be done."));
-  addAssets(add, { programme, interview, season });
+  addAssets(add, { programme, interview, season, finalOn: day(-2) });
   /** What Claude did, the way the server would have noted it. */
   const ran = (
     automationId: string,

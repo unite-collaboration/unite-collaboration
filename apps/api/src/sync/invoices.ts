@@ -266,6 +266,7 @@ async function cancel(tx: Transaction, author: Actor, id: string, data: Invoice)
     finalId: null,
     cancelsId: id,
     text: "",
+    layoutId: null,
     issued: cancellationOf(issued, number, issuedOn),
   } satisfies Invoice);
   const [printed] = await tx.select().from(invoicePdf).where(eq(invoicePdf.invoiceId, id));

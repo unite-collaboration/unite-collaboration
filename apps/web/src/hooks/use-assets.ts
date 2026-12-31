@@ -1,8 +1,8 @@
 import type { AssetConfig, Json, LibraryEntry, TemplateManifest } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { toast } from "@/components/ui/toast";
 import { request } from "@/lib/api";
+import { allSaved } from "@/lib/asset-deeds";
 import {
   type Asset,
   type ConfigNode,
@@ -159,36 +159,6 @@ export function useUpdateRelease(asset: Asset) {
       });
     })
   );
-}
-
-/** Resolves once the server has everything that was written here. */
-async function allSaved(client: ReturnType<typeof useClient>) {
-  const until = Date.now() + 10_000;
-  while (client.pendingCount > 0) {
-    if (Date.now() > until) throw new Error(t("The server cannot be reached right now."));
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
-}
-
-/** Keeps the PDF as it is now, and opens it again. */
-export function useFinish({ id }: Asset) {
-  const client = useClient();
-  const [isBusy, setIsBusy] = useState(false);
-  return {
-    isBusy,
-    finish: async () => {
-      setIsBusy(true);
-      try {
-        await allSaved(client);
-        await request("POST", `assets/${id}/finish`);
-      } catch (error) {
-        toast.add({ type: "error", title: (error as Error).message });
-      } finally {
-        setIsBusy(false);
-      }
-    },
-    open: () => client.update("asset", id, { status: "draft" }),
-  };
 }
 
 /** Everything that comes with unite. Undefined until it is there, or without a connection. */

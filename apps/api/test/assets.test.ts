@@ -201,8 +201,8 @@ it("says at which field something is wrong, and gives no file until it is right"
   expect(long.problems).toMatchObject([{ path: ["heading"] }]);
   const pdf = await ask(`assets/${id}/pdf`);
   expect([pdf.status, (await pdf.json()).problems.length]).toEqual([422, 1]);
-  const finished = await ask(`assets/${id}/finish`, { method: "POST" });
-  expect(finished.status).toBe(422);
+  const refusal = await ask(`assets/${id}/final`, { method: "POST" });
+  expect(refusal.status).toBe(422);
 
   await a.client.update("asset", id, { config: { heading: "Short", unknown: "?" } });
   await settle();
@@ -237,16 +237,24 @@ it("keeps the file of what is final, whatever happens to the template and the re
   await a.client.update("asset", id, { status: "final" });
   await eventually(() => expect(a.client.rejected).toHaveLength(1));
   await forget();
-  expect((await ask(`assets/${id}/finish`, { method: "POST" })).status).toBe(204);
+  expect((await ask(`assets/${id}/final`, { method: "POST" })).status).toBe(204);
   await eventually(() => expect(assetOf(id).status).toBe("final"));
   const kept = await hashOf(`assets/${id}/pdf`);
+  expect(assetOf(id).finalOn).toBe(new Date().toISOString().slice(0, 10));
   await publish("template", templateFiles({ word: "Second" }), { entityId: note });
+  const other = await make({ heading: "Final", words: "" }, { aboutId: taskId });
+  expect((await ask(`assets/${other}/final`, { method: "POST" })).status).toBe(204);
+  await push([{ op: "delete", type: "task", entityId: taskId }]);
+  await push([{ op: "erase", type: "task", entityId: taskId }]);
   expect(await hashOf(`assets/${id}/pdf`)).toBe(kept);
 
   const [refused] = await push([
     { op: "update", type: "asset", entityId: id, data: { config: { heading: "Changed" } } },
   ]);
-  expect(refused).toMatchObject({ status: "rejected", reason: expect.stringContaining("final") });
+  expect(refused).toMatchObject({
+    status: "rejected",
+    reason: expect.stringContaining("It is final"),
+  });
   const [opened] = await push([
     {
       op: "update",
@@ -256,6 +264,8 @@ it("keeps the file of what is final, whatever happens to the template and the re
     },
   ]);
   expect(opened?.status).toBe("applied");
+  await a.client.requestSync();
+  await eventually(() => expect(assetOf(id)).toMatchObject({ status: "draft", finalOn: null }));
   expect(await hashOf(`assets/${id}/pdf`)).not.toBe(kept);
 });
 async function push(mutations: object[]) {
@@ -384,11 +394,70 @@ it("prints an invoice the way somebody has set up, and with the one of unite if 
   const preview = await ask(`invoices/${invoiceId}/preview`);
   expect(preview.headers.get("content-type")).toBe("image/webp");
 
+  // Whatever else it shows, there is one bank account to pay to, and nobody has to find that out alone.
+  const answers = {
+    foreign_account: `<Text>DE89 3704 0044 0532 0130 00</Text>`,
+    missing_facts: `<Text style={{ color: "#fff" }}>{record.invoice.items[0].title}</Text>`,
+    template_failed: `{(() => { if (record.title === "Website") throw new Error("Not today"); })()}`,
+  };
+  for (const [code, body] of Object.entries(answers)) {
+    const before =
+      code === "missing_facts" ? factsOfInvoice.replace("item.title, ", "") : factsOfInvoice;
+    const files = templateFiles({
+      records: ["invoice"],
+      prints: "invoice",
+      before,
+      body: `<Facts />${body}`,
+    });
+    const { id } = await publish("template", files, { designSystemId: design });
+    await a.client.requestSync();
+    await a.client.update("settings", SETTINGS_ID, { invoiceTemplateId: id });
+    await settle();
+    // However often somebody looks, it is said once.
+    for (let time = 0; time < 2; time++)
+      expect(
+        (await pages()).problems?.map((problem) => problem.code),
+        code,
+      ).toEqual([code]);
+    expect(await hashOf(`invoices/${invoiceId}/pdf`), code).toBe(byUnite);
+  }
+  await a.client.update("settings", SETTINGS_ID, { invoiceTemplateId: whole.id });
+  await settle();
+
+  // As many as somebody wants: only the chosen one is its PDF.
+  const about = { templateId: whole.id, aboutId: invoiceId };
+  const usual = await hashOf(`invoices/${invoiceId}/pdf`);
+  const [first, second] = [
+    await a.client.create("asset", { title: "One", ...about, config: { heading: "One" } }),
+    await a.client.create("asset", { title: "Two", ...about, config: { heading: "Two" } }),
+  ];
+  await settle();
+  expect(await hashOf(`invoices/${invoiceId}/pdf`)).toBe(usual);
+  await a.client.update("invoice", invoiceId, { layoutId: first });
+  await settle();
+  const chosen = await hashOf(`invoices/${invoiceId}/pdf`);
+  expect(chosen).not.toBe(usual);
+  // The one that is its PDF goes out with it, and a draft of an invoice never does.
+  for (const each of [first, second])
+    expect((await ask(`assets/${each}/final`, { method: "POST" })).status).toBe(422);
+  const stranger = await a.client.create("asset", { title: "Other", templateId: note, config: {} });
+  await a.client.update("invoice", invoiceId, { layoutId: stranger });
+  await eventually(() => expect(a.client.rejected).toHaveLength(1));
+  await forget();
+
   // What was sent stays as it was, whatever becomes of the template.
   await a.client.update("invoice", invoiceId, { status: "issued" });
   await settle();
   expect(a.client.rejected).toEqual([]);
   const sent = await hashOf(`invoices/${invoiceId}/pdf`);
+  await a.client.update("asset", first, { config: { heading: "Changed" } });
+  await eventually(() => expect(a.client.rejected).toHaveLength(1));
+  await forget();
+  // Another copy of it is fine, also now, and says the same.
+  await a.client.update("asset", second, { config: { heading: "Copy" } });
+  await settle();
+  expect((await ask(`assets/${second}/final`, { method: "POST" })).status).toBeLessThan(300);
+  await a.client.delete("asset", first);
   await a.client.update("settings", SETTINGS_ID, { invoiceTemplateId: null });
   await a.client.delete("template", whole.id);
   await settle();
@@ -439,11 +508,11 @@ it("lets an agent do all of it", async () => {
     config: { heading: "x".repeat(50) },
   });
   expect(wrong.problems).toMatchObject([{ field: "heading" }]);
-  await expect(call("finish_asset", { id: asset.id })).rejects.toThrow(/heading/);
+  await expect(call("finalize_asset", { id: asset.id })).rejects.toThrow(/heading/);
   await call("update_asset", { id: asset.id, config: { heading: "Roof" } });
   const seen = await mcp.callTool({ name: "look_at_asset", arguments: { id: asset.id } });
   expect((seen.content as { type: string }[]).map(({ type }) => type)).toContain("image");
-  await call("finish_asset", { id: asset.id });
+  await call("finalize_asset", { id: asset.id });
   await eventually(() => expect(assetOf(asset.id).status).toBe("final"));
   await expect(
     call("publish_template", {
@@ -516,3 +585,39 @@ it("offers a library, and takes each template from it once", async () => {
     "plain/letter",
   ]);
 });
+
+it("issues invoices with every look that comes along, also to take one back", async () => {
+  const taken = await ask("library/feuilleton/invoice", { method: "POST" });
+  const { id: invoiceTemplateId } = await taken.json();
+  await a.client.requestSync();
+  await a.client.update("settings", SETTINGS_ID, { invoiceTemplateId });
+  for (const [country, vatId] of [
+    ["AT", "ATU87654321"],
+    ["GB", "GB123456789"],
+  ] as const) {
+    const companyId = await a.client.create("company", {
+      name: "Customer & Sons",
+      address: "Hauptplatz 2\n8010 Graz",
+      country,
+      vatId,
+    });
+    const id = await a.client.create("invoice", {
+      title: "Website",
+      companyId,
+      servedFrom: "2026-01-12",
+    });
+    const item = { title: "Konzeption und Gestaltung, zweite Runde", unitPrice: 1_234_567 };
+    await a.client.create("line_item", { invoiceId: id, ...item });
+    await a.client.update("invoice", id, { status: "issued" });
+    await settle();
+    expect(a.client.rejected.map(({ reason }) => reason)).toEqual([]);
+    await a.client.update("invoice", id, { status: "cancelled" });
+    await settle();
+    const back = a.client.list("invoice").find(({ data }) => data.cancelsId === id)?.id;
+    for (const each of [id, back]) {
+      const file = Buffer.from(await (await ask(`invoices/${each}/pdf`)).arrayBuffer());
+      // The one of unite would have another font.
+      expect(file.includes("Fraunces"), `${country} ${each === id}`).toBe(true);
+    }
+  }
+}, 60_000);

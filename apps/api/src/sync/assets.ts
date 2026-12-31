@@ -6,7 +6,7 @@ import type {
   EntityType,
   TemplateManifest,
 } from "@unite/contracts";
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import type { Look } from "../assets/look.js";
 import type { Transaction } from "../database/database.js";
 import {
@@ -15,10 +15,12 @@ import {
   designSystem,
   entity,
   invoice,
+  proposal,
   release,
   settings,
   template,
 } from "../database/schema.js";
+import { dayOf } from "./invoices.js";
 import { Rejection } from "./rejection.js";
 
 /*
@@ -28,6 +30,7 @@ import { Rejection } from "./rejection.js";
 
 type Asset = EntityDataByType["asset"];
 type Template = EntityDataByType["template"];
+type Printed = EntityDataByType["invoice" | "proposal"];
 type DesignSystem = EntityDataByType["design_system"];
 
 /** Fills in what follows from the release, and refuses what does not go together. */
@@ -37,11 +40,17 @@ export async function settleAsset<T extends EntityData>(
   id: string,
   data: T,
   before?: EntityData,
-  /** An older version is brought back: what was final then may be open now. */
+  /** An older version is brought back: what was final then may be a draft now. */
   isRestored = false,
 ): Promise<T> {
   if (type === "design_system") {
     await findRelease(tx, "design_system", (data as DesignSystem).release);
+    return data;
+  }
+  if (type === "invoice" || type === "proposal") {
+    const { layoutId } = data as Printed;
+    const isNew = layoutId !== (before as Printed | undefined)?.layoutId;
+    if (layoutId && isNew && !isRestored) await checkLayout(tx, type, id, layoutId);
     return data;
   }
   if (type === "template") return settleTemplate(tx, data as Template) as Promise<T>;
@@ -73,8 +82,6 @@ async function settleNew(tx: Transaction, data: Asset): Promise<Asset> {
   const releases = await latestOf(tx, data.templateId);
   if (!releases) throw new Rejection("The template does not exist");
   await checkSubject(tx, data.aboutId, releases.templateRelease);
-  const manifest = await manifestOf(tx, releases.templateRelease);
-  if (manifest.prints) await checkNotIssued(tx, data.aboutId);
   return { ...data, ...releases, status: "draft" };
 }
 
@@ -87,32 +94,31 @@ async function settleChange(
 ): Promise<Asset> {
   const isSame = fingerprintOf(data) === fingerprintOf(before);
   const { templateRelease, designRelease, aboutId } = data;
-  if (data.status === "final" && !isSame && isRestored) data = { ...data, status: "draft" };
+  if (data.status === "final" && !isSame && isRestored) data = asDraft(data);
   if (before.status === "final" && data.status === "final" && !isSame)
-    throw new Rejection("It is final. Set its status to draft before you change it");
+    throw new Rejection("It is final, so it stays the way it is. Make another one instead");
   const manifest = await manifestOf(tx, templateRelease);
   if (designRelease !== before.designRelease) await findRelease(tx, "design_system", designRelease);
   if (aboutId !== before.aboutId) await checkSubject(tx, aboutId, templateRelease);
-  if (manifest.prints && !isSame && !isRestored) {
-    await checkNotIssued(tx, before.aboutId);
-    await checkNotIssued(tx, aboutId);
-  }
+  if (manifest.prints && !isSame && !isRestored) await checkNotIssued(tx, id);
   if (data.status === "final" && before.status !== "final") {
-    if (manifest.prints)
-      throw new Rejection(
-        `It is final as soon as the ${manifest.prints} is ${manifest.prints === "invoice" ? "issued" : "sent"}`,
-      );
+    if (await isLayout(tx, id))
+      throw new Rejection("It is the PDF of a record, and is kept when that is sent");
+    if (manifest.prints === "invoice" && (await isDraft(tx, aboutId)))
+      throw new Rejection("Issue the invoice first, so that it has a number");
     const [kept] = await tx
       .select({ fingerprint: assetPdf.fingerprint })
       .from(assetPdf)
       .where(eq(assetPdf.assetId, id));
     if (kept?.fingerprint !== fingerprintOf(data)) {
-      if (isRestored) return { ...data, status: "draft" };
-      throw new Rejection("Finish it first, so that its PDF is made: see finish_asset");
+      if (isRestored) return asDraft(data);
+      throw new Rejection("Its PDF has to be kept first: see finalize_asset");
     }
   }
-  return data;
+  if (data.status === "draft") return asDraft(data);
+  return { ...data, finalOn: data.finalOn ?? before.finalOn ?? dayOf(new Date()) };
 }
+const asDraft = (data: Asset): Asset => ({ ...data, status: "draft", finalOn: null });
 
 /** What its PDF is made of. The same again gives the same name, whatever the order of the fields. */
 export const fingerprintOf = ({ title, aboutId, config, templateRelease, designRelease }: Asset) =>
@@ -143,15 +149,53 @@ async function checkSubject(tx: Transaction, aboutId: string | null, templateRel
     );
 }
 
-/** An issued invoice looks the way the customer got it. */
-async function checkNotIssued(tx: Transaction, aboutId: string | null) {
-  if (!aboutId) return;
+/** The PDF of an issued invoice stays the way the customer got it. Others about it can be anything. */
+async function checkNotIssued(tx: Transaction, id: string) {
   const [found] = await tx
     .select({ status: invoice.status })
     .from(invoice)
-    .where(eq(invoice.id, aboutId));
-  if (found && found.status !== "draft")
-    throw new Rejection("The invoice is issued, so it stays the way it looks");
+    .where(and(eq(invoice.layoutId, id), ne(invoice.status, "draft")));
+  if (found) throw new Rejection("It is the PDF of an issued invoice, so it stays the way it is");
+}
+
+/** Whether an invoice or a proposal has it as its PDF. */
+async function isLayout(tx: Transaction, id: string) {
+  const [[ofInvoice], [ofProposal]] = await Promise.all([
+    tx.select({ id: invoice.id }).from(invoice).where(eq(invoice.layoutId, id)).limit(1),
+    tx.select({ id: proposal.id }).from(proposal).where(eq(proposal.layoutId, id)).limit(1),
+  ]);
+  return Boolean(ofInvoice ?? ofProposal);
+}
+
+async function isDraft(tx: Transaction, invoiceId: string | null) {
+  if (!invoiceId) return false;
+  const [found] = await tx
+    .select({ status: invoice.status })
+    .from(invoice)
+    .where(eq(invoice.id, invoiceId));
+  return found?.status === "draft";
+}
+
+/** Only an asset that is about the invoice or the proposal, and draws it, can be its PDF. */
+async function checkLayout(
+  tx: Transaction,
+  type: "invoice" | "proposal",
+  id: string,
+  layoutId: string,
+) {
+  const [found] = await tx
+    .select({
+      aboutId: asset.aboutId,
+      status: asset.status,
+      prints: sql`${release.manifest}->>'prints'`,
+    })
+    .from(asset)
+    .innerJoin(release, eq(release.hash, asset.templateRelease))
+    .where(eq(asset.id, layoutId));
+  if (found && (found.aboutId !== id || found.prints !== type))
+    throw new Rejection(`layoutId has to be an asset about this ${type} whose template prints it`);
+  if (found?.status === "final")
+    throw new Rejection("This asset is final, so it cannot follow the record any more");
 }
 
 /** The releases something new is made with. */
@@ -174,7 +218,7 @@ export async function latestOf(tx: Transaction, templateId: string) {
 }
 
 /**
- * What an invoice or a proposal is drawn with: what somebody has set up for just this one, or else what the settings say.
+ * What an invoice or a proposal is drawn with: the asset somebody has chosen for just this one, or else what the settings say.
  * Undefined for the template that unite comes with.
  */
 export async function lookOf(
@@ -182,24 +226,26 @@ export async function lookOf(
   type: "invoice" | "proposal",
   id: string,
 ): Promise<Look | undefined> {
+  const printed = type === "invoice" ? invoice : proposal;
   const [own] = await tx
     .select({
       templateRelease: asset.templateRelease,
       designRelease: asset.designRelease,
       config: asset.config,
     })
-    .from(asset)
+    .from(printed)
+    .innerJoin(asset, eq(asset.id, printed.layoutId))
     .innerJoin(entity, eq(entity.id, asset.id))
     .innerJoin(release, eq(release.hash, asset.templateRelease))
     .where(
       and(
+        eq(printed.id, id),
+        // It can be about something else by now.
         eq(asset.aboutId, id),
         isNull(entity.deletedAt),
         sql`${release.manifest}->>'prints' = ${type}`,
       ),
-    )
-    .orderBy(desc(entity.createdAt), desc(entity.id))
-    .limit(1);
+    );
   if (own) return own;
   const [chosen] = await tx
     .select({ id: template.id, prints: template.prints })

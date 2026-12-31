@@ -34,7 +34,6 @@ import { PdfButton } from "./pdf-preview";
 import { ProjectGoal } from "./project-goal";
 import { ProjectTasks } from "./project-tasks";
 import { ProposalStep } from "./proposal-step";
-import { AssetButton, RecordAssets } from "./record-assets";
 import { RecordAutomations } from "./record-automations";
 import { LongField, TitleField } from "./record-fields";
 import { RecurringDates } from "./recurring-dates";
@@ -60,7 +59,6 @@ export function RecordContent({ entity, draft, onComment }: RecordContentProps) 
         <TaskCall entity={entity} />
       </div>
       <RecordAutomations entity={entity} />
-      <RecordAssets entity={entity} />
       <Content entity={entity} draft={draft} onComment={onComment} />
     </>
   );
@@ -84,7 +82,7 @@ export function RecordActions({ entity }: { entity: LocalEntity }) {
   if (entity.type === "automation")
     return <StartButton automation={entity as LocalEntity<"automation">} />;
   if (entity.type === "contact") return <NoteCall contact={entity as LocalEntity<"contact">} />;
-  return <AssetButton entity={entity} />;
+  return null;
 }
 
 /** What people look at to know where things are with a customer. Elsewhere, a comment is about the text. */

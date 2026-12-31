@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import type { EntityData } from "@unite/contracts";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { SyncClient } from "./client.js";
+import { type LocalEntity, SyncClient } from "./client.js";
 import { Store } from "./store.js";
 import { UndoSteps, valuesToSet } from "./undo.js";
 
@@ -186,7 +186,7 @@ it("takes back one field of an asset, and leaves what somebody else wrote in the
     templateId: crypto.randomUUID(),
     config: { title: "One", slides: ["a"] },
   });
-  const config = () => client.get<"asset">(id)?.data.config;
+  const config = () => (client.get(id) as LocalEntity<"asset"> | undefined)?.data.config;
   vi.useFakeTimers({ toFake: ["Date"] });
   try {
     vi.advanceTimersByTime(10_000);

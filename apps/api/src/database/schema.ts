@@ -892,6 +892,9 @@ export const reference = pgTable(
 );
 
 export const proposalStatus = pgEnum("proposal_status", proposalStatuses);
+/** The asset that is the PDF of it. */
+const layoutId = () => uuid("layout_id").references((): AnyPgColumn => asset.id, setNull);
+
 export const proposal = pgTable(
   "proposal",
   {
@@ -907,6 +910,7 @@ export const proposal = pgTable(
     sentOn: day("sent_on"),
     validUntil: day("valid_until"),
     discount: doublePrecision().notNull().default(0),
+    layoutId: layoutId(),
     closedAt: closedAt(),
   },
   (table) => [
@@ -920,6 +924,7 @@ export const proposal = pgTable(
     index("proposal_company").on(table.companyId),
     index("proposal_contact").on(table.contactId),
     index("proposal_project").on(table.projectId),
+    index("proposal_layout").on(table.layoutId),
   ],
 );
 
@@ -1037,6 +1042,7 @@ export const invoice = pgTable(
     reference: text().notNull(),
     language: invoiceLanguage().notNull(),
     text: text().notNull(),
+    layoutId: layoutId(),
     issuedOn: day("issued_on"),
     dueOn: day("due_on"),
     sentOn: day("sent_on"),
@@ -1073,6 +1079,7 @@ export const invoice = pgTable(
     index("invoice_income").on(table.incomeId),
     index("invoice_final").on(table.finalId),
     index("invoice_cancels").on(table.cancelsId),
+    index("invoice_layout").on(table.layoutId),
   ],
 );
 
@@ -1197,6 +1204,7 @@ export const asset = pgTable(
     id: entityId(),
     title: text().notNull(),
     status: assetStatus().notNull(),
+    finalOn: day("final_on"),
     templateId: uuid("template_id").references(() => template.id, setNull),
     aboutId: uuid("about_id").references(() => entity.id, setNull),
     config: jsonb().$type<AssetConfig>().notNull(),
@@ -1205,6 +1213,8 @@ export const asset = pgTable(
   },
   (table) => [
     isNamed("asset", table.title),
+    areDays("asset", [table.finalOn]),
+    check("asset_final", sql`(${table.status} = 'final') = (${table.finalOn} is not null)`),
     check("asset_config", sql`jsonb_typeof(${table.config}) = 'object'`),
     index("asset_template").on(table.templateId),
     index("asset_about").on(table.aboutId),

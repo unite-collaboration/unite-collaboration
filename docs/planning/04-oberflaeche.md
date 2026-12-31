@@ -154,7 +154,7 @@ Teilnehmende eines Meetings, nächste Termine einer regelmäßigen Ausgabe) und 
 Entscheidungen haben keine eigene Art: Sie stehen im Ergebnis des Meetings. Als eigene Einträge haben wir sie ausprobiert und
 verworfen.
 
-Rechts, hinter einer Linie von ganz oben bis ganz unten, was jeder Eintrag hat, immer gleich, in vier Reitern:
+Rechts, hinter einer Linie von ganz oben bis ganz unten, was jeder Eintrag hat, immer gleich, in Reitern (dazu kommt _Assets_ überall, wo es Vorlagen geben kann: beliebig viele, mit _Neues Asset_):
 
 - **Details:** die eigenen Felder, auch wozu der Eintrag gehört.
 - **Links:** alles andere rundherum, ohne zu wiederholen, was in den Details steht, von beiden Seiten: was dazugehört, worum es geht und wo es vorkommt. Eine Suche über alle

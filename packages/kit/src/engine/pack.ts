@@ -22,10 +22,13 @@ export function unpack(zip: Uint8Array): Files {
   let found: Unzipped;
   try {
     found = unzipSync(zip, {
-      filter: ({ name, originalSize }) => {
+      filter: ({ name, size: packed, originalSize, compression }) => {
         if (name.endsWith("/") || IGNORED.test(name)) return false;
         count += 1;
-        size += originalSize;
+        // Without compression, both are the same, and what is copied is the first.
+        if (compression === 0 && packed !== originalSize)
+          throw new PackageError("This is not a ZIP file, or it is damaged");
+        size += Math.max(packed, originalSize);
         if (count > MAX_FILES)
           throw new PackageError(`There are more than ${MAX_FILES} files in it`);
         if (size > MAX_BYTES) throw new PackageError("Unpacked, it is too large");

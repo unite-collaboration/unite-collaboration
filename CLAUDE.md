@@ -83,11 +83,13 @@ marked open there is not decided.
   `design_system` for good: they have no common contract and are never exchanged. There is no editor for either: they are files, uploaded as a ZIP or by an agent.
   Code from others runs only in `packages/kit/src/engine/machine.ts` (QuickJS), called only through `assets/drawing.service.ts` in a process of its own, and nothing that comes out is believed before `paint.ts`
   has looked at it. Never run it elsewhere, not even in the browser, and give it nothing it could carry away. Every change there needs a test in `packages/kit/test/sandbox.test.ts`.
-  Files of a `release` never change and are named by their hash. An asset keeps its release until somebody takes over a new one (`refresh`), and its file once it is final or was sent. What an asset may change is decided only in `sync/assets.ts`.
+  Files of a `release` never change and are named by their hash. An asset keeps its release until somebody takes over a new one (`refresh`), and its file once it is `final`. It is a draft or final, nothing in between: somebody says so, because unite sends nothing itself, and any number can be final. What an asset may change is decided only in `sync/assets.ts`.
+  A record has any number of assets, an invoice as well. Which one is the PDF of an invoice or a proposal is said by its `layoutId`, never guessed from what is there. That one is never made final: it is kept when the invoice is issued, or with each version of the proposal.
   What does not fit is a problem at its field: never shrink or cut words.
 - The templates that come with unite are in `packages/kit/library`, made with nothing but what everybody can use, see `GUIDE.md` there, which agents read as well. Look at each change with
   `node packages/kit/scripts/look.mjs <design>/<name> --out <folder>`: the tests draw all of them empty, with their example and as full as possible, but do not see whether it is beautiful.
-- What is received, fixed or only possible is decided only in `outlook` (`packages/contracts/src/outlook.ts`), without VAT and with nothing counted twice. Nobody
+- What is received, fixed or only possible is decided only in `outlook` (`packages/contracts/src/outlook.ts`), without VAT and with nothing counted twice. So is every amount in a list, a board or a sum (`withoutTaxOf`, `use-worth.ts`): with VAT only on the page of an invoice, a proposal or a payment itself,
+  and in what a customer has to pay. Nobody
   enters a bank balance. Whether money comes once or again and again is a field (`rhythm`), never another type. A forecast
   (`isForecast`) is an expense without a bill: the bill is a record of its own that points to it with `recurringId`, and takes its place.
 - What the server fills in (`complete`) or keeps consistent (`tidy`) is in `apps/api/src/sync/completion.ts`. What

@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 import type { Actor, AssetProblem } from "@unite/contracts";
 import { and, eq, isNull } from "drizzle-orm";
 import { AssetsService, fileName, languageOf } from "../assets/assets.service.js";
-import { missingOn } from "../assets/content.js";
+import { wrongOn } from "../assets/content.js";
 import { ContextService } from "../assets/context.service.js";
 import { LibraryService } from "../assets/library.service.js";
 import type { Look } from "../assets/look.js";
@@ -92,19 +92,10 @@ export class InvoicesService {
       ...(date && { date }),
       xml,
     });
-    const missing = drawn.content
-      ? missingOn(
-          { ...printed, invoice: { ...printed.invoice, language: context.language } },
-          drawn.words,
-        )
-      : [];
-    if (missing.length)
-      drawn.problems.push({
-        path: [],
-        message: `The law wants this on an invoice, but it is not on the pages: ${missing.join(", ")}`,
-        code: "missing_facts",
-        values: { facts: missing.join(", ") },
-      });
-    return drawn;
+    if (!drawn.content) return drawn;
+    const asPrinted = { ...printed, invoice: { ...printed.invoice, language: context.language } };
+    // A list of its own: what was drawn is kept for the next time.
+    const problems = [...drawn.problems, ...wrongOn(asPrinted, drawn.words)];
+    return { ...drawn, problems };
   }
 }

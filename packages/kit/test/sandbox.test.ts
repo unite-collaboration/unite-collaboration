@@ -106,6 +106,8 @@ it("ends what never ends, and what wants too much", async () => {
     `"x".repeat(2 ** 30);`,
     "const deep = () => deep(); deep();",
     `/^(a+)+$/.test("a".repeat(40) + "b");`,
+    // What is outside of the memory of the language counts as well.
+    "globalThis.kept = Array.from({ length: 60 }, () => new Uint8Array(10_000_000).fill(1));",
   ];
   await Promise.all(
     forever.map(async (code) =>
@@ -150,6 +152,42 @@ it("takes only pictures and links it knows", async () => {
     if (result instanceof Error) continue;
     expect(Buffer.from((result as Painted).pdf).toString("latin1"), href).not.toContain(href);
   }
+});
+
+it("says that nothing came out if the code changes how it answers", async () => {
+  for (const answer of ["garbage", "null", '{"problems":[null]}', '{"value":5}', "[]"])
+    await expect(
+      drawn("<Text>x</Text>", `JSON.stringify = () => ${JSON.stringify(answer)};`).then((made) => {
+        if (!("pdf" in made)) throw new Error("No pages");
+      }),
+      answer,
+    ).rejects.toThrow();
+});
+
+it("reads only words that people can see", async () => {
+  const hidden = [
+    `{ color: "#fff" }`,
+    `{ color: "transparent" }`,
+    `{ color: "rgba(0, 0, 0, 0.05)" }`,
+    `{ color: "#0000" }`,
+    `{ opacity: 0 }`,
+    `{ fontSize: 1 }`,
+    `{ backgroundColor: "#123456", color: "#123456" }`,
+    `{ transform: "translate(5000, 0)" }`,
+    `{ transform: "scale(0.01)" }`,
+  ];
+  for (const style of hidden) {
+    const made = (await drawn(
+      `<Text>There</Text><Box style={{ color: "#000" }}><Text style={${style}}>Hidden</Text></Box>`,
+    )) as Painted;
+    expect(made.words, style).toContain("There");
+    expect(made.words, style).not.toContain("Hidden");
+  }
+  const seen = (await drawn(
+    `<Box style={{ backgroundColor: "black", color: "white" }}><Text>White</Text></Box><Text style={{ transform: "rotate(5deg)" }}>Turned</Text>`,
+  )) as Painted;
+  expect(seen.words).toContain("White");
+  expect(seen.words).toContain("Turned");
 });
 
 it("believes nothing that is not an ordinary value", async () => {
@@ -221,6 +259,10 @@ it("opens no ZIP that lies or leads elsewhere", () => {
     size = unpack(lie)["index.tsx"]?.length ?? 0;
   } catch {}
   expect(size).toBeLessThanOrEqual(10);
+  // Entries that are not compressed and say that there is nothing in them.
+  const plain = Buffer.from(zipSync({ "index.tsx": [zeros.subarray(0, 1_000_000), { level: 0 }] }));
+  plain.writeUInt32LE(0, plain.lastIndexOf(Buffer.from([0x50, 0x4b, 1, 2])) + 24);
+  expect(() => unpack(plain)).toThrow("not a ZIP");
   expect(deflateRawSync(zeros).length).toBeLessThan(100_000);
 });
 
@@ -245,6 +287,17 @@ it("makes a plain picture of whatever is one, and reads no other file for it", a
   const { channels } = await sharp(Buffer.from(picture?.bytes ?? [])).stats();
   // Nothing of the picture it points to is on it.
   expect(Math.max(...channels.slice(0, 3).map(({ stdev }) => stdev))).toBe(0);
+  const noise = Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900"><filter id="n"><feTurbulence baseFrequency="2"/></filter><rect width="900" height="900" filter="url(#n)"/></svg>`,
+  );
+  const names = ["a", "b", "c", "d", "e"].map((name) => `${name}.svg`);
+  await expect(
+    templateOf(
+      `<Text>{[${names.map((_, at) => `x${at}`)}].join()}</Text>`,
+      names.map((name, at) => `import x${at} from "./${name}";`).join(""),
+      Object.fromEntries(names.map((name) => [name, noise])),
+    ),
+  ).rejects.toThrow("too large");
   const bomb = `<svg xmlns="http://www.w3.org/2000/svg" width="90000" height="90000"/>`;
   await expect(
     templateOf(`<Image src={x} />`, `import x from "./x.svg";`, { "x.svg": bytes(bomb) }),

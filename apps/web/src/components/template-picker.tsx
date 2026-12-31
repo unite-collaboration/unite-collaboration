@@ -73,11 +73,7 @@ export function TemplatePicker({ about, onlyLibrary, isBusy, onChoose }: Templat
   const all = onlyLibrary ? more : [...here, ...more];
   const designs = [...new Set(all.map((offer) => offer.design).filter(Boolean))].toSorted();
   const words = find.toLowerCase().split(/\s+/).filter(Boolean);
-  const isWanted = (offer: Offer) =>
-    matches(offer, words) &&
-    (!design || offer.design === design) &&
-    // What draws the invoice or the proposal itself is chosen there, at its PDF.
-    (onlyLibrary || !offer.prints);
+  const isWanted = (offer: Offer) => matches(offer, words) && (!design || offer.design === design);
   const groups = [
     { title: t("In this workspace"), offers: onlyLibrary ? [] : here.filter(isWanted) },
     { title: t("Library"), offers: more.filter(isWanted) },

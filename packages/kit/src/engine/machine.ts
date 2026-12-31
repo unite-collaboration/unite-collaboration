@@ -1,5 +1,11 @@
 import { readFileSync } from "node:fs";
-import { getQuickJS, type QuickJSContext, type QuickJSHandle } from "quickjs-emscripten";
+import {
+  newQuickJSWASMModuleFromVariant,
+  newVariant,
+  type QuickJSContext,
+  type QuickJSHandle,
+  RELEASE_SYNC,
+} from "quickjs-emscripten";
 import * as React from "react";
 import * as jsx from "react/jsx-runtime";
 import * as kit from "../index.js";
@@ -59,7 +65,9 @@ export type Answer = { value: unknown } | { problems: Problem[] };
  * no way to reach this process. All that comes out is one text, and even that is only believed after a look, see `paint.ts`.
  */
 export async function runProgram({ kind, code, design }: Program, job: object): Promise<Answer> {
-  const engine = await getQuickJS();
+  // A new one each time, with an end to its memory that it cannot pass. What it has taken is given back with it.
+  const wasmMemory = new WebAssembly.Memory({ initial: 256, maximum: (MEMORY * 1.5) / 65_536 });
+  const engine = await newQuickJSWASMModuleFromVariant(newVariant(RELEASE_SYNC, { wasmMemory }));
   const runtime = engine.newRuntime();
   runtime.setMemoryLimit(MEMORY);
   runtime.setMaxStackSize(STACK);
@@ -101,10 +109,10 @@ export async function runProgram({ kind, code, design }: Program, job: object): 
     const text = context.typeof(result.value) === "string" ? context.getString(result.value) : "";
     result.value.dispose();
     if (!text || text.length > MAX_ANSWER) throw new TemplateError("It makes too much at once");
-    const said = JSON.parse(text) as { value?: unknown; problems?: Problem[]; error?: string };
+    const said = parse(text);
     if (typeof said.error === "string") throw new TemplateError(said.error);
     if (Array.isArray(said.problems))
-      return { problems: said.problems.slice(0, 100).map(cleanProblem) };
+      return { problems: said.problems.slice(0, 100).filter(Boolean).map(cleanProblem) };
     return { value: said.value };
   } finally {
     // After it has run out of memory, giving things back can fail as well. The process ends soon anyway.
@@ -113,6 +121,16 @@ export async function runProgram({ kind, code, design }: Program, job: object): 
       runtime.dispose();
     } catch {}
   }
+}
+
+/** The code in there may have changed how it is written. */
+function parse(text: string) {
+  try {
+    const said: unknown = JSON.parse(text);
+    if (said && typeof said === "object")
+      return said as { value?: unknown; problems?: Problem[]; error?: string };
+  } catch {}
+  throw new TemplateError("Nothing that can be used came out of it");
 }
 
 const cleanProblem = ({ path, message, code, values }: Problem): Problem => ({

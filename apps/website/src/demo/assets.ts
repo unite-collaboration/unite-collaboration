@@ -20,7 +20,10 @@ setPictures((path) => {
 
 type Add = <T extends EntityType>(type: T, data: CreateData<T>) => string;
 
-export function addAssets(add: Add, about: Record<"programme" | "interview" | "season", string>) {
+export function addAssets(
+  add: Add,
+  about: Record<"programme" | "interview" | "season" | "finalOn", string>,
+) {
   const designs = new Map(
     drawn.designs.map(({ key, name, description, hash }) => [
       key,
@@ -50,6 +53,7 @@ export function addAssets(add: Add, about: Record<"programme" | "interview" | "s
       aboutId: subjects[index] ?? null,
       config,
       status: "final",
+      finalOn: about.finalOn,
       templateRelease: made.hash,
       designRelease: designs.get(made.design)?.hash ?? "",
     } as unknown as CreateData<"asset">);

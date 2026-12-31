@@ -128,6 +128,7 @@ export const relations: Relations = {
     companyId: link("company"),
     contactId: link("contact"),
     projectId: link("project"),
+    layoutId: link("asset"),
   },
   // What was really paid stays true without the plan.
   income: {
@@ -152,6 +153,7 @@ export const relations: Relations = {
     incomeId: link("income"),
     finalId: link("invoice"),
     cancelsId: link("invoice"),
+    layoutId: link("asset"),
   },
   line_item: { proposalId: part("proposal"), invoiceId: part("invoice") },
   settings: {

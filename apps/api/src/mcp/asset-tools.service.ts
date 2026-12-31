@@ -17,7 +17,7 @@ import { type Files, pack, unpack } from "@unite/kit/engine";
 import { libraryGuide } from "@unite/kit/library";
 import { z } from "zod";
 import { AssetsService, UnfitError } from "../assets/assets.service.js";
-import { RefusedError } from "../assets/drawing.service.js";
+import { BusyError, RefusedError } from "../assets/drawing.service.js";
 import { LibraryService } from "../assets/library.service.js";
 import { ReleasesService } from "../assets/releases.service.js";
 import { PagesService } from "../invoices/pages.service.js";
@@ -209,12 +209,12 @@ export class AssetToolsService {
       "update_asset",
       {
         description:
-          "Change an asset that is a draft. The answer says under problems what does not fit yet. To make it final, use finish_asset. Setting status to draft opens a final one again.",
+          "Change an asset that is a draft. The answer says under problems what does not fit yet. One that is final cannot change any more: make another one from the same template instead.",
         inputSchema: {
           id,
           title: title.optional(),
           aboutId: aboutId.optional(),
-          status: z.literal("draft").optional(),
+          status: z.literal("draft").optional().describe("Only if it was made final by mistake"),
           config: config.optional(),
           ...datesSchema.shape,
           ...laterOriginSchema.shape,
@@ -246,15 +246,15 @@ export class AssetToolsService {
         }),
     );
     server.registerTool(
-      "finish_asset",
+      "finalize_asset",
       {
         description:
-          "Make an asset final: its PDF is kept as it is now. Only if everything fits. Do it when people ask for it, or after you have looked at every page. create_download gives you the PDF.",
+          "Make an asset final: its PDF is kept as it is now, with the day, and cannot change any more. Only if everything fits. Do it once people pass it on or ask for it, so that they know later what they gave to whom. unite sends nothing itself. create_download gives you the PDF, also of a draft.",
         inputSchema: { id },
       },
       ({ id }) =>
         this.answer(async () => {
-          await this.assets.finish(actor, id);
+          await this.assets.finalize(actor, id);
           return this.show(actor, id);
         }),
     );
@@ -376,7 +376,8 @@ export class AssetToolsService {
     } catch (error) {
       if (error instanceof UnfitError)
         return failure(`There is something to put right first:\n${error.message}`);
-      if (error instanceof RefusedError) return failure(error.message);
+      if (error instanceof RefusedError || error instanceof BusyError)
+        return failure(error.message);
       throw error;
     }
   }

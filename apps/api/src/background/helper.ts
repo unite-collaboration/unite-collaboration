@@ -64,6 +64,11 @@ export class Helper {
     });
   }
 
+  /** How many jobs there are, with the one it is working on. */
+  get length() {
+    return this.waiting.length + (this.current ? 1 : 0);
+  }
+
   stop() {
     this.stopped = true;
     this.end(new HelperStoppedError());

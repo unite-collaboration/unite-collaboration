@@ -97,7 +97,7 @@ Feedback has its place in `at`, and further ones in `alsoAt`. A `reference` betw
 | `create_asset`          | `templateId`, `aboutId`, `title`, `config` | Starts with what the record says. `config` needs only what should be different              |
 | `update_asset`          | `id`, `config`, `title`, `status`          | Changes the fields it names, each as a whole. `problems` says what does not fit yet         |
 | `look_at_asset`         | `id`, `page`                               | Its pages as pictures, six at a time                                                        |
-| `finish_asset`          | `id`                                       | Keeps the PDF as it is. `create_download` gives it                                          |
+| `finalize_asset`        | `id`                                       | Keeps the PDF as it is, for good, with the day.   `create_download` gives it                |
 | `refresh_asset`         | `id`                                       | Takes over the latest version of the template                                               |
 | `template_guide`        |                                            | How to make templates and design systems, with all types                                    |
 | `get_design_system`     | `id`, `source`                             | Its rules and its components                                                                |

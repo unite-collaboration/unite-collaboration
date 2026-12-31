@@ -14,13 +14,17 @@ import { eq } from "drizzle-orm";
 import type { Database } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
 import { assetPdf } from "../database/schema.js";
+import { titleOf } from "../invoices/texts.js";
+import { toXml } from "../invoices/xml.js";
 import { fingerprintOf, latestOf } from "../sync/assets.js";
 import { EntitiesService } from "../sync/entities.service.js";
 import { dayOf } from "../sync/invoices.js";
 import { SyncService } from "../sync/sync.service.js";
+import { wrongOn } from "./content.js";
 import { ContextService } from "./context.service.js";
 import { DrawingService, RefusedError } from "./drawing.service.js";
 import type { Look } from "./look.js";
+import { PrintedService } from "./printed.service.js";
 import { ReleasesService } from "./releases.service.js";
 
 type Asset = EntityDataByType["asset"];
@@ -53,6 +57,7 @@ export class AssetsService {
     private readonly releases: ReleasesService,
     private readonly drawing: DrawingService,
     private readonly contexts: ContextService,
+    private readonly printed: PrintedService,
   ) {}
 
   async find(reader: Actor, id: string) {
@@ -60,7 +65,7 @@ export class AssetsService {
     return found?.type === "asset" ? (found as Entity<"asset">) : undefined;
   }
 
-  /** The way it is now. A final one is always the same file. */
+  /** The way it is now. What is final is always the same file. */
   async draw(reader: Actor, id: string): Promise<DrawnAsset | undefined> {
     const found = await this.find(reader, id);
     if (!found) return undefined;
@@ -68,11 +73,27 @@ export class AssetsService {
     const name = fileName(data.title);
     if (data.status === "final") {
       const [kept] = await this.db.select().from(assetPdf).where(eq(assetPdf.assetId, id));
-      if (kept?.fingerprint === fingerprintOf(data))
-        return { name, content: kept.content, problems: [], words: "" };
+      if (kept) return { name, content: kept.content, problems: [], words: "" };
     }
-    const context = await this.contexts.of(reader, data.aboutId, languageOf(data.config));
-    return { name, ...(await this.drawWith(data, context, data.title)) };
+    const language = languageOf(data.config);
+    const { manifest } = await this.releases.template(data.templateRelease);
+    // Another copy of an invoice says the same as the one the customer has got.
+    const printed =
+      manifest.prints === "invoice" && data.aboutId
+        ? await this.printed.invoice(reader, data.aboutId)
+        : undefined;
+    if (!printed || !data.aboutId) {
+      const context = await this.contexts.of(reader, data.aboutId, language);
+      return { name, ...(await this.drawWith(data, context, data.title)) };
+    }
+    const context = await this.contexts.ofInvoice(reader, data.aboutId, printed, language);
+    const asPrinted = { ...printed, invoice: { ...printed.invoice, language: context.language } };
+    const { number, issuedOn } = printed.invoice;
+    const drawn = await this.drawWith(data, context, titleOf(asPrinted), {
+      ...(number && issuedOn && { date: issuedOn, xml: toXml(printed) }),
+    });
+    if (!drawn.content) return { name, ...drawn };
+    return { name, ...drawn, problems: [...drawn.problems, ...wrongOn(asPrinted, drawn.words)] };
   }
 
   /** Draws with fixed releases. Whatever is wrong with the code or the config is a problem, and not an error. */
@@ -117,19 +138,22 @@ export class AssetsService {
     if (context.record && !records.includes(context.record.type))
       throw new RefusedError(`This template is not for ${context.record.type}`);
     const today = dayOf(new Date());
-    const { config } = await this.drawing.start({
-      template,
-      design,
-      context: { ...context, today },
-    });
+    const { config } = await this.drawing.start(
+      `${latest.templateRelease} ${latest.designRelease}`,
+      {
+        template,
+        design,
+        context: { ...context, today },
+      },
+    );
     // It comes out of the code of the template.
     if (!config || typeof config !== "object" || JSON.stringify(config).length > MAX_CONFIG_LENGTH)
       throw new RefusedError("The template does not start with a config that can be used");
     return config as AssetConfig;
   }
 
-  /** Keeps the PDF as it is now, and says that it is final. Only if everything on it fits. */
-  async finish(actor: Actor, id: string): Promise<void> {
+  /** Keeps the PDF as it is now, for good. Only if everything on it fits. */
+  async finalize(actor: Actor, id: string): Promise<void> {
     const found = await this.find(actor, id);
     if (!found) throw new RefusedError("There is no asset with this id");
     if (found.data.status === "final") return;

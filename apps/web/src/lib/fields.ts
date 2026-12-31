@@ -60,6 +60,7 @@ const labels: Record<string, string> = {
   closesOn: "Closes",
   paidOn: "Paid",
   sentOn: "Sent",
+  finalOn: "Final",
   startsOn: "Starts",
   startsAt: "Starts",
   endsOn: "Ends",
@@ -74,6 +75,7 @@ const labels: Record<string, string> = {
   paymentDays: "Days to pay",
   finalId: "Deducted in",
   cancelsId: "Cancels",
+  layoutId: "Layout",
   incomeId: "Planned as",
   companyAddress: "Address",
   companyCountry: "Country",
@@ -124,6 +126,7 @@ const labelsOfType: Record<string, string> = {
   "task.parentId": "Main task",
   "project.goalId": "Contributes to",
   "idea.goalId": "Contributes to",
+  "opportunity.amount": "Amount without VAT",
   "income.amount": "Amount with VAT",
   "expense.amount": "Amount with VAT",
   "expense.reference": "Number of the bill",
@@ -306,11 +309,14 @@ export const needsLabel = (field: Field, data: EntityData) =>
 /** Follow from what people do elsewhere: they drag something, or write a name. */
 const internal = ["position", "mentions", "icon"];
 /** Changed only by what people do with an invoice, see `InvoiceStep`. */
-const ofInvoice = "kind number status incomeId incomeOn finalId cancelsId issuedOn issued payments";
+const ofInvoice =
+  "kind number status incomeId incomeOn finalId cancelsId issuedOn issued payments layoutId";
 const internalOf: Partial<Record<EntityType, string[]>> = {
   invoice: ofInvoice.split(" "),
+  // Chosen where its PDF is shown.
+  proposal: ["layoutId"],
   // Follow from what somebody does on their pages.
-  asset: ["status", "config", "templateRelease", "designRelease"],
+  asset: ["status", "finalOn", "config", "templateRelease", "designRelease"],
   template: ["release", "designSystemId", "recordTypes", "prints"],
   design_system: ["release"],
 };

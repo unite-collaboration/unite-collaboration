@@ -7,6 +7,8 @@ const CODE: Record<string, Loader> = { tsx: "tsx", ts: "ts", jsx: "jsx", js: "js
 const IMAGES = ["png", "jpg", "jpeg", "webp", "svg"];
 const FONTS = ["ttf", "otf", "woff", "woff2"];
 const MAX_CODE = 3 * 1024 * 1024;
+/** Of all pictures and fonts, the way they are kept. A small file can become a large picture. */
+const MAX_ASSETS = 30 * 1024 * 1024;
 /** Enough for a whole A3 page in print. */
 const MAX_PIXELS = 3_500;
 const extensionOf = (path: string) => path.split(".").pop()?.toLowerCase() ?? "";
@@ -89,8 +91,16 @@ export async function compile(kind: Kind, given: Files): Promise<Compiled> {
   const code = result.outputFiles[0]?.text ?? "";
   if (code.length > MAX_CODE) throw new PackageError("There is too much code in it");
   const assets: Compiled["assets"] = {};
-  for (const path of [...used].sort())
-    assets[`${kind}:${path}`] = await readAsset(path, files[path] as Uint8Array);
+  let size = 0;
+  for (const path of [...used].sort()) {
+    const asset = await readAsset(path, files[path] as Uint8Array);
+    size += asset.bytes.length;
+    if (size > MAX_ASSETS)
+      throw new PackageError(
+        "Its pictures and fonts are too large. Together, they can have 30 MB once they are ready to be drawn",
+      );
+    assets[`${kind}:${path}`] = asset;
+  }
   return { code, assets };
 }
 

@@ -1,5 +1,5 @@
 import type { AssetConfig } from "@unite/contracts";
-import { CheckIcon, DownloadIcon, PencilLineIcon, RefreshCwIcon } from "lucide-react";
+import { CopyPlusIcon, DownloadIcon, LockIcon, RefreshCwIcon } from "lucide-react";
 import { useId } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -7,10 +7,11 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useAction } from "@/hooks/use-action";
-import { useDrawnAsset, useFinish, useManifest, useUpdateRelease } from "@/hooks/use-assets";
+import { useDrawnAsset, useManifest, useUpdateRelease } from "@/hooks/use-assets";
 import { useClient, useEntity } from "@/hooks/use-sync";
 import { offerUndo } from "@/hooks/use-undo";
 import { request } from "@/lib/api";
+import { askWhetherFinal, canBeFinal, duplicateAsset, finalize } from "@/lib/asset-deeds";
 import {
   type Asset,
   type ConfigNode,
@@ -108,48 +109,54 @@ export function AssetContent({ asset }: { asset: Asset }) {
   );
 }
 
-/** In the header: to save the PDF, and to say that it is ready. */
+/** In the header: to save the PDF, and to keep it. */
 export function AssetActions({ asset }: { asset: Asset }) {
-  const { finish, open, isBusy } = useFinish(asset);
-  const template = useEntity(asset.data.templateId, "template");
+  const client = useClient();
+  const { run, busy } = useAction();
+  // Whether it can be final also depends on what it is about.
+  useEntity(asset.data.aboutId);
   const { pages, isOld } = useDrawnAsset(asset);
   const isFinal = asset.data.status === "final";
   const isReady = !!pages?.pages.length && !pages.problems?.length;
-  // It is the invoice or the proposal, and is done when that is.
-  const canFinish = !isFinal && !template?.data.prints;
   return (
     <>
-      {isReady && (
-        <LinkButton
+      {isReady && canBeFinal(client, asset) && (
+        <Button
           size="sm"
           variant="outline"
           // On a phone there is room for one of them, and the other one is in the menu.
-          className={isFinal ? "" : "max-sm:hidden"}
+          className="max-sm:hidden"
+          disabled={busy || isOld}
+          onClick={() => void run(() => finalize(client, asset))}
+          title={t("Keeps the PDF exactly as it is")}
+        >
+          {busy ? <Spinner data-icon="inline-start" /> : <LockIcon data-icon="inline-start" />}
+          {t("Finalize")}
+        </Button>
+      )}
+      {isFinal && asset.data.templateId && (
+        <Button
+          size="sm"
+          variant="outline"
+          className="max-sm:hidden"
+          onClick={() => void duplicateAsset(client, asset)}
+        >
+          <CopyPlusIcon data-icon="inline-start" />
+          {t("Duplicate")}
+        </Button>
+      )}
+      {isReady && (
+        <LinkButton
+          size="sm"
           href={pdfOfAsset(asset.id)}
           target="_blank"
           rel="noreferrer"
           aria-label={t("Download PDF")}
+          onClick={() => askWhetherFinal(client, asset)}
         >
           <DownloadIcon data-icon="inline-start" />
           PDF
         </LinkButton>
-      )}
-      {canFinish && (
-        <Button
-          size="sm"
-          disabled={isBusy || isOld || !isReady}
-          onClick={() => void finish()}
-          title={t("Keeps the PDF exactly as it is")}
-        >
-          {isBusy ? <Spinner data-icon="inline-start" /> : <CheckIcon data-icon="inline-start" />}
-          {t("Finish")}
-        </Button>
-      )}
-      {isFinal && (
-        <Button size="sm" variant="outline" className="max-sm:hidden" onClick={() => void open()}>
-          <PencilLineIcon data-icon="inline-start" />
-          {t("Edit")}
-        </Button>
       )}
     </>
   );
@@ -158,16 +165,28 @@ export function AssetActions({ asset }: { asset: Asset }) {
 /** Beside the pages: what the asset is about, and everything that can be said on it. */
 export function AssetForm({ asset }: { asset: Asset }) {
   const { data } = asset;
+  const finalId = useId();
   const manifest = useManifest(data.templateRelease);
   const schema = useSchema(asset);
   const { pages } = useDrawnAsset(asset);
-  const { open } = useFinish(asset);
+  const client = useClient();
+  const finalOn = fieldOf("asset", "finalOn");
   const template = useEntity(data.templateId, "template");
   const design = useEntity(template?.data.designSystemId, "design_system");
   return (
     <div className="flex flex-col gap-6">
       <div className="@container flex flex-col gap-1">
         {typeof manifest === "object" && manifest.records.length > 0 && <About asset={asset} />}
+        {data.finalOn && finalOn && (
+          <Field orientation="horizontal" className="*:data-[slot=field-label]:flex-none">
+            <FieldLabel htmlFor={finalId} className="w-34 font-normal text-muted-foreground">
+              {finalOn.label}
+            </FieldLabel>
+            <div className="min-w-0 flex-1">
+              <QuietInput id={finalId} entity={asset} field={{ ...finalOn, required: true }} />
+            </div>
+          </Field>
+        )}
         {template && (
           <div className="flex min-h-9 items-center gap-3 text-sm">
             <span className="w-34 shrink-0 text-muted-foreground">{t("Template")}</span>
@@ -184,11 +203,13 @@ export function AssetForm({ asset }: { asset: Asset }) {
       </div>
       {data.status === "final" ? (
         <div className="flex flex-col items-start gap-3 text-muted-foreground text-sm">
-          <p>{t("Finished: the PDF stays exactly as it is.")}</p>
-          <Button size="sm" variant="outline" onClick={() => void open()}>
-            <PencilLineIcon data-icon="inline-start" />
-            {t("Edit")}
-          </Button>
+          <p>{t("The PDF stays exactly as it is. To change something, duplicate it.")}</p>
+          {data.templateId && (
+            <Button size="sm" variant="outline" onClick={() => void duplicateAsset(client, asset)}>
+              <CopyPlusIcon data-icon="inline-start" />
+              {t("Duplicate")}
+            </Button>
+          )}
         </div>
       ) : schema ? (
         <ConfigForm

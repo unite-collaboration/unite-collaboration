@@ -6,13 +6,12 @@ import {
   type Compiled,
   type Design,
   type DesignManifest,
-  freeze,
   MAX_ZIP_BYTES,
   releaseHash,
   type TemplateManifest,
   thaw,
 } from "@unite/kit/engine";
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, sql } from "drizzle-orm";
 import type { Database } from "../database/database.js";
 import { InjectDatabase } from "../database/database.module.js";
 import {
@@ -27,18 +26,21 @@ import { PagesService } from "../invoices/pages.service.js";
 import { EntitiesService } from "../sync/entities.service.js";
 import { SyncService } from "../sync/sync.service.js";
 import { DrawingService, RefusedError } from "./drawing.service.js";
+import { Memory } from "./memory.js";
 
 export type ReleaseKind = "template" | "design_system";
 export interface LoadedTemplate extends Compiled {
   manifest: TemplateManifest;
 }
-/** Each is up to a few megabytes. */
-const KEPT = 40;
+const KEPT = 150 * 1024 * 1024;
+/** More than anybody makes in a day, also an agent that tries things out. None of them ever goes. */
+const MAX_A_DAY = 200;
 
 /** What was uploaded as code. A release is checked once, when it comes in, and never changes after that. */
 @Injectable()
 export class ReleasesService {
-  private readonly loaded = new Map<string, Promise<LoadedTemplate | Design | undefined>>();
+  private readonly loaded = new Memory<LoadedTemplate | Design>(KEPT);
+  private readonly loading = new Map<string, Promise<LoadedTemplate | Design>>();
 
   constructor(
     @InjectDatabase() private readonly db: Database,
@@ -61,6 +63,7 @@ export class ReleasesService {
     const known = given.entityId && (await this.entities.get(actor, given.entityId));
     if (given.entityId && (!known || known.type !== kind))
       throw new RefusedError(`There is no ${named(kind)} with this id`);
+    await this.checkCount(actor);
     const before = (known || undefined) as Entity<"template" | "design_system"> | undefined;
     const { hash, manifest } =
       kind === "design_system"
@@ -90,6 +93,16 @@ export class ReleasesService {
     };
     await this.save(actor, { op: "create", type: kind, entityId: id, data });
     return { id, release: hash, isNew: true, title: data.title };
+  }
+
+  private async checkCount({ id }: Actor) {
+    const since = sql`now() - interval '1 day'`;
+    const count = await this.db.$count(
+      release,
+      and(eq(release.createdBy, id), gt(release.createdAt, since)),
+    );
+    if (count >= MAX_A_DAY)
+      throw new RefusedError(`More than ${MAX_A_DAY} releases in one day. Go on tomorrow`);
   }
 
   /** In which language templates are called here: they know both, and a title is in one. Agents do as their person. */
@@ -164,7 +177,7 @@ export class ReleasesService {
     for (const { title, hash } of all) {
       const made = await this.template(hash);
       try {
-        await this.drawing.example({
+        await this.drawing.tryExample({
           template: made,
           design,
           manifest: made.manifest,
@@ -188,19 +201,19 @@ export class ReleasesService {
       kind: ReleaseKind;
       designHash?: string;
       zip: Uint8Array;
-      compiled: Compiled;
+      frozen: Uint8Array;
       manifest: TemplateManifest | DesignManifest;
       pdf: Uint8Array;
     },
   ) {
-    const { hash, kind, designHash, zip, compiled, manifest, pdf } = given;
+    const { hash, kind, designHash, zip, frozen, manifest, pdf } = given;
     const preview = await this.pages.first(Buffer.from(pdf));
     await this.add({
       hash,
       kind,
       designHash: designHash ?? null,
       source: Buffer.from(zip),
-      compiled: freeze(compiled),
+      compiled: Buffer.from(frozen),
       manifest: manifest as (typeof release.$inferInsert)["manifest"],
       preview,
       createdBy: actor?.id ?? null,
@@ -228,22 +241,14 @@ export class ReleasesService {
   }
 
   private async load(hash: string) {
-    let known = this.loaded.get(hash);
-    if (!known) {
-      known = this.read(hash);
-      // What went wrong once may work the next time.
-      known.catch(() => this.loaded.delete(hash));
+    const known = this.loaded.get(hash);
+    if (known) return known;
+    let work = this.loading.get(hash);
+    if (!work) {
+      work = this.read(hash).finally(() => this.loading.delete(hash));
+      this.loading.set(hash, work);
     }
-    this.loaded.delete(hash);
-    this.loaded.set(hash, known);
-    const [oldest] = this.loaded.keys();
-    if (this.loaded.size > KEPT && oldest) this.loaded.delete(oldest);
-    const found = await known;
-    if (!found) {
-      this.loaded.delete(hash);
-      throw new RefusedError("There is no such release");
-    }
-    return found;
+    return work;
   }
 
   private async read(hash: string) {
@@ -251,9 +256,15 @@ export class ReleasesService {
       .select({ compiled: release.compiled, manifest: release.manifest })
       .from(release)
       .where(eq(release.hash, hash));
-    return (
-      found && ({ ...thaw(found.compiled), manifest: found.manifest } as LoadedTemplate | Design)
+    if (!found) throw new RefusedError("There is no such release");
+    const made = { ...thaw(found.compiled), manifest: found.manifest } as LoadedTemplate | Design;
+    const sizes = Object.values(made.assets).map(({ bytes }) => bytes.length);
+    this.loaded.set(
+      hash,
+      made,
+      sizes.reduce((sum, size) => sum + size, made.code.length * 2),
     );
+    return made;
   }
 
   /** The files as they were uploaded. */
@@ -281,13 +292,18 @@ export class ReleasesService {
       .where(eq(release.hash, hash));
     if (!found) return undefined;
     if (!found.designHash) {
-      const { pdf } = await this.drawing.specimen(await this.design(hash), language);
-      return Buffer.from(pdf);
+      const { pdf } = await this.drawing.specimen(hash, await this.design(hash), language);
+      return pdf && Buffer.from(pdf);
     }
     const [made, design] = await Promise.all([this.template(hash), this.design(found.designHash)]);
     const { manifest } = made;
-    const { pdf } = await this.drawing.example({ template: made, design, manifest, language });
-    return Buffer.from(pdf);
+    const { pdf } = await this.drawing.example(`${hash} ${found.designHash}`, {
+      template: made,
+      design,
+      manifest,
+      language,
+    });
+    return pdf && Buffer.from(pdf);
   }
 }
 

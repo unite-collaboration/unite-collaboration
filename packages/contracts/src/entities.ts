@@ -160,7 +160,7 @@ export const assetSubjects = [
   "feedback",
 ] as const;
 export type AssetSubject = (typeof assetSubjects)[number];
-/** A `final` one is kept exactly as it is, until somebody opens it again. */
+/** What is `final` is kept exactly as it is. Whoever changes something makes another one. */
 export const assetStatuses = ["draft", "final"] as const;
 export type AssetStatus = (typeof assetStatuses)[number];
 
@@ -227,7 +227,7 @@ const opportunityFields = z.strictObject({
   companyId: id.nullable(),
   contactId: id.nullable(),
   ownerId: id.nullable().describe("Actor responsible for it"),
-  amount: amount.nullable(),
+  amount: amount.nullable().describe("What it is worth, without VAT, in cents"),
   probability: percent.nullable().describe("Chance of winning it, in percent"),
   closesOn: day.nullable().describe("When a decision is expected"),
   summary: text(5_000).describe(
@@ -424,6 +424,11 @@ const proposalFields = z.strictObject({
   sentOn: day.nullable(),
   validUntil: day.nullable(),
   discount: rate.describe("Taken off all line items, in percent"),
+  layoutId: id
+    .nullable()
+    .describe(
+      "The asset about it that is its PDF, made with a template that prints it. Null for the template of the settings. Any number of others can be about it as well.",
+    ),
   closedAt,
 });
 
@@ -614,6 +619,11 @@ const invoiceFields = z.strictObject({
   reference: shortText.describe("Order number or reference of the customer"),
   language: z.enum(invoiceLanguages),
   text: text(5_000).describe("Printed above the line items"),
+  layoutId: id
+    .nullable()
+    .describe(
+      "The asset about it that is its PDF, made with a template that prints it. Null for the template of the settings. Any number of others can be about it as well.",
+    ),
   issuedOn: day.nullable(),
   dueOn: day.nullable(),
   sentOn: day.nullable().describe("When it went to the customer"),
@@ -721,7 +731,12 @@ const assetFields = z.strictObject({
   title: line.describe("Name of the file, too"),
   status: z
     .enum(assetStatuses)
-    .describe("final: the PDF is kept exactly as it is. Going back to draft opens it again."),
+    .describe(
+      "final: its PDF is kept exactly as it is, mostly because somebody passes it on. Any number about the same record can be final. draft again only if that was a mistake.",
+    ),
+  finalOn: day
+    .nullable()
+    .describe("Since when it is final. Today, unless somebody says otherwise."),
   templateId: id.nullable(),
   aboutId: id
     .nullable()
@@ -1170,6 +1185,7 @@ export const entityDefinitions = {
       projectId: null,
       sentOn: null,
       validUntil: null,
+      layoutId: null,
     },
   },
   income: {
@@ -1210,6 +1226,7 @@ export const entityDefinitions = {
       reference: "",
       language: "de",
       text: "",
+      layoutId: null,
       issuedOn: null,
       dueOn: null,
       sentOn: null,
@@ -1258,13 +1275,14 @@ export const entityDefinitions = {
   asset: {
     // It starts with the latest releases.
     create: assetFields
-      .omit({ status: true, templateRelease: true, designRelease: true })
+      .omit({ status: true, finalOn: true, templateRelease: true, designRelease: true })
       .partial({ aboutId: true, config: true })
       .extend({ templateId: id }),
     // Another template is another asset.
     update: assetFields.omit({ templateId: true }).partial(),
     defaults: {
       status: "draft",
+      finalOn: null,
       aboutId: null,
       config: {} as AssetConfig,
       templateRelease: "",

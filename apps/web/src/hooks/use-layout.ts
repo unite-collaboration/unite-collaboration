@@ -9,8 +9,8 @@ import { useClient, useEntity, useList } from "./use-sync";
 const USUAL = "";
 
 /**
- * What draws an invoice or a proposal. Usually what the settings say. For just this one, it can be another template: then there is
- * an asset about it, which knows what else is said on it.
+ * What the PDF of an invoice or a proposal looks like. Usually the way the settings say. For just this one, it can be any asset
+ * about it that draws it, or a new one. The others stay what they are: something else about the same record.
  */
 export function useLayout(entity: LocalEntity<"proposal" | "invoice">) {
   const { type, id } = entity;
@@ -21,14 +21,15 @@ export function useLayout(entity: LocalEntity<"proposal" | "invoice">) {
   const { run, busy, message } = useAction();
   const { here, more } = useOffers(entity as LocalEntity, true);
   const offers: Offer[] = [...here, ...more].filter(({ prints }) => prints === type);
-  // The latest one counts, as on the server.
-  const [asset] = useList("asset")
-    .filter(
-      ({ data }) =>
-        data.aboutId === id &&
-        templates.find((each) => each.id === data.templateId)?.data.prints === type,
-    )
-    .toSorted((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const { layoutId } = entity.data;
+  const own = useList("asset").filter(
+    ({ data }) =>
+      data.aboutId === id &&
+      // What is final does not follow the record any more.
+      data.status === "draft" &&
+      templates.find((each) => each.id === data.templateId)?.data.prints === type,
+  );
+  const asset = own.find((each) => each.id === layoutId);
   const usual = useEntity(
     type === "invoice" ? settings?.data.invoiceTemplateId : settings?.data.proposalTemplateId,
     "template",
@@ -37,17 +38,19 @@ export function useLayout(entity: LocalEntity<"proposal" | "invoice">) {
   const choose = (key: string) =>
     run(async () => {
       const offer = offers.find((each) => each.key === key);
-      if (offer) await make(offer, entity as LocalEntity);
-      if (asset) await client.delete("asset", asset.id);
+      const next = offer ? await make(offer, entity as LocalEntity) : key || null;
+      await client.update(type, id, { layoutId: next });
     });
   return {
     asset,
-    current: asset?.data.templateId ?? USUAL,
+    current: asset?.id ?? USUAL,
     options: [
       {
         value: USUAL,
         label: usual ? t("Standard: {title}", { title: titleOf(usual) }) : t("Standard"),
       },
+      // What is about it already comes first.
+      ...own.map((each) => ({ value: each.id, label: titleOf(each) })),
       ...offers.map((offer) => ({ value: offer.key, label: name(offer) })),
     ],
     choose,

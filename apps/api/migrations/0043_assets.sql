@@ -7,12 +7,15 @@ CREATE TABLE "asset" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"title" text NOT NULL,
 	"status" "asset_status" NOT NULL,
+	"final_on" date,
 	"template_id" uuid,
 	"about_id" uuid,
 	"config" jsonb NOT NULL,
 	"template_release" text NOT NULL,
 	"design_release" text NOT NULL,
 	CONSTRAINT "asset_named" CHECK (btrim("asset"."title") <> '' and char_length("asset"."title") <= 500),
+	CONSTRAINT "asset_days" CHECK ("asset"."final_on" between '1000-01-01' and '9999-12-31'),
+	CONSTRAINT "asset_final" CHECK (("asset"."status" = 'final') = ("asset"."final_on" is not null)),
 	CONSTRAINT "asset_config" CHECK (jsonb_typeof("asset"."config") = 'object')
 );
 --> statement-breakpoint
@@ -60,7 +63,9 @@ CREATE TABLE "template" (
 );
 --> statement-breakpoint
 ALTER TABLE "invoice_pdf" ALTER COLUMN "content" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "invoice" ADD COLUMN "layout_id" uuid;--> statement-breakpoint
 ALTER TABLE "invoice_pdf" ADD COLUMN "look" jsonb;--> statement-breakpoint
+ALTER TABLE "proposal" ADD COLUMN "layout_id" uuid;--> statement-breakpoint
 ALTER TABLE "settings" ADD COLUMN "logo_id" uuid;--> statement-breakpoint
 ALTER TABLE "settings" ADD COLUMN "color" text DEFAULT '' NOT NULL;--> statement-breakpoint
 ALTER TABLE "settings" ADD COLUMN "invoice_template_id" uuid;--> statement-breakpoint
@@ -81,9 +86,13 @@ ALTER TABLE "template" ADD CONSTRAINT "template_release_release_hash_fk" FOREIGN
 CREATE INDEX "asset_template" ON "asset" USING btree ("template_id");--> statement-breakpoint
 CREATE INDEX "asset_about" ON "asset" USING btree ("about_id");--> statement-breakpoint
 CREATE INDEX "template_design" ON "template" USING btree ("design_system_id");--> statement-breakpoint
+ALTER TABLE "invoice" ADD CONSTRAINT "invoice_layout_id_asset_id_fk" FOREIGN KEY ("layout_id") REFERENCES "public"."asset"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "proposal" ADD CONSTRAINT "proposal_layout_id_asset_id_fk" FOREIGN KEY ("layout_id") REFERENCES "public"."asset"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "settings" ADD CONSTRAINT "settings_logo_id_file_id_fk" FOREIGN KEY ("logo_id") REFERENCES "public"."file"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "settings" ADD CONSTRAINT "settings_invoice_template_id_template_id_fk" FOREIGN KEY ("invoice_template_id") REFERENCES "public"."template"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "settings" ADD CONSTRAINT "settings_proposal_template_id_template_id_fk" FOREIGN KEY ("proposal_template_id") REFERENCES "public"."template"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "invoice_layout" ON "invoice" USING btree ("layout_id");--> statement-breakpoint
+CREATE INDEX "proposal_layout" ON "proposal" USING btree ("layout_id");--> statement-breakpoint
 ALTER TABLE "settings" ADD CONSTRAINT "settings_color" CHECK ("settings"."color" ~ '^(#[0-9a-f]{6})?$');--> statement-breakpoint
 -- Every row belongs to an entity of its own type, and links only go to the types they may, see 0004.
 CREATE TRIGGER "design_system_types" BEFORE INSERT OR UPDATE OF "id" ON "design_system"

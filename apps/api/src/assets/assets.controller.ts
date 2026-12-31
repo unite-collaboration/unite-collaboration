@@ -148,10 +148,10 @@ export class AssetsController {
   }
 
   /** Keeps its PDF as it is now. */
-  @Post("assets/:id/finish")
+  @Post("assets/:id/final")
   @HttpCode(204)
-  async finish(@CurrentActor() actor: Actor, @Param("id", { schema: z.uuid() }) id: string) {
-    await answer(this.assets.finish(actor, id));
+  async finalize(@CurrentActor() actor: Actor, @Param("id", { schema: z.uuid() }) id: string) {
+    await answer(this.assets.finalize(actor, id));
   }
 
   /** What a new asset starts with. */

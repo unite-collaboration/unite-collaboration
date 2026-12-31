@@ -881,17 +881,36 @@ function inspect(pages: Node[], marks: Mark[], single: boolean[]) {
     const [width, height] = [page.box.width ?? 0, page.box.height ?? 0];
     const padding = (side: string) =>
       Number((page.box as Record<string, number>)[`padding${side}`] ?? 0);
-    const walk = (node: Node, x: number, y: number, bottom: number, isVisible: boolean) => {
+    const walk = (
+      node: Node,
+      x: number,
+      y: number,
+      bottom: number,
+      isVisible: boolean,
+      color: string,
+      ground: string,
+    ) => {
       const { box, style, lines } = node;
       const [left, top] = [x + (box.left ?? 0), y + (box.top ?? 0)];
       const isFree = style.position === "absolute";
       const isTurned = Boolean(style.transform);
       const limit = isFree ? height : bottom;
-      const visible = isVisible && style.opacity !== 0;
+      const visible = isVisible && Number(style.opacity ?? 1) >= 0.2;
+      const ink = colorOf(style.color) ?? color;
+      const own = colorOf(style.backgroundColor);
+      const behind = !own || own === "none" ? ground : own;
       const mark = marks[node.props.mark as number];
       if (node.type === "TEXT" && lines) {
-        const own = lines.reduce((sum, line) => sum + line.box.height, 0);
-        if (visible && Number(style.fontSize ?? 10) >= 4)
+        const tall = lines.reduce((sum, line) => sum + line.box.height, 0);
+        const isThere =
+          left < width - 2 && top < height - 2 && left > -2 && top > -2 && !isMoved(style);
+        if (
+          visible &&
+          isThere &&
+          Number(style.fontSize ?? 10) >= 4 &&
+          ink !== "none" &&
+          ink !== behind
+        )
           words.push(lines.map((line) => line.string).join(" "));
         const isEmpty = lines.every((line) => !line.string.trim());
         if (mark) {
@@ -904,7 +923,7 @@ function inspect(pages: Node[], marks: Mark[], single: boolean[]) {
           pageOf.set(key, index);
         }
         if (!isEmpty && !isTurned) {
-          if (top + own > limit + TOLERANCE || top < -TOLERANCE)
+          if (top + tall > limit + TOLERANCE || top < -TOLERANCE)
             seen.push({ kind: "height", page: index, mark });
           const widest = Math.max(...lines.map(widthOf));
           if (
@@ -932,10 +951,12 @@ function inspect(pages: Node[], marks: Mark[], single: boolean[]) {
             node.type === "PAGE" ? 0 : left,
             node.type === "PAGE" ? 0 : top,
             isTurned ? Number.POSITIVE_INFINITY : inner,
-            visible,
+            visible && !isMoved(style),
+            ink,
+            behind,
           );
     };
-    walk(page, 0, 0, height, true);
+    walk(page, 0, 0, height, true, "#000000", "#ffffff");
   });
   for (const [index, lines] of linesOf) {
     const mark = marks[index];
@@ -949,6 +970,29 @@ function inspect(pages: Node[], marks: Mark[], single: boolean[]) {
   }
   return { seen, words: words.join("\n") };
 }
+const NAMED: Record<string, string> = { white: "#ffffff", black: "#000000" };
+/** As six digits, "none" if nobody can see it, and nothing if there is none. */
+function colorOf(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const word = value.toLowerCase();
+  if (word === "transparent") return "none";
+  if (NAMED[word]) return NAMED[word];
+  if (word.startsWith("#")) {
+    const digits =
+      word.length < 6 ? [...word.slice(1)].map((digit) => digit + digit) : [word.slice(1)];
+    const long = digits.join("");
+    return long.length === 8 && Number.parseInt(long.slice(6), 16) < 50
+      ? "none"
+      : `#${long.slice(0, 6)}`;
+  }
+  const [red = 0, green = 0, blue = 0, alpha = 1] = (word.match(/[\d.]+/g) ?? []).map(Number);
+  if (alpha < 0.2) return "none";
+  return `#${[red, green, blue].map((part) => part.toString(16).padStart(2, "0")).join("")}`;
+}
+/** Not where it seems to be. Whatever is only turned is still there. */
+const isMoved = ({ transform }: Style) =>
+  // The library has made a list of it by now.
+  transform !== undefined && /translate|scale|matrix/.test(JSON.stringify(transform));
 const lettersIn = (words: string) => words.replace(/[\s\u00ad]/g, "").length;
 const widthOf = ({ runs, string }: NonNullable<Node["lines"]>[number]) => {
   const all = runs.reduce(

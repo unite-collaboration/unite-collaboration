@@ -1,5 +1,5 @@
 {
-  "id": "61d8d670-5856-46bd-b1a2-0093010dd0d3",
+  "id": "7dc36c1a-7b56-4309-81e9-90c66397c1aa",
   "prevId": "40176db3-fcc2-4af9-b83b-ba74db07d5c2",
   "version": "7",
   "dialect": "postgresql",
@@ -816,6 +816,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "final_on": {
+          "name": "final_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
         "template_id": {
           "name": "template_id",
           "type": "uuid",
@@ -933,6 +939,14 @@
         "asset_named": {
           "name": "asset_named",
           "value": "btrim(\"asset\".\"title\") <> '' and char_length(\"asset\".\"title\") <= 500"
+        },
+        "asset_days": {
+          "name": "asset_days",
+          "value": "\"asset\".\"final_on\" between '1000-01-01' and '9999-12-31'"
+        },
+        "asset_final": {
+          "name": "asset_final",
+          "value": "(\"asset\".\"status\" = 'final') = (\"asset\".\"final_on\" is not null)"
         },
         "asset_config": {
           "name": "asset_config",
@@ -3958,6 +3972,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "layout_id": {
+          "name": "layout_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "issued_on": {
           "name": "issued_on",
           "type": "date",
@@ -4094,6 +4114,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "invoice_layout": {
+          "name": "invoice_layout",
+          "columns": [
+            {
+              "expression": "layout_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -4165,6 +4200,15 @@
           "tableFrom": "invoice",
           "tableTo": "invoice",
           "columnsFrom": ["cancels_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "invoice_layout_id_asset_id_fk": {
+          "name": "invoice_layout_id_asset_id_fk",
+          "tableFrom": "invoice",
+          "tableTo": "asset",
+          "columnsFrom": ["layout_id"],
           "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
@@ -5822,6 +5866,12 @@
           "notNull": true,
           "default": 0
         },
+        "layout_id": {
+          "name": "layout_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "closed_at": {
           "name": "closed_at",
           "type": "timestamp with time zone",
@@ -5889,6 +5939,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "proposal_layout": {
+          "name": "proposal_layout",
+          "columns": [
+            {
+              "expression": "layout_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -5933,6 +5998,15 @@
           "tableFrom": "proposal",
           "tableTo": "project",
           "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "proposal_layout_id_asset_id_fk": {
+          "name": "proposal_layout_id_asset_id_fk",
+          "tableFrom": "proposal",
+          "tableTo": "asset",
+          "columnsFrom": ["layout_id"],
           "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"

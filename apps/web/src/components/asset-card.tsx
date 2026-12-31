@@ -7,6 +7,7 @@ import {
   previewOfRelease,
   type Template,
 } from "@/lib/assets";
+import { shortDay } from "@/lib/fields";
 import { t } from "@/lib/i18n";
 import { hrefOf, titleOf } from "@/lib/links";
 import { typeIcons } from "@/lib/navigation";
@@ -78,10 +79,13 @@ export const AssetCard = memo(function AssetCard({
   asset,
   search,
   isAtRecord,
+  isMain,
 }: {
   asset: Asset;
   search?: string;
   isAtRecord?: boolean;
+  /** Whether it is the PDF of the invoice or the proposal. */
+  isMain?: boolean;
 }) {
   const about = useEntity(asset.data.aboutId);
   // The server has to know it before it can draw it.
@@ -89,8 +93,12 @@ export const AssetCard = memo(function AssetCard({
   return (
     <Card entity={asset} src={src} {...(search && { search })}>
       <span className="flex flex-wrap items-center gap-x-1.5 text-muted-foreground text-xs">
-        <StateName entity={asset} />
-        <Ago at={asset.updatedAt} />
+        {isMain ? (
+          <span className="font-medium text-foreground">PDF</span>
+        ) : (
+          <StateName entity={asset} />
+        )}
+        {asset.data.finalOn ? shortDay(asset.data.finalOn) : <Ago at={asset.updatedAt} />}
       </span>
       {about && !isAtRecord && (
         <span className="flex min-w-0 items-center gap-1 pt-0.5 text-muted-foreground text-xs">

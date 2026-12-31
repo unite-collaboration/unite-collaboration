@@ -53,14 +53,25 @@ export interface Drawn {
   words: string;
 }
 
+/** Longer than this, and nobody should have to wait for it again soon. */
+const SLOW_MS = 5_000;
+
 process.on("message", async (job: DrawJob) => {
+  const start = performance.now();
   try {
     process.send?.({ ok: true, value: await run(job) });
   } catch (error) {
-    if (error instanceof TemplateError)
-      process.send?.({ ok: true, value: { refused: error.message } });
-    else
-      process.send?.({ ok: false, error: error instanceof Error ? error.message : String(error) });
+    const isSlow = performance.now() - start > SLOW_MS;
+    // Whatever goes wrong here comes from what somebody has uploaded or filled in, even if one of the libraries says it. An
+    // invoice is then drawn with the template of unite.
+    const said =
+      error instanceof TemplateError
+        ? { refused: error.message }
+        : {
+            refused: "It cannot be drawn",
+            cause: error instanceof Error ? (error.stack ?? error.message) : String(error),
+          };
+    process.send?.({ ok: true, value: { ...said, isSlow } });
   }
 });
 process.on("disconnect", () => process.exit());

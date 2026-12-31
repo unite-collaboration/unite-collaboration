@@ -167,3 +167,40 @@ it("has to be sent again under another version, until that is taken back", async
   await a.client.update("proposal", id, { version: "1.0" });
   expect(await stateOf(id)).toMatchObject({ status: "sent", version: "1.0" });
 });
+
+it("keeps for each version which asset was its PDF, however many others there are", async () => {
+  const { id } = await offer();
+  await settle();
+  const post = async (path: string, body?: object) => {
+    const answer = await fetch(`${workspace.url}/api/${path}`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${anna.token}`, "content-type": "application/json" },
+      body: JSON.stringify(body ?? {}),
+    });
+    return answer.json();
+  };
+  const { id: templateId } = await post("library/feuilleton/proposal");
+  await a.client.requestSync();
+  const make = async (title: string) => {
+    const config = await post(`templates/${templateId}/start`, { aboutId: id });
+    return a.client.create("asset", { title, templateId, aboutId: id, config });
+  };
+  const pdf = async (query = "") =>
+    Buffer.from(await (await read(`${id}/pdf${query}`)).arrayBuffer());
+  const usual = await pdf();
+  const layoutId = await make("Magazine");
+  await make("Another one");
+  await settle();
+  expect(usual.equals(await pdf())).toBe(true);
+
+  await a.client.update("proposal", id, { layoutId });
+  await settle();
+  const magazine = await pdf();
+  expect(usual.equals(magazine)).toBe(false);
+  await send(id);
+  await settle();
+  await a.client.delete("asset", layoutId);
+  await settle();
+  expect(a.client.rejected).toEqual([]);
+  expect((await pdf("?sent=1")).equals(magazine)).toBe(true);
+}, 30_000);
