@@ -2,8 +2,8 @@ import type { EntityDataByType, EntityType, IssuedInvoice, PdfPages } from "@uni
 import { entityDefinitions, invoiceNumber, SETTINGS_ID } from "@unite/contracts";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { AssetsService } from "../src/assets/assets.service.js";
+import { BuiltInService } from "../src/assets/built-in.service.js";
 import { ContextService } from "../src/assets/context.service.js";
-import { LibraryService } from "../src/assets/library.service.js";
 import type { PlainBlock } from "../src/documents/markdown.js";
 import { toXml } from "../src/invoices/xml.js";
 import { dayOf } from "../src/sync/invoices.js";
@@ -491,10 +491,13 @@ it("makes a PDF of a text that leaves no room for words", async () => {
   await settle();
   const { app } = workspace;
   const context = await app.get(ContextService).ofProposal(anna.actor, id, printed);
-  const look = await app.get(LibraryService).builtIn("plain/proposal");
+  const look = await app.get(BuiltInService).lookOf("proposal");
   const { content, problems } = await app
     .get(AssetsService)
     .drawWith(look, context, "Deep", { date: today });
   expect(content?.subarray(0, 5).toString()).toBe("%PDF-");
   expect(problems).toEqual([]);
+  // What unite draws with is no template of anybody: a workspace starts without any.
+  await a.client.requestSync();
+  expect([...a.client.list("template"), ...a.client.list("design_system")]).toEqual([]);
 });

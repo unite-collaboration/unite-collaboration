@@ -50,7 +50,7 @@ export function AssetsPage({ type }: { type: Kind }) {
       : titleOf(a).localeCompare(titleOf(b), locale),
   );
   const filter = useOptions(type);
-  const create = type === "asset" ? <NewAssetButton /> : <AddTemplate kind={type} />;
+  const create = type === "asset" ? <NewAssetButton /> : <AddTemplate key={type} kind={type} />;
   const search = query && `?${query}`;
   return (
     <Page title={places.assets.title} actions={create}>

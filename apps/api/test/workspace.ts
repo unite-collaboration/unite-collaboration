@@ -27,7 +27,6 @@ process.env.S3_SECRET_ACCESS_KEY ??= "unite-development-secret";
 process.env.SEARCH_MODEL ??= "off";
 
 // Nobody expects records they have not made. `assets.test.ts` wants them.
-process.env.LIBRARY ??= "off";
 
 // Nobody asks the real Google: see `google.ts`.
 process.env.GOOGLE_CLIENT_ID ??= "client.apps.googleusercontent.com";

@@ -313,3 +313,19 @@ it("reads the design system and the template it is given, and nothing that is no
   const none = await compile("template", { "index.tsx": bytes("export const x = 1;") });
   await expect(readTemplate(none, design)).rejects.toThrow();
 });
+
+it("draws what the guide shows, which is all that whoever starts without a template has", async () => {
+  const guide = readFileSync(new URL("../library/GUIDE.md", import.meta.url), "utf8");
+  const [system = "", template = ""] = [...guide.matchAll(/```tsx\n([\s\S]*?)```/g)].map(
+    ([, code]) => code ?? "",
+  );
+  const files = { "Brand-Regular.ttf": font, "index.tsx": bytes(system) };
+  const compiled = await compile("design_system", files);
+  const brand = { ...compiled, manifest: await readDesign(compiled) };
+  const note = await compile("template", { "index.tsx": bytes(template) });
+  const { example: config } = await readTemplate(note, brand);
+  const request = { template: note, design: brand, config, context, title: "Test" };
+  const { problems, words } = (await draw({ ...request, date: "2026-01-01" })) as Painted;
+  expect(problems).toEqual([]);
+  expect(words).toContain("Your desk: By the window.");
+});

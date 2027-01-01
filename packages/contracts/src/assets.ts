@@ -95,18 +95,3 @@ export interface DesignManifest {
   components: Record<string, string>;
 }
 export type AssetDataSubject = NonNullable<EntityDataByType["template"]["recordTypes"]>[number];
-
-/** A template of the library that comes with unite. */
-export interface LibraryEntry {
-  /** Such as plain/invoice. */
-  key: string;
-  design: string;
-  name: Both;
-  description: Both;
-  records: AssetDataSubject[];
-  needsRecord: boolean;
-  /** Set if it draws the invoice or the proposal itself. */
-  prints?: TemplateManifest["prints"];
-  /** The template made of it, if it is here already. */
-  templateId?: string;
-}

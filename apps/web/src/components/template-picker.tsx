@@ -3,16 +3,17 @@ import { SearchIcon, SearchXIcon } from "lucide-react";
 import { useState } from "react";
 import { FieldError } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useAction } from "@/hooks/use-action";
 import { type Offer, useMakeAsset, useOffers } from "@/hooks/use-assets";
 import { useEntity } from "@/hooks/use-sync";
-import { previewInLibrary, previewOfRelease } from "@/lib/assets";
+import { previewOfRelease } from "@/lib/assets";
 import { t } from "@/lib/i18n";
 import { hrefOf, titleOf } from "@/lib/links";
+import { places } from "@/lib/navigation";
 import { navigate } from "@/lib/route";
 import { SheetPicture } from "./asset-card";
+import { LinkButton } from "./link-button";
 import { Nothing } from "./nothing";
 import { Panel, PanelContent, PanelDescription, PanelHeader, PanelTitle } from "./panel";
 import { Views } from "./toolbar";
@@ -53,8 +54,6 @@ export function NewAsset({ aboutId, open, onOpenChange }: NewAssetProps) {
 
 interface TemplatePickerProps {
   about: LocalEntity | undefined;
-  /** Leaves out what is here already, to add something from the library. */
-  onlyLibrary?: boolean;
   isBusy: boolean;
   onChoose: (offer: Offer) => Promise<unknown>;
 }
@@ -64,20 +63,27 @@ const matches = ({ title, description }: Offer, words: string[]) => {
   return words.every((word) => text.includes(word));
 };
 
-/** Everything that fits, by its picture: those of the workspace first, then the library. */
-export function TemplatePicker({ about, onlyLibrary, isBusy, onChoose }: TemplatePickerProps) {
-  const { here, more, isLoading } = useOffers(about, true);
+/** Every template that fits, by its picture. */
+function TemplatePicker({ about, isBusy, onChoose }: TemplatePickerProps) {
+  const all = useOffers(about);
   const [find, setFind] = useState("");
   const [design, setDesign] = useState("");
   const [chosen, setChosen] = useState<string>();
-  const all = onlyLibrary ? more : [...here, ...more];
+  if (!all.length)
+    return (
+      <Nothing
+        icon={places.templates.icon}
+        title={about ? t("No template fits yet") : t("No templates yet")}
+        action={<LinkButton href="/templates">{t("Go to templates")}</LinkButton>}
+      >
+        {t("An asset needs one. Make your own, or let your agent do it.")}
+      </Nothing>
+    );
   const designs = [...new Set(all.map((offer) => offer.design).filter(Boolean))].toSorted();
   const words = find.toLowerCase().split(/\s+/).filter(Boolean);
-  const isWanted = (offer: Offer) => matches(offer, words) && (!design || offer.design === design);
-  const groups = [
-    { title: t("In this workspace"), offers: onlyLibrary ? [] : here.filter(isWanted) },
-    { title: t("Library"), offers: more.filter(isWanted) },
-  ].filter(({ offers }) => offers.length > 0);
+  const offers = all.filter(
+    (offer) => matches(offer, words) && (!design || offer.design === design),
+  );
   return (
     <>
       <div className="flex flex-wrap items-center gap-2 px-6 pt-1 pb-3">
@@ -105,32 +111,25 @@ export function TemplatePicker({ about, onlyLibrary, isBusy, onChoose }: Templat
         </InputGroup>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-        {groups.map(({ title, offers }) => (
-          <section key={title} aria-label={title} className="flex flex-col gap-3">
-            <h3 className="font-medium text-sm">{title}</h3>
-            <ul className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3">
-              {offers.map((offer) => (
-                <li key={offer.key} className="min-w-0">
-                  <OfferCard
-                    offer={offer}
-                    isBusy={isBusy && chosen === offer.key}
-                    onChoose={() => {
-                      if (isBusy) return;
-                      setChosen(offer.key);
-                      void onChoose(offer);
-                    }}
-                  />
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-        {!groups.length &&
-          (isLoading ? (
-            <Skeleton className="h-40 w-full" />
-          ) : (
-            <Nothing icon={SearchXIcon} title={t("Nothing found")} />
-          ))}
+        {offers.length ? (
+          <ul className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3">
+            {offers.map((offer) => (
+              <li key={offer.key} className="min-w-0">
+                <OfferCard
+                  offer={offer}
+                  isBusy={isBusy && chosen === offer.key}
+                  onChoose={() => {
+                    if (isBusy) return;
+                    setChosen(offer.key);
+                    void onChoose(offer);
+                  }}
+                />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Nothing icon={SearchXIcon} title={t("Nothing found")} />
+        )}
       </div>
     </>
   );
@@ -151,14 +150,7 @@ const OfferCard = ({ offer, isBusy, onChoose }: OfferCardProps) => (
     className="group flex w-full flex-col gap-1.5 rounded-2xl text-left text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
   >
     <span className="relative w-full">
-      <SheetPicture
-        src={
-          "template" in offer
-            ? previewOfRelease(offer.template.data.release)
-            : previewInLibrary(offer.entry)
-        }
-        className="lifts"
-      />
+      <SheetPicture src={previewOfRelease(offer.template.data.release)} className="lifts" />
       {isBusy && (
         <span className="absolute inset-0 grid place-items-center rounded-2xl bg-background/60">
           <Spinner />

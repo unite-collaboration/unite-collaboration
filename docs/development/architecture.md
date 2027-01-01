@@ -65,7 +65,8 @@ A template is React code that a member has uploaded, and it runs on the server. 
 A **release** is a set of files that never changes, named by its hash, together with the release of its design system. An asset keeps the hash it was made with. That is why
 the same config gives the same file years later.
 
-The templates that come with unite are in `packages/kit/library`, and are made ready by `pnpm --filter @unite/kit build`. To see one:
+unite comes without templates. Those in `packages/kit/library` are for the tests and the demo. Only the neutral layout of an invoice and a proposal is built in
+(`assets/built-in.service.ts`), made ready by `pnpm --filter @unite/kit build`. To see one:
 `node packages/kit/scripts/look.mjs plain/invoice --out <folder>`. The tests draw each of them empty, with its example, in both languages and as full as possible.
 
 ## The app

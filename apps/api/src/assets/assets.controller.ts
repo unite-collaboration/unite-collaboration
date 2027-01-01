@@ -14,28 +14,19 @@ import {
   Res,
   UnprocessableEntityException,
 } from "@nestjs/common";
-import {
-  type Actor,
-  type AssetConfig,
-  hashSchema,
-  type LibraryEntry,
-  type PdfPages,
-} from "@unite/contracts";
+import { type Actor, type AssetConfig, hashSchema, type PdfPages } from "@unite/contracts";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { CurrentActor } from "../actors/auth.guard.js";
 import { PagesService } from "../invoices/pages.service.js";
 import { AssetsService, UnfitError } from "./assets.service.js";
 import { RefusedError } from "./drawing.service.js";
-import { LibraryService } from "./library.service.js";
 import { ReleasesService, readZip } from "./releases.service.js";
 
 const kinds = z.enum(["template", "design_system"]);
 const languages = z.enum(["de", "en"]).default("en");
 const optionalId = z.uuid().optional();
 const startBody = z.strictObject({ aboutId: z.uuid().nullable() });
-/** A name of a design system and one of a template. */
-const libraryName = z.string().regex(/^[a-z0-9-]{1,60}$/);
 
 /** Whoever has made a template or an asset hears what is wrong with it. */
 async function answer<T>(work: Promise<T>): Promise<T> {
@@ -55,7 +46,6 @@ export class AssetsController {
   constructor(
     private readonly assets: AssetsService,
     private readonly releases: ReleasesService,
-    private readonly library: LibraryService,
     private readonly drawing: PagesService,
   ) {}
 
@@ -163,29 +153,6 @@ export class AssetsController {
     @Body({ schema: startBody }) { aboutId }: z.infer<typeof startBody>,
   ): Promise<AssetConfig> {
     return answer(this.assets.start(actor, id, aboutId));
-  }
-
-  @Get("library")
-  all(): Promise<LibraryEntry[]> {
-    return this.library.list();
-  }
-
-  @Get("library/:design/:name/preview")
-  async libraryPreview(
-    @Param("design", { schema: libraryName }) design: string,
-    @Param("name", { schema: libraryName }) name: string,
-    @Res() reply: FastifyReply,
-  ) {
-    return picture(reply, found(await this.library.preview(`${design}/${name}`)));
-  }
-
-  @Post("library/:design/:name")
-  take(
-    @CurrentActor() actor: Actor,
-    @Param("design", { schema: libraryName }) design: string,
-    @Param("name", { schema: libraryName }) name: string,
-  ) {
-    return answer(this.library.take(actor, `${design}/${name}`));
   }
 }
 

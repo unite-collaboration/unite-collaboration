@@ -9,6 +9,53 @@ AI has any part in that. The same config always gives the same pages.
   `defineTemplate({ … })`, and with whatever else it imports.
 - An **asset** is one use of a template: a config, and the record it is about.
 
+Nothing is there at the beginning: whoever wants a template makes a design system first, in the look of their company. Ask for its logo, colours and
+fonts, or for something that looks the way it should.
+
+## A whole design system
+
+```tsx
+import { Box, defineDesignSystem, Page, Text, useAsset } from "@unite/kit";
+import type { ReactNode } from "react";
+import regular from "./Brand-Regular.ttf";
+
+type Words = { children: ReactNode };
+export const Sheet = ({ children }: Words) => (
+  <Page style={{ padding: 56, fontSize: 10, lineHeight: 1.5, color: "#1c1c22" }}>{children}</Page>
+);
+export function Title({ children }: Words) {
+  const { own } = useAsset();
+  return (
+    <Text style={{ fontSize: 26, marginBottom: 18, color: own.color || "#1c1c22" }}>
+      {children}
+    </Text>
+  );
+}
+export const Paragraph = ({ children }: Words) => (
+  <Box style={{ marginBottom: 8 }}>
+    <Text>{children}</Text>
+  </Box>
+);
+
+export default defineDesignSystem({
+  name: "Brand",
+  description: "One font, much white, and the colour of the company in the title.",
+  rules: ["One Title for each Sheet.", "Keep a Paragraph below 60 words."],
+  fonts: { Brand: [{ src: regular }] },
+  components: {
+    Sheet: "A page, and as many more as it takes.",
+    Title: "What it is about, once at the top.",
+    Paragraph: "Ordinary words.",
+  },
+  specimen: () => (
+    <Sheet>
+      <Title>Title</Title>
+      <Paragraph>Paragraph</Paragraph>
+    </Sheet>
+  ),
+});
+```
+
 ## A whole template
 
 ```tsx
@@ -38,14 +85,19 @@ export default defineTemplate({
   }),
   example: { greeting: "Welcome, Mira!", steps: [{ title: "Your desk", words: "By the window." }] },
   start: ({ record }) => ({ greeting: `Welcome, ${record?.title ?? ""}!`, steps: [] }),
-  component: ({ config, record, own }) => {
-    /* pages, made with the components of the design system */
-  },
+  component: ({ config }) => (
+    <Sheet>
+      <Title>{config.greeting}</Title>
+      {config.steps.map((step, index) => (
+        <Paragraph key={index}>{[step.title, step.words].filter(Boolean).join(": ")}</Paragraph>
+      ))}
+    </Sheet>
+  ),
 });
 ```
 
-The components (`Sheet` and so on) are only an example: which ones there are, and what they take, differs with each design system. Read
-its `rules` and `components`, and the source of a template that is made with it.
+Which components there are, and what they take, differs with each design system. Read its `rules` and `components`, and the source of a
+template that is made with it, if there is one.
 
 ## What is possible
 

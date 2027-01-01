@@ -1,6 +1,6 @@
 # Assets
 
-Stand: 31. Dezember 2026.
+Stand: 1. Januar 2027.
 
 Aus einem Eintrag wird etwas, das man weitergeben kann: ein Angebot, ein Deck, eine Agenda, eine Einverständniserklärung. Das Zeichnen macht nie eine KI. Dieselbe
 Konfiguration ergibt immer dieselben Seiten.
@@ -15,7 +15,7 @@ Konfiguration ergibt immer dieselben Seiten.
 - **Zu lang ist zu lang.** Nichts wird verkleinert oder abgeschnitten. Es steht am Feld, und bis es passt, gibt es kein PDF.
 - **Nichts ändert sich von selbst.** Ein Asset behält die Version seiner Vorlage, bis jemand _Aktualisieren_ wählt. Was final ist, behält seine Datei.
 - **Rechnungen und Angebote** werden mit denselben Vorlagen gezeichnet. Eigene dürfen es auch, aber eine Rechnung wird nachgelesen: Fehlt eine Pflichtangabe, kommt sie aus der
-  mitgelieferten Vorlage. Der elektronische Teil kommt immer von unite.
+  eingebauten. Der elektronische Teil kommt immer von unite.
 - **Zuerst nur PDF.** HTML, Bilder und Videos können denselben Weg gehen: eine Vorlage, eine Konfiguration, ein anderer Zeichner.
 
 ## Warum so gezeichnet
@@ -34,12 +34,14 @@ steht in [Architecture](../development/architecture.md).
 
 ## Was mitkommt
 
-Gut hundert Vorlagen in zwei Design Systems. _Standard_ ist ruhig und praktisch, _Feuilleton_ gestaltet wie ein Magazin. Eine Handvoll ist von Anfang an da, die anderen sind in der
-Bibliothek einen Klick entfernt: Hundert auf einmal wären für den ersten Tag zu viel.
+Nichts. Ein Workspace beginnt ohne Vorlagen und ohne Design Systems: Was jemand weitergibt, soll nach ihm aussehen und nicht nach unite. Menschen und ihre Agents machen sich
+ihre eigenen, und die Anleitung (`template_guide`) enthält dafür ein ganzes Beispiel. Eine Bibliothek mit fertigen gab es kurz, sie ist wieder draußen.
+
+Die eine Ausnahme ist kein Design, sondern eine Pflicht: Rechnung und Angebot haben immer ein neutrales Layout, sonst könnte am ersten Tag niemand eine gültige Rechnung stellen. Es
+ist fest eingebaut und erscheint nirgends als Vorlage. Die Beispiele in `packages/kit/library` sind nur für Tests, Demo und Bilder.
 
 ## Bekannte Grenzen
 
 - Ein Inhaltsverzeichnis kennt keine Seitenzahlen.
 - Übereinander liegende Elemente mit fester Position werden nicht als Fehler erkannt.
-- Vorlagen für Verträge und Einwilligungen hat niemand juristisch geprüft.
 - Alle können Vorlagen hochladen. Eigene Rechte dafür gibt es nicht, wie überall in unite.

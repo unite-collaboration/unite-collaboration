@@ -2,9 +2,9 @@ import { Injectable } from "@nestjs/common";
 import type { Actor, AssetProblem } from "@unite/contracts";
 import { and, eq, isNull } from "drizzle-orm";
 import { AssetsService, fileName, languageOf } from "../assets/assets.service.js";
+import { BuiltInService } from "../assets/built-in.service.js";
 import { wrongOn } from "../assets/content.js";
 import { ContextService } from "../assets/context.service.js";
-import { LibraryService } from "../assets/library.service.js";
 import type { Look } from "../assets/look.js";
 import { PrintedService } from "../assets/printed.service.js";
 import type { Database } from "../database/database.js";
@@ -31,7 +31,7 @@ export class InvoicesService {
     private readonly printed: PrintedService,
     private readonly contexts: ContextService,
     private readonly assets: AssetsService,
-    private readonly library: LibraryService,
+    private readonly builtIn: BuiltInService,
   ) {}
 
   async pdf(reader: Actor, id: string): Promise<InvoiceFile | undefined> {
@@ -69,7 +69,7 @@ export class InvoicesService {
     };
     const own = look && (await this.drawWith(reader, id, printed, look, options));
     if (own?.content && !own.problems.length) return { content: own.content, problems: [] };
-    const safe = await this.library.builtIn("plain/invoice");
+    const safe = await this.builtIn.lookOf("invoice");
     const { content, problems } = await this.drawWith(reader, id, printed, safe, options);
     if (!content) throw new Error(`Invoice ${id} cannot be drawn: ${JSON.stringify(problems)}`);
     return {

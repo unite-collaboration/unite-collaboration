@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { useAction } from "@/hooks/use-action";
-import { publish, takeFromLibrary, useMakeAsset, useManifest } from "@/hooks/use-assets";
+import { publish, useMakeAsset, useManifest } from "@/hooks/use-assets";
 import { useLoaded } from "@/hooks/use-loaded";
 import { useList } from "@/hooks/use-sync";
 import { request } from "@/lib/api";
@@ -23,7 +23,6 @@ import { Panel, PanelContent, PanelDescription, PanelHeader, PanelTitle } from "
 import { RecordBadge } from "./record-badge";
 import { LongField } from "./record-fields";
 import { Section } from "./section";
-import { TemplatePicker } from "./template-picker";
 import { Views } from "./toolbar";
 
 type Released = Template | DesignSystem;
@@ -222,7 +221,7 @@ interface AddTemplateProps {
   kind: "template" | "design_system";
 }
 
-/** A template from the library or from files, and a design system from files. */
+/** Files that people or their agents have made: unite brings none of its own. */
 export function AddTemplate({ kind }: AddTemplateProps) {
   const [isOpen, setIsOpen] = useState(false);
   const label = kind === "template" ? t("New template") : t("New design system");
@@ -234,10 +233,7 @@ export function AddTemplate({ kind }: AddTemplateProps) {
         <span className="sm:hidden">{t("New")}</span>
       </Button>
       <Panel open={isOpen} onOpenChange={setIsOpen}>
-        <PanelContent
-          className={kind === "template" ? "data-[side=right]:sm:max-w-2xl" : ""}
-          isTall={kind === "template"}
-        >
+        <PanelContent>
           <PanelHeader>
             <PanelTitle>{label}</PanelTitle>
             <PanelDescription>
@@ -252,47 +248,9 @@ export function AddTemplate({ kind }: AddTemplateProps) {
               </a>
             </PanelDescription>
           </PanelHeader>
-          {isOpen && <Adding kind={kind} onDone={() => setIsOpen(false)} />}
+          {isOpen && <Upload kind={kind} onDone={() => setIsOpen(false)} />}
         </PanelContent>
       </Panel>
-    </>
-  );
-}
-
-function Adding({ kind, onDone }: AddTemplateProps & { onDone: () => void }) {
-  const [part, setPart] = useState("library");
-  const { run, busy, message } = useAction();
-  if (kind === "design_system") return <Upload kind={kind} onDone={onDone} />;
-  return (
-    <>
-      <div className="px-6 pb-3">
-        <Views
-          views={[
-            { id: "library", title: t("Library") },
-            { id: "files", title: t("Own files") },
-          ]}
-          current={part}
-          onChange={setPart}
-        />
-      </div>
-      {message?.failed && <FieldError className="px-6 pb-3">{message.text}</FieldError>}
-      {part === "files" ? (
-        <Upload kind={kind} onDone={onDone} />
-      ) : (
-        <TemplatePicker
-          about={undefined}
-          onlyLibrary
-          isBusy={busy}
-          onChoose={(offer) =>
-            run(async () => {
-              if (!("entry" in offer)) return;
-              const id = await takeFromLibrary(offer.entry);
-              onDone();
-              navigate(hrefOf({ type: "template", id }));
-            })
-          }
-        />
-      )}
     </>
   );
 }
@@ -313,7 +271,13 @@ function Upload({ kind, onDone }: AddTemplateProps & { onDone: () => void }) {
       navigate(hrefOf({ type: kind, id }));
     });
   if (kind === "template" && !designs.length)
-    return <Nothing icon={places.designs.icon} title={t("Add a design system first")} />;
+    return (
+      <Nothing
+        icon={places.designs.icon}
+        title={t("Add a design system first")}
+        action={<LinkButton href="/designs">{t("Go to design systems")}</LinkButton>}
+      />
+    );
   return (
     <div className="flex flex-col gap-4 px-6 pb-6">
       {kind === "template" && (

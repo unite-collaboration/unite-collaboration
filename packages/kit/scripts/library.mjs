@@ -25,20 +25,5 @@ export const templateFiles = (design, template) => ({
   "index.tsx": readFileSync(new URL(`${design}/templates/${template}.tsx`, root)),
 });
 
-/** What is there from the first day. Everything else is one click away. */
-export const starters = [
-  "plain/invoice",
-  "plain/proposal",
-  "feuilleton/invoice",
-  "feuilleton/proposal",
-  "plain/letter",
-  "plain/meeting-minutes",
-  "plain/consent-form",
-  "plain/interview-guide",
-  "plain/workshop-agenda",
-  "plain/project-status",
-  "plain/handbook",
-  "feuilleton/story-deck",
-  "feuilleton/one-pager",
-  "feuilleton/case-study",
-];
+/** All that unite itself needs, so that an invoice and a proposal have a PDF before anybody has made a template. */
+export const builtIn = ["plain/invoice", "plain/proposal"];

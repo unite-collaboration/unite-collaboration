@@ -16,9 +16,9 @@ import { GrantsService } from "./agents/grants.service.js";
 import { MetadataController, OAuthController } from "./agents/oauth.controller.js";
 import { AssetsController } from "./assets/assets.controller.js";
 import { AssetsService } from "./assets/assets.service.js";
+import { BuiltInService } from "./assets/built-in.service.js";
 import { ContextService } from "./assets/context.service.js";
 import { DrawingService } from "./assets/drawing.service.js";
-import { LibraryService } from "./assets/library.service.js";
 import { PrintedService } from "./assets/printed.service.js";
 import { ReleasesService } from "./assets/releases.service.js";
 import { AutomationsService } from "./automations/automations.service.js";
@@ -106,7 +106,7 @@ import { VoicesService } from "./voices/voices.service.js";
     ContextService,
     ReleasesService,
     AssetsService,
-    LibraryService,
+    BuiltInService,
     InvoicesService,
     ProposalsService,
     PagesService,

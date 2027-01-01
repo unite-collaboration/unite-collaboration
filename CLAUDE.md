@@ -88,7 +88,9 @@ marked open there is not decided.
   Files of a `release` never change and are named by their hash. An asset keeps its release until somebody takes over a new one (`refresh`), and its file once it is `final`. It is a draft or final, nothing in between: somebody says so, because unite sends nothing itself, and any number can be final. What an asset may change is decided only in `sync/assets.ts`.
   A record has any number of assets, an invoice as well. Which one is the PDF of an invoice or a proposal is said by its `layoutId`, never guessed from what is there. That one is never made final: it is kept when the invoice is issued, or with each version of the proposal.
   What does not fit is a problem at its field: never shrink or cut words.
-- The templates that come with unite are in `packages/kit/library`, made with nothing but what everybody can use, see `GUIDE.md` there, which agents read as well. Look at each change with
+- unite brings no templates and no design systems: a workspace starts without any, and nothing may offer ready-made ones, not in the app, not through MCP and not on the website. Only the neutral
+  layout of an invoice and a proposal is built in (`assets/built-in.service.ts`), and never appears as a template. Those in `packages/kit/library` are for the tests, the demo and its pictures.
+  How to make one is in `GUIDE.md` there, which agents read as well: its examples are tested. Look at each change with
   `node packages/kit/scripts/look.mjs <design>/<name> --out <folder>`: the tests draw all of them empty, with their example and as full as possible, but do not see whether it is beautiful.
 - What is received, fixed or only possible is decided only in `outlook` (`packages/contracts/src/outlook.ts`), without VAT and with nothing counted twice. So is every amount in a list, a board or a sum (`withoutTaxOf`, `use-worth.ts`): with VAT only on the page of an invoice, a proposal or a payment itself,
   and in what a customer has to pay. Nobody

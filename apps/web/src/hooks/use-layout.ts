@@ -19,8 +19,7 @@ export function useLayout(entity: LocalEntity<"proposal" | "invoice">) {
   const templates = useList("template");
   const make = useMakeAsset();
   const { run, busy, message } = useAction();
-  const { here, more } = useOffers(entity as LocalEntity, true);
-  const offers: Offer[] = [...here, ...more].filter(({ prints }) => prints === type);
+  const offers = useOffers(entity as LocalEntity).filter(({ prints }) => prints === type);
   const { layoutId } = entity.data;
   const own = useList("asset").filter(
     ({ data }) =>

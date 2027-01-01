@@ -1,7 +1,10 @@
 # The library
 
-Two design systems and a hundred templates made with them, all of them invented and with invented data only. They are what
-unite brings along, and examples for whoever makes some of their own.
+Two design systems and a hundred templates made with them, all of them invented and with invented data only. **Nobody gets them with
+unite:** a workspace starts without any. They are for the tests, which draw all of them, and for the demo and its pictures.
+
+Only `plain/invoice` and `plain/proposal` are built into the app, see `builtIn` in `scripts/library.mjs`. They are the neutral layout of an invoice and a
+proposal as long as nobody has chosen a template, and never appear as one.
 
 - `plain`: calm paper for everyday business. `feuilleton`: the look of a magazine, for slides, posters, cards and things to read.
 - `<design>/index.tsx` is the design system. `<design>/templates/<name>.tsx` is one template, in one file.

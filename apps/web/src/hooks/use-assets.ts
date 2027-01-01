@@ -1,16 +1,9 @@
-import type { AssetConfig, Json, LibraryEntry, TemplateManifest } from "@unite/contracts";
+import type { AssetConfig, Json, TemplateManifest } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { request } from "@/lib/api";
 import { allSaved } from "@/lib/asset-deeds";
-import {
-  type Asset,
-  type ConfigNode,
-  emptyValue,
-  inOwnWords,
-  type Template,
-  titleOfNew,
-} from "@/lib/assets";
+import { type Asset, type ConfigNode, emptyValue, type Template, titleOfNew } from "@/lib/assets";
 import { askForPages, drawnPages, watchPages } from "@/lib/drawn";
 import { locale, t } from "@/lib/i18n";
 import { titleOf } from "@/lib/links";
@@ -161,71 +154,38 @@ export function useUpdateRelease(asset: Asset) {
   );
 }
 
-/** Everything that comes with unite. Undefined until it is there, or without a connection. */
-export function useLibrary(isWanted = true) {
-  const [entries, setEntries] = useState<LibraryEntry[]>();
-  // Those taken from it say so.
-  const count = useList("template").length;
-  useEffect(() => {
-    if (!isWanted) return;
-    let isGone = false;
-    request<LibraryEntry[]>("GET", "library").then(
-      (all) => !isGone && setEntries(all),
-      () => undefined,
-    );
-    return () => {
-      isGone = true;
-    };
-  }, [isWanted, count]);
-  return entries;
-}
-
-/** Something an asset can be made with: a template that is here, or one of the library. */
-export type Offer = {
+/** Something an asset can be made with. */
+export interface Offer {
   key: string;
   title: string;
   description: string;
   design: string;
   /** Set if it draws the invoice or the proposal itself. */
   prints: string | null;
-} & ({ template: Template } | { entry: LibraryEntry });
-
-/** All that fits, those that are here first. Without a record, those that need none are asked for as well. */
-export function useOffers(about: LocalEntity | undefined, isWanted: boolean) {
-  const templates = useList("template");
-  const designs = useList("design_system");
-  const library = useLibrary(isWanted);
-  const type = about?.type;
-  return useMemo(() => {
-    const fits = (records: readonly string[]) => !type || records.includes(type);
-    const here: Offer[] = templates
-      .filter(({ data }) => fits(data.recordTypes))
-      .map((template) => ({
-        key: template.id,
-        title: titleOf(template),
-        description: template.data.description,
-        design: designs.find(({ id }) => id === template.data.designSystemId)?.data.title ?? "",
-        prints: template.data.prints,
-        template,
-      }));
-    const more: Offer[] = (library ?? [])
-      .filter(({ records, templateId }) => !templateId && fits(records))
-      .map((entry) => ({
-        key: entry.key,
-        title: inOwnWords(entry.name),
-        description: inOwnWords(entry.description),
-        design: entry.design,
-        prints: entry.prints ?? null,
-        entry,
-      }));
-    const byTitle = (a: Offer, b: Offer) => a.title.localeCompare(b.title, locale);
-    return { here: here.toSorted(byTitle), more: more.toSorted(byTitle), isLoading: !library };
-  }, [templates, designs, library, type]);
+  template: Template;
 }
 
-/** Puts a template of the library here. Returns its id. */
-export const takeFromLibrary = async ({ key }: Pick<LibraryEntry, "key">) =>
-  (await request<{ id: string }>("POST", `library/${key}`)).id;
+/** All templates that fit, or without a record, all there are. */
+export function useOffers(about: LocalEntity | undefined): Offer[] {
+  const templates = useList("template");
+  const designs = useList("design_system");
+  const type = about?.type;
+  return useMemo(
+    () =>
+      templates
+        .filter(({ data }) => !type || (data.recordTypes as readonly string[]).includes(type))
+        .map((template) => ({
+          key: template.id,
+          title: titleOf(template),
+          description: template.data.description,
+          design: designs.find(({ id }) => id === template.data.designSystemId)?.data.title ?? "",
+          prints: template.data.prints,
+          template,
+        }))
+        .toSorted((a, b) => a.title.localeCompare(b.title, locale)),
+    [templates, designs, type],
+  );
+}
 
 /** Sends the files of a template or a design system as a ZIP. With `entityId`, as a new release of it. */
 export async function publish(
@@ -254,7 +214,7 @@ export function useMakeAsset() {
   const client = useClient();
   return async (offer: Offer, about: LocalEntity | undefined) => {
     await allSaved(client);
-    const templateId = "template" in offer ? offer.template.id : await takeFromLibrary(offer.entry);
+    const templateId = offer.template.id;
     const aboutId = about?.id ?? null;
     const config = await request<AssetConfig>("POST", `templates/${templateId}/start`, { aboutId });
     const title = titleOfNew(offer.title, about);

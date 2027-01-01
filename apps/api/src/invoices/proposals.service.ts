@@ -2,8 +2,8 @@ import { Injectable } from "@nestjs/common";
 import type { Actor, SentVersion } from "@unite/contracts";
 import { asc, eq } from "drizzle-orm";
 import { AssetsService, fileName, languageOf } from "../assets/assets.service.js";
+import { BuiltInService } from "../assets/built-in.service.js";
 import { ContextService } from "../assets/context.service.js";
-import { LibraryService } from "../assets/library.service.js";
 import type { Look } from "../assets/look.js";
 import { PrintedService } from "../assets/printed.service.js";
 import type { Database } from "../database/database.js";
@@ -23,7 +23,7 @@ export class ProposalsService {
     private readonly printed: PrintedService,
     private readonly contexts: ContextService,
     private readonly assets: AssetsService,
-    private readonly library: LibraryService,
+    private readonly builtIn: BuiltInService,
   ) {}
 
   async pdf(reader: Actor, id: string, sequence?: number): Promise<InvoiceFile | undefined> {
@@ -33,7 +33,7 @@ export class ProposalsService {
     const name = fileName(`${titleOfProposal(printed)} ${title}`);
     const own = printed.look && (await this.draw(reader, id, printed, printed.look));
     if (own?.content && !own.problems.length) return { name, content: own.content, problems: [] };
-    const safe = await this.library.builtIn("plain/proposal");
+    const safe = await this.builtIn.lookOf("proposal");
     const { content, problems } = await this.draw(reader, id, printed, safe);
     if (!content) throw new Error(`Proposal ${id} cannot be drawn: ${JSON.stringify(problems)}`);
     return {

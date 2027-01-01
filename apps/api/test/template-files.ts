@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import type { INestApplicationContext } from "@nestjs/common";
 import { type Actor, assetSubjects } from "@unite/contracts";
 import { pack } from "@unite/kit/engine";
+import * as library from "../../../packages/kit/scripts/library.mjs";
 import { ReleasesService } from "../src/assets/releases.service.js";
 
 export type Files = Record<string, string | Uint8Array>;
@@ -108,4 +109,18 @@ export async function publishForAll({ app }: { app: INestApplicationContext }, a
         )
       ).id,
   };
+}
+
+/** One of the examples in `packages/kit/library`, published the way people do it with theirs. */
+export async function publishExample(
+  { app }: { app: INestApplicationContext },
+  actor: Actor,
+  design: string,
+  name: string,
+) {
+  const releases = app.get(ReleasesService);
+  const files = zipOf(library.designFiles(design));
+  const { id: designSystemId } = await releases.publish(actor, "design_system", files);
+  const template = zipOf(library.templateFiles(design, name));
+  return (await releases.publish(actor, "template", template, { designSystemId })).id;
 }

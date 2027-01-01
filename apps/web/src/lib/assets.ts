@@ -1,11 +1,4 @@
-import type {
-  AssetConfig,
-  AssetProblem,
-  AssetSubject,
-  EntityType,
-  Json,
-  LibraryEntry,
-} from "@unite/contracts";
+import type { AssetConfig, AssetProblem, AssetSubject, EntityType, Json } from "@unite/contracts";
 import { assetSubjects } from "@unite/contracts";
 import type { LocalEntity } from "@unite/sync";
 import { language, type Text, t, translate } from "./i18n";
@@ -17,9 +10,6 @@ export type DesignSystem = LocalEntity<"design_system">;
 
 export const canHaveAssets = (type: EntityType): type is AssetSubject =>
   (assetSubjects as readonly EntityType[]).includes(type);
-
-/** What something is called in the language of this person. */
-export const inOwnWords = (both: { en: string; de: string }) => both[language];
 
 /* ------------------------------------------------------------ what can be filled in */
 
@@ -215,8 +205,6 @@ export function setPictures(address: typeof addressOf) {
 export const previewOfAsset = ({ id, version }: Asset, about?: LocalEntity) =>
   addressOf(`assets/${id}/preview?v=${version}-${about?.version ?? 0}`);
 export const previewOfRelease = (hash: string) => addressOf(`releases/${hash}/preview`);
-export const previewInLibrary = ({ key }: Pick<LibraryEntry, "key">) =>
-  addressOf(`library/${key}/preview`);
 export const pdfOfAsset = (id: string) => `/api/assets/${id}/pdf?download`;
 export const sourceOf = (hash: string) => `/api/releases/${hash}/source`;
 

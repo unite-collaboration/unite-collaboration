@@ -1,6 +1,7 @@
 import type { EntityDataByType, SentVersion } from "@unite/contracts";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { dayOf } from "../src/sync/invoices.js";
+import { publishExample } from "./template-files.js";
 import { Device, haveSettled, type Member, startWorkspace, write } from "./workspace.js";
 
 let workspace: Awaited<ReturnType<typeof startWorkspace>>;
@@ -179,7 +180,7 @@ it("keeps for each version which asset was its PDF, however many others there ar
     });
     return answer.json();
   };
-  const { id: templateId } = await post("library/feuilleton/proposal");
+  const templateId = await publishExample(workspace, anna.actor, "feuilleton", "proposal");
   await a.client.requestSync();
   const make = async (title: string) => {
     const config = await post(`templates/${templateId}/start`, { aboutId: id });

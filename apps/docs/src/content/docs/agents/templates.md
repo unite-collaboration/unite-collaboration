@@ -18,9 +18,9 @@ what is wrong with them, and looks at the pages with `look_at_asset`. For large 
 
 ## Or by hand
 
-The [guide](https://github.com/unite-collaboration/unite-collaboration/blob/main/packages/kit/library/GUIDE.md) is the same one agents read. All the
-[templates that come with unite](https://github.com/unite-collaboration/unite-collaboration/tree/main/packages/kit/library) are made this way. The page of each template
-has its files under _Download ZIP_, to begin with.
+The [guide](https://github.com/unite-collaboration/unite-collaboration/blob/main/packages/kit/library/GUIDE.md) is the same one agents read. It has a
+whole design system and a whole template to begin with. Start with the design system, because every template belongs to one: under _Assets_, _Design systems_, choose _New design
+system_ and drop its ZIP there. Then a template:
 
 1. Make a folder with an `index.tsx`:
 

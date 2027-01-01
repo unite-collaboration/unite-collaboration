@@ -18,7 +18,6 @@ import { libraryGuide } from "@unite/kit/library";
 import { z } from "zod";
 import { AssetsService, UnfitError } from "../assets/assets.service.js";
 import { BusyError, RefusedError } from "../assets/drawing.service.js";
-import { LibraryService } from "../assets/library.service.js";
 import { ReleasesService } from "../assets/releases.service.js";
 import { PagesService } from "../invoices/pages.service.js";
 import { PresenceService } from "../live/presence.service.js";
@@ -64,7 +63,6 @@ export class AssetToolsService {
     private readonly presence: PresenceService,
     private readonly assets: AssetsService,
     private readonly releases: ReleasesService,
-    private readonly library: LibraryService,
     private readonly pages: PagesService,
   ) {}
 
@@ -124,23 +122,6 @@ export class AssetToolsService {
         annotations: { readOnlyHint: true },
       },
       async () => ({ content: [{ type: "text" as const, text: await libraryGuide() }] }),
-    );
-    server.registerTool(
-      "find_in_library",
-      {
-        description:
-          "The templates that come with unite: invitations, decks, contracts, minutes, cards and more. Those with a templateId are here already, the others can be added with add_from_library.",
-        inputSchema: {},
-        annotations: { readOnlyHint: true },
-      },
-      async () =>
-        json(
-          (await this.library.list()).map(({ name, description, ...entry }) => ({
-            ...entry,
-            name: name.en,
-            description: description.en,
-          })),
-        ),
     );
     server.registerTool(
       "look_at_asset",
@@ -257,14 +238,6 @@ export class AssetToolsService {
           await this.assets.finalize(actor, id);
           return this.show(actor, id);
         }),
-    );
-    server.registerTool(
-      "add_from_library",
-      {
-        description: "Add a template that comes with unite, by its key from find_in_library.",
-        inputSchema: { key: z.string().max(120) },
-      },
-      ({ key }) => this.answer(async () => json(await this.library.take(actor, key))),
     );
   }
 

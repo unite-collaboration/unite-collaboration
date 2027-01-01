@@ -92,8 +92,6 @@ Feedback has its place in `at`, and further ones in `alsoAt`. A `reference` betw
 | Tool                    | Input                                      | What it does                                                                                |
 | ----------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------- |
 | `get_template`          | `id`, `source`                             | What a template takes, as a JSON schema, with an example and the rules of its design system |
-| `find_in_library`       |                                            | The templates that come with unite                                                          |
-| `add_from_library`      | `key`                                      | Adds one of them                                                                            |
 | `create_asset`          | `templateId`, `aboutId`, `title`, `config` | Starts with what the record says. `config` needs only what should be different              |
 | `update_asset`          | `id`, `config`, `title`, `status`          | Changes the fields it names, each as a whole. `problems` says what does not fit yet         |
 | `look_at_asset`         | `id`, `page`                               | Its pages as pictures, six at a time                                                        |

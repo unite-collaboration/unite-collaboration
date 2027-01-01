@@ -4,13 +4,12 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import {
   type AssetConfig,
   type EntityDataByType,
-  type LibraryEntry,
   type PdfPages,
   SETTINGS_ID,
 } from "@unite/contracts";
 import sharp from "sharp";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { designFiles, type Files, templateFiles, zipOf } from "./template-files.js";
+import { designFiles, type Files, publishExample, templateFiles, zipOf } from "./template-files.js";
 import { Device, eventually, haveSettled, type Member, startWorkspace } from "./workspace.js";
 
 let workspace: Awaited<ReturnType<typeof startWorkspace>>;
@@ -583,7 +582,6 @@ it("answers nobody who is not a member, and knows no asset but assets", async ()
   await settle();
   const id = await make({ heading: "Hello", words: "", picture: "" });
   expect((await fetch(`${workspace.url}/api/assets/${id}/pdf`)).status).toBe(401);
-  expect((await fetch(`${workspace.url}/api/library`)).status).toBe(401);
   expect(
     (await fetch(`${workspace.url}/api/releases?kind=template`, { method: "POST" })).status,
   ).toBe(401);
@@ -592,31 +590,8 @@ it("answers nobody who is not a member, and knows no asset but assets", async ()
   expect((await ask(`assets/${id}/pdf`, {}, ben)).status).toBe(200);
 });
 
-it("offers a library, and takes each template from it once", async () => {
-  const all = (await (await ask("library")).json()) as LibraryEntry[];
-  expect(all.length).toBeGreaterThanOrEqual(100);
-  expect(all.some(({ templateId }) => templateId)).toBe(false);
-  expect((await ask("library/plain/invoice/preview")).headers.get("content-type")).toBe(
-    "image/webp",
-  );
-  expect((await ask("library/plain/nothing/preview")).status).toBe(404);
-  const take = async (key: string) => ask(`library/${key}`, { method: "POST" });
-  expect((await take("plain/nothing")).ok).toBe(false);
-  const { id } = await (await take("plain/letter")).json();
-  expect(await (await take("plain/letter")).json()).toMatchObject({ id });
-  const contactId = await a.client.create("contact", { name: "Mira Sommer" });
-  await settle();
-  const config = await (await start(id, contactId)).json();
-  expect(config).toMatchObject({ language: "de", text: "Guten Tag Mira Sommer,\n\n" });
-  const taken = (await (await ask("library")).json()) as LibraryEntry[];
-  expect(taken.filter(({ templateId }) => templateId).map(({ key }) => key)).toEqual([
-    "plain/letter",
-  ]);
-});
-
-it("issues invoices with every look that comes along, also to take one back", async () => {
-  const taken = await ask("library/feuilleton/invoice", { method: "POST" });
-  const { id: invoiceTemplateId } = await taken.json();
+it("issues invoices with a look of its own, also to take one back", async () => {
+  const invoiceTemplateId = await publishExample(workspace, anna.actor, "feuilleton", "invoice");
   await a.client.requestSync();
   await a.client.update("settings", SETTINGS_ID, { invoiceTemplateId });
   for (const [country, vatId] of [

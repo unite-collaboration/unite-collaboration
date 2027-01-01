@@ -1,7 +1,9 @@
-// Makes everything in `library` ready to be used, see `src/library.ts`. Whatever does not work stops the build.
+// Makes what unite itself draws with ready to be used, see `src/library.ts`. Whatever does not work stops the build.
+//   node scripts/precompile.mjs --all --out <folder>   everything in `library`, for the demo. It never goes into the app.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
 import { isMainThread, parentPort, Worker } from "node:worker_threads";
 import { PDFiumLibrary } from "@hyzyla/pdfium";
 import sharp from "sharp";
@@ -16,9 +18,12 @@ import {
   releaseHash,
   sampleContext,
 } from "../dist/engine/index.js";
-import { designFiles, designs, starters, templateFiles, templatesOf } from "./library.mjs";
+import { builtIn, designFiles, designs, templateFiles, templatesOf } from "./library.mjs";
 
-const folder = new URL("../dist/library/", import.meta.url);
+const { values } = parseArgs({ options: { all: { type: "boolean" }, out: { type: "string" } } });
+const folder = values.out
+  ? pathToFileURL(`${values.out}/`)
+  : new URL("../dist/library/", import.meta.url);
 /** Looks good on a card, also on a sharp screen. */
 const PREVIEW = 640;
 
@@ -101,7 +106,6 @@ async function makeTemplate(design, name) {
     hash,
     design,
     designHash,
-    isStarter: starters.includes(key),
     name: manifest.name,
     description: manifest.description,
     records: manifest.records,
@@ -113,9 +117,13 @@ async function makeTemplate(design, name) {
 if (isMainThread) {
   rmSync(folder, { recursive: true, force: true });
   mkdirSync(folder, { recursive: true });
-  const jobs = designs.flatMap((design) => [
+  const keys = values.all
+    ? designs.flatMap((design) => templatesOf(design).map((name) => `${design}/${name}`))
+    : builtIn;
+  const templates = keys.map((key) => key.split("/"));
+  const jobs = [...new Set(templates.map(([design]) => design))].flatMap((design) => [
     [design],
-    ...templatesOf(design).map((name) => [design, name]),
+    ...templates.filter(([each]) => each === design),
   ]);
   const waiting = [...jobs];
   const made = new Map();
@@ -126,7 +134,9 @@ if (isMainThread) {
       { length: count },
       () =>
         new Promise((resolve, reject) => {
-          const worker = new Worker(fileURLToPath(import.meta.url));
+          const worker = new Worker(fileURLToPath(import.meta.url), {
+            argv: process.argv.slice(2),
+          });
           const next = () => {
             const job = waiting.shift();
             if (job) return worker.postMessage(job);
@@ -143,8 +153,6 @@ if (isMainThread) {
         }),
     ),
   );
-  const missing = starters.filter((key) => !made.has(key));
-  if (missing.length) failed.push(`There has to be a template for ${missing.join(", ")}`);
   const entriesOf = (length) =>
     jobs.filter((job) => job.length === length).flatMap((job) => made.get(job.join("/")) ?? []);
   const index = { designs: entriesOf(1), templates: entriesOf(2) };
