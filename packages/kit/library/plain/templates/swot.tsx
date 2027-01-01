@@ -1,4 +1,4 @@
-import { GREY, Sheet, useColors } from "@unite/design";
+import { colors, GREY, Sheet } from "@unite/design";
 import {
   Box,
   defineTemplate,
@@ -81,7 +81,7 @@ const areas = {
 function Swot(props: z.output<typeof config>) {
   const { title, conclusion } = props;
   const { t } = useAsset();
-  const { accent } = useColors();
+  const { accent } = colors;
   const names = {
     strengths: t("Stärken", "Strengths"),
     weaknesses: t("Schwächen", "Weaknesses"),

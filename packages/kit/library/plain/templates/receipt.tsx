@@ -1,4 +1,4 @@
-import { GREY, Letter, P, Signatures, Small, Sum, useColors } from "@unite/design";
+import { colors, GREY, Letter, P, Signatures, Small, Sum } from "@unite/design";
 import { Box, choice, day, defineTemplate, flag, line, Row, Text, useAsset, z } from "@unite/kit";
 
 const config = z.strictObject({
@@ -42,7 +42,7 @@ export default defineTemplate({
 
 function Receipt({ receivedOn, method, purpose, signed, ...props }: z.output<typeof config>) {
   const { record, own, t, day, money } = useAsset();
-  const { pale, accent } = useColors();
+  const { pale, accent } = colors;
   if (!record) return null;
   const amount = Number(record.fields.amount) || 0;
   const tax = Number(record.fields.tax) || 0;

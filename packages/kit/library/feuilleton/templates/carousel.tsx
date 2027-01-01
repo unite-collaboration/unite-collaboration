@@ -124,7 +124,7 @@ const Slide = ({ tone, at, count, children }: SlideProps) => (
       {children}
       <Box style={{ flex: 1 }} />
       <Row style={{ justifyContent: "center" }}>
-        <Brand size={9.5} height={18} />
+        <Brand size={9.5} />
       </Row>
     </Box>
   </Canvas>

@@ -104,7 +104,7 @@ function Poster({ title, tone, link, ...props }: z.output<typeof config>) {
           )}
         </Row>
         <Row style={{ justifyContent: "space-between", alignItems: "flex-end", gap: 30 }}>
-          <Brand size={16} height={34} />
+          <Brand size={16} />
           <Text style={{ fontFamily: LABEL, fontSize: 16, lineHeight: 1.2 }}>{props.note}</Text>
         </Row>
       </Box>

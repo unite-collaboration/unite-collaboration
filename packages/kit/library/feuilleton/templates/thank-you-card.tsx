@@ -73,7 +73,7 @@ export default defineTemplate({
               {from}
             </Text>
             <Box style={{ marginTop: 20 }}>
-              <Brand size={8.5} height={16} />
+              <Brand size={8.5} />
             </Box>
           </Box>
         </Canvas>

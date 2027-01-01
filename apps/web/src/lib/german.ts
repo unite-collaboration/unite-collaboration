@@ -1560,13 +1560,12 @@ export const german = {
   "All templates": "Alle Vorlagen",
   "All design systems": "Alle Design Systems",
   "Made from": "Gemacht aus",
-  Logo: "Logo",
   Layout: "Layout",
   "Layout of invoices": "Layout der Rechnungen",
   "Layout of proposals": "Layout der Angebote",
   "Look of PDFs": "Aussehen der PDFs",
-  "On proposals, invoices and assets that show it.":
-    "Auf Angeboten, Rechnungen und Assets, die es zeigen.",
+  "Logo and colours come from the design system. Without a template, there are none.":
+    "Logo und Farben kommen aus dem Design System. Ohne Vorlage gibt es keine.",
   Standard: "Standard",
   "Standard: {title}": "Standard: {title}",
   "PDFs made from your records: offers, decks, agendas, one-pagers.":

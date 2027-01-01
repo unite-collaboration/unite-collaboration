@@ -62,7 +62,7 @@ export interface Party {
   vatId: string;
   email: string;
 }
-/** Who makes the asset: the own company, as it is in the settings. */
+/** Who makes the asset: the own company, as it is in the settings. Its logo and its colours belong into the design system. */
 export interface Seller extends Party {
   taxNumber: string;
   registerNumber: string;
@@ -71,10 +71,6 @@ export interface Seller extends Party {
   bic: string;
   phone: string;
   website: string;
-  /** For `Image`. Empty if there is none. */
-  logo: string;
-  /** Such as #1f6feb. Empty if nobody has chosen one. */
-  color: string;
 }
 export interface Buyer extends Party {
   person: string;

@@ -2,6 +2,7 @@ import {
   Blank,
   Card,
   Columns,
+  colors,
   GREY,
   Heading,
   P,
@@ -9,7 +10,6 @@ import {
   Sheet,
   Small,
   Table,
-  useColors,
 } from "@unite/design";
 import {
   Box,
@@ -155,7 +155,7 @@ export default defineTemplate({
 
 /** Five circles, filled up to the value. */
 function Scale({ label, value }: { label: string; value: number }) {
-  const { color } = useColors();
+  const { color } = colors;
   return (
     <Row
       together

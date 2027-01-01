@@ -1,7 +1,7 @@
 // Draws templates of the library as pictures, to look at them while working on them:
 //   node scripts/look.mjs plain                      the design system itself
 //   node scripts/look.mjs plain/invoice [plain/…]    a template with its example and an invented record
-//   options: --full (every field as long as it may be), --empty (as little as it may be), --en, --start (what a new one starts with), --config file.json, --color #aa3355, --dpi 70, --out folder
+//   options: --full (every field as long as it may be), --empty (as little as it may be), --en, --start (what a new one starts with), --config file.json, --dpi 70, --out folder
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
@@ -26,7 +26,6 @@ const { values, positionals } = parseArgs({
     full: { type: "boolean" },
     empty: { type: "boolean" },
     config: { type: "string" },
-    color: { type: "string" },
     dpi: { type: "string", default: "70" },
     out: { type: "string", default: "look" },
   },
@@ -51,7 +50,6 @@ for (const name of positionals) {
       const compiled = await compile("template", templateFiles(design, template));
       const manifest = await readTemplate(compiled, system);
       const context = sampleContext(manifest.records[0] ?? null, language);
-      if (values.color) context.own.color = values.color;
       const config = values.config
         ? JSON.parse(readFileSync(values.config, "utf8"))
         : values.full

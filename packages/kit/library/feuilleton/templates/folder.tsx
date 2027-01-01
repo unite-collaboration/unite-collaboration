@@ -148,7 +148,7 @@ function Folder({ tone, title, panels, link, ...props }: z.output<typeof config>
               <Headline size={sizeFor(title, 36, 30)}>{title}</Headline>
               <Lead size={14}>{props.lead}</Lead>
               <Box style={{ flex: 1 }} />
-              <Brand size={10} height={22} />
+              <Brand size={10} />
             </Box>
           </Area>
         </Row>

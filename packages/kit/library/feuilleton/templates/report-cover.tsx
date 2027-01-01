@@ -100,7 +100,7 @@ function Cover({ tone, title, large, back, ...props }: z.output<typeof config>) 
           style={{ position: "absolute", top: 0, right: 0, width: 200, height: 250 }}
         />
         <Box style={side}>
-          <Brand size={14} height={28} />
+          <Brand size={14} />
           <Box style={{ height: large ? 215 : 290 }} />
           {large !== "" && (
             <Headline size={large.length > 3 ? 178 : 220} style={{ marginLeft: -6 }}>
@@ -133,7 +133,7 @@ function Cover({ tone, title, large, back, ...props }: z.output<typeof config>) 
             </Body>
             <Rule thick style={{ marginTop: 34, marginBottom: 16 }} />
             <Row style={{ justifyContent: "space-between", gap: 24 }}>
-              <Brand size={12} height={26} />
+              <Brand size={12} />
               <Caption size={9.5} style={{ textAlign: "right" }}>
                 {[...own.address, own.email, own.website].filter(Boolean).join("\n")}
               </Caption>

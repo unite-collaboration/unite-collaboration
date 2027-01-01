@@ -101,7 +101,7 @@ function Front({ name, role, email, phone }: Person) {
   ].map((lines) => lines.filter(Boolean).join("\n"));
   return (
     <Box style={card}>
-      <Brand size={8.5} height={18} />
+      <Brand size={8.5} />
       <Box style={{ flex: 1 }} />
       <Headline size={name.length > 22 ? 14 : 18}>{name}</Headline>
       <Caption size={7.5}>{role}</Caption>

@@ -1,4 +1,4 @@
-import { GREY, LINE, Sheet, Small, useColors } from "@unite/design";
+import { colors, GREY, LINE, Sheet, Small } from "@unite/design";
 import {
   Box,
   choice,
@@ -140,7 +140,7 @@ export default defineTemplate({
 
 function Roadmap({ title, lead, steps, note }: z.output<typeof config>) {
   const { t } = useAsset();
-  const { color, accent } = useColors();
+  const { color, accent } = colors;
   // The page is 728 points wide between its edges.
   const width = (728 - 6 * (steps.length - 1)) / Math.max(1, steps.length);
   const states = {

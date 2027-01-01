@@ -88,7 +88,7 @@ function Voucher(props: z.output<typeof config>) {
           </Box>
         </Area>
         <Box style={{ flex: 1, paddingVertical: 24, paddingLeft: 28, paddingRight: 26 }}>
-          <Brand size={11} height={22} />
+          <Brand size={11} />
           <Headline size={props.what.length > 70 ? 15 : 18} light style={{ marginTop: 14 }}>
             {props.what}
           </Headline>

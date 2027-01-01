@@ -83,7 +83,6 @@ export async function contentOfProposal(
     // What has not been sent yet is of today, not of the version before.
     day: (data.status !== "revised" && data.sentOn) || dayOf(new Date()),
     isSmallBusiness: settings.smallBusiness && items.every(({ taxRate }) => !taxRate),
-    brand: { logoId: settings.logoId, color: settings.color },
     ...(look && { look }),
   };
 }

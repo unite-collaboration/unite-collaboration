@@ -1,4 +1,4 @@
-import { Blank, Columns, GREY, Heading, LINE, Sheet, useColors } from "@unite/design";
+import { Blank, Columns, colors, GREY, Heading, LINE, Sheet } from "@unite/design";
 import {
   Box,
   defineTemplate,
@@ -140,7 +140,7 @@ export default defineTemplate({
 
 function Checklist({ title, lead, parts, initials }: z.output<typeof config>) {
   const { t } = useAsset();
-  const { accent } = useColors();
+  const { accent } = colors;
   const all = parts.flatMap(({ entries }) => entries).filter(({ text }) => text.trim());
   const done = all.filter((each) => each.done).length;
   const count = done

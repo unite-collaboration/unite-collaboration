@@ -1,4 +1,4 @@
-import { GREY, P, Points, Sheet, Signatures, Small, useColors } from "@unite/design";
+import { colors, GREY, P, Points, Sheet, Signatures, Small } from "@unite/design";
 import {
   Box,
   day,
@@ -65,7 +65,7 @@ export default defineTemplate({
 function Attorney(props: z.output<typeof config>) {
   const { signer, role, person, matters, limits, from, until, passOn } = props;
   const { record, own, t, day } = useAsset();
-  const { accent } = useColors();
+  const { accent } = colors;
   const name = record?.contact?.name ?? "";
   const [first, last] = [from && day(from, "long"), until && day(until, "long")];
   const validity = t(

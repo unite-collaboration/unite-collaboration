@@ -119,7 +119,7 @@ function Invitation({ title, tone, ...props }: z.output<typeof config>) {
             </Box>
             <QrCode value={props.link} size={62} />
           </Row>
-          <Brand size={9} height={18} />
+          <Brand size={9} />
         </Box>
       </Canvas>
     </>

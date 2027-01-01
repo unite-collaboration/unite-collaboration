@@ -1,6 +1,7 @@
 import {
   Card,
   Columns,
+  colors,
   GREY,
   Heading,
   P,
@@ -8,7 +9,6 @@ import {
   Quote,
   Sheet,
   Table,
-  useColors,
 } from "@unite/design";
 import {
   Box,
@@ -134,7 +134,7 @@ function Briefing(props: z.output<typeof config>) {
     approval,
   } = props;
   const { record, t, day } = useAsset();
-  const { color, on, accent } = useColors();
+  const { color, on, accent } = colors;
   const last = formats
     .map((each) => each.on)
     .filter(Boolean)

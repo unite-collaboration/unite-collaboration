@@ -1,4 +1,4 @@
-import { GREY, INK, Sheet, useColors } from "@unite/design";
+import { colors, GREY, INK, Sheet } from "@unite/design";
 import {
   Box,
   defineTemplate,
@@ -80,7 +80,7 @@ export default defineTemplate({
 
 function Canvas({ title, ...fields }: z.output<typeof config>) {
   const { t } = useAsset();
-  const { color, accent, pale } = useColors();
+  const { color, accent, pale } = colors;
   const names: Record<Key, [title: string, question: string]> = {
     partners: [t("Partner", "Partners"), t("Wer hilft uns?", "Who helps us?")],
     activities: [

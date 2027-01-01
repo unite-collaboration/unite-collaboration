@@ -1,4 +1,4 @@
-import { Card, Columns, GREY, P, Points, Sheet, Small, Status, useColors } from "@unite/design";
+import { Card, Columns, colors, GREY, P, Points, Sheet, Small, Status } from "@unite/design";
 import {
   Box,
   choice,
@@ -96,7 +96,7 @@ export default defineTemplate({
 function Evaluation(props: z.output<typeof config>) {
   const { person, supplies, good, bad, verdict, next } = props;
   const { record, t, day, number } = useAsset();
-  const { accent } = useColors();
+  const { accent } = colors;
   // Whatever has no points yet does not count.
   const rated = props.criteria.filter(({ points }) => points > 0);
   const weights = rated.reduce((sum, { weight }) => sum + weight, 0);

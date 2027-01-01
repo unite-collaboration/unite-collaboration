@@ -115,7 +115,6 @@ const labels: Record<string, string> = {
   time: "Time",
   meetingType: "Meeting type",
   recordTypes: "Made from",
-  logoId: "Logo",
   color: "Colour",
   invoiceTemplateId: "Layout of invoices",
   proposalTemplateId: "Layout of proposals",

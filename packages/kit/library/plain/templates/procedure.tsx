@@ -1,4 +1,4 @@
-import { GREY, Heading, LINE, Note, P, Sheet, Signatures, Table, useColors } from "@unite/design";
+import { colors, GREY, Heading, LINE, Note, P, Sheet, Signatures, Table } from "@unite/design";
 import {
   Box,
   day,
@@ -140,7 +140,7 @@ function Procedure(props: z.output<typeof config>) {
   const { title, number, version, on, owner, approver, purpose, scope, needed, steps, changes } =
     props;
   const { t, day } = useAsset();
-  const { color, on: ink, accent } = useColors();
+  const { color, on: ink, accent } = colors;
 
   return (
     <Sheet

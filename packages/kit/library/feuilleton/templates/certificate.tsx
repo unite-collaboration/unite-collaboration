@@ -102,7 +102,7 @@ function Certificate({ name, title, ...props }: Config & { name: string }) {
       <Frame />
       <Seal>{props.seal}</Seal>
       <Box style={{ height: 595, paddingTop: 58, paddingBottom: 50, paddingHorizontal: 66 }}>
-        <Brand size={12} height={26} />
+        <Brand size={12} />
         <Box style={{ maxWidth: 540, marginTop: 20 }}>
           <Headline size={sizeFor(title, 92, 11)}>{title}</Headline>
           <Kicker style={{ fontSize: 12, marginTop: 26 }}>{name && t("für", "for")}</Kicker>

@@ -1,7 +1,12 @@
-import type { EntityDataByType, SentVersion } from "@unite/contracts";
+import { type EntityDataByType, SETTINGS_ID, type SentVersion } from "@unite/contracts";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
+import { ReleasesService } from "../src/assets/releases.service.js";
+import type { Database } from "../src/database/database.js";
+import { DATABASE } from "../src/database/database.module.js";
+import { proposalVersion } from "../src/database/schema.js";
 import { dayOf } from "../src/sync/invoices.js";
-import { publishExample } from "./template-files.js";
+import { designFiles, publishExample, templateFiles, zipOf } from "./template-files.js";
 import { Device, haveSettled, type Member, startWorkspace, write } from "./workspace.js";
 
 let workspace: Awaited<ReturnType<typeof startWorkspace>>;
@@ -218,3 +223,39 @@ it("keeps for each version which asset was its PDF, however many others there ar
   expect(a.client.get(id)).toBeUndefined();
   expect(a.client.rejected).toEqual([]);
 }, 30_000);
+
+it("still draws what was sent with a colour of the settings, which are without one now", async () => {
+  const releases = workspace.app.get(ReleasesService);
+  const { id: designSystemId } = await releases.publish(
+    anna.actor,
+    "design_system",
+    zipOf(designFiles()),
+  );
+  const files = templateFiles({
+    records: ["proposal"],
+    prints: "proposal",
+    body: "<Text>{useAsset().own.color ?? 'none'}</Text>",
+  });
+  const template = zipOf(files);
+  const { id: proposalTemplateId } = await releases.publish(anna.actor, "template", template, {
+    designSystemId,
+  });
+  await a.client.requestSync();
+  await a.client.update("settings", SETTINGS_ID, { proposalTemplateId });
+  const { id } = await offer();
+  await send(id);
+  await settle();
+  const pdf = async () => Buffer.from(await (await read(`${id}/pdf?sent=1`)).arrayBuffer());
+  const without = await pdf();
+  const db = workspace.app.get<Database>(DATABASE);
+  const isIt = eq(proposalVersion.proposalId, id);
+  const [sent] = await db.select().from(proposalVersion).where(isIt);
+  expect(sent?.content).not.toHaveProperty("brand");
+  if (!sent) throw new Error("It was not sent");
+  const content = { ...sent.content, brand: { logoId: null, color: "#aa2255" } };
+  await db.update(proposalVersion).set({ content }).where(isIt);
+  const before = await pdf();
+  expect(before.subarray(0, 5).toString()).toBe("%PDF-");
+  expect(before.equals(without)).toBe(false);
+  await a.client.update("settings", SETTINGS_ID, { proposalTemplateId: null });
+});

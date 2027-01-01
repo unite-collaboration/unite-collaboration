@@ -1,4 +1,4 @@
-import { Blank, GREY, INK, LINE, Points, Sheet, Status, useColors } from "@unite/design";
+import { Blank, colors, GREY, INK, LINE, Points, Sheet, Status } from "@unite/design";
 import {
   Box,
   choice,
@@ -83,7 +83,7 @@ export default defineTemplate({
 });
 
 function Step({ number, title, value }: { number: number; title: string; value: string }) {
-  const { color, on } = useColors();
+  const { color, on } = colors;
   return (
     <Row style={{ gap: 14, paddingVertical: 9, borderTopWidth: 0.6, borderColor: LINE }}>
       <Box
@@ -122,7 +122,7 @@ function Experiment(props: z.output<typeof config>) {
     next,
   } = props;
   const { record, t, day } = useAsset();
-  const { pale, accent } = useColors();
+  const { pale, accent } = colors;
   if (!record) return null;
   const outcomes = {
     open: ["idle", t("Noch offen", "Not known yet")],

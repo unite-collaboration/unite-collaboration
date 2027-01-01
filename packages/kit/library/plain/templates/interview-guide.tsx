@@ -1,4 +1,4 @@
-import { Blank, GREY, Heading, Note, Points, Sheet, useColors } from "@unite/design";
+import { Blank, colors, GREY, Heading, Note, Points, Sheet } from "@unite/design";
 import {
   Box,
   defineTemplate,
@@ -181,7 +181,7 @@ export default defineTemplate({
 
 function Guide({ title, goal, who, how, before, blocks, end, room }: z.output<typeof config>) {
   const { t } = useAsset();
-  const { accent } = useColors();
+  const { accent } = colors;
   const total = blocks.reduce((sum, { minutes }) => sum + minutes, 0);
   let count = 0;
   return (

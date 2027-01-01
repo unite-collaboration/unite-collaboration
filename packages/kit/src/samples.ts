@@ -32,8 +32,6 @@ const own = (de: boolean): Seller => ({
   bic: "BKAUATWW",
   phone: "+43 1 234 56 78",
   website: "nordlicht.example",
-  logo: "",
-  color: "",
 });
 const buyer = (): Buyer => ({
   name: "Hafen & Söhne OG",

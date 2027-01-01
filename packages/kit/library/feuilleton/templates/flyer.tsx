@@ -124,7 +124,7 @@ function Flyer({ tone, title, points, call, link, ...props }: z.output<typeof co
           </Lead>
           <Box style={{ flex: 1 }} />
           <Box style={{ maxWidth: 88 }}>
-            <Brand size={9} height={20} />
+            <Brand size={9} />
           </Box>
         </Box>
       </Canvas>

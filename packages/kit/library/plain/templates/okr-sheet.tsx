@@ -1,4 +1,4 @@
-import { GREY, Heading, LINE, P, Sheet, Small, Status, Table, useColors } from "@unite/design";
+import { colors, GREY, Heading, LINE, P, Sheet, Small, Status, Table } from "@unite/design";
 import {
   Box,
   choice,
@@ -112,7 +112,7 @@ const progress = ({ from, now, goal }: { from: number; now: number; goal: number
 
 function Okr({ period, who, why, results, learned }: z.output<typeof config>) {
   const { record, t, day, number, percent } = useAsset();
-  const { color, accent } = useColors();
+  const { color, accent } = colors;
   if (!record) return null;
   const { fields, tasks } = record;
   const [target, review] = [fields.targetOn, fields.reviewOn].map((each) => String(each ?? ""));

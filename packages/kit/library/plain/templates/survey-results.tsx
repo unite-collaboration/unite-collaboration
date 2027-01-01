@@ -1,4 +1,4 @@
-import { GREY, Heading, Points, Quote, Sheet, Small, Stats, useColors } from "@unite/design";
+import { colors, GREY, Heading, Points, Quote, Sheet, Small, Stats } from "@unite/design";
 import {
   Box,
   choice,
@@ -158,7 +158,7 @@ function Question({
   base,
 }: { index: number } & z.output<typeof question>) {
   const { t, number, percent } = useAsset();
-  const { color, accent } = useColors();
+  const { color, accent } = colors;
   const highest = Math.max(...answers.map(({ value }) => value), 0);
   const whole = unit === "percent" ? Math.max(100, highest) : highest;
   return (

@@ -165,7 +165,6 @@ export const relations: Relations = {
   },
   line_item: { proposalId: part("proposal"), invoiceId: part("invoice") },
   settings: {
-    logoId: link("file"),
     invoiceTemplateId: link("template"),
     proposalTemplateId: link("template"),
   },

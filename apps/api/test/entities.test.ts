@@ -503,7 +503,6 @@ describe("every relation", () => {
   it("keeps what the settings point to only as long as it is there", async () => {
     const { client } = a;
     const links = {
-      logoId: await make("file"),
       invoiceTemplateId: await releases.publishFor("invoice"),
       proposalTemplateId: await releases.publishFor("proposal"),
     };
@@ -511,15 +510,13 @@ describe("every relation", () => {
     await client.update("settings", SETTINGS_ID, links);
     await settle();
     expect(b.client.get(SETTINGS_ID)?.data).toMatchObject(links);
-    for (const [field, id] of Object.entries(links)) {
-      const type = field === "logoId" ? "file" : "template";
-      await client.delete(type, id);
-      await client.erase(type, id);
+    for (const id of Object.values(links)) {
+      await client.delete("template", id);
+      await client.erase("template", id);
     }
     await settle();
     for (const { client } of [a, b]) {
       expect(client.get(SETTINGS_ID)?.data).toMatchObject({
-        logoId: null,
         invoiceTemplateId: null,
         proposalTemplateId: null,
       });

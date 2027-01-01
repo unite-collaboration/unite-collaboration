@@ -196,7 +196,7 @@ function Legend() {
   return (
     <Row style={{ alignItems: "center", gap: 9 }}>
       <Box style={{ flex: 1 }}>
-        <Brand size={15} height={32} />
+        <Brand size={15} />
       </Box>
       <Dot isDone size={14} fill={ground} />
       <Caption size={13} style={{ marginRight: 12 }}>

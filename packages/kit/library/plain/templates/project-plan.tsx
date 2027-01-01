@@ -1,15 +1,4 @@
-import {
-  Heading,
-  INK,
-  LINE,
-  Note,
-  P,
-  Schedule,
-  Sheet,
-  Status,
-  Table,
-  useColors,
-} from "@unite/design";
+import { colors, Heading, INK, LINE, Note, P, Schedule, Sheet, Status, Table } from "@unite/design";
 import {
   Box,
   day,
@@ -123,7 +112,7 @@ export default defineTemplate({
 
 function Plan({ intro, phases, milestones, assumptions }: z.output<typeof config>) {
   const { record, t, day } = useAsset();
-  const { color, accent } = useColors();
+  const { color, accent } = colors;
   if (!record) return null;
   const { fields, company } = record;
   const [first] = phases

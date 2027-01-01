@@ -1,4 +1,4 @@
-import { LINE, P, Points, Sheet, useColors } from "@unite/design";
+import { colors, LINE, P, Points, Sheet } from "@unite/design";
 import {
   Box,
   defineTemplate,
@@ -117,7 +117,7 @@ function Brief(props: z.output<typeof config>) {
     budget,
   } = props;
   const { record, t, day } = useAsset();
-  const { accent } = useColors();
+  const { accent } = colors;
   if (!record) return null;
   const [from, until] = [record.fields.startsOn, record.fields.dueOn].map((each) =>
     String(each ?? ""),

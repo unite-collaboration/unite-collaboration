@@ -1,4 +1,4 @@
-import { Card, Columns, GREY, Heading, Points, Sheet, Table, useColors } from "@unite/design";
+import { Card, Columns, colors, GREY, Heading, Points, Sheet, Table } from "@unite/design";
 import {
   Box,
   day,
@@ -132,7 +132,7 @@ export default defineTemplate({
 
 /** Dots on a line, from the first day to the last. All as far apart, so that their words have room. */
 function Milestones({ items }: { items: { title: string; on: string }[] }) {
-  const { color } = useColors();
+  const { color } = colors;
   const { day } = useAsset();
   return (
     <Row together style={{ marginTop: 6, marginBottom: 6 }}>
@@ -172,7 +172,7 @@ function Kickoff({
   questions,
 }: z.output<typeof config>) {
   const { t, record } = useAsset();
-  const { accent, color } = useColors();
+  const { accent, color } = colors;
   const dates = milestones.filter(({ title }) => title);
   return (
     <Sheet

@@ -93,7 +93,7 @@ function Address({ lines }: { lines: string[] }) {
     <Box style={{ flex: 1, borderLeftWidth: 0.8, borderColor: ink, paddingLeft: 20 }}>
       <Row style={{ justifyContent: "space-between", gap: 10 }}>
         <Box style={{ flex: 1 }}>
-          <Brand size={8} height={16} />
+          <Brand size={8} />
         </Box>
         <Box style={{ width: 54, height: 66, borderWidth: 0.8, borderColor: muted }} />
       </Row>

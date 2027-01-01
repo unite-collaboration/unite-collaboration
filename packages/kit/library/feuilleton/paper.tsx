@@ -70,7 +70,7 @@ export function Paper({ title, subtitle = "", to, facts = [], mark = "", childre
           alignItems: "center",
         }}
       >
-        <Brand size={13} height={28} />
+        <Brand size={13} />
         <Text style={{ ...bold, fontSize: 12, color: accent }}>{mark}</Text>
       </Row>
       <Box style={{ marginTop: mm(22), minHeight: mm(30), width: mm(84) }}>

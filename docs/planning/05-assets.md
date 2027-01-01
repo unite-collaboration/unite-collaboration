@@ -38,7 +38,7 @@ Nichts. Ein Workspace beginnt ohne Vorlagen und ohne Design Systems: Was jemand 
 ihre eigenen, und die Anleitung (`template_guide`) enthält dafür ein ganzes Beispiel. Eine Bibliothek mit fertigen gab es kurz, sie ist wieder draußen.
 
 Die eine Ausnahme ist kein Design, sondern eine Pflicht: Rechnung und Angebot haben immer ein neutrales Layout, sonst könnte am ersten Tag niemand eine gültige Rechnung stellen. Es
-ist fest eingebaut und erscheint nirgends als Vorlage. Die Beispiele in `packages/kit/library` sind nur für Tests, Demo und Bilder.
+ist fest eingebaut, hat kein Logo und keine Farbe und erscheint nirgends als Vorlage. Logo und Farben kommen nur aus dem Design System, nie aus den Einstellungen. Die Beispiele in `packages/kit/library` sind nur für Tests, Demo und Bilder.
 
 ## Bekannte Grenzen
 

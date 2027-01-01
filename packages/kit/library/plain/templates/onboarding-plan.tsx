@@ -1,4 +1,4 @@
-import { Card, Columns, LINE, P, Points, Sheet, Small, useColors } from "@unite/design";
+import { Card, Columns, colors, LINE, P, Points, Sheet, Small } from "@unite/design";
 import {
   Box,
   day,
@@ -113,7 +113,7 @@ export default defineTemplate({
 
 function Onboarding({ startsOn, job, welcome, helpers, phases }: z.output<typeof config>) {
   const { record, t, day } = useAsset();
-  const { accent } = useColors();
+  const { accent } = colors;
   const name = record?.contact?.name.split(" ")[0];
   return (
     <Sheet

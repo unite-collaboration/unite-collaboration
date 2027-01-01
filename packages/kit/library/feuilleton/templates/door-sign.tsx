@@ -112,7 +112,7 @@ export default defineTemplate({
               <Caption size={10} style={{ flex: 1 }}>
                 {linkText}
               </Caption>
-              <Brand size={9} height={20} />
+              <Brand size={9} />
             </Row>
           </Box>
         </Row>

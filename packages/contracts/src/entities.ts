@@ -709,17 +709,16 @@ const settingsFields = z.strictObject({
   ),
   nextInvoiceNumber: z.int().min(1).max(1_000_000_000),
   invoiceFooter: text(1_000).describe("Printed below every invoice, such as thanks"),
-  logoId: id.nullable().describe("Picture with the own logo, for the head of what is printed"),
-  color: z
-    .string()
-    .regex(/^(#[0-9a-f]{6})?$/, "Must be a colour such as #1f6feb")
-    .describe("Own colour, for what is printed. May be empty."),
   invoiceTemplateId: id
     .nullable()
-    .describe("Template that prints invoices. Null for the one unite comes with."),
+    .describe(
+      "Template that prints invoices. Null for the neutral layout, which has no logo and no colour",
+    ),
   proposalTemplateId: id
     .nullable()
-    .describe("Template that prints proposals. Null for the one unite comes with."),
+    .describe(
+      "Template that prints proposals. Null for the neutral layout, which has no logo and no colour",
+    ),
 });
 
 const release = hashSchema.describe(
@@ -994,8 +993,6 @@ export const settingsDefaults = {
   invoicePrefix: "{year}-",
   nextInvoiceNumber: 1,
   invoiceFooter: "",
-  logoId: null as string | null,
-  color: "",
   invoiceTemplateId: null as string | null,
   proposalTemplateId: null as string | null,
 };

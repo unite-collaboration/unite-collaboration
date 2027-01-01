@@ -139,7 +139,7 @@ export default defineTemplate({
             style={{ width: 198, height: 595 }}
           />
           <Box style={{ width: 397, padding: 40 }}>
-            <Brand size={13} height={26} />
+            <Brand size={13} />
             <Box style={{ flex: 1 }} />
             <Kicker style={{ fontSize: 12, marginBottom: 10 }}>{cover.kicker}</Kicker>
             <Headline size={sizeFor(title, 62, 20)}>{title}</Headline>
@@ -155,7 +155,7 @@ export default defineTemplate({
       <Square tone={tone}>
         <Box style={{ height: 595, padding: 40, justifyContent: "space-between" }}>
           <Headline size={sizeFor(cover.closing, 58, 40)}>{cover.closing}</Headline>
-          <Brand size={13} height={26} />
+          <Brand size={13} />
         </Box>
       </Square>
     </>

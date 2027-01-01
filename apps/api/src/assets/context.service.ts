@@ -107,7 +107,6 @@ export class ContextService {
         phone: own.phone,
         website: own.website,
       },
-      own,
       language,
     );
     return {
@@ -135,7 +134,7 @@ export class ContextService {
     });
     const record = about && (await this.record(reader, about, seller.country, language));
     return {
-      own: sellerOf(seller, await this.settings(reader), language),
+      own: sellerOf(seller, language),
       language,
       record: record ? { ...record, invoice } : null,
     };
@@ -147,7 +146,10 @@ export class ContextService {
     const { seller, brand } = printed;
     const record = about && (await this.record(reader, about, seller.country, language));
     return {
-      own: sellerOf(seller, brand ?? (await this.settings(reader)), language),
+      own: {
+        ...sellerOf(seller, language),
+        ...(brand && { logo: brand.logoId ?? "", color: brand.color }),
+      },
       language,
       record: record
         ? {
@@ -295,11 +297,12 @@ export class ContextService {
   }
 
   /**
-   * The pictures that a config, a text or the own logo names. Only what everybody can see: whoever opens the asset may be somebody
+   * The pictures that a config, a text or a proposal from before (see `brand`) names. Only what everybody can see: whoever opens the asset may be somebody
    * else than who chose the picture.
    */
   async pictures(config: AssetConfig | null, { own, record }: Context) {
-    const ids = new Set<string>(own.logo ? [own.logo] : []);
+    const { logo } = own as typeof own & { logo?: string };
+    const ids = new Set<string>(logo ? [logo] : []);
     const inConfig = (value: Json) => {
       if (typeof value === "string" && UUID.test(value)) ids.add(value);
       else if (value && typeof value === "object") Object.values(value).forEach(inConfig);

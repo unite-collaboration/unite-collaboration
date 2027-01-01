@@ -1,5 +1,6 @@
 import {
   Columns,
+  colors,
   Facts,
   GREY,
   Heading,
@@ -10,7 +11,6 @@ import {
   Sheet,
   Small,
   Status,
-  useColors,
 } from "@unite/design";
 import {
   Box,
@@ -135,7 +135,7 @@ function Decision(props: z.output<typeof config>) {
   const { question, status, on, who, reviewOn, decision, context, options, reasons, results } =
     props;
   const { t, day } = useAsset();
-  const { accent, pale } = useColors();
+  const { accent, pale } = colors;
   const states = {
     proposed: ["waiting", t("Vorgeschlagen", "Proposed")],
     decided: ["good", t("Entschieden", "Decided")],

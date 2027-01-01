@@ -124,17 +124,10 @@ export function Area({
   );
 }
 
-/** The logo, or the name if there is none. */
-export function Brand({ size = 11, height = 22 }: { size?: number; height?: number }) {
+/** Who it is from. */
+export function Brand({ size = 11 }: { size?: number }) {
   const { own } = useAsset();
   const { ink } = useTone();
-  if (own.logo)
-    return (
-      <Image
-        src={own.logo}
-        style={{ height, maxWidth: 140, objectFit: "contain", objectPosition: "0% 50%" }}
-      />
-    );
   return (
     <Text
       style={{ fontFamily: LABEL, fontWeight: 700, fontSize: size, color: ink, lineHeight: 1.2 }}
@@ -1178,7 +1171,7 @@ function Frame({
       )}
       {children}
       <Row style={{ position: "absolute", left: 64, right: 110, bottom: 24 }}>
-        <Brand size={10} height={16} />
+        <Brand size={10} />
       </Row>
       <PageNumber
         style={{
@@ -1209,7 +1202,7 @@ export function SlidePage({ slide }: { slide: Slide }) {
             rows={7}
           />
           <Box style={{ width: 590, height: 540, padding: 56, justifyContent: "space-between" }}>
-            <Brand size={14} height={26} />
+            <Brand size={14} />
             <Box>
               <Kicker style={{ fontSize: 14 }}>{slide.kicker}</Kicker>
               <Headline size={sizeFor(slide.title, 72, 22)}>{slide.title}</Headline>
@@ -1808,7 +1801,7 @@ export default defineDesignSystem({
     Canvas: "One page of any size and tone. Everything has to fit on it.",
     Pages: "Pages to read in a tone, as many as it takes, with running head and page numbers.",
     Area: "An area in another tone. All that is inside takes its colours.",
-    Brand: "The logo of the company, or its name.",
+    Brand: "The name of the company.",
     Kicker: "Small coloured words above a headline.",
     Headline: "Loud words: huge, xl, l, m, s, xs or a size in points.",
     Lead: "The sentence below a headline.",

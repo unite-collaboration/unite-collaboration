@@ -119,7 +119,7 @@ const Who = ({ name, picture }: Quote) => (
     <Caption size={11} style={{ flex: 1 }}>
       {name}
     </Caption>
-    <Brand size={8.5} height={16} />
+    <Brand size={8.5} />
   </Row>
 );
 function Loud(quote: Quote) {

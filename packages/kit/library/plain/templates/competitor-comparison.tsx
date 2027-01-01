@@ -1,4 +1,4 @@
-import { Card, Columns, GREY, INK, LINE, Points, Sheet, Small, useColors } from "@unite/design";
+import { Card, Columns, colors, GREY, INK, LINE, Points, Sheet, Small } from "@unite/design";
 import {
   Box,
   Circle,
@@ -152,7 +152,7 @@ export default defineTemplate({
 
 /** A circle that is full, half full or empty, or a dash if nobody knows. */
 function Mark({ has }: { has: z.output<typeof cell>["has"] }) {
-  const { color } = useColors();
+  const { color } = colors;
   if (has === "unknown")
     return (
       <Box style={{ width: 11, height: 1.2, marginVertical: 5, backgroundColor: "#9a9aa4" }} />
@@ -183,7 +183,7 @@ function Comparison({
   on,
 }: z.output<typeof config>) {
   const { t, day } = useAsset();
-  const { pale, accent } = useColors();
+  const { pale, accent } = colors;
   const legend = [
     ["full", t("Ganz", "Fully")],
     ["half", t("Teilweise", "Partly")],

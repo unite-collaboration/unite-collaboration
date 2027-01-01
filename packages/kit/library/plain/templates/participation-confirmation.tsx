@@ -1,4 +1,4 @@
-import { Brand, GREY, INK, Points, useColors } from "@unite/design";
+import { Brand, colors, GREY, INK, Points } from "@unite/design";
 import {
   Box,
   Circle,
@@ -88,7 +88,7 @@ export default defineTemplate({
 });
 
 const Seal = () => {
-  const { color, on } = useColors();
+  const { color, on } = colors;
   return (
     <Svg viewBox="0 0 100 100" width={64} height={64}>
       <Circle cx={50} cy={50} r={48} fill={color} />
@@ -116,7 +116,7 @@ const Seal = () => {
 function Certificate(props: z.output<typeof config> & { name: string }) {
   const { name, title, from, until, topics, signer, role } = props;
   const { own, t, day } = useAsset();
-  const { color, accent } = useColors();
+  const { color, accent } = colors;
   const days = [from, until !== from && until]
     .filter((each) => each !== false && each !== "")
     .map((each) => day(String(each), "long"));

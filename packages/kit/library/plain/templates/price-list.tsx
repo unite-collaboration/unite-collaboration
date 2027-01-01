@@ -1,4 +1,4 @@
-import { GREY, LINE, P, Sheet, Small, useColors } from "@unite/design";
+import { colors, GREY, LINE, P, Sheet, Small } from "@unite/design";
 import {
   Box,
   choice,
@@ -121,7 +121,7 @@ export default defineTemplate({
 
 function Prices({ title, lead, validFrom, sections, tax, notes }: z.output<typeof config>) {
   const { t, day, money } = useAsset();
-  const { accent } = useColors();
+  const { accent } = colors;
   const taxes = {
     net: t("Alle Preise ohne Umsatzsteuer.", "All prices are without VAT."),
     gross: t("Alle Preise inklusive Umsatzsteuer.", "All prices include VAT."),

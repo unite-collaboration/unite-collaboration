@@ -137,7 +137,7 @@ export default defineTemplate({
               style={{ width: 180, height: mm(297) }}
             />
             <Box style={{ flex: 1, padding: 40, justifyContent: "space-between" }}>
-              <Brand size={15} height={34} />
+              <Brand size={15} />
               <Box>
                 <Headline size={sizeFor(title, 70, 26)}>{title}</Headline>
                 <Box style={{ marginTop: 24 }}>

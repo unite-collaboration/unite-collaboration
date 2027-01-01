@@ -319,7 +319,10 @@ it("draws what the guide shows, which is all that whoever starts without a templ
   const [system = "", template = ""] = [...guide.matchAll(/```tsx\n([\s\S]*?)```/g)].map(
     ([, code]) => code ?? "",
   );
-  const files = { "Brand-Regular.ttf": font, "index.tsx": bytes(system) };
+  const logo = bytes(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="90" height="24"><path d="M0 0h90v24H0z"/></svg>`,
+  );
+  const files = { "Brand-Regular.ttf": font, "logo.svg": logo, "index.tsx": bytes(system) };
   const compiled = await compile("design_system", files);
   const brand = { ...compiled, manifest: await readDesign(compiled) };
   const note = await compile("template", { "index.tsx": bytes(template) });

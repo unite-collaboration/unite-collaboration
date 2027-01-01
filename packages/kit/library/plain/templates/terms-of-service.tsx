@@ -1,4 +1,4 @@
-import { P, Sheet, Small, useColors } from "@unite/design";
+import { colors, P, Sheet, Small } from "@unite/design";
 import {
   Box,
   day,
@@ -65,7 +65,7 @@ export default defineTemplate({
 function Terms(props: z.output<typeof config>) {
   const { validFrom, consumers, paymentDays, rounds, court, more } = props;
   const { own, t, day } = useAsset();
-  const { accent } = useColors();
+  const { accent } = colors;
   const isB2b = !consumers;
   // The first line of each is its title.
   const sections = [

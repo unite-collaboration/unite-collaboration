@@ -1,4 +1,4 @@
-import { Columns, GREY, Heading, Points, Sheet, SOFT, Table, useColors } from "@unite/design";
+import { Columns, colors, GREY, Heading, Points, Sheet, SOFT, Table } from "@unite/design";
 import {
   Box,
   choice,
@@ -154,7 +154,7 @@ function Workshop({
   material,
 }: z.output<typeof config>) {
   const { t, day } = useAsset();
-  const { accent, color } = useColors();
+  const { accent, color } = colors;
   const total = slots.reduce((sum, { minutes }) => sum + minutes, 0);
   const kinds = {
     input: t("Input", "Input"),

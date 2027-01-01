@@ -2,13 +2,13 @@
   "designs": [
     {
       "key": "plain",
-      "hash": "8b79447d6116c7fb3d00714c6a559df939ac2e5a0ec166950ea1e5fbd4ffe086",
+      "hash": "678371095ab67e60b6d8bc6d27c07b3c0149a013ffadc99626901d975c36a9f2",
       "name": "Plain",
-      "description": "Calm paper for everyday business: one font, much white, thin lines, and the colour and logo of the company."
+      "description": "Calm paper for everyday business: one font, much white, thin lines, no logo, and no colour but the one of the ink."
     },
     {
       "key": "feuilleton",
-      "hash": "fd43f269ceb4f355eac9788b7682c4857a2c0a15ac99922b2a2ea95b8618470a",
+      "hash": "d033d031527c3f4864acdf2ff9df8f1f5e29252387e94af7e21bbf1c0e288590",
       "name": "Feuilleton",
       "description": "The look of a magazine: a heavy serif, whole pages of colour, large numbers and pictures. For slides, posters, cards and things to read."
     }
@@ -16,9 +16,9 @@
   "templates": [
     {
       "key": "plain/consent-form",
-      "hash": "0345b98323b35fb0b08aa5642f02203c0ca2b2ad1b6a8396b16816993acc1ad3",
+      "hash": "bfe8dd41d3ae9bae8b2cc4b81535f48ad8cf8b3240f3b228c223d5ec382fe0f1",
       "design": "plain",
-      "designHash": "8b79447d6116c7fb3d00714c6a559df939ac2e5a0ec166950ea1e5fbd4ffe086",
+      "designHash": "678371095ab67e60b6d8bc6d27c07b3c0149a013ffadc99626901d975c36a9f2",
       "title": "Consent to a recording",
       "description": "Somebody agrees that an interview is recorded, and decides what may happen with it.",
       "records": ["contact", "meeting"],
@@ -26,9 +26,9 @@
     },
     {
       "key": "plain/handbook",
-      "hash": "947c4461b9f404b860701fd37a44b599e93e6aa75c61a13ad543d8a26dd3c5a3",
+      "hash": "fc74249f84d4234ef6af3b288575f628120b63d842944fe41cc72ae0eff99187",
       "design": "plain",
-      "designHash": "8b79447d6116c7fb3d00714c6a559df939ac2e5a0ec166950ea1e5fbd4ffe086",
+      "designHash": "678371095ab67e60b6d8bc6d27c07b3c0149a013ffadc99626901d975c36a9f2",
       "title": "Handbook",
       "description": "The whole text of a document as a small book: title page, contents, and numbered chapters.",
       "records": ["document"],
@@ -36,9 +36,9 @@
     },
     {
       "key": "plain/interview-guide",
-      "hash": "2b376e8b335a3d147b214424181dfa5f5fafa36e34009421777c638705ed9e06",
+      "hash": "5e30a0fe5c74193cd30423e49485cb576b9a4c36e90b8136874c1862fcd24f02",
       "design": "plain",
-      "designHash": "8b79447d6116c7fb3d00714c6a559df939ac2e5a0ec166950ea1e5fbd4ffe086",
+      "designHash": "678371095ab67e60b6d8bc6d27c07b3c0149a013ffadc99626901d975c36a9f2",
       "title": "Interview guide",
       "description": "The questions for a conversation, in blocks with minutes and follow-ups, with what has to be said before.",
       "records": ["document", "project"],
@@ -46,9 +46,9 @@
     },
     {
       "key": "plain/invoice",
-      "hash": "d9bde033bdedef0b2d2d0fd3704cd3d4b3fc0ac3ef787dfd0df8792763368bba",
+      "hash": "60d815aa47383c605f748dbb1a5433c90821e3c98871dd02f82bf87c1470159b",
       "design": "plain",
-      "designHash": "8b79447d6116c7fb3d00714c6a559df939ac2e5a0ec166950ea1e5fbd4ffe086",
+      "designHash": "678371095ab67e60b6d8bc6d27c07b3c0149a013ffadc99626901d975c36a9f2",
       "title": "Invoice",
       "description": "An invoice with all that the law wants on it. Almost everything comes from the invoice itself.",
       "records": ["invoice"],
@@ -56,9 +56,9 @@
     },
     {
       "key": "plain/letter",
-      "hash": "99fa00ef07f632f09080e485f049584a2ccb09c5f563f4e093219b1d83cfc05b",
+      "hash": "fd2de46d56fb79a553e2af13ce735e02c7089d5f9483411e733330faabec2867",
       "design": "plain",
-      "designHash": "8b79447d6116c7fb3d00714c6a559df939ac2e5a0ec166950ea1e5fbd4ffe086",
+      "designHash": "678371095ab67e60b6d8bc6d27c07b3c0149a013ffadc99626901d975c36a9f2",
       "title": "Letter",
       "description": "A business letter for an envelope with a window, addressed to a contact or a company.",
       "records": ["contact", "company"],
@@ -66,9 +66,9 @@
     },
     {
       "key": "plain/meeting-minutes",
-      "hash": "7a076166b5f74cee57025fd1b47623688d74fcc9745d32861654007f4bea1355",
+      "hash": "0fdbaa7f3a45c3886d7c20f465642751b83d2ae1a5b5bc469a007b90c8c94f0a",
       "design": "plain",
-      "designHash": "8b79447d6116c7fb3d00714c6a559df939ac2e5a0ec166950ea1e5fbd4ffe086",
+      "designHash": "678371095ab67e60b6d8bc6d27c07b3c0149a013ffadc99626901d975c36a9f2",
       "title": "Meeting minutes",
       "description": "Who was there, what was decided, and who does what until when. The text and the tasks come from the meeting.",
       "records": ["meeting"],
@@ -76,9 +76,9 @@
     },
     {
       "key": "plain/project-status",
-      "hash": "05aa18dcf6faec19d5d6313b5193f57db007b4942886ef80ee9999ce9c27ce29",
+      "hash": "69737858880080bc3757ddb79b8471fdfd72b85529e9372e70fb6c2ced6c951a",
       "design": "plain",
-      "designHash": "8b79447d6116c7fb3d00714c6a559df939ac2e5a0ec166950ea1e5fbd4ffe086",
+      "designHash": "678371095ab67e60b6d8bc6d27c07b3c0149a013ffadc99626901d975c36a9f2",
       "title": "Project status",
       "description": "Where a project stands: traffic lights, progress, open tasks, risks and what comes next.",
       "records": ["project"],
@@ -86,9 +86,9 @@
     },
     {
       "key": "plain/proposal",
-      "hash": "39e1cac833840b2576d0e87f4a5d2322b519bb598bc4d8dabc83d3c5f5594d36",
+      "hash": "7e61255cf652979e521467ebe40bdea39ada52e8e121bf62bd4a7fbd03dca519",
       "design": "plain",
-      "designHash": "8b79447d6116c7fb3d00714c6a559df939ac2e5a0ec166950ea1e5fbd4ffe086",
+      "designHash": "678371095ab67e60b6d8bc6d27c07b3c0149a013ffadc99626901d975c36a9f2",
       "title": "Proposal",
       "description": "A proposal with its text, all prices and room for a signature.",
       "records": ["proposal"],
@@ -96,9 +96,9 @@
     },
     {
       "key": "plain/workshop-agenda",
-      "hash": "54f1d28065df3aed5f49fa84205a3bfb39a53d13020d926b0dec949f38b8bcd5",
+      "hash": "c0b41e7a247984a7e52f36ccdb319d4494113291ac8a61a480a06310df0d825a",
       "design": "plain",
-      "designHash": "8b79447d6116c7fb3d00714c6a559df939ac2e5a0ec166950ea1e5fbd4ffe086",
+      "designHash": "678371095ab67e60b6d8bc6d27c07b3c0149a013ffadc99626901d975c36a9f2",
       "title": "Workshop schedule",
       "description": "A workshop minute by minute: goals, parts with method and material, and a list of what has to be there.",
       "records": ["meeting", "document"],
@@ -106,9 +106,9 @@
     },
     {
       "key": "feuilleton/case-study",
-      "hash": "139c16497f0b5058e9bb81816cf91f6395fa9b45defc8014d3503d691635ee35",
+      "hash": "8e28d61a38a94292f7768228ee4e78412987528a5e406b7e9611790fba1c2084",
       "design": "feuilleton",
-      "designHash": "fd43f269ceb4f355eac9788b7682c4857a2c0a15ac99922b2a2ea95b8618470a",
+      "designHash": "d033d031527c3f4864acdf2ff9df8f1f5e29252387e94af7e21bbf1c0e288590",
       "title": "Case study",
       "description": "Two pages about finished work: what was wrong, what you did and what has changed since.",
       "records": ["project", "document"],
@@ -116,9 +116,9 @@
     },
     {
       "key": "feuilleton/event-poster",
-      "hash": "97438965fdd7a60dbe4bee7048e5bb89f08af80eebe2cfdf1123953dec1e25e6",
+      "hash": "44c4d4a5c0092fdea6302bd1bc85b8935a41530681d174939ec3e3cc120f4b5a",
       "design": "feuilleton",
-      "designHash": "fd43f269ceb4f355eac9788b7682c4857a2c0a15ac99922b2a2ea95b8618470a",
+      "designHash": "d033d031527c3f4864acdf2ff9df8f1f5e29252387e94af7e21bbf1c0e288590",
       "title": "Event poster",
       "description": "An A3 poster with a large title, a picture, and when and where it is.",
       "records": ["meeting"],
@@ -126,9 +126,9 @@
     },
     {
       "key": "feuilleton/invoice",
-      "hash": "b4eb6f7651de81fffec8e4b239bf32e23088a39a1545c43fd61b8d59e271b7db",
+      "hash": "0b3ed8003277e9ec6b7ba75a9b20f0698281606a8fbaef5bb2b492b70def64da",
       "design": "feuilleton",
-      "designHash": "fd43f269ceb4f355eac9788b7682c4857a2c0a15ac99922b2a2ea95b8618470a",
+      "designHash": "d033d031527c3f4864acdf2ff9df8f1f5e29252387e94af7e21bbf1c0e288590",
       "title": "Invoice",
       "description": "A loud invoice with all that the law wants on it. Almost everything comes from the invoice itself.",
       "records": ["invoice"],
@@ -136,9 +136,9 @@
     },
     {
       "key": "feuilleton/one-pager",
-      "hash": "f20cef14572f08d647b93424dbb25fb55775b6df13099e7ea974c4466280d7aa",
+      "hash": "3b15a8ef1676381018c286ddb6d86a04c4b1886588013c6a7224a9539cef1f4f",
       "design": "feuilleton",
-      "designHash": "fd43f269ceb4f355eac9788b7682c4857a2c0a15ac99922b2a2ea95b8618470a",
+      "designHash": "d033d031527c3f4864acdf2ff9df8f1f5e29252387e94af7e21bbf1c0e288590",
       "title": "One-pager",
       "description": "An idea, a project or a company on a single page: what it is, why it matters and what comes next.",
       "records": ["document", "project", "idea", "company"],
@@ -146,9 +146,9 @@
     },
     {
       "key": "feuilleton/programme",
-      "hash": "4234b735d56fcd0f4faab13196babe96c93e8327ed5628842132191adae4fd77",
+      "hash": "ae77fc4aef7320547ed7f74af92a82a0b394777e5579879cbb3800d7245732b9",
       "design": "feuilleton",
-      "designHash": "fd43f269ceb4f355eac9788b7682c4857a2c0a15ac99922b2a2ea95b8618470a",
+      "designHash": "d033d031527c3f4864acdf2ff9df8f1f5e29252387e94af7e21bbf1c0e288590",
       "title": "Programme",
       "description": "What happens when at an event, in A4 to hand out or to put up.",
       "records": ["meeting", "document"],
@@ -156,9 +156,9 @@
     },
     {
       "key": "feuilleton/proposal",
-      "hash": "5060b191b010bbe09dd319a4e24d277acd9a49b1b58a3d84c04312bc84572f8a",
+      "hash": "fcc78404fed9344b57467951c8ad69b15db1740d0a0c99f28445c8408b1044f4",
       "design": "feuilleton",
-      "designHash": "fd43f269ceb4f355eac9788b7682c4857a2c0a15ac99922b2a2ea95b8618470a",
+      "designHash": "d033d031527c3f4864acdf2ff9df8f1f5e29252387e94af7e21bbf1c0e288590",
       "title": "Proposal",
       "description": "A proposal with a cover in colour, its text, all prices and room for a signature.",
       "records": ["proposal"],
@@ -166,9 +166,9 @@
     },
     {
       "key": "feuilleton/story-deck",
-      "hash": "d103eb9614b09c53a1740603137cc1e975546d95ce9b25639cf419d1d626db91",
+      "hash": "8eec4feec6b4393cfb6f4728a5d97ff057a178999227cfe7d3835f6a34c42755",
       "design": "feuilleton",
-      "designHash": "fd43f269ceb4f355eac9788b7682c4857a2c0a15ac99922b2a2ea95b8618470a",
+      "designHash": "d033d031527c3f4864acdf2ff9df8f1f5e29252387e94af7e21bbf1c0e288590",
       "title": "Story deck",
       "description": "Slides that tell what a document or a meeting is about, one thought on each.",
       "records": ["document", "meeting", "project"],
@@ -176,9 +176,9 @@
     },
     {
       "key": "feuilleton/thank-you-card",
-      "hash": "d188b6331f7518160bc7dd06c1e4635b397b58bf23f485fbb874b0b4bc237de5",
+      "hash": "fa2faddf4c984c244bc00d29fc120aa7eb6f17f4c8496f5a816e2cf6941228ae",
       "design": "feuilleton",
-      "designHash": "fd43f269ceb4f355eac9788b7682c4857a2c0a15ac99922b2a2ea95b8618470a",
+      "designHash": "d033d031527c3f4864acdf2ff9df8f1f5e29252387e94af7e21bbf1c0e288590",
       "title": "Thank-you card",
       "description": "A card in A6 with one large word in front and a few personal ones on the back.",
       "records": ["contact", "company"],
@@ -400,7 +400,7 @@
     }
   ],
   "manifests": {
-    "d103eb9614b09c53a1740603137cc1e975546d95ce9b25639cf419d1d626db91": {
+    "8eec4feec6b4393cfb6f4728a5d97ff057a178999227cfe7d3835f6a34c42755": {
       "name": { "en": "Story deck", "de": "Story-Deck" },
       "description": {
         "en": "Slides that tell what a document or a meeting is about, one thought on each.",
@@ -1251,7 +1251,7 @@
         ]
       }
     },
-    "f20cef14572f08d647b93424dbb25fb55775b6df13099e7ea974c4466280d7aa": {
+    "3b15a8ef1676381018c286ddb6d86a04c4b1886588013c6a7224a9539cef1f4f": {
       "name": { "en": "One-pager", "de": "One-Pager" },
       "description": {
         "en": "An idea, a project or a company on a single page: what it is, why it matters and what comes next.",
@@ -1428,7 +1428,7 @@
         "tone": "ochre"
       }
     },
-    "2b376e8b335a3d147b214424181dfa5f5fafa36e34009421777c638705ed9e06": {
+    "5e30a0fe5c74193cd30423e49485cb576b9a4c36e90b8136874c1862fcd24f02": {
       "name": { "en": "Interview guide", "de": "Interviewleitfaden" },
       "description": {
         "en": "The questions for a conversation, in blocks with minutes and follow-ups, with what has to be said before.",
@@ -1674,7 +1674,7 @@
         "room": false
       }
     },
-    "97438965fdd7a60dbe4bee7048e5bb89f08af80eebe2cfdf1123953dec1e25e6": {
+    "44c4d4a5c0092fdea6302bd1bc85b8935a41530681d174939ec3e3cc120f4b5a": {
       "name": { "en": "Event poster", "de": "Veranstaltungsplakat" },
       "description": {
         "en": "An A3 poster with a large title, a picture, and when and where it is.",
@@ -1830,7 +1830,7 @@
         "link": "https://hafen.example/abend"
       }
     },
-    "4234b735d56fcd0f4faab13196babe96c93e8327ed5628842132191adae4fd77": {
+    "ae77fc4aef7320547ed7f74af92a82a0b394777e5579879cbb3800d7245732b9": {
       "name": { "en": "Programme", "de": "Programm" },
       "description": {
         "en": "What happens when at an event, in A4 to hand out or to put up.",
@@ -2016,7 +2016,7 @@
         "note": "WLAN: hafen-gast. Fragen an Aylin, sie trägt Gelb."
       }
     },
-    "d188b6331f7518160bc7dd06c1e4635b397b58bf23f485fbb874b0b4bc237de5": {
+    "fa2faddf4c984c244bc00d29fc120aa7eb6f17f4c8496f5a816e2cf6941228ae": {
       "name": { "en": "Thank-you card", "de": "Dankeskarte" },
       "description": {
         "en": "A card in A6 with one large word in front and a few personal ones on the back.",

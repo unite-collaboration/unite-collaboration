@@ -1,4 +1,4 @@
-import { Brand, GREY, INK, LINE, RecordText, Sheet, useColors } from "@unite/design";
+import { Brand, colors, GREY, INK, LINE, RecordText, Sheet } from "@unite/design";
 import {
   type Block,
   Box,
@@ -94,7 +94,7 @@ function chaptersOf(blocks: readonly Block[], isNumbered: boolean) {
 
 function Handbook({ kicker, lead, version, on, cover, chapters: kind }: z.output<typeof config>) {
   const { record, own, t, day } = useAsset();
-  const { color, accent, on: ink } = useColors();
+  const { color, accent, on: ink } = colors;
   if (!record) return null;
   const { entries, chapters } = chaptersOf(record.text, kind !== "plain");
   const footer = [own.name, record.title].join(" · ");
@@ -173,7 +173,7 @@ function Handbook({ kicker, lead, version, on, cover, chapters: kind }: z.output
             alignItems: "flex-end",
           }}
         >
-          <Brand height={26} size={11} />
+          <Brand size={11} />
           <Text style={{ color: GREY }}>{facts}</Text>
         </Row>
       </Page>

@@ -200,7 +200,7 @@ export const features: Feature[] = [
     ],
     also: [
       "Templates and design systems of your own, written by you or your agent",
-      "Your logo and your colour on every proposal and invoice",
+      "Your logo, your fonts and your colours, all in your design system",
       "Any number for each record, and variants with one click",
       "Finalize one, and it stays exactly as your customer has it",
       "The code of a template runs shut off from everything else",

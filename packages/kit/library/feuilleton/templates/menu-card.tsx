@@ -111,7 +111,7 @@ export default defineTemplate({
         <Area tone={tone} style={{ height: 250, overflow: "hidden", marginBottom: 32 }}>
           <Plate />
           <Box style={{ height: 250, width: 390, paddingLeft: 48, paddingVertical: 38 }}>
-            <Brand size={12} height={24} />
+            <Brand size={12} />
             <Box style={{ flex: 1 }} />
             <Kicker style={{ fontSize: 12 }}>{kicker}</Kicker>
             <Headline size={sizeFor(title, 46, 24)}>{title}</Headline>

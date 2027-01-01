@@ -10,27 +10,29 @@ AI has any part in that. The same config always gives the same pages.
 - An **asset** is one use of a template: a config, and the record it is about.
 
 Nothing is there at the beginning: whoever wants a template makes a design system first, in the look of their company. Ask for its logo, colours and
-fonts, or for something that looks the way it should.
+fonts, or for something that looks the way it should. All of that belongs into the design system: unite has no settings for it.
 
 ## A whole design system
 
 ```tsx
-import { Box, defineDesignSystem, Page, Text, useAsset } from "@unite/kit";
+import { Box, defineDesignSystem, Image, Page, Text } from "@unite/kit";
 import type { ReactNode } from "react";
 import regular from "./Brand-Regular.ttf";
+import logo from "./logo.svg";
+
+const INK = "#1c1c22";
+const ACCENT = "#0f766e";
 
 type Words = { children: ReactNode };
 export const Sheet = ({ children }: Words) => (
-  <Page style={{ padding: 56, fontSize: 10, lineHeight: 1.5, color: "#1c1c22" }}>{children}</Page>
+  <Page style={{ padding: 56, fontSize: 10, lineHeight: 1.5, color: INK }}>
+    <Image src={logo} style={{ width: 90, height: 24, objectFit: "contain", marginBottom: 32 }} />
+    {children}
+  </Page>
 );
-export function Title({ children }: Words) {
-  const { own } = useAsset();
-  return (
-    <Text style={{ fontSize: 26, marginBottom: 18, color: own.color || "#1c1c22" }}>
-      {children}
-    </Text>
-  );
-}
+export const Title = ({ children }: Words) => (
+  <Text style={{ fontSize: 26, marginBottom: 18, color: ACCENT }}>{children}</Text>
+);
 export const Paragraph = ({ children }: Words) => (
   <Box style={{ marginBottom: 8 }}>
     <Text>{children}</Text>
@@ -39,11 +41,11 @@ export const Paragraph = ({ children }: Words) => (
 
 export default defineDesignSystem({
   name: "Brand",
-  description: "One font, much white, and the colour of the company in the title.",
+  description: "The logo on top, one font, much white, and the colour of the company in the title.",
   rules: ["One Title for each Sheet.", "Keep a Paragraph below 60 words."],
   fonts: { Brand: [{ src: regular }] },
   components: {
-    Sheet: "A page, and as many more as it takes.",
+    Sheet: "A page with the logo, and as many more as it takes.",
     Title: "What it is about, once at the top.",
     Paragraph: "Ordinary words.",
   },

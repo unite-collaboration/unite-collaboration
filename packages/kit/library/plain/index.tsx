@@ -32,13 +32,12 @@ import medium from "./fonts/Inter-500Medium.ttf";
 import semibold from "./fonts/Inter-600SemiBold.ttf";
 import bold from "./fonts/Inter-700Bold.ttf";
 
-/* Calm paper for everyday business: one font, much white, thin lines, and one colour, which is the one of the company. */
+/* Calm paper for everyday business: one font, much white, thin lines, and no colour but the one of the ink. */
 
 export const INK = "#17171c";
 export const GREY = "#62626c";
 export const LINE = "#dcdce1";
 export const SOFT = "#f5f5f7";
-const BLUE = "#2f5bd8";
 const [LEFT, RIGHT] = [mm(25), mm(20)];
 const strong = { fontWeight: 600 };
 
@@ -51,23 +50,17 @@ const tones = {
 };
 export type Tone = keyof typeof tones;
 
-/** The colour of the company, once as it is and once so that words can be read in it. */
-export function useColors() {
-  const { own } = useAsset();
-  const color = own.color || BLUE;
-  return { color, accent: readable(color), pale: mix(color, "#ffffff", 0.91), on: onColor(color) };
-}
+/** The one colour, once as it is and once so that words can be read in it. */
+export const colors = {
+  color: INK,
+  accent: readable(INK),
+  pale: mix(INK, "#ffffff", 0.91),
+  on: onColor(INK),
+};
 
-/** The logo, or the name if there is none. */
-export function Brand({ height = 30, size = 15 }: { height?: number; size?: number }) {
+/** Who it is from. */
+export function Brand({ size = 15 }: { size?: number }) {
   const { own } = useAsset();
-  if (own.logo)
-    return (
-      <Image
-        src={own.logo}
-        style={{ height, maxWidth: 170, objectFit: "contain", objectPosition: "0% 50%" }}
-      />
-    );
   return (
     <Text style={{ fontSize: size, fontWeight: 700, letterSpacing: -0.2, lineHeight: 1.2 }}>
       {own.name}
@@ -227,7 +220,7 @@ export function Sheet({
   children,
 }: SheetProps) {
   const { own, t } = useAsset();
-  const { accent, color } = useColors();
+  const { accent, color } = colors;
   const side = mm(20);
   return (
     <Page
@@ -236,7 +229,7 @@ export function Sheet({
       style={{ ...page, paddingTop: mm(18), paddingHorizontal: side, paddingBottom: mm(20) }}
     >
       <Row style={{ justifyContent: "space-between", alignItems: "center", marginBottom: mm(11) }}>
-        <Brand height={24} size={11} />
+        <Brand size={11} />
         <Box style={{ width: 26, height: 4, borderRadius: 2, backgroundColor: color }} />
       </Row>
       {kicker && (
@@ -383,7 +376,7 @@ function Entry({
   );
 }
 const Bullet = () => {
-  const { color } = useColors();
+  const { color } = colors;
   return (
     <Box
       style={{
@@ -398,7 +391,7 @@ const Bullet = () => {
   );
 };
 const Tick = ({ isDone }: { isDone: boolean }) => {
-  const { accent } = useColors();
+  const { accent } = colors;
   return (
     <Svg viewBox="0 0 20 20" width={10} height={10} style={{ marginTop: 2 }}>
       <Rect
@@ -423,7 +416,7 @@ export function Points({
   items: readonly (string | { text: string; done?: boolean })[];
   kind?: "bullet" | "number" | "check";
 }) {
-  const { accent } = useColors();
+  const { accent } = colors;
   const shown = items
     .map((item) => (typeof item === "string" ? { text: item, done: false } : item))
     .filter(({ text }) => text.trim());
@@ -721,7 +714,7 @@ export function Note({
   tone?: Tone;
   children?: ReactNode;
 }) {
-  const { accent, pale } = useColors();
+  const { accent, pale } = colors;
   const { ink, soft } = tone ? tones[tone] : { ink: accent, soft: pale };
   return (
     <Box
@@ -749,7 +742,7 @@ export function Note({
 }
 /** What somebody said, with their name. */
 export function Quote({ words, name = "" }: { words: string; name?: string }) {
-  const { color } = useColors();
+  const { color } = colors;
   return (
     <Box
       together
@@ -824,7 +817,7 @@ export function Stats({
 }: {
   items: readonly { value: string; label: string; note?: string }[];
 }) {
-  const { accent } = useColors();
+  const { accent } = colors;
   return (
     <Row together style={{ gap: 14, marginVertical: 8 }}>
       {items.map(({ value, label, note }, index) => (
@@ -859,7 +852,7 @@ export function Meter({
   value: number;
   note?: string;
 }) {
-  const { accent } = useColors();
+  const { accent } = colors;
   const share = Math.min(1, Math.max(0, value));
   return (
     <Box together style={{ marginBottom: 8 }}>
@@ -907,7 +900,7 @@ export function Schedule({
 }: {
   entries: readonly { title: string; from: string; until: string; note?: string; tone?: Tone }[];
 }) {
-  const { accent } = useColors();
+  const { accent } = colors;
   const { day } = useAsset();
   const shown = entries.filter(({ from, until }) => from && until && from <= until);
   if (!shown.length) return null;
@@ -1140,7 +1133,7 @@ export const RecordText = ({ blocks }: { blocks: readonly Block[] }) => (
 );
 
 function Specimen() {
-  const { t, own } = useAsset();
+  const { t } = useAsset();
   return (
     <>
       <Sheet
@@ -1148,13 +1141,13 @@ function Specimen() {
         title={t("Ruhiges Papier für jeden Tag", "Calm paper for every day")}
         lead={t(
           "Eine Schrift, viel Weiß, dünne Linien und eine Farbe: die der Firma.",
-          "One font, much white, thin lines and one colour: the one of the company.",
+          "One font, much white, thin lines, and no colour but the one of the ink.",
         )}
         facts={[
           ["Heading", "14 / 11,5 / 9,5"],
           ["P", "9,5"],
           ["Small", "8"],
-          [t("Farbe", "Colour"), own.color || BLUE],
+          [t("Farbe", "Colour"), colors.color],
         ]}
       >
         <Heading>{t("Überschrift und Absatz", "Heading and paragraph")}</Heading>
@@ -1242,11 +1235,11 @@ function Specimen() {
 export default defineDesignSystem({
   name: "Plain",
   description:
-    "Calm paper for everyday business: one font, much white, thin lines, and the colour and logo of the company.",
+    "Calm paper for everyday business: one font, much white, thin lines, no logo, and no colour but the one of the ink.",
   rules: [
     "Start with Letter for whatever is sent to somebody with an address, and with Sheet for everything else. Both go on for as many pages as it takes.",
     "Use Heading, P, Points and Table for words. Set no font sizes of your own: there are 23 for a title, 14, 11.5 and 9.5 for headings, 9.5 for text and 8 for what is less important.",
-    "There is one colour, the one of the company, from useColors. Use accent for words and color for areas. Status colours only for a status.",
+    "There is one colour, the one of the ink, in colors. Use accent for words and color for areas. Status colours only for a status.",
     "Words go through the kit's t(de, en) unless somebody fills them in, so that every template speaks German and English.",
     "Rows of a table are never split, and headings never stand alone at the end of a page. Use together for whatever else belongs together.",
     "Leave out what is empty, with its heading.",
@@ -1261,7 +1254,7 @@ export default defineDesignSystem({
     ],
   },
   components: {
-    Brand: "The logo of the company, or its name.",
+    Brand: "The name of the company.",
     Letter:
       "A page for an envelope with a window: address, facts, title, and all that has to be on it by law.",
     Sheet:

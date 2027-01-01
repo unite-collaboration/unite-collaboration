@@ -1,7 +1,6 @@
 import {
   type AssetProblem,
   type Buyer as BuyerData,
-  type EntityDataByType,
   FIRST_VERSION,
   type IssuedInvoice,
   type PaymentRhythm,
@@ -27,16 +26,9 @@ export function linesOf(address: string, country: string, from: string, language
   return name ? [...lines, name.toUpperCase()] : lines;
 }
 
-type Settings = Pick<EntityDataByType["settings"], "logoId" | "color">;
-export const sellerOf = (
-  seller: IssuedInvoice["seller"],
-  { logoId, color }: Settings,
-  language: Language,
-): Seller => ({
+export const sellerOf = (seller: IssuedInvoice["seller"], language: Language): Seller => ({
   ...seller,
   address: linesOf(seller.address, seller.country, seller.country, language),
-  logo: logoId ?? "",
-  color,
 });
 export const buyerFor = (buyer: BuyerData, from: string, language: Language): Buyer => ({
   ...buyer,

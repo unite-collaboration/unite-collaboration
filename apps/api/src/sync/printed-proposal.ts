@@ -12,7 +12,7 @@ export interface PrintedProposal extends Pick<IssuedInvoice, "seller" | "buyer" 
   /** The day it has on it. */
   day: string;
   isSmallBusiness: boolean;
-  /** The own logo and colour. Left out where it was sent before there were any. */
+  /** Only in those sent while the settings had a logo and a colour. They have to stay the way the customer has got them. */
   brand?: { logoId: string | null; color: string };
   /** Left out for the template that unite comes with. */
   look?: Look;

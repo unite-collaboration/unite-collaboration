@@ -132,7 +132,7 @@ function Sheet({ tone, title, facts, price, ...props }: z.output<typeof config>)
           </Box>
         </Area>
         <Box style={{ width: 380, height: 841, padding: 38 }}>
-          <Brand size={11} height={24} />
+          <Brand size={11} />
           <Box style={{ height: 44 }} />
           <Kicker style={{ fontSize: 11 }}>{props.kicker}</Kicker>
           <Headline size={sizeFor(title, 44, 26)}>{title}</Headline>

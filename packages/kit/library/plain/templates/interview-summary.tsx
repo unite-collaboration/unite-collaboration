@@ -1,4 +1,4 @@
-import { GREY, Heading, P, Points, Quote, Sheet, SOFT, useColors } from "@unite/design";
+import { colors, GREY, Heading, P, Points, Quote, Sheet, SOFT } from "@unite/design";
 import {
   Box,
   defineTemplate,
@@ -130,7 +130,7 @@ function Summary({
   open,
 }: z.output<typeof config>) {
   const { record, t, day } = useAsset();
-  const { color, accent, pale } = useColors();
+  const { color, accent, pale } = colors;
   const on = String(record?.fields.startsAt ?? record?.fields.on ?? "").slice(0, 10);
   const lists = [
     [t("Was wichtig ist", "What matters"), needs],

@@ -1276,8 +1276,6 @@ export const settings = pgTable(
     invoicePrefix: text("invoice_prefix").notNull().default("{year}-"),
     nextInvoiceNumber: integer("next_invoice_number").notNull().default(1),
     invoiceFooter: text("invoice_footer").notNull().default(""),
-    logoId: uuid("logo_id").references((): AnyPgColumn => file.id, setNull),
-    color: text().notNull().default(""),
     invoiceTemplateId: uuid("invoice_template_id").references(
       (): AnyPgColumn => template.id,
       setNull,
@@ -1310,7 +1308,6 @@ export const settings = pgTable(
       [table.invoicePrefix, 50],
       [table.invoiceFooter, 1_000],
     ]),
-    check("settings_color", sql`${table.color} ~ '^(#[0-9a-f]{6})?$'`),
     check("settings_single", sql`${table.id} = '${sql.raw(SETTINGS_ID)}'`),
     isPercent("settings", table.taxRate),
   ],

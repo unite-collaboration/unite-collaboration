@@ -1,5 +1,6 @@
 import {
   Columns,
+  colors,
   GREY,
   Heading,
   LINE,
@@ -8,7 +9,6 @@ import {
   Sheet,
   Signatures,
   Small,
-  useColors,
 } from "@unite/design";
 import {
   Box,
@@ -132,7 +132,7 @@ function Numbered({ number, children }: { number: string; children: React.ReactN
 function Specification(props: z.output<typeof config>) {
   const { title, version, on, subject, services, excluded, duties, acceptance, signatures } = props;
   const { record, own, t, day } = useAsset();
-  const { accent } = useColors();
+  const { accent } = colors;
   const customer = record?.company;
   const lists = [
     [t("Nicht enthalten", "Not included"), excluded],

@@ -179,7 +179,7 @@ export default defineTemplate({
                   `**${t("Was die Studie nicht sagt", "What this study does not say")}** ${limits}`}
               </Caption>
             </Box>
-            <Brand size={10} height={18} />
+            <Brand size={10} />
           </Row>
         </Box>
       </Canvas>

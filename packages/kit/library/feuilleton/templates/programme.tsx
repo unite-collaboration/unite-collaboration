@@ -113,7 +113,7 @@ function Programme({ tone, title, lead, day: date, place, entries, note }: Confi
       </Box>
       <Row style={{ position: "absolute", left: 48, right: 48, bottom: 26, gap: 24 }}>
         <Box style={{ flexShrink: 0 }}>
-          <Brand size={9} height={18} />
+          <Brand size={9} />
         </Box>
         <Caption size={9} style={{ flex: 1, textAlign: "right" }}>
           {index === pages.length - 1 ? note : ""}
