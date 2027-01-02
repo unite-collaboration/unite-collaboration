@@ -1,0 +1,68 @@
+total 0
+drwxr-xr-x   4 runner  staff  128 Jan  2 09:34 .
+drwxr-xr-x  16 runner  staff  512 Jan  2 09:35 ..
+drwxr-xr-x   5 runner  staff  160 Jan  2 09:35 UniteTests.xctest
+drwxr-xr-x   9 runner  staff  288 Jan  2 09:34 UniteWidgets.appex
+{
+  "BuildMachineOSBuild" => "25G342"
+  "CFBundleDevelopmentRegion" => "en"
+  "CFBundleDisplayName" => "unite"
+  "CFBundleExecutable" => "UniteWidgets"
+  "CFBundleIdentifier" => "com.unite-collaboration.app.widgets"
+  "CFBundleInfoDictionaryVersion" => "6.0"
+  "CFBundleLocalizations" => [
+    0 => "en"
+    1 => "de"
+  ]
+  "CFBundleName" => "UniteWidgets"
+  "CFBundlePackageType" => "XPC!"
+  "CFBundleShortVersionString" => "0.1.0"
+  "CFBundleSupportedPlatforms" => [
+    0 => "iPhoneSimulator"
+  ]
+  "CFBundleVersion" => "1"
+  "DTCompiler" => "com.apple.compilers.llvm.clang.1_0"
+  "DTPlatformBuild" => "23F81a"
+  "DTPlatformName" => "iphonesimulator"
+  "DTPlatformVersion" => "26.5"
+  "DTSDKBuild" => "23F81a"
+  "DTSDKName" => "iphonesimulator26.5"
+  "DTXcode" => "2660"
+  "DTXcodeBuild" => "17F113"
+  "MinimumOSVersion" => "17.4"
+  "NSExtension" => {
+    "NSExtensionPointIdentifier" => "com.apple.widgetkit-extension"
+  }
+  "UIDeviceFamily" => [
+    0 => 1
+    1 => 2
+  ]
+}
+     com.unite-collaboration.app.widgets(0.1.0)	96B2B463-9737-4569-8174-DCC815AA2AAF	2027-01-02 09:48:44 +0000	/Users/runner/Library/Developer/CoreSimulator/Devices/BB674A5A-607E-47FD-9BFA-9830B6BE4534/data/Containers/Bundle/Application/DE62ACC4-16AA-4514-AA0E-926174783774/Unite.app/PlugIns/UniteWidgets.appex
+getpwuid_r did not find a match for uid 501
+2027-01-02 09:50:15.251 E  liveactivitiesd[3473:1fb6b] [com.apple.BoardServices:XPCErrors] [S:14] Error received: Connection invalidated.
+2027-01-02 09:50:16.967 Df SpringBoard[3416:379c] [com.apple.SpringBoard:StatusBarish] Verify background audio activity for com.unite-collaboration.app, Recording: 0
+2027-01-02 09:50:19.103 Df liveactivitiesd[3473:21578] [com.apple.BoardServices:XPCErrors] [S:15] Alloc com.apple.sessionservices
+2027-01-02 09:50:19.131 Df liveactivitiesd[3473:21576] [com.apple.activitykit:pushToken] Delivering push tokens for: com.unite-collaboration.app
+2027-01-02 09:50:24.219 E  chronod[3474:21925] [com.apple.duetexpertd.atx:timeline] ATXInfoTimelineDonationClient: Error reloading timeline for widget <CHSWidget: 0x10985f940; extensionIdentity: com.apple.Batteries::com.apple.Batteries.BatteriesAvocadoWidgetExtension; kind: BatteriesAvocadoWidget; family: systemSmall; intentHash: 0; activityIdentifier: 0x0> - Error Domain=NSCocoaErrorDomain Code=4099 "The connection to service named com.apple.proactive.infoSuggestion.xpc was invalidated: Connect
+com.unite-collaboration.app
+2027-01-02 09:50:28.366 E  chronod[3474:218ed] [com.apple.chrono:descriptor] Unable to resolve default intent (appintent:SelectSleepPlaylistIntent) for extension: com.apple.AdaptiveMusicApp.AdaptiveMusicControl - Error Domain=LNMetadataProviderErrorDomain Code=9000 "LinkMetadata.BundleMetadataExtractionError.aggregateMetadataIsEmpty" UserInfo={NSLocalizedDescription=LinkMetadata.BundleMetadataExtractionError.aggregateMetadataIsEmpty, NSUnderlyingError=0x1099de370 {Error Domain=LinkMetadata.Bundl
+2027-01-02 09:50:28.366 E  chronod[3474:218ed] [com.apple.chrono:descriptor] Unable to resolve default intent (appintent:SelectChillPlaylistIntent) for extension: com.apple.AdaptiveMusicApp.AdaptiveMusicControl - Error Domain=LNMetadataProviderErrorDomain Code=9000 "LinkMetadata.BundleMetadataExtractionError.aggregateMetadataIsEmpty" UserInfo={NSLocalizedDescription=LinkMetadata.BundleMetadataExtractionError.aggregateMetadataIsEmpty, NSUnderlyingError=0x109844150 {Error Domain=LinkMetadata.Bundl
+2027-01-02 09:50:28.366 E  chronod[3474:218ed] [com.apple.chrono:descriptor] Unable to resolve default intent (appintent:SelectProductivityPlaylistIntent) for extension: com.apple.AdaptiveMusicApp.AdaptiveMusicControl - Error Domain=LNMetadataProviderErrorDomain Code=9000 "LinkMetadata.BundleMetadataExtractionError.aggregateMetadataIsEmpty" UserInfo={NSLocalizedDescription=LinkMetadata.BundleMetadataExtractionError.aggregateMetadataIsEmpty, NSUnderlyingError=0x1099dd2c0 {Error Domain=LinkMetadat
+2027-01-02 09:50:28.366 E  chronod[3474:218ed] [com.apple.chrono:descriptor] Unable to resolve default intent (appintent:SelectWellbeingPlaylistIntent) for extension: com.apple.AdaptiveMusicApp.AdaptiveMusicControl - Error Domain=LNMetadataProviderErrorDomain Code=9000 "LinkMetadata.BundleMetadataExtractionError.aggregateMetadataIsEmpty" UserInfo={NSLocalizedDescription=LinkMetadata.BundleMetadataExtractionError.aggregateMetadataIsEmpty, NSUnderlyingError=0x109846f10 {Error Domain=LinkMetadata.B
+2027-01-02 09:50:28.366 E  chronod[3474:218ed] [com.apple.chrono:descriptor] Unable to resolve default intent (appintent:SingleMoodWidgetConfigurationIntent) for extension: com.apple.AdaptiveMusicApp.AdaptiveMusicWidget - Error Domain=LNMetadataProviderErrorDomain Code=9000 "LinkMetadata.BundleMetadataExtractionError.aggregateMetadataIsEmpty" UserInfo={NSLocalizedDescription=LinkMetadata.BundleMetadataExtractionError.aggregateMetadataIsEmpty, NSUnderlyingError=0x1099df270 {Error Domain=LinkMetad
+2027-01-02 09:50:28.366 E  chronod[3474:218ed] [com.apple.chrono:descriptor] Unable to resolve default intent (appintent:MultipleMoodsWidgetConfigurationIntent) for extension: com.apple.AdaptiveMusicApp.AdaptiveMusicWidget - Error Domain=LNMetadataProviderErrorDomain Code=9000 "LinkMetadata.BundleMetadataExtractionError.aggregateMetadataIsEmpty" UserInfo={NSLocalizedDescription=LinkMetadata.BundleMetadataExtractionError.aggregateMetadataIsEmpty, NSUnderlyingError=0x1098475d0 {Error Domain=LinkMe
+2027-01-02 09:51:11.456 E  chronod[3474:23029] [com.apple.duetexpertd.atx:timeline] ATXInfoTimelineDonationClient: Error reloading timeline for widget <CHSWidget: 0x10985fac0; extensionIdentity: com.apple.Maps::com.apple.Maps.GeneralMapsWidget; kind: com.apple.Maps; family: systemLarge; intentHash: 0; activityIdentifier: 0x0> - Error Domain=NSCocoaErrorDomain Code=4099 "The connection to service named com.apple.proactive.infoSuggestion.xpc was invalidated: Connection init failed at lookup with e
+2027-01-02 09:51:11.458 E  chronod[3474:23029] [com.apple.duetexpertd.atx:timeline] ATXInfoTimelineDonationClient: Error reloading timeline for widget <CHSWidget: 0x10985f700; extensionIdentity: com.apple.Maps::com.apple.Maps.GeneralMapsWidget; kind: com.apple.Maps; family: systemMedium; intentHash: 0; activityIdentifier: 0x0> - Error Domain=NSCocoaErrorDomain Code=4099 "The connection to service named com.apple.proactive.infoSuggestion.xpc was invalidated: Connection init failed at lookup with 
+2027-01-02 09:51:26.508 E  liveactivitiesd[3473:1fb6b] [com.apple.BoardServices:XPCErrors] [S:15] Error received: Connection invalidated.
+2027-01-02 09:51:28.274 Df SpringBoard[3416:379c] [com.apple.SpringBoard:StatusBarish] Verify background audio activity for com.unite-collaboration.app, Recording: 0
+2027-01-02 09:51:31.338 Df liveactivitiesd[3473:23a6c] [com.apple.BoardServices:XPCErrors] [S:16] Alloc com.apple.sessionservices
+2027-01-02 09:51:31.387 Df liveactivitiesd[3473:23a6a] [com.apple.activitykit:pushToken] Delivering push tokens for: com.unite-collaboration.app
+2027-01-02 09:52:42.514 E  liveactivitiesd[3473:23f35] [com.apple.BoardServices:XPCErrors] [S:16] Error received: Connection invalidated.
+2027-01-02 09:52:44.406 Df SpringBoard[3416:379c] [com.apple.SpringBoard:StatusBarish] Verify background audio activity for com.unite-collaboration.app, Recording: 0
+2027-01-02 09:52:46.425 Df liveactivitiesd[3473:25be8] [com.apple.BoardServices:XPCErrors] [S:17] Alloc com.apple.sessionservices
+2027-01-02 09:52:46.509 Df liveactivitiesd[3473:25be8] [com.apple.activitykit:pushToken] Delivering push tokens for: com.unite-collaboration.app
+2027-01-02 09:53:54.019 E  liveactivitiesd[3473:261ce] [com.apple.BoardServices:XPCErrors] [S:17] Error received: Connection invalidated.
+2027-01-02 09:53:55.683 Df SpringBoard[3416:379c] [com.apple.SpringBoard:StatusBarish] Verify background audio activity for com.unite-collaboration.app, Recording: 0
+2027-01-02 09:54:50.830 Df pkd[3518:25c43] [com.apple.PlugInKit:discovery] [d BE5716A1-E098-4CE3-8AA5-253C47A1CDC5] [u 96B2B463-9737-4569-8174-DCC815AA2AAF] [com.unite-collaboration.app.widgets(0.1.0)] Created plugin
+2027-01-02 09:54:50.830 I  pkd[3518:25c43] [com.apple.PlugInKit:discovery] [d BE5716A1-E098-4CE3-8AA5-253C47A1CDC5] <[u 96B2B463-9737-4569-8174-DCC815AA2AAF] [com.unite-collaboration.app.widgets(0.1.0)],[d BE5716A1-E098-4CE3-8AA5-253C47A1CDC5] [/Users/runner/Library/Developer/CoreSimulator/Devices/BB674A5A-607E-47FD-9BFA-9830B6BE4534/data/Containers/Bundle/Application/DE62ACC4-16AA-4514-AA0E-926174783774/Unite.app/PlugIns/UniteWidgets.appex]>

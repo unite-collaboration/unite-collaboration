@@ -1,0 +1,92 @@
+Attributes: Application, 0x114579680, pid: 39094, label: 'unite'
+Element subtree:
+ →Application, 0x114579680, pid: 39094, label: 'unite'
+    Window (Main), 0x1145797c0, {{0.0, 0.0}, {1180.0, 820.0}}
+      Other, 0x114579400, {{0.0, 0.0}, {1180.0, 820.0}}
+        Other, 0x114579540, {{0.0, 0.0}, {1180.0, 820.0}}
+          Other, 0x114579180, {{0.0, 0.0}, {1180.0, 820.0}}
+            Other, 0x1145792c0, {{0.0, 0.0}, {1180.0, 820.0}}
+              Other, 0x114578f00, {{0.0, 0.0}, {1180.0, 820.0}}
+                Image, 0x114579040, {{542.0, 52.5}, {96.0, 96.0}}, label: 'Mark'
+                StaticText, 0x114578c80, {{485.8, 172.2}, {208.5, 26.5}}, label: 'Where is your unite?'
+                StaticText, 0x114578dc0, {{413.8, 206.8}, {352.5, 20.5}}, label: 'Enter the address of your server. You get it from whoever runs it.'
+                TextField, 0x114578a00, {{410.0, 251.5}, {360.0, 52.0}}, identifier: 'address', placeholderValue: 'unite.example.org', value: localhost:3000, Keyboard Focused, Focused
+                Button, 0x114578b40, {{410.0, 327.5}, {360.0, 50.5}}, identifier: 'add-server', label: 'Continue'
+    Window, 0x114578780, {{0.0, 0.0}, {1180.0, 820.0}}
+      Other, 0x1145788c0, {{0.0, 0.0}, {1180.0, 820.0}}
+        Other, 0x114578640, {{0.0, 0.0}, {1180.0, 820.0}}
+        Other, 0x1145783c0, {{0.0, 398.0}, {1180.0, 422.0}}
+          Other, 0x114578500, {{0.0, 398.0}, {1180.0, 422.0}}, identifier: 'inputView'
+    Window, 0x114578000, {{0.0, -360.0}, {820.0, 1180.0}}
+      Other, 0x114578140, {{0.0, 0.0}, {1180.0, 820.0}}
+        Other, 0x114578280, {{0.0, 398.0}, {1180.0, 422.0}}
+          Other, 0x114579cc0, {{0.0, 398.0}, {1180.0, 55.0}}, identifier: 'SystemInputAssistantView'
+            Other, 0x114579e00, {{0.0, 398.0}, {1180.0, 55.0}}
+              Other, 0x114579f40, {{0.0, 398.0}, {590.0, 49.0}}, identifier: 'LeftButtonBar'
+                Other, 0x114579b80, {{28.0, 398.0}, {562.0, 49.0}}
+                  Other, 0x114579a40, {{28.0, 399.0}, {114.0, 49.0}}
+                    Other, 0x114579900, {{28.0, 399.0}, {22.0, 49.0}}
+                      Button, 0x1153f5e00, {{28.0, 399.0}, {22.0, 49.0}}, identifier: 'assistantUndo', label: 'undo', Disabled
+                    Other, 0x1153f5f40, {{74.0, 399.0}, {22.0, 49.0}}
+                      Button, 0x1153f6080, {{74.0, 399.0}, {22.0, 49.0}}, identifier: 'assistantRedo', label: 'Redo', Disabled
+                    Other, 0x1153f61c0, {{120.0, 399.0}, {22.0, 49.0}}
+                      Button, 0x1153f6300, {{120.0, 399.0}, {22.0, 49.0}}, identifier: 'assistantPaste:forEvent:', label: 'Paste', Disabled
+              Other, 0x1153f6440, {{590.0, 398.0}, {590.0, 49.0}}, identifier: 'RightButtonBar'
+                Other, 0x1153f6580, {{590.0, 398.0}, {562.0, 49.0}}
+          Other, 0x1153f66c0, {{0.0, 398.0}, {1180.0, 422.0}}
+            Other, 0x1153f6800, {{0.0, 398.0}, {1180.0, 422.0}}
+              Other, 0x1153f6940, {{0.0, 398.0}, {1180.0, 422.0}}
+          Other, 0x1153f6a80, {{0.0, 453.0}, {1180.0, 364.0}}
+            Keyboard, 0x1153f6bc0, {{0.0, 453.0}, {1180.0, 364.0}}
+              Other, 0x1153f6d00, {{0.0, 453.0}, {1180.0, 364.0}}
+                Other, 0x1153f6e40, {{0.0, 453.0}, {1180.0, 364.0}}, identifier: 'UIKeyboardLayoutStar Preview'
+                  Button, 0x1153f70c0, {{12.0, 463.0}, {116.5, 84.5}}, identifier: 'tab', label: 'Tab'
+                  Key, 0x1153f7200, {{128.5, 463.0}, {93.0, 84.5}}, label: 'q'
+                  Key, 0x1153f7340, {{221.5, 463.0}, {93.0, 84.5}}, label: 'w'
+                  Key, 0x1153f7480, {{314.5, 463.0}, {93.5, 84.5}}, label: 'e'
+                  Key, 0x1153f7700, {{408.0, 463.0}, {93.0, 84.5}}, label: 'r'
+                  Key, 0x1153f7840, {{501.0, 463.0}, {93.0, 84.5}}, label: 't'
+                  Key, 0x1153f7d40, {{594.0, 463.0}, {93.0, 84.5}}, label: 'y'
+                  Key, 0x1153f7e80, {{687.0, 463.0}, {93.0, 84.5}}, label: 'u'
+                  Key, 0x1153f7980, {{780.0, 463.0}, {93.5, 84.5}}, label: 'i'
+                  Key, 0x1153f7ac0, {{873.5, 463.0}, {93.0, 84.5}}, label: 'o'
+                  Key, 0x1153f7c00, {{966.5, 463.0}, {93.0, 84.5}}, label: 'p'
+                  Key, 0x1153f75c0, {{1059.5, 463.0}, {116.5, 84.5}}, identifier: 'delete', label: 'delete'
+                  Key, 0x1153f6f80, {{12.0, 547.5}, {144.5, 84.0}}, identifier: 'caps-lock', label: 'Caps Lock'
+                  Key, 0x11540c000, {{156.5, 547.5}, {93.0, 84.0}}, label: 'a'
+                  Key, 0x11540c140, {{249.5, 547.5}, {93.0, 84.0}}, label: 's'
+                  Key, 0x11540c280, {{342.5, 547.5}, {93.0, 84.0}}, label: 'd'
+                  Key, 0x11540c3c0, {{435.5, 547.5}, {93.5, 84.0}}, label: 'f'
+                  Key, 0x11540c500, {{529.0, 547.5}, {93.0, 84.0}}, label: 'g'
+                  Key, 0x11540c640, {{622.0, 547.5}, {93.0, 84.0}}, label: 'h'
+                  Key, 0x11540c780, {{715.0, 547.5}, {93.0, 84.0}}, label: 'j'
+                  Key, 0x11540c8c0, {{808.0, 547.5}, {93.5, 84.0}}, label: 'k'
+                  Key, 0x11540ca00, {{901.5, 547.5}, {93.0, 84.0}}, label: 'l'
+                  Button, 0x11540cb40, {{994.5, 547.5}, {181.5, 84.0}}, label: 'continue'
+                  Button, 0x11540cc80, {{12.0, 631.5}, {186.0, 84.5}}, identifier: 'shift', label: 'shift'
+                  Key, 0x11540cdc0, {{198.0, 631.5}, {93.5, 84.5}}, label: 'z'
+                  Key, 0x11540cf00, {{291.5, 631.5}, {93.0, 84.5}}, label: 'x'
+                  Key, 0x11540d040, {{384.5, 631.5}, {93.0, 84.5}}, label: 'c'
+                  Key, 0x11540d180, {{477.5, 631.5}, {93.0, 84.5}}, label: 'v'
+                  Key, 0x11540d2c0, {{570.5, 631.5}, {93.5, 84.5}}, label: 'b'
+                  Key, 0x11540d400, {{664.0, 631.5}, {93.0, 84.5}}, label: 'n'
+                  Key, 0x11540d540, {{757.0, 631.5}, {93.0, 84.5}}, label: 'm'
+                  Key, 0x11540d680, {{850.0, 631.5}, {93.0, 84.5}}, label: ','
+                  Key, 0x11540d7c0, {{943.0, 631.5}, {93.5, 84.5}}, label: '.'
+                  Key, 0x11540d900, {{1036.5, 631.5}, {139.5, 84.5}}, label: 'shift'
+                  Button, 0x11540da40, {{12.0, 716.0}, {141.0, 84.0}}, identifier: 'emoji', label: 'Emoji'
+                  Key, 0x11540db80, {{153.0, 716.0}, {141.0, 84.0}}, identifier: 'more', label: 'numbers'
+                  Key, 0x11540dcc0, {{294.0, 716.0}, {94.0, 84.0}}, label: ':'
+                  Key, 0x11540de00, {{388.0, 716.0}, {93.5, 84.0}}, label: '/'
+                  Key, 0x11540df40, {{481.5, 716.0}, {94.0, 84.0}}, label: '_'
+                  Key, 0x11540e080, {{575.5, 716.0}, {94.0, 84.0}}, label: '-'
+                  Key, 0x11540e1c0, {{669.5, 716.0}, {141.0, 84.0}}, label: '.co.uk'
+                  Key, 0x11540e300, {{810.5, 716.0}, {232.0, 84.0}}, identifier: 'more', label: 'numbers'
+                  Button, 0x11540e440, {{1042.5, 716.0}, {133.5, 84.0}}, label: 'Hide keyboard'
+Path to element:
+ →Application, 0x114579680, pid: 39094, label: 'unite'
+Query chain:
+ →Find: Target Application 'com.unite-collaboration.app'
+  Output: {
+    Application, 0x11540e580, pid: 39094, label: 'unite'
+  }

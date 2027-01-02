@@ -1,0 +1,123 @@
+** TEST BUILD SUCCEEDED **
+✔ Test asksTheServerWhatItIs() passed after 0.004 seconds.
+✔ Suite AddressTests passed after 0.360 seconds.
+✔ Suite DeepLinkTests passed after 4.108 seconds.
+✔ Test staysOnTheServer() passed after 0.001 seconds.
+✔ Test saysThatAnAppAsks() passed after 0.001 seconds.
+✔ Test opensOnlyTheWayBackToThisServerInTheWindowForSigningIn() passed after 0.001 seconds.
+✔ Test opensOtherProvidersOnlyWhereTheyAre() passed after 0.001 seconds.
+✔ Test takesTheAnswerBackToTheServer() passed after 0.001 seconds.
+✔ Suite RouteTests passed after 0.003 seconds.
+✔ Test givesTheAnswer() passed after 0.019 seconds.
+✔ Test survivesNoAnswerAtAll() passed after 0.001 seconds.
+✔ Test canBeStopped() passed after 0.101 seconds.
+✔ Suite AnswerTests passed after 0.123 seconds.
+✔ Test givesAFileInPiecesAndOnlyOnce() passed after 0.687 seconds.
+✔ Test refusesFoldersAndWhatIsNotThere() passed after 0.002 seconds.
+✔ Test forgetsWithTheAccount() passed after 0.010 seconds.
+✔ Suite FilesTests passed after 0.701 seconds.
+✔ Test looksAtTheHomeScreen() passed after 2.287 seconds.
+✔ Suite WidgetPictures passed after 2.287 seconds.
+✔ Test keepsTwoPeopleOnOneServerApart() passed after 11.404 seconds.
+✔ Test signsOutLaterIfTheServerCannotBeReached() passed after 1.115 seconds.
+✔ Test followsLinksToTheRightAccount() passed after 2.129 seconds.
+✔ Test stopsAskingAtAnyTime() passed after 6.776 seconds.
+✔ Test stopsOnTheWayBack() passed after 16.481 seconds.
+✔ Test startsWithoutAConnection() passed after 7.427 seconds.
+✔ Test staysSignedOutIfSomebodyClosesTheWindow() passed after 2.000 seconds.
+✔ Suite ServerTests passed after 47.473 seconds.
+✔ Test saysWhenAServerCannotBeReached() passed after 1.648 seconds.
+✔ Test keepsOnlyThePageOfUnite() passed after 0.001 seconds.
+✔ Test answersOnlyInJson() passed after 0.003 seconds.
+✔ Test linksBackToTheMeeting() passed after 0.001 seconds.
+✔ Test bringsItsWidgets() passed after 0.002 seconds.
+✔ Suite StudioTests passed after 0.079 seconds.
+✔ Test run with 29 tests in 8 suites passed after 56.793 seconds.
+Test Case '-[UniteUITests.EssentialTests testStart]' started.
+Test Case '-[UniteUITests.EssentialTests testStart]' passed (132.734 seconds).
+Test Case '-[UniteUITests.FlowTests testAccounts]' started.
+Test Case '-[UniteUITests.FlowTests testAccounts]' passed (150.897 seconds).
+Test Case '-[UniteUITests.FlowTests testFinger]' started.
+Test Case '-[UniteUITests.FlowTests testFinger]' passed (27.664 seconds).
+Test Case '-[UniteUITests.FlowTests testKeyboard]' started.
+Test Case '-[UniteUITests.FlowTests testKeyboard]' skipped (0.191 seconds).
+Test Case '-[UniteUITests.FlowTests testLinks]' started.
+Test Case '-[UniteUITests.FlowTests testLinks]' passed (34.403 seconds).
+Test Case '-[UniteUITests.FlowTests testNotifications]' started.
+/Users/runner/work/unite-collaboration/unite-collaboration/apps/apple/UITests/FlowTests.swift:145: error: -[UniteUITests.FlowTests testNotifications] : XCTAssertTrue failed
+Test Case '-[UniteUITests.FlowTests testNotifications]' failed (99.131 seconds).
+Test Case '-[UniteUITests.FlowTests testRecording]' started.
+/Users/runner/work/unite-collaboration/unite-collaboration/apps/apple/UITests/FlowTests.swift:230: error: -[UniteUITests.FlowTests testRecording] : XCTAssertTrue failed - Nothing offers to record
+Test Case '-[UniteUITests.FlowTests testRecording]' failed (155.093 seconds).
+Test Case '-[UniteUITests.FlowTests testTabs]' started.
+Test Case '-[UniteUITests.FlowTests testTabs]' skipped (0.319 seconds).
+** TEST EXECUTE FAILED **
+::warning title=ipad::A second try for -only-testing:UniteUITests/FlowTests/testNotifications -only-testing:UniteUITests/FlowTests/testRecording
+Test Case '-[UniteUITests.FlowTests testNotifications]' started.
+/Users/runner/work/unite-collaboration/unite-collaboration/apps/apple/UITests/FlowTests.swift:122: error: -[UniteUITests.FlowTests testNotifications] : XCTAssertTrue failed
+Test Case '-[UniteUITests.FlowTests testNotifications]' failed (168.875 seconds).
+Test Case '-[UniteUITests.FlowTests testRecording]' started.
+/Users/runner/work/unite-collaboration/unite-collaboration/apps/apple/UITests/FlowTests.swift:230: error: -[UniteUITests.FlowTests testRecording] : XCTAssertTrue failed - Nothing offers to record
+Test Case '-[UniteUITests.FlowTests testRecording]' failed (147.432 seconds).
+** TEST EXECUTE FAILED **
+--- the end of the log
+    t =   135.78s         Checking existence of `Button (First Match)`
+    t =   135.97s         Capturing element debug description
+    t =   136.79s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   136.79s         Checking existence of `Button (First Match)`
+    t =   137.08s         Capturing element debug description
+    t =   137.80s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   137.81s         Checking existence of `Button (First Match)`
+    t =   138.16s         Capturing element debug description
+    t =   138.78s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   138.78s         Checking existence of `Button (First Match)`
+    t =   138.96s         Capturing element debug description
+    t =   139.78s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   139.78s         Checking existence of `Button (First Match)`
+    t =   139.92s         Capturing element debug description
+    t =   140.76s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   140.76s         Checking existence of `Button (First Match)`
+    t =   140.90s         Capturing element debug description
+    t =   141.73s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   141.73s         Checking existence of `Button (First Match)`
+    t =   141.88s         Capturing element debug description
+    t =   142.73s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   142.73s         Checking existence of `Button (First Match)`
+    t =   142.88s         Capturing element debug description
+    t =   143.73s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   143.73s         Checking existence of `Button (First Match)`
+    t =   143.86s         Capturing element debug description
+    t =   144.79s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   144.79s         Checking existence of `Button (First Match)`
+    t =   145.01s         Capturing element debug description
+    t =   145.73s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   145.73s         Checking existence of `Button (First Match)`
+    t =   145.89s         Capturing element debug description
+    t =   145.89s     Checking existence of `Button (First Match)`
+    t =   146.02s Collecting debug information to assist test failure triage
+    t =   146.03s     Requesting snapshot of accessibility hierarchy for app with pid 57398
+    t =   146.56s Requesting snapshot of accessibility hierarchy for app with pid 57398
+    t =   146.85s Requesting snapshot of accessibility hierarchy for app with pid 57398
+/Users/runner/work/unite-collaboration/unite-collaboration/apps/apple/UITests/FlowTests.swift:230: error: -[UniteUITests.FlowTests testRecording] : XCTAssertTrue failed - Nothing offers to record
+    t =   146.92s Tear Down
+Test Case '-[UniteUITests.FlowTests testRecording]' failed (147.432 seconds).
+Test Suite 'FlowTests' failed at 2027-01-02 09:53:53.295.
+	 Executed 2 tests, with 2 failures (0 unexpected) in 316.306 (316.319) seconds
+Test Suite 'UniteUITests.xctest' failed at 2027-01-02 09:53:53.296.
+	 Executed 2 tests, with 2 failures (0 unexpected) in 316.306 (316.320) seconds
+Test Suite 'Selected tests' failed at 2027-01-02 09:53:53.297.
+	 Executed 2 tests, with 2 failures (0 unexpected) in 316.306 (316.321) seconds
+2027-01-02 09:54:39.567 xcodebuild[46426:126619] [MT] IDETestOperationsObserverDebug: 374.530 elapsed -- Testing started completed.
+2027-01-02 09:54:39.574 xcodebuild[46426:126619] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2027-01-02 09:54:39.574 xcodebuild[46426:126619] [MT] IDETestOperationsObserverDebug: 374.530 sec, +374.530 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/unite-collaboration/unite-collaboration/apps/apple/build/tests.xcresult
+
+Failing tests:
+	FlowTests.testNotifications()
+	FlowTests.testRecording()
+
+** TEST EXECUTE FAILED **
+
+Testing started
